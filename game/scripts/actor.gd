@@ -16,6 +16,8 @@ var _painted: Array[Array] = []
 
 
 func paint(node: MeshInstance3D) -> MeshInstance3D:
+	if not node.material_override is StandardMaterial3D:
+		return node
 	var mat: StandardMaterial3D = node.material_override
 	_painted.append([mat, mat.albedo_color])
 	return node

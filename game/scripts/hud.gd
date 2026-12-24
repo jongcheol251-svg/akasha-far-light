@@ -124,6 +124,8 @@ func _draw_hud() -> void:
 	if not lisha.statuses.is_empty():
 		_text(Vector2(174, size.y - 86 if lisha.over > 0.0 else size.y - 62), Status.summary(lisha), 17, Color(0.7, 0.85, 1.0))
 	_draw_slots(size)
+	if game.stage != null and game.stage.theme != "":
+		_text(Vector2(size.x - 130, 26), "F2 %s   F3 카메라 %d도" % ["2.5D" if Look.on else "도형", int(game.camera_rig.pitch)], 14, Color(0.75, 0.78, 0.9))
 	if game.host != null:
 		game.host.draw(self, size)
 		return

@@ -7,6 +7,7 @@ var focus: Vector3 = Vector3.ZERO
 var shake_strength: float = 0.0
 var shake_time: float = 0.0
 var shake_total: float = 1.0
+var pitch: float = Balance.CAMERA_PITCH
 
 
 func setup() -> void:
@@ -17,9 +18,15 @@ func setup() -> void:
 	camera.current = true
 
 
+func set_pitch(value: float) -> void:
+	pitch = value
+	camera.rotation_degrees = Vector3(-pitch, 0, 0)
+	camera.position = focus + offset()
+
+
 func offset() -> Vector3:
-	var pitch := deg_to_rad(Balance.CAMERA_PITCH)
-	return Vector3(0, sin(pitch), cos(pitch)) * Balance.CAMERA_DISTANCE
+	var lean := deg_to_rad(pitch)
+	return Vector3(0, sin(lean), cos(lean)) * Balance.CAMERA_DISTANCE
 
 
 func reset(target: Vector3) -> void:

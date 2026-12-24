@@ -1,0 +1,111 @@
+extends SceneTree
+## 임시 인형(tools/doll.gd)을 8방향 도트 그림으로 굽는다. 창이 필요하므로 --headless 없이 실행한다.
+## 실행: Godot --path game --script res://tools/bake_dots.gd   → assets/dots/이름.png와 scripts/look/dot_sheets.gd
+## 가로 8칸은 방향(+Z에서 45도씩), 세로는 동작
+
+const PER_METER := 32.0
+const PITCH := 38.0
+const LISHA := [["idle", 2], ["run", 6], ["slash_a", 3], ["slash_b", 3], ["smash", 3], ["guard", 1], ["throw", 2], ["dash", 1], ["leap", 1], ["hurt", 1], ["burst", 1]]
+const PERSON := [["idle", 2]]
+const FOE := [["idle", 1], ["run", 4], ["windup", 1], ["strike", 1]]
+## 이름, 만드는 함수, 인자, 동작, 크기, 옆으로 뻗는 반지름, 키
+const LIST := [
+	["lisha", "make_lisha", [true], LISHA, 1.0, 1.35, 1.9], ["lisha_bare", "make_lisha", [false], LISHA, 1.0, 1.35, 1.9],
+	["robot", "make_robot", [], FOE, 1.0, 0.95, 1.5], ["drone", "make_drone", [], FOE, 1.0, 0.95, 1.4], ["pod", "make_pod", [], FOE, 1.0, 1.1, 2.3],
+	["sawbug", "make_sawbug", [], FOE, 1.0, 0.75, 1.4], ["sawbug_mid", "make_sawbug", [], FOE, 1.8, 1.3, 2.4],
+	["turret", "make_turret", [], FOE, 1.0, 1.15, 1.4], ["turret_mid", "make_turret", [], FOE, 1.6, 1.8, 2.1],
+	["sirius", "make_person", [Color(0.93, 0.95, 1.0), Color(0.26, 0.28, 0.4), Color(1.0, 0.62, 0.15)], PERSON, 1.0, 0.6, 1.8],
+	["bryn", "make_person", [Color(0.14, 0.12, 0.18), Color(0.28, 0.13, 0.32), Color(0.72, 0.35, 1.0), "bryn"], PERSON, 1.0, 0.6, 1.8],
+	["traveller", "make_person", [Color(0.55, 0.42, 0.3), Color(0.42, 0.44, 0.36), Color(0.9, 0.78, 0.5)], PERSON, 1.0, 0.6, 1.8],
+	["raider_red", "make_raider", [0], FOE, 1.0, 2.6, 3.2], ["raider_blue", "make_raider", [1], FOE, 1.0, 2.2, 3.4], ["raider_green", "make_raider", [2], FOE, 1.0, 1.9, 3.2],
+]
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	var out := "class_name DotSheets\nextends RefCounted\n## tools/bake_dots.gd가 만든 파일. 손으로 고치지 않는다.\n## cell: 한 칸의 픽셀, middle: 그림의 가운데가 발에서 얼마나 위인가(화면 위쪽으로, m), rows: 동작 → [첫 줄, 장면 수]\n\nconst PER_METER := %.1f\nconst ALL := {\n" % PER_METER
+	for item: Array in LIST:
+		var tall: float = item[6]
+		var wide: float = item[5]
+		var middle := tall * 0.5
+		var lean := deg_to_rad(PITCH)
+		var cell := Vector2i(_even(wide * 2.0), _even(tall * cos(lean) + wide * 2.0 * sin(lean)))
+		var rows := {}
+		var count := 0
+		for action: Array in item[3]:
+			rows[action[0]] = [count, action[1]]
+			count += action[1]
+		var image := await _sheet(item, cell, middle, count)
+		image.save_png("res://assets/dots/%s.png" % item[0])
+		out += "\t\"%s\": {\"cell\": Vector2i%s, \"middle\": %.3f, \"rows\": %s},\n" % [item[0], cell, middle * cos(lean), JSON.stringify(rows).replace(":", ": ").replace(",", ", ")]
+		print(item[0], " ", cell, " ", image.get_size())
+	var file := FileAccess.open("res://scripts/look/dot_sheets.gd", FileAccess.WRITE)
+	file.store_string(out + "}\n")
+	file.close()
+	quit()
+
+
+func _even(meters: float) -> int:
+	return ceili((meters * PER_METER + 4.0) / 4.0) * 4
+
+
+func _sheet(item: Array, cell: Vector2i, middle: float, count: int) -> Image:
+	var studio := SubViewport.new()
+	studio.size = Vector2i(cell.x * 8, cell.y * count)
+	studio.own_world_3d = true
+	studio.transparent_bg = true
+	studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(studio)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = studio.size.y / PER_METER
+	cam.far = 200.0
+	cam.rotation_degrees.x = -PITCH
+	cam.position = cam.basis.z * 100.0
+	studio.add_child(cam)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-52, -38, 0)
+	studio.add_child(key)
+	var world := WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_COLOR
+	world.environment.background_color = Color(0, 0, 0, 0)
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color(0.72, 0.7, 0.95)
+	world.environment.ambient_light_energy = 0.7
+	studio.add_child(world)
+	var row := 0
+	for action: Array in item[3]:
+		for n in action[1]:
+			for d in 8:
+				var doll := Doll.new()
+				doll.callv(item[1], item[2])
+				doll.call("pose_lisha" if item[3] == LISHA else ("pose_person" if item[3] == PERSON else "pose_foe"), action[0], n, action[1])
+				doll.scale = Vector3.ONE * float(item[4])
+				doll.rotation.y = d * TAU / 8.0
+				doll.position = cam.basis.x * ((d - 3.5) * cell.x / PER_METER) - cam.basis.y * ((row - (count - 1) * 0.5) * cell.y / PER_METER) - Vector3(0, middle, 0)
+				studio.add_child(doll)
+			row += 1
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var flat := SubViewport.new()
+	flat.size = studio.size
+	flat.transparent_bg = true
+	flat.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(flat)
+	var rect := TextureRect.new()
+	rect.texture = ImageTexture.create_from_image(studio.get_texture().get_image())
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.material = ShaderMaterial.new()
+	(rect.material as ShaderMaterial).shader = load("res://scripts/look/pixelize.gdshader")
+	flat.add_child(rect)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var image := flat.get_texture().get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	studio.queue_free()
+	flat.queue_free()
+	return image

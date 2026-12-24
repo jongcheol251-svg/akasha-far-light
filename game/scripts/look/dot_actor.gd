@@ -1,0 +1,142 @@
+class_name DotActor
+extends MeshInstance3D
+## 도형 인물 위에 겹쳐 보이는 도트 그림 한 장. 원래 도형은 그림자만 남긴다.
+
+var actor: Actor
+var body: Node3D
+var _mat: ShaderMaterial
+var _sheet: String = ""
+var _hidden: Array[MeshInstance3D] = []
+var _last: Vector3
+var _walk: float = 0.0
+var _moving: float = 0.0
+var _middle: float = 0.0
+
+
+static func sheet_of(enemy: Enemy) -> String:
+	var title := enemy.kind
+	if enemy is Foe and (enemy as Foe).data.get("mid_boss", false):
+		title += "_mid"
+	return title if DotSheets.ALL.has(title) else ""
+
+
+func setup(new_actor: Actor, new_body: Node3D, sheet: String) -> void:
+	actor = new_actor
+	body = new_body
+	_mat = ShaderMaterial.new()
+	_mat.shader = load("res://scripts/look/dot_actor.gdshader")
+	_mat.set_shader_parameter("nudge", 0.5 + actor.radius * 0.8)
+	material_override = _mat
+	cast_shadow = SHADOW_CASTING_SETTING_OFF
+	mesh = QuadMesh.new()
+	top_level = true
+	use_sheet(sheet)
+	_last = actor.global_position
+	for node: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		# 리샤의 막기 표시처럼 바닥 재질을 쓰는 것은 남긴다. 적의 몸에 붙은 고리는 그림에 들어 있다
+		if node.material_override is StandardMaterial3D or actor is Enemy:
+			_hidden.append(node)
+	actor.add_child(self)
+	show_dots(true)
+
+
+## 움직이지 않는 인물 한 명
+static func still(sheet: String) -> DotActor:
+	var out := DotActor.new()
+	out._mat = ShaderMaterial.new()
+	out._mat.shader = load("res://scripts/look/dot_actor.gdshader")
+	out.material_override = out._mat
+	out.cast_shadow = SHADOW_CASTING_SETTING_OFF
+	out.mesh = QuadMesh.new()
+	out.top_level = true
+	out.use_sheet(sheet)
+	# 그림자만 만드는 몸
+	var shade := Shapes.capsule(0.3, 1.5, Color.WHITE)
+	shade.cast_shadow = SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.top_level = true
+	out.add_child(shade)
+	return out
+
+
+func stand(at: Vector3, camera: Camera3D) -> void:
+	_mat.set_shader_parameter("pick", Vector2(0, int(Time.get_ticks_msec() / 600.0) % 2))
+	global_basis = camera.global_basis
+	global_position = at + camera.global_basis.y * _middle
+	(get_child(0) as Node3D).global_transform = Transform3D(Basis.IDENTITY, at + Vector3(0, 0.75, 0))
+
+
+func use_sheet(sheet: String) -> void:
+	if sheet == _sheet:
+		return
+	_sheet = sheet
+	var info: Dictionary = DotSheets.ALL[sheet]
+	var texture: Texture2D = load("res://assets/dots/%s.png" % sheet)
+	_mat.set_shader_parameter("sheet", texture)
+	_mat.set_shader_parameter("cell", Vector2(info["cell"]) / texture.get_size())
+	(mesh as QuadMesh).size = Vector2(info["cell"]) / DotSheets.PER_METER
+	_middle = info["middle"]
+
+
+func show_dots(value: bool) -> void:
+	visible = value
+	for node in _hidden:
+		node.cast_shadow = SHADOW_CASTING_SETTING_SHADOWS_ONLY if value else SHADOW_CASTING_SETTING_ON
+
+
+func refresh(delta: float, camera: Camera3D) -> void:
+	visible = body.visible
+	var step := actor.global_position - _last
+	_last = actor.global_position
+	step.y = 0.0
+	# 그리는 속도가 갱신 속도보다 빠르면 움직이지 않은 화면이 끼므로 잠깐 이어서 걷는다
+	_moving = 0.09 if step.length() > 0.002 else maxf(_moving - delta, 0.0)
+	_walk += step.length()
+	var action := _lisha_action() if actor is Lisha else _foe_action()
+	var rows: Array = DotSheets.ALL[_sheet]["rows"][action[0]]
+	var frame := clampi(action[1], 0, int(rows[1]) - 1)
+	var turn := posmod(roundi(body.global_rotation.y / (TAU / 8.0)), 8)
+	_mat.set_shader_parameter("pick", Vector2(turn, int(rows[0]) + frame))
+	var flashing := actor.flash > 0.0 and Actor.flash_enabled
+	_mat.set_shader_parameter("flash", Color(actor.flash_color, 0.75) if flashing else Color(0, 0, 0, 0))
+	global_basis = camera.global_basis * Basis.from_scale(body.scale)
+	global_position = actor.global_position + Vector3(0, body.position.y, 0) + camera.global_basis.y * _middle * body.scale.y
+
+
+func _loop(count: int, stride: float) -> int:
+	return int(_walk / stride * count) % count
+
+
+func _lisha_action() -> Array:
+	var lisha := actor as Lisha
+	match lisha.state:
+		Lisha.State.ATTACK:
+			var data: Dictionary = Balance.ATTACKS[lisha.attack_step - 1]
+			var frame := 0 if lisha.state_time < data["windup"] else (1 if lisha.state_time < data["windup"] + data["active"] else 2)
+			return [["slash_a", "slash_b", "smash"][lisha.attack_step - 1], frame]
+		Lisha.State.GUARD_WINDUP, Lisha.State.GUARD_HOLD:
+			return ["guard", 0]
+		Lisha.State.THROW_WINDUP:
+			return ["throw", 0]
+		Lisha.State.THROW_RECOVER:
+			return ["throw", 1]
+		Lisha.State.LEAP:
+			return ["leap", 0]
+		Lisha.State.DASH:
+			return ["dash", 0]
+		Lisha.State.HURT:
+			return ["hurt", 0]
+		Lisha.State.E_WINDUP:
+			return ["burst", 0]
+	if _moving > 0.0:
+		return ["run", _loop(6, 2.6)]
+	return ["idle", int(Time.get_ticks_msec() / 550.0) % 2]
+
+
+func _foe_action() -> Array:
+	var enemy := actor as Enemy
+	match enemy.attack:
+		Enemy.Attack.WINDUP:
+			return ["windup", 0]
+		Enemy.Attack.ACTIVE:
+			return ["strike", 0]
+	return ["run", _loop(4, 1.7)] if _moving > 0.0 else ["idle", 0]

@@ -92,6 +92,13 @@ pause={
 ]
 }
 
+[shader_globals]
+
+dot_grid={
+"type": "float",
+"value": 0.0
+}
+
 [physics]
 
 common/physics_ticks_per_second=60

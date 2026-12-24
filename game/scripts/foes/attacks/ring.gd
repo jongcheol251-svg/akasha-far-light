@@ -3,7 +3,7 @@ extends FoeAttack
 
 const SHOW := 4.5
 const GAP := 1.2
-static var BRIGHT: StandardMaterial3D = Shapes.material(Color(1.0, 1.0, 1.0, 0.95), true)
+static var BRIGHT: Material = Look.flat(Color(1.0, 1.0, 1.0, 0.95))
 
 var _fired: int = 0
 

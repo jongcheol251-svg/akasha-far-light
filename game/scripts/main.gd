@@ -40,6 +40,10 @@ var frozen: bool = false
 var on_quit: Callable = Callable()
 var room_root: Node3D
 var terrain: Terrain
+## 2.5D 화면. 화면이 없는 시험에서는 비어 있다
+var stage: Stage = null
+var world: WorldEnvironment
+var sun: DirectionalLight3D
 
 
 func _ready() -> void:
@@ -70,6 +74,10 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
+	if Look.can_draw():
+		stage = Stage.new()
+		add_child(stage)
+		stage.setup(self)
 	restart()
 
 
@@ -110,16 +118,16 @@ func _build_room(layout: Dictionary) -> void:
 
 
 func _build_world() -> void:
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-60, 30, 0)
-	add_child(light)
+	sun = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-60, 30, 0)
+	add_child(sun)
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.05, 0.06, 0.09)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.6, 0.6, 0.7)
 	environment.ambient_light_energy = 0.6
-	var world := WorldEnvironment.new()
+	world = WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
 
@@ -157,6 +165,8 @@ func load_room(layout: Dictionary) -> void:
 	phase_time = 0.0
 	lisha.enter(Shapes.clamp_room(layout.get("start", Balance.LISHA_START), lisha.radius))
 	shield.reset()
+	if stage != null:
+		stage.open_room()
 	camera_rig.reset(lisha.position)
 
 

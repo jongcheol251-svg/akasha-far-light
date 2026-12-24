@@ -774,7 +774,7 @@ func _m_save() -> void:
 	save.data["goals"] = {"first_city": true}
 	save.data["boss_first"] = {"lisha:0:0": true}
 	save.data["assist_deaths"] = 4
-	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true}
+	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true, "dots": false, "low_camera": false}
 	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
 	_check(save.write() and save.write(), "저장")
 	var again := Save.new(save.path)
@@ -965,7 +965,18 @@ func _m_screens() -> void:
 	app.apply_settings()
 	_near(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.5), "음악 음량")
 	_near(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")), linear_to_db(0.25), "효과음 음량")
+	# 2.5D 화면: F2, F3으로 바꾸고, 화면 없는 시험에서는 규칙이 보는 카메라가 그대로다
+	for pair: Array in [[KEY_F2, "dots"], [KEY_F3, "low_camera"]]:
+		var press := InputEventKey.new()
+		press.physical_keycode = pair[0]
+		press.pressed = true
+		app._unhandled_input(press)
+		_check(not app.save.data["settings"][pair[1]], "끄기: " + pair[1])
+		app._unhandled_input(press)
+		_check(app.save.data["settings"][pair[1]], "다시 켜기: " + pair[1])
+	_check(Look.on and Look.pitch == 45.0 and not Look.can_draw(), "2.5D 설정 적용")
 	app.start_training()
+	_check(app.game.stage == null and app.game.camera_rig.pitch == Balance.CAMERA_PITCH, "화면 없는 시험은 예전 그대로")
 	_check(app.game.sfx.get_child(0).bus == &"SFX" and app.game.mods.entries.is_empty(), "효과음은 SFX 버스, 훈련실에는 보정 없음")
 	app.game.sfx.stop_all()
 	app.queue_free()

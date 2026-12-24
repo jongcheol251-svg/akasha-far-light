@@ -31,6 +31,10 @@ func apply_settings() -> void:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(item[0]), linear_to_db(maxf(settings[item[1]], 0.0001)))
 	Feedback.shake_scale = settings["shake"]
 	Actor.flash_enabled = settings["flash"]
+	Look.on = settings["dots"]
+	Look.pitch = 45.0 if settings["low_camera"] else Balance.CAMERA_PITCH
+	if game != null and game.stage != null:
+		game.stage.apply()
 
 
 # --- 타이틀 ---
@@ -157,6 +161,13 @@ func open_station(id: String, info: Dictionary = {}) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# 시험 중인 2.5D 화면을 바로 비교한다
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_F2, KEY_F3]:
+		var key := "dots" if event.physical_keycode == KEY_F2 else "low_camera"
+		save.data["settings"][key] = not save.data["settings"][key]
+		apply_settings()
+		save.write()
+		return
 	if run == null or screens.current != null or game.paused or run.over:
 		return
 	if event.is_action_pressed(&"relic_list"):

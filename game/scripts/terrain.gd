@@ -67,6 +67,8 @@ func build(list: Array, new_seed: int = 0) -> void:
 			node.add_child(rim)
 		else:
 			node = Shapes.sector(patch["radius"], 360.0, color)
+			if patch["type"] == "water":
+				Look.calm(node)
 		node.position = Vector3(patch["at"].x, 0.02, patch["at"].z)
 		add_child(node)
 		patch["node"] = node
@@ -242,7 +244,7 @@ func tick(delta: float) -> void:
 			patch["at"] = patch["home"] + patch["axis"] * sin(TAU * clock / float(patch["period"]) + float(patch["offset"])) * float(patch["travel"])
 			node.position = Vector3(patch["at"].x, 0.02, patch["at"].z)
 		elif patch["type"] == "lava":
-			(node.material_override as StandardMaterial3D).albedo_color = COLORS["lava"].darkened(0.12 + 0.12 * sin(clock * 3.0)) if on else Color(0.25, 0.14, 0.12, 0.8)
+			Look.tint(node, COLORS["lava"].darkened(0.12 + 0.12 * sin(clock * 3.0)) if on else Color(0.25, 0.14, 0.12, 0.8))
 	_tick_lisha(delta, on)
 	for enemy: Enemy in game.enemies.duplicate():
 		if enemy.targetable and not enemy.dead:

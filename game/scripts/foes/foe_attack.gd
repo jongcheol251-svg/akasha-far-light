@@ -20,7 +20,7 @@ var ready_in: float = 0.0
 var enabled: bool = true
 var marks: Array[MeshInstance3D] = []
 var _cued: bool = false
-static var _glow: StandardMaterial3D
+static var _glow: Material
 
 
 static func make(owner: Foe, new_spec: Dictionary) -> FoeAttack:
@@ -97,9 +97,9 @@ func cue(on: bool) -> void:
 		foe.game.sfx.play("cue")
 
 
-static func glow() -> StandardMaterial3D:
+static func glow() -> Material:
 	if _glow == null:
-		_glow = Shapes.material(Color(1.0, 0.95, 1.0, 0.5), true)
+		_glow = Look.flat(Color(1.0, 0.95, 1.0, 0.5))
 	return _glow
 
 

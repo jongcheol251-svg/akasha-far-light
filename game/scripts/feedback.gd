@@ -22,6 +22,7 @@ func _add(node: MeshInstance3D, at: Vector3, time: float, grow_from: float) -> v
 func slash(at: Vector3, facing: Vector3, step: int, reach: float, angle: float) -> void:
 	var color := Color(1, 1, 1, 0.6) if step == 1 else Color(1.0, 0.85, 0.4, 0.65)
 	var node := Shapes.sector(reach, angle, color, 0.8)
+	node.material_override = Look.flat(color, -1.0 if step == 2 else 1.0)
 	node.position.y = 0.5
 	node.rotation.y = Shapes.yaw(facing)
 	_add(node, at, 0.12, 0.85)

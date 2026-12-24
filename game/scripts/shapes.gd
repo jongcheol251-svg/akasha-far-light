@@ -52,7 +52,7 @@ static func sphere(radius: float, color: Color, offset: Vector3 = Vector3.ZERO) 
 
 ## 바닥에 눕는 부채꼴(360이면 원). inner > 0이면 고리.
 static func sector(radius: float, angle_deg: float, color: Color, inner: float = 0.0) -> MeshInstance3D:
-	return instance(sector_mesh(radius, angle_deg, inner), material(color, true), Vector3(0, 0.03, 0))
+	return instance(sector_mesh(radius, angle_deg, inner), Look.flat(color), Vector3(0, 0.03, 0))
 
 
 ## shade: 그리지 않을 방향들(x는 각도, y는 반폭, 라디안)
@@ -60,6 +60,12 @@ static func sector_mesh(radius: float, angle_deg: float, inner: float = 0.0, sha
 	var verts := PackedVector3Array()
 	var steps := 40 if shade.is_empty() else 90
 	var half := deg_to_rad(angle_deg) * 0.5
+	# 화면이 있으면 조금 넉넉하게 만들고 정확한 모양은 셰이더(look/dots.gdshader)가 자른다
+	var bounds := Vector3(radius, inner, half)
+	if Look.can_draw():
+		radius += 0.15
+		inner = maxf(inner - 0.15, 0.0)
+		half = minf(half + 0.12, PI)
 	for i in steps:
 		var a := -half + 2.0 * half * float(i) / steps
 		var b := -half + 2.0 * half * float(i + 1) / steps
@@ -71,6 +77,15 @@ static func sector_mesh(radius: float, angle_deg: float, inner: float = 0.0, sha
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
+	if Look.can_draw():
+		var uv := PackedVector2Array()
+		var uv2 := PackedVector2Array()
+		uv.resize(verts.size())
+		uv2.resize(verts.size())
+		uv.fill(Vector2(bounds.z, 0))
+		uv2.fill(Vector2(bounds.x, bounds.y))
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
