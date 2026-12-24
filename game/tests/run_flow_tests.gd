@@ -841,15 +841,27 @@ func _t_companions() -> void:
 	run.state.debt = 0
 	save.data["seen"].erase("loan")
 	run._visit_sirius(stock)
-	var told: String = ui.asked[-1]["body"]
-	_check(told.contains("오숀") and told.contains("유물 하나") and told.contains("130%") and not told.contains("%d"), "외상 설명")
+	var told := ""
+	var faces := {}
+	for i in Texts.LOAN.size():
+		told += ui.asked[-1]["body"]
+		faces[ui.asked[-1]["mood"]] = true
+		_check(ui.asked[-1]["who"] == "sirius" and Portraits.face("sirius", ui.asked[-1]["mood"]) != null, "말하는 시리우스의 얼굴")
+		if i < Texts.LOAN.size() - 1:
+			_check(ui.asked[-1]["cancel"] == "건너뛰기", "설명은 건너뛸 수 있음")
+			ui.asked[-1]["on_pick"].call(0)
+	_check(told.contains("오숀") and told.contains("유물 하나") and told.contains("130%") and not told.contains("%d") and not told.contains("%s") and faces.size() > 2, "외상 설명과 바뀌는 표정")
 	ui.asked[-1]["on_pick"].call(0)
 	_check(ui.asked[-1]["title"] == "시리우스 상점" and ui.asked[-1].has("reroll"), "설명 뒤에 상점")
+	save.data["seen"].erase("loan")
+	run._visit_sirius(stock)
+	ui.asked[-1]["on_cancel"].call()
+	_check(ui.asked[-1]["title"] == "시리우스 상점", "건너뛰면 바로 상점")
 	var before := ui.asked.size()
 	run._visit_sirius(stock)
 	_check(ui.asked.size() == before + 1 and ui.asked[-1]["title"] == "시리우스 상점", "두 번째부터는 바로 상점")
 	ui.asked[-1]["reroll"].call()
-	_check(ui.asked[-1]["body"] == told, "설명 다시 듣기")
+	_check(ui.asked[-1]["body"] == Texts.LOAN[0] and ui.asked[-1]["who"] == "sirius", "설명을 첫 쪽부터 다시 듣기")
 	run.state.region = 2
 	run.state.room = run._spec("shop", 5)
 	_check(run._due_region() == 2, "아키츠의 외상은 아키츠 보스 뒤")

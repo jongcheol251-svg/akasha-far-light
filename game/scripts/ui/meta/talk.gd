@@ -7,13 +7,12 @@ var received: String = ""
 func build() -> void:
 	var who: String = get_meta("info", {}).get("who", "trader")
 	var save := app.save
-	add_label(Texts.NAMES[who], 28, Color(1.0, 0.9, 0.55))
 	var line := Texts.pick_for(save, who)
+	var mood := Texts.mood_for(save, who)
 	if received != "":
 		line = Texts.THANKS[who]
-	var label := add_label(line, 20)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 620
+		mood = Texts.THANKS_MOODS.get(who, "neutral")
+	speak(who, mood, Texts.NAMES[who], line)
 	if received != "":
 		add_label("받은 물건: %s" % received, 18, Color(1.0, 0.85, 0.45))
 	var bond := "" if who in Companions.WHO else "친밀도 %d   " % int(save.data["bonds"].get(who, 0))
@@ -26,6 +25,9 @@ func build() -> void:
 	var button := add_button(text, _gift.bind(who))
 	button.disabled = money == "" or save.data["money"][money] < 1
 	add_button("닫기", close)
+	for child in box.get_children():
+		if child is Label:
+			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 ## 호감도 단계와 그 단계에서 할 수 있는 일
@@ -43,7 +45,7 @@ func _companion(who: String) -> void:
 		add_label("모험단에 합류함 (함께 싸우는 모습은 아직 준비 중)", 17, Color(1.0, 0.85, 0.45))
 	else:
 		add_label("의뢰서 조건: %s %d / %d" % [request["what"], mini(Companions.counted(save, who), request["need"]), request["need"]], 17, Color(1.0, 0.85, 0.45))
-		add_button("모험단 의뢰서 넣기", _story.bind(app, who, 0)).disabled = not Companions.can_request(save, who)
+		add_button("모험단 의뢰서 넣기", _story.bind(app, who)).disabled = not Companions.can_request(save, who)
 	if level < 4:
 		return
 	if who == "sirius":
@@ -82,16 +84,11 @@ static func _choose_pact(to: App) -> void:
 			_back(to, "bryn")})
 
 
-static func _story(to: App, who: String, page: int) -> void:
-	var pages: Array = Texts.JOIN[who]
-	var last := page == pages.size() - 1
-	to.screens.ask({"title": Texts.NAMES[who], "body": pages[page], "options": [{"title": "함께 간다" if last else "계속"}], "on_pick": func(_i: int) -> void:
-		if not last:
-			_story(to, who, page + 1)
-			return
+static func _story(to: App, who: String) -> void:
+	Texts.pages(who, Texts.JOIN[who], Texts.JOIN_MOODS.get(who, []), func() -> void:
 		Companions.join(to.save, who)
 		to.save.write()
-		_back(to, who)})
+		_back(to, who), to.screens.ask, "함께 간다")
 
 
 func _gift(who: String) -> void:

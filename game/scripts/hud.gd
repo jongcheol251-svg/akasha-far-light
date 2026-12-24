@@ -24,6 +24,7 @@ func setup(owner_game: Game) -> void:
 	theme.set_stylebox("hover", "Button", _style(Color(0.33, 0.38, 0.52), 8))
 	theme.set_stylebox("pressed", "Button", _style(Color(0.15, 0.17, 0.24), 8))
 	_canvas = Control.new()
+	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_canvas.theme = theme
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -22,6 +22,9 @@ const STATIONS := [
 ]
 
 var app: App
+## 그리는 동안 그림을 붙들어 둔다. 놓으면 흰 네모로 나온다
+var _face: Texture2D = null
+var _face_mood := ""
 
 
 func _init(owner_app: App) -> void:
@@ -39,11 +42,29 @@ func enter() -> void:
 			"data": station, "action": app.open_station.bind(station["id"], station)})
 
 
+## 돌아온 리샤의 한마디: 화면 위의 얇은 창과 얼굴
+func _draw_greeting(hud: Hud, size: Vector2) -> void:
+	var line := Texts.pick_for(app.save, "lisha")
+	var width := hud.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	var rect := Rect2(size.x * 0.5 - (width + 124.0) * 0.5, 42, width + 124.0, 66)
+	hud._canvas.draw_rect(rect, Color(0.05, 0.06, 0.13, 0.92))
+	hud._canvas.draw_rect(rect, Portraits.color("lisha").lerp(Color(0.5, 0.52, 0.6), 0.35), false, 2.0)
+	var mood := Texts.mood_for(app.save, "lisha")
+	if mood != _face_mood:
+		_face_mood = mood
+		_face = Portraits.face("lisha", mood)
+	if _face != null:
+		# 머리만 잘라 창 위로 조금 솟게 그린다
+		hud._canvas.draw_texture_rect_region(_face, Rect2(rect.position + Vector2(8, -16), Vector2(81, 81)), Rect2(220, 40, 620, 620))
+	hud._canvas.draw_string(hud.font, rect.position + Vector2(104, 25), Texts.NAMES["lisha"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Portraits.color("lisha"))
+	hud._canvas.draw_string(hud.font, rect.position + Vector2(104, 50), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.96, 1.0))
+
+
 func draw(hud: Hud, size: Vector2) -> void:
 	draw_props(hud)
 	hud._text(Vector2(size.x * 0.5, 30), "탐사선", 22)
 	if app.save.data["stats"]["runs"] > 0:
-		hud._text(Vector2(size.x * 0.5, 58), "%s: %s" % [Texts.NAMES["lisha"], Texts.pick_for(app.save, "lisha")], 16, Color(0.9, 0.75, 0.75))
+		_draw_greeting(hud, size)
 	var parts: PackedStringArray = []
 	for id: String in Save.CURRENCIES:
 		parts.append("%s %d" % [Save.CURRENCIES[id], app.save.data["money"][id]])

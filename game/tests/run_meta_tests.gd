@@ -266,6 +266,17 @@ func _m_keepsakes() -> void:
 	_check(Keepsakes.ALL.size() == 25, "물건 25개: %d" % Keepsakes.ALL.size())
 	for id: String in Keepsakes.ALL:
 		_check(Texts.THANKS.has(Keepsakes.ALL[id]["giver"]), "주는 이: " + id)
+	# 얼굴 그림: 표정 7장이 모두 있고, 대사에 적은 표정이 실제로 있다
+	for who: String in Portraits.OWN:
+		var moods := Portraits.MOODS + [Portraits.OWN[who]]
+		for mood: String in moods:
+			_check(ResourceLoader.exists(Portraits.FOLDER % [who, mood]), "그림: %s %s" % [who, mood])
+		for line: Dictionary in Texts.LINES.filter(func(l: Dictionary) -> bool: return l["who"] == who):
+			_check(line.get("mood", "") in moods, "대사의 표정: %s %s" % [who, line["when"]])
+		_check(who == "lisha" or Texts.THANKS_MOODS.get(who, "") in moods, "선물의 표정: " + who)
+	for mood: String in Texts.LOAN_MOODS + Texts.JOIN_MOODS["sirius"]:
+		_check(ResourceLoader.exists(Portraits.FOLDER % ["sirius", mood]), "시리우스의 표정: " + mood)
+	_check(Texts.LOAN_MOODS.size() == Texts.LOAN.size() and Portraits.face("bryn") == null and Portraits.face("lisha", "없는 표정") != null, "그림이 없는 인물과 표정")
 
 	await _keep("worn_strap")
 	_check(game.lisha.max_hp() == 125.0, "worn_strap")

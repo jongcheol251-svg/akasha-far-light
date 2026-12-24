@@ -2,7 +2,7 @@ class_name Screens
 extends CanvasLayer
 ## 선택 화면을 하나씩 띄운다. 열려 있는 동안 전투는 멈춘다.
 ## ask 요청: {title, body, options[{title, note, text, color, enabled}], on_pick(번호), cancel(닫기 단추 글자, 없으면 꼭 골라야 함),
-##            on_cancel, reroll(Callable), reroll_text}
+##            on_cancel, reroll(Callable), reroll_text, who와 mood(있으면 얼굴 그림이 나오는 대화창)}
 
 var app: App
 var current: Screen = null

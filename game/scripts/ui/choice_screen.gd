@@ -13,8 +13,11 @@ func build() -> void:
 	can_cancel = request.has("cancel")
 	on_close = request.get("on_cancel", Callable())
 	guard = request.get("guard", 0.0)
-	add_label(request.get("title", ""), request.get("title_size", 30), Color(1.0, 0.9, 0.55))
-	if request.get("body", "") != "":
+	if request.has("who"):
+		speak(request["who"], request.get("mood", "neutral"), request["title"], request["body"])
+	else:
+		add_label(request.get("title", ""), request.get("title_size", 30), Color(1.0, 0.9, 0.55))
+	if request.get("body", "") != "" and not request.has("who"):
 		var body := add_label(request["body"], 20, Color(0.85, 0.88, 0.95))
 		if body.get_combined_minimum_size().x > MAX_WIDTH:
 			body.custom_minimum_size.x = MAX_WIDTH

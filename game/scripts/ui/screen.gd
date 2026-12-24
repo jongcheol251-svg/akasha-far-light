@@ -7,12 +7,19 @@ var app: App
 var screens: Screens
 var box: VBoxContainer
 var buttons: Array[Button] = []
+var _shade: ColorRect
+var _panel: PanelContainer
+var _face: TextureRect = null
 ## Esc로 닫을 수 있는가. 닫을 때 부를 것
 var can_cancel: bool = true
 var on_close: Callable = Callable()
 ## 전투 중에 저절로 뜨는 화면에서, 연타하던 입력이 바로 고르지 않도록 막는 시간(초)
 var guard: float = 0.0
 static var _theme: Theme
+## 대화창이 화면 옆과 아래에서 떨어진 거리, 얼굴 그림의 크기
+const TALK_SIDE := 48.0
+const TALK_BOTTOM := 24.0
+const FACE_SIZE := 360.0
 
 
 func build() -> void:
@@ -22,18 +29,18 @@ func build() -> void:
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = shared_theme()
-	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.03, 0.05, 0.72)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
+	_shade = ColorRect.new()
+	_shade.color = Color(0.02, 0.03, 0.05, 0.72)
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_shade)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var panel := PanelContainer.new()
-	center.add_child(panel)
+	_panel = PanelContainer.new()
+	center.add_child(_panel)
 	box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
-	panel.add_child(box)
+	_panel.add_child(box)
 
 
 static func shared_theme() -> Theme:
@@ -81,6 +88,46 @@ func add_button(text: String, action: Callable, parent: Container = null) -> But
 	(parent if parent != null else box).add_child(button)
 	buttons.append(button)
 	return button
+
+
+## 대화창 모양으로 바꾸고 이름과 말을 넣는다. 화면 아래의 넓은 창, 왼쪽에 창 밖으로 솟은 얼굴 그림
+func speak(who: String, mood: String, title: String, text: String) -> void:
+	var tint := Portraits.color(who)
+	var face := Portraits.face(who, mood)
+	if _panel.get_parent() != self:
+		_shade.color.a = 0.45
+		_panel.reparent(self, false)
+		_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_panel.offset_left = TALK_SIDE
+		_panel.offset_right = -TALK_SIDE
+		_panel.offset_top = -TALK_BOTTOM
+		_panel.offset_bottom = -TALK_BOTTOM
+		var style := _style(Color(0.05, 0.06, 0.13, 0.96), 24)
+		style.set_border_width_all(2)
+		style.border_color = tint.lerp(Color(0.5, 0.52, 0.6), 0.35)
+		if face != null:
+			style.content_margin_left = FACE_SIZE + 8.0
+		_panel.add_theme_stylebox_override("panel", style)
+		box.custom_minimum_size.y = 150.0
+	if face != null:
+		if _face == null:
+			_face = TextureRect.new()
+			_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(_face)
+			_face.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			_face.offset_left = TALK_SIDE + 2.0
+			_face.offset_right = TALK_SIDE + 2.0 + FACE_SIZE
+			_face.offset_top = -TALK_BOTTOM - 2.0 - FACE_SIZE
+			_face.offset_bottom = -TALK_BOTTOM - 2.0
+		_face.texture = face
+	add_label(title, 26, tint).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var label := add_label(text, 21, Color(0.95, 0.96, 1.0))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 400.0
 
 
 func focus_first() -> void:

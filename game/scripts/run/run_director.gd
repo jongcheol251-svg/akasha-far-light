@@ -924,8 +924,10 @@ func _visit_sirius(stock: Array) -> void:
 func _explain_loan(then: Callable) -> void:
 	save.data["seen"]["loan"] = true
 	var rate := roundi(float(Companions.LOAN_RATES[Companions.level(save, "sirius")]) * 100.0)
-	ui.ask({"title": Texts.NAMES["sirius"], "body": Texts.LOAN % [rate, Regions.ALL[_due_region()]["name"]], "guard": PICK_GUARD,
-		"options": [{"title": "알겠다"}], "on_pick": func(_i: int) -> void: then.call()})
+	var pages: Array = Texts.LOAN.duplicate()
+	pages[1] = pages[1] % rate
+	pages[2] = pages[2] % Regions.ALL[_due_region()]["name"]
+	Texts.pages("sirius", pages, Texts.LOAN_MOODS, then, ui.ask, "알겠다", true)
 
 
 ## 외상은 한 번에 하나. 갚을 보스가 남아 있지 않으면 빌려주지 않는다
