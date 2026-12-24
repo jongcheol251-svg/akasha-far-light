@@ -61,6 +61,8 @@ func build(list: Array, new_seed: int = 0) -> void:
 		var node: MeshInstance3D
 		if patch["type"] == "gap" and patch.has("poly"):
 			node = Shapes.instance(_sheet(patch["poly"]), Shapes.material(color, true))
+			for loop in Geometry2D.offset_polygon(patch["poly"], 0.12):
+				node.add_child(Shapes.instance(_sheet(loop), Shapes.material(Color(0.6, 0.45, 1.0), true), Vector3(0, -0.005, 0)))
 		elif patch["type"] == "gap":
 			node = Shapes.instance(BoxMesh.new(), Shapes.material(color, true))
 			(node.mesh as BoxMesh).size = Vector3(patch["size"].x * 2.0, 0.02, patch["size"].y * 2.0)
