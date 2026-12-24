@@ -1,0 +1,52 @@
+class_name ModsScreen
+extends Screen
+## 지금 가진 유물과 보정 목록(Tab)
+
+const GROUPS := {"pact": "브린의 계약", "relic": "유물", "upgrade": "개조 부품", "item": "강화", "vending": "판매기 품목", "keepsake": "물건", "form": "장비 형태",
+	"recorder": "항해 기록기", "contract": "위험 항로 계약"}
+
+
+var _scroll: ScrollContainer
+
+
+func build() -> void:
+	add_label("가진 것", 28, Color(1.0, 0.9, 0.55))
+	var scroll := ScrollContainer.new()
+	_scroll = scroll
+	scroll.custom_minimum_size = Vector2(760, 440)
+	box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var mods := app.game.mods
+	for source: String in GROUPS:
+		var entries := mods.of_source(source)
+		if entries.is_empty():
+			continue
+		add_label(GROUPS[source], 20, Color(0.6, 0.8, 1.0), list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		for entry in entries:
+			var text := "%s  " % entry["data"]["name"]
+			if source == "relic":
+				text = "[%s] %s 레벨 %d  " % [Offers.RARITY_NAMES[entry["rarity"]], entry["data"]["name"], entry["level"]]
+			text += Mods.describe(entry["data"], entry) if source != "pact" else Pacts.describe(entry["id"]).replace("\n", "   ")
+			if entry["left"] > 0:
+				text += "  (남은 전투 %d)" % entry["left"]
+			var label := add_label(text, 17, Color.WHITE, list)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if list.get_child_count() == 0:
+		add_label("아직 가진 것이 없다", 18, Color(0.7, 0.72, 0.78), list)
+	add_button("닫기", close)
+
+
+## Tab과 위아래 키는 단추의 포커스 이동이 먼저 가져가므로 그 전에 받는다
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"relic_list"):
+		get_viewport().set_input_as_handled()
+		close()
+	elif event.is_action_pressed(&"ui_down", true) or event.is_action_pressed(&"move_down", true):
+		get_viewport().set_input_as_handled()
+		_scroll.scroll_vertical += 60
+	elif event.is_action_pressed(&"ui_up", true) or event.is_action_pressed(&"move_up", true):
+		get_viewport().set_input_as_handled()
+		_scroll.scroll_vertical -= 60

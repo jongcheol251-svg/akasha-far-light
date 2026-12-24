@@ -1,0 +1,114 @@
+class_name Bosses
+extends RefCounted
+## 보스의 표. 적과 같은 형식에 bars(체력 막대 수)와 phases가 더 있다.
+## phases: at(이 체력 비율에서), summon{이름: 수}, invuln(부른 적이 모두 쓰러질 때까지 무적), attacks(이 단계부터 쓰는 공격 번호)
+## 체력과 단계 비율은 run-spec 4절, 나머지 수치는 모두 # 자체
+
+# 강습 기체 셋이 함께 쓰는 공격
+const CLEAVE := {"type": "fan", "start": 3.4, "windup": 0.7, "active": 0.15, "recovery": 0.9, "interval": 1.2, "range": 3.6, "angle": 120.0, "damage": 14.0} # 자체
+const RUSH := {"type": "charge", "start": 12.0, "min": 4.0, "windup": 0.8, "active": 0.6, "recovery": 1.0, "interval": 4.0, "speed": 18.0, "width": 1.2, "damage": 16.0} # 자체
+const BARRAGE := {"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.6, "recovery": 0.8, "interval": 5.0, "count": 5, "spread": 60.0, "volley": 3, "speed": 9.0, "damage": 8.0} # 자체
+const QUAKE := {"type": "ring", "start": 10.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 7.0, "damage": 12.0, "unblockable": true} # 자체
+const SPIN := {"type": "fan", "start": 3.0, "windup": 0.85, "active": 0.15, "recovery": 1.1, "interval": 4.0, "range": 3.4, "angle": 360.0, "damage": 15.0, "unblockable": true} # 자체
+
+const RAIDER_PHASES: Array = [{"at": 0.75, "summon": {"robot": 2}}, {"at": 0.5, "summon": {"drone": 2}, "attacks": [0, 1, 2, 3, 4, 5]}, {"at": 0.25, "summon": {"robot": 3}}]
+
+const ALL := {
+	"raider_red": {"name": "지즈 강습 기체 · 붉은", "hp": 1500.0, "speed": 3.8, "radius": 1.1, "keep": 2.5, "rest": 0.8, "height": 2.4,
+		"color": Color(0.8, 0.15, 0.15), "shape": "capsule", "tags": ["machine"],
+		"parts": [{"s": "box", "size": Vector3(1.6, 0.2, 0.9), "at": Vector3(-1.5, 1.6, -0.3), "c": Color(0.5, 0.08, 0.08), "rot": Vector3(0, 0, 15)},
+			{"s": "box", "size": Vector3(1.6, 0.2, 0.9), "at": Vector3(1.5, 1.6, -0.3), "c": Color(0.5, 0.08, 0.08), "rot": Vector3(0, 0, -15)},
+			{"s": "box", "size": Vector3(0.25, 0.25, 1.8), "at": Vector3(1.1, 1.0, 0.9), "c": Color(1.0, 0.6, 0.2)}],
+		"attacks": [CLEAVE, RUSH, BARRAGE, QUAKE, SPIN,
+			# 고유: 내리꽂기
+			{"type": "leap", "start": 14.0, "min": 3.0, "windup": 1.0, "active": 0.4, "recovery": 1.2, "interval": 8.0, "radius": 3.0, "damage": 18.0, "unblockable": true}], # 자체
+		"open": [0, 1, 2, 4, 5], "phases": RAIDER_PHASES},
+	"raider_blue": {"name": "지즈 강습 기체 · 푸른", "hp": 1600.0, "speed": 3.6, "radius": 1.1, "keep": 3.0, "rest": 0.8, "height": 2.4,
+		"color": Color(0.15, 0.35, 0.85), "shape": "box", "tags": ["machine"],
+		"parts": [{"s": "ring", "size": Vector3(1.8, 0, 0), "at": Vector3(0, 2.7, 0), "c": Color(0.4, 0.8, 1.0)},
+			{"s": "cylinder", "size": Vector3(0.3, 1.4, 0), "at": Vector3(-1.2, 2.0, -0.4), "c": Color(0.6, 0.85, 1.0)},
+			{"s": "cylinder", "size": Vector3(0.3, 1.4, 0), "at": Vector3(1.2, 2.0, -0.4), "c": Color(0.6, 0.85, 1.0)}],
+		"attacks": [CLEAVE, RUSH, BARRAGE, QUAKE, SPIN,
+			# 고유: 도는 십자 광선
+			{"type": "beam", "start": 12.0, "windup": 1.0, "active": 2.0, "recovery": 1.2, "interval": 9.0, "length": 16.0, "width": 0.35, "arms": 4, "sweep": 45.0, "again": 0.9, "damage": 14.0, "unblockable": true}], # 자체
+		"open": [0, 1, 2, 4, 5], "phases": RAIDER_PHASES},
+	"raider_green": {"name": "지즈 강습 기체 · 초록", "hp": 1750.0, "speed": 3.4, "radius": 1.2, "keep": 3.0, "rest": 0.9, "height": 2.0,
+		"color": Color(0.15, 0.6, 0.3), "shape": "cylinder", "tags": ["machine"],
+		"parts": [{"s": "sphere", "size": Vector3(0.7, 0, 0), "at": Vector3(-1.1, 2.1, -0.3), "c": Color(0.55, 0.85, 0.2)},
+			{"s": "sphere", "size": Vector3(0.7, 0, 0), "at": Vector3(1.1, 2.1, -0.3), "c": Color(0.55, 0.85, 0.2)},
+			{"s": "cylinder", "size": Vector3(0.45, 1.6, 0), "at": Vector3(0, 2.1, 0.6), "c": Color(0.1, 0.3, 0.15), "rot": Vector3(90, 0, 0)}],
+		"attacks": [CLEAVE, RUSH, BARRAGE, QUAKE, SPIN,
+			# 고유: 오염 포격
+			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.2, "interval": 8.0, "count": 4, "scatter": 4.0, "radius": 1.6, "fuse": 1.0, "damage": 12.0, # 자체
+				"pool": {"radius": 1.6, "time": 3.0, "interval": 0.5, "damage": 3.0}}],
+		"open": [0, 1, 2, 4, 5], "phases": RAIDER_PHASES},
+
+	"serpent_mystic": {"name": "요르문간드르 신비술사", "hp": 2300.0, "speed": 2.6, "radius": 0.9, "keep": 5.0, "rest": 1.0, "height": 2.6,
+		"color": Color(0.1, 0.5, 0.55), "shape": "cylinder", "tags": [], "script": "res://scripts/foes/serpent.gd",
+		"parts": [{"s": "sphere", "size": Vector3(0.6, 0, 0), "at": Vector3(0, 3.0, 0), "c": Color(0.8, 0.95, 0.9)},
+			{"s": "ring", "size": Vector3(1.6, 0, 0), "at": Vector3(0, 1.4, 0), "c": Color(0.3, 0.9, 1.0)},
+			{"s": "box", "size": Vector3(0.12, 3.2, 0.12), "at": Vector3(1.1, 1.6, 0.3), "c": Color(0.95, 0.85, 0.4)}],
+		"attacks": [{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.5, "recovery": 0.9, "interval": 2.5, "count": 5, "spread": 70.0, "volley": 2, "speed": 8.0, "damage": 10.0}, # 자체
+			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 5.0, "count": 3, "scatter": 3.5, "radius": 1.7, "fuse": 1.0, "damage": 14.0}, # 자체
+			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 2.4, "count": 2, "recovery": 1.2, "interval": 8.0, "speed": 10.0, "damage": 14.0, "unblockable": true}, # 자체
+			{"type": "fan", "start": 3.0, "windup": 0.8, "active": 0.15, "recovery": 1.0, "interval": 3.0, "range": 3.2, "angle": 150.0, "damage": 16.0}], # 자체
+		"phases": [{"at": 0.66, "summon": {"serpent_head": 3}, "invuln": true}, {"at": 0.33, "summon": {"serpent_head": 6}, "invuln": true}]},
+	"serpent_head": {"name": "물뱀 머리", "hp": 170.0, "speed": 0.0, "radius": 0.65, "rest": 1.0, "height": 1.3,
+		"color": Color(0.2, 0.75, 0.5), "shape": "cylinder", "tags": [], "immovable": true, "ranged": true,
+		"parts": [{"s": "box", "size": Vector3(0.9, 0.5, 1.2), "at": Vector3(0, 1.5, 0.3), "c": Color(0.25, 0.85, 0.55)},
+			{"s": "sphere", "size": Vector3(0.14, 0, 0), "at": Vector3(-0.3, 1.85, 0.6), "c": Color(1.0, 0.9, 0.2)},
+			{"s": "sphere", "size": Vector3(0.14, 0, 0), "at": Vector3(0.3, 1.85, 0.6), "c": Color(1.0, 0.9, 0.2)}],
+		"attacks": [{"type": "shot", "start": 12.0, "min": 2.5, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 4.0, "speed": 8.0, "damage": 9.0}, # 자체
+			{"type": "fan", "start": 2.4, "windup": 0.7, "active": 0.15, "recovery": 0.8, "interval": 2.5, "range": 2.6, "angle": 120.0, "damage": 12.0}]}, # 자체
+
+	"pack_spear": {"name": "블러드팩 창잡이", "hp": 2000.0, "speed": 3.2, "radius": 0.8, "keep": 4.0, "rest": 1.1, "height": 2.2,
+		"color": Color(0.7, 0.55, 0.15), "shape": "capsule", "tags": [], "script": "res://scripts/foes/pack_spear.gd",
+		"front": 0.2, "turn": 120.0, "open_recovery": true,
+		"parts": [{"s": "cylinder", "size": Vector3(0.08, 3.4, 0), "at": Vector3(0.95, 1.4, 0.6), "c": Color(0.95, 0.95, 1.0), "rot": Vector3(90, 0, 0)},
+			{"s": "box", "size": Vector3(1.4, 1.6, 0.18), "at": Vector3(-0.2, 1.1, 0.95), "c": Color(0.55, 0.1, 0.1)}],
+		"attacks": [{"type": "shot", "start": 14.0, "min": 3.0, "windup": 0.8, "active": 0.1, "recovery": 1.0, "interval": 3.0, "speed": 18.0, "size": 0.3, "aim": 12.0, "damage": 16.0}, # 자체
+			{"type": "fan", "start": 3.4, "windup": 0.7, "active": 0.15, "recovery": 1.0, "interval": 2.0, "range": 3.8, "angle": 60.0, "damage": 15.0}, # 자체
+			# 50%부터 셋 중 하나(번개, 파도, 서리를 흉내낸 지원)
+			{"type": "bomb", "start": 14.0, "windup": 0.6, "active": 0.2, "recovery": 0.8, "interval": 7.0, "count": 4, "scatter": 3.5, "radius": 1.4, "fuse": 0.9, "damage": 13.0}, # 자체
+			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 0.1, "recovery": 1.0, "interval": 7.0, "speed": 10.0, "damage": 14.0, "unblockable": true}, # 자체
+			{"type": "shot", "start": 14.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 7.0, "count": 8, "spread": 360.0, "speed": 6.0, "damage": 10.0}], # 자체
+		"open": [0, 1], "support": [2, 3, 4], "phases": [{"at": 0.5}]},
+	"pack_axe": {"name": "블러드팩 도끼잡이", "hp": 2600.0, "speed": 3.0, "radius": 1.0, "keep": 2.0, "rest": 1.2, "height": 2.2,
+		"color": Color(0.55, 0.12, 0.45), "shape": "box", "tags": [], "phases": [],
+		"parts": [{"s": "box", "size": Vector3(0.16, 0.16, 1.8), "at": Vector3(1.3, 1.3, 0.5), "c": Color(0.4, 0.25, 0.15)},
+			{"s": "box", "size": Vector3(0.9, 0.15, 0.7), "at": Vector3(1.3, 1.3, 1.3), "c": Color(0.85, 0.85, 0.9)},
+			{"s": "sphere", "size": Vector3(0.45, 0, 0), "at": Vector3(0, 2.6, 0), "c": Color(0.8, 0.5, 0.4)}],
+		"attacks": [{"type": "charge", "start": 16.0, "min": 3.0, "windup": 1.0, "active": 1.0, "recovery": 0.9, "interval": 5.0, "speed": 15.0, "width": 1.1, "wall_stun": 2.0, "damage": 20.0, "unblockable": true}, # 자체
+			{"type": "fan", "start": 3.0, "windup": 0.75, "active": 0.15, "recovery": 1.1, "interval": 1.8, "range": 3.2, "angle": 130.0, "damage": 18.0}, # 자체
+			{"type": "leap", "start": 9.0, "min": 3.0, "windup": 0.9, "active": 0.4, "recovery": 1.2, "interval": 6.0, "radius": 2.4, "damage": 18.0}]}, # 자체
+
+	"light_source": {"name": "빛의 근원", "hp": 3600.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.9, "height": 2.6,
+		"color": Color(0.95, 0.9, 0.7), "shape": "capsule", "tags": [],
+		"parts": [{"s": "ring", "size": Vector3(1.9, 0, 0), "at": Vector3(0, 2.9, 0), "c": Color(1.0, 0.8, 0.2)},
+			{"s": "box", "size": Vector3(0.18, 0.1, 2.6), "at": Vector3(1.2, 1.3, 1.0), "c": Color(1.0, 1.0, 1.0)},
+			{"s": "sphere", "size": Vector3(0.35, 0, 0), "at": Vector3(-1.4, 2.4, 0), "c": Color(0.5, 0.9, 1.0)},
+			{"s": "sphere", "size": Vector3(0.35, 0, 0), "at": Vector3(1.4, 2.4, 0), "c": Color(1.0, 0.5, 0.8)},
+			{"s": "box", "size": Vector3(1.4, 2.0, 0.1), "at": Vector3(0, 1.4, -1.05), "c": Color(0.25, 0.2, 0.45)}],
+		"attacks": [{"type": "fan", "start": 3.4, "windup": 0.6, "active": 0.15, "recovery": 0.9, "interval": 1.5, "range": 3.6, "angle": 130.0, "damage": 18.0}, # 자체
+			{"type": "fan", "start": 3.4, "windup": 0.9, "active": 0.15, "recovery": 1.2, "interval": 5.0, "range": 3.8, "angle": 360.0, "damage": 22.0, "unblockable": true}, # 자체
+			{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 3, "spread": 90.0, "homing": 70.0, "speed": 6.0, "range": 18.0, "damage": 12.0}, # 자체
+			{"type": "vanish", "start": 16.0, "windup": 0.5, "active": 0.9, "recovery": 1.0, "interval": 7.0, "radius": 2.2, "damage": 18.0}, # 자체
+			# 4~6: 3연속 베기
+			{"type": "fan", "start": 4.0, "windup": 0.6, "active": 0.15, "recovery": 0.2, "interval": 3.0, "range": 3.8, "angle": 110.0, "damage": 16.0, "then": 5}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.45, "active": 0.15, "recovery": 0.2, "interval": 0.5, "range": 3.8, "angle": 110.0, "damage": 16.0, "then": 6}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.6, "active": 0.15, "recovery": 1.3, "interval": 0.5, "range": 4.2, "angle": 150.0, "damage": 24.0}, # 자체
+			# 기절 폭탄(기절 상태 이상이 없어 큰 폭탄만)
+			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 6.0, "count": 5, "scatter": 5.0, "radius": 1.8, "fuse": 1.0, "damage": 16.0}, # 자체
+			{"type": "beam", "start": 12.0, "windup": 1.0, "active": 2.2, "recovery": 1.4, "interval": 10.0, "length": 18.0, "width": 0.35, "arms": 6, "sweep": 28.0, "again": 0.9, "damage": 20.0, "unblockable": true}, # 자체
+			{"type": "ring", "start": 14.0, "windup": 1.0, "active": 3.6, "count": 3, "recovery": 1.4, "interval": 10.0, "speed": 10.0, "damage": 14.0, "unblockable": true}], # 자체
+		"phases": [],
+		"bars": [{"open": [0, 1, 2, 3], "phases": [{"at": 0.7, "summon": {"mote": 4}}, {"at": 0.4, "summon": {"priest": 1, "mote": 3}}]},
+			{"hp": 3600.0, "open": [1, 2, 4, 7, 8, 9], "phases": []}]},
+}
+
+
+## 아직 만들지 않은 보스는 붉은 기체로 대신해 한 판이 끊기지 않게 한다
+static func find(kind: String) -> Dictionary:
+	if ALL.has(kind):
+		return ALL[kind]
+	return ALL["raider_red"]

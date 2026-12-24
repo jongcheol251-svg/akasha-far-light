@@ -1,0 +1,963 @@
+extends "res://tests/run_flow_tests.gd"
+## 판 밖 성장 시험: 기록기, 물건, 형태, 계약, 공사의 항목마다 판에서의 효과를 확인한다. 저장은 user://test_프로세스번호/ 만 쓴다.
+## 실행: Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game --script res://tests/run_meta_tests.gd
+## 일부만: -- recorder,keepsakes
+
+var _serial: int = 0
+
+
+func _go() -> void:
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root.content_scale_size = Vector2i(1280, 720)
+	DirAccess.make_dir_recursive_absolute(folder)
+	await process_frame
+	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_screens]:
+		section = test.get_method().trim_prefix("_m_")
+		if not only.is_empty() and not section in only:
+			continue
+		await test.call()
+		await _drop()
+		print("[%s] 끝" % section)
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder + file)
+	DirAccess.remove_absolute(folder)
+	print("검사 %d개, 실패 %d개" % [checks, failures])
+	OS.delay_msec(200)
+	await process_frame
+	quit(1 if failures > 0 else 0)
+
+
+# --- 도우미 ---
+
+func _fresh() -> Save:
+	_serial += 1
+	return _save("m%d" % _serial)
+
+
+## 주어진 저장 상태로 새 판을 열고, 적이 없는 빈 방으로 만든다
+func _room(save: Save, seed_value: int = 1) -> void:
+	await _start(seed_value, null, save)
+	game.waves.reset()
+	game.phase = Game.Phase.READY
+	Arena.reset()
+	for zone in game.zones:
+		zone.queue_free()
+	game.zones.clear()
+	for prop in game.props:
+		prop.enabled = false
+	game.lisha.position = Vector3.ZERO
+	game.lisha.facing = Vector3(0, 0, 1)
+	game.input.cursor_override = Vector3(0, 0, 5)
+
+
+func _with(key: String, value: Variant) -> Save:
+	var save := _fresh()
+	save.data[key] = value
+	return save
+
+
+func _recorder(id: String, level: int) -> void:
+	var save := _with("recorder", {id: level})
+	save.data["recorder_side"][RecorderData.ALL[id]["row"]] = RecorderData.ALL[id]["side"]
+	await _room(save)
+
+
+func _keep(id: String, level: int = 1) -> void:
+	var save := _with("keepsake", id)
+	save.data["keepsakes"] = {id: {"battles": 0, "level": level}}
+	await _room(save)
+
+
+func _form(id: String, level: int) -> void:
+	var save := _with("form", id)
+	save.data["forms"] = {id: level}
+	await _room(save)
+
+
+func _contract(id: String, level: int) -> void:
+	await _room(_with("contracts", {id: level}))
+
+
+## 리샤를 보고 있는 시험용 적
+func _foe(at: Vector3 = Vector3(0, 0, 3)) -> Enemy:
+	var enemy := _dummy("robot", at)
+	enemy.body.rotation.y = PI
+	return enemy
+
+
+func _hurt(amount: float, tags: Array[String] = [], from: Vector3 = Vector3(0, 0, 5)) -> float:
+	game.lisha.invuln = 0.0
+	var before := game.lisha.hp
+	game.combat.apply(game.lisha, amount, "hurt", from, null, tags)
+	return before - game.lisha.hp
+
+
+func _room_start(kind: String = "fight") -> void:
+	game.event("room_start", {"kind": kind})
+
+
+func _room_end(hurt: bool = false) -> void:
+	game.event("room_end", {"kind": "fight", "hurt": hurt})
+
+
+func _relic_of(line: String) -> String:
+	for id: String in Relics.ALL:
+		if Relics.ALL[id]["line"] == line and Relics.ALL[id].get("pickable", true):
+			return id
+	return ""
+
+
+func _share(wanted: Callable, count: int = 4000) -> float:
+	var hits := 0
+	for i in count:
+		hits += int(wanted.call())
+	return float(hits) / count
+
+
+# --- 항해 기록기 24종 ---
+
+func _m_recorder() -> void:
+	_check(RecorderData.ALL.size() == 24, "기록기 24종: %d" % RecorderData.ALL.size())
+	var sums := {"A": 0, "B": 0}
+	for id: String in RecorderData.ALL:
+		for cost: int in RecorderData.ALL[id]["costs"]:
+			sums[RecorderData.ALL[id]["side"]] += cost
+	_check(sums["A"] == 100 + 70 + 1530 + 50 + 250 + 100 + 525 + 625 + 550 + 2000 + 2000 + 11000, "A 비용 합: %d" % sums["A"])
+	_check(sums["B"] == 100 + 90 + 600 + 70 + 300 + 180 + 270 + 750 + 200 + 1500 + 2500 + 10000, "B 비용 합: %d" % sums["B"])
+
+	await _recorder("blind_spot", 3)
+	var enemy := _foe()
+	enemy.body.rotation.y = 0.0
+	_near(_hit(enemy, 10.0), 13.0, "blind_spot: 등 뒤")
+	await _recorder("first_contact", 2)
+	enemy = _foe()
+	_near(_hit(enemy, 10.0), 13.0, "first_contact: 다치지 않은 적")
+	_near(_hit(enemy, 10.0), 10.0, "first_contact: 다친 뒤에는 없음")
+	await _recorder("field_aid", 3)
+	game.lisha.hp = 50.0
+	run._leave(run.doors[0].data["room"])
+	_near(run.state.hp, 53.0, "field_aid: 구역을 나갈 때")
+	await _recorder("salvage_heal", 2)
+	game.lisha.hp = 50.0
+	run.give({"type": "shard", "amount": 10}, Callable())
+	_near(game.lisha.hp, 56.0, "salvage_heal: 조각 10의 60%")
+	run.give({"type": "part", "amount": 10}, Callable())
+	_near(game.lisha.hp, 56.0, "salvage_heal: 다른 재화는 아님")
+	await _recorder("recall_hold", 2)
+	_check(run.state.revives == 2 and run.state.revives_max == 2, "recall_hold: 2회")
+	_hurt(999.0)
+	_check(not game.lisha.dead and game.lisha.hp == 50.0 and run.state.revives == 1, "recall_hold: 50%로 일어남")
+	await _recorder("room_hold", 1)
+	_hurt(999.0)
+	_check(not game.lisha.dead and is_equal_approx(game.lisha.hp, 30.0), "room_hold: 30%%로 일어남 (%.1f)" % game.lisha.hp)
+	_room_start()
+	_hurt(999.0)
+	_check(not game.lisha.dead, "room_hold: 새 구역에서는 다시")
+	_hurt(999.0)
+	_check(game.lisha.dead, "room_hold: 구역마다 한 번")
+	for pair: Array in [["", true], ["extra_step", false]]:
+		if pair[0] == "":
+			await _room(_fresh())
+		else:
+			await _recorder(pair[0], 1)
+		game.input.pressed[&"dash"] = true
+		_step()
+		_check((game.lisha.dash.cooldown > 0.0) == pair[1], "extra_step: 대쉬 한 번 뒤 대기 여부 %s" % pair[1])
+	await _recorder("evade_rush", 1)
+	enemy = _foe()
+	game.lisha.dash.invuln = 0.2
+	_hurt(10.0)
+	_near(_hit(enemy, 10.0), 15.0, "evade_rush: 피한 뒤 피해 +50%")
+	_near(game.mods.stat("dodge", 0.0), 0.5, "evade_rush: 회피 +50%")
+	_secs(2.1)
+	_near(_hit(enemy, 10.0), 10.0, "evade_rush: 2초 뒤 사라짐")
+	await _recorder("tag_strike", 5)
+	enemy = _foe()
+	_near(_hit(enemy, 10.0), 10.0, "tag_strike: 표식 전")
+	_hit(enemy, 10.0, ["q", "throw"])
+	_near(_hit(enemy, 10.0), 15.0, "tag_strike: 표식 뒤 +50%")
+	_secs(6.1)
+	_near(_hit(enemy, 10.0), 10.0, "tag_strike: 6초 뒤 사라짐")
+	await _recorder("tag_drain", 5)
+	enemy = _foe()
+	var speed := enemy.speed
+	_hit(enemy, 10.0, ["q", "throw"])
+	_hit(enemy, 10.0, ["q", "return"])
+	_check(is_equal_approx(enemy.speed, speed * 0.7) and is_equal_approx(enemy.power, 0.7), "tag_drain: 속도와 피해 -30%, 한 번만")
+	await _recorder("quick_hands", 2)
+	game.input.pressed[&"skill_q"] = true
+	_secs(0.15)
+	_check(game.lisha.q_cooldown > 3.3 and game.lisha.q_cooldown <= 3.5, "quick_hands: 던지기 대기 3.5초 (%.2f)" % game.lisha.q_cooldown)
+	await _recorder("bond_cycle", 2)
+	game.lisha.e_time = DELTA
+	_step(2)
+	_check(game.lisha.e_cooldown > 22.9 and game.lisha.e_cooldown <= 23.0, "bond_cycle: E 대기 23초 (%.2f)" % game.lisha.e_cooldown)
+	await _recorder("travel_fund", 10)
+	_check(run.state.credits == 100, "travel_fund: 시작 크레딧 100")
+	await _recorder("interest", 3)
+	run.state.credits = 100
+	run._boss_down()
+	_check(run.state.credits == 115, "interest: 지역을 넘을 때 +15%%: %d" % run.state.credits)
+	await _recorder("thick_suit", 10)
+	_check(game.lisha.max_hp() == 150.0 and game.lisha.hp == 150.0, "thick_suit: 최대 체력 +50")
+	await _recorder("composure", 5)
+	enemy = _foe()
+	_near(_hit(enemy, 10.0), 12.5, "composure: 체력이 많을 때")
+	game.lisha.hp = 50.0
+	_near(_hit(enemy, 10.0), 10.0, "composure: 80% 아래에서는 없음")
+	await _recorder("overlap", 2)
+	enemy = _foe()
+	Status.add(game, enemy, "debt", 1.0)
+	_near(_hit(enemy, 10.0), 10.0, "overlap: 상태 하나")
+	enemy.statuses["venom"] = enemy.statuses["debt"].duplicate(true)
+	var taken: float = Status.factor(enemy, "taken")
+	_near(_hit(enemy, 10.0), 14.0 * taken, "overlap: 상태 둘 +40%")
+	await _recorder("wide_ties", 2)
+	_near(game.mods.stat("damage", 10.0), 10.0, "wide_ties: 유물이 없으면 없음")
+	game.mods.attach("relic", _relic_of("storm"))
+	var one := game.mods.stat("damage", 10.0)
+	_room_start()
+	_near(game.mods.stat("damage", 10.0) - one, 0.5, "wide_ties: 계열 1개 +5%")
+	game.mods.attach("relic", _relic_of("debt"))
+	game.event("relic", {"id": _relic_of("debt")})
+	_near(game.mods.stat("damage", 10.0) - one, 1.0, "wide_ties: 계열 2개 +10%")
+
+	await _room(_fresh())
+	var rare := _share(func() -> bool: return Offers.roll_rarity(run.state, false, run.state.rng) == 1)
+	var epic := _share(func() -> bool: return Offers.roll_rarity(run.state, false, run.state.rng) == 2)
+	var gold := _share(func() -> bool: return Rewards.is_gold(Rewards.draw(run.state, run.state.rng)))
+	await _recorder("lucky_find", 40)
+	_near(_share(func() -> bool: return Offers.roll_rarity(run.state, false, run.state.rng) == 1), rare + 0.40, "lucky_find: 희귀 +40%p", 0.04)
+	await _recorder("deep_find", 20)
+	_near(_share(func() -> bool: return Offers.roll_rarity(run.state, false, run.state.rng) == 2), epic + 0.20, "deep_find: 영웅 +20%p", 0.03)
+	await _recorder("gold_sense", 10)
+	_near(_share(func() -> bool: return Rewards.is_gold(Rewards.draw(run.state, run.state.rng))), gold + 0.20, "gold_sense: 금색 +20%p", 0.04)
+	await _recorder("legacy", 10)
+	_near(game.mods.stat("legend_chance", 0.0), 0.10, "legacy: 전승 확률 보정")
+	_check(FileAccess.get_file_as_string("res://scripts/mods/offers.gd").contains("legend_chance"), "legacy: 선택지 규칙(offers.gd)이 legend_chance를 읽음")
+	await _recorder("reroute", 8)
+	_check(run.state.dice == 8, "reroute: 문 주사위 8")
+	await _recorder("second_look", 4)
+	_check(run.state.pick_dice == 4, "second_look: 선택지 주사위 4")
+
+	# 같은 줄은 켠 쪽만, 잠금과 B 조건, 초기화
+	var save := _with("recorder", {"blind_spot": 1, "first_contact": 1})
+	await _room(save)
+	_check(run.state.mods.of_source("recorder").size() == 1 and not run.state.mods.find("recorder", "blind_spot").is_empty(), "같은 줄은 A만")
+	save = _fresh()
+	save.gain("shard", 100)
+	_check(not MetaRules.buy_recorder(save, "first_contact"), "B는 조각 300을 모으기 전에는 잠김")
+	_check(not MetaRules.buy_recorder(save, "tag_strike"), "5번 줄은 카드로 열어야 함")
+	save.gain("shard", 200)
+	_check(MetaRules.buy_recorder(save, "first_contact") and save.data["money"]["shard"] == 290, "B 구매")
+	save.gain("card", 70)
+	_check(not MetaRules.open_rows(save, 1), "줄 묶음은 차례로")
+	_check(MetaRules.open_rows(save, 0) and MetaRules.open_rows(save, 1) and MetaRules.open_rows(save, 2) and MetaRules.open_rows(save, 3) and save.data["money"]["card"] == 5, "모두 여는 데 카드 65")
+	_check(not MetaRules.open_rows(save, 3), "두 번 열 수 없음")
+	_check(MetaRules.buy_recorder(save, "tag_strike"), "연 줄은 살 수 있음")
+	_check(MetaRules.reset_recorder(save) and save.data["money"]["shard"] == 300 and save.data["money"]["card"] == 4 and save.data["recorder"].is_empty(), "초기화: 전액 환급")
+	_check(save.data["totals"]["shard"] == 300 and not MetaRules.reset_recorder(save), "환급은 모은 양이 아니고, 비었으면 초기화 없음")
+
+
+# --- 모험가의 물건 25개 ---
+
+func _m_keepsakes() -> void:
+	_check(Keepsakes.ALL.size() == 25, "물건 25개: %d" % Keepsakes.ALL.size())
+	for id: String in Keepsakes.ALL:
+		_check(Texts.THANKS.has(Keepsakes.ALL[id]["giver"]), "주는 이: " + id)
+
+	await _keep("worn_strap")
+	_check(game.lisha.max_hp() == 125.0, "worn_strap")
+	await _keep("mirror_brace")
+	_near(_hurt(10.0), 8.0, "mirror_brace: 앞 -20%")
+	_near(_hurt(10.0, [], Vector3(0, 0, -5)), 11.0, "mirror_brace: 뒤 +10%")
+	await _keep("night_scarf")
+	var enemy := _foe()
+	_near(_hit(enemy, 10.0), 11.0, "night_scarf: 다치지 않은 적")
+	enemy.body.rotation.y = 0.0
+	_near(_hit(enemy, 10.0), 11.0, "night_scarf: 등 뒤")
+	await _keep("pinned_moth", 3)
+	enemy = _foe()
+	_room_start()
+	_room_end(true)
+	_near(_hit(enemy, 10.0), 10.0, "pinned_moth: 다친 전투는 세지 않음")
+	for i in 3:
+		_room_start()
+		_room_end(false)
+	_near(_hit(enemy, 10.0), 10.6, "pinned_moth: 3번 +6%")
+	await _keep("sand_timer")
+	run.give({"type": "mod", "id": "q_jerky"}, Callable())
+	_check(run.state.mods.find("vending", "q_jerky")["left"] == 10, "sand_timer: 6 + 4")
+	await _keep("coin_pouch")
+	_check(run.state.credits == 100, "coin_pouch: 100")
+	Loadout.put_keepsake(run.save, run.state)
+	_check(run.state.credits == 100, "coin_pouch: 판마다 한 번")
+	await _keep("skull_pin")
+	enemy = _foe()
+	_near(_hit(enemy, 10.0), 10.0, "skull_pin: 체력이 많으면 없음")
+	game.lisha.hp = 30.0
+	_near(_hit(enemy, 10.0), 12.0, "skull_pin: +20%")
+	await _keep("old_tune")
+	_near(_hit(_foe(Vector3(0, 0, 8)), 10.0), 11.0, "old_tune: 먼 적")
+	_near(_hit(_foe(Vector3(2, 0, 0)), 10.0), 10.0, "old_tune: 가까운 적은 아님")
+	await _keep("lens_brush", 3)
+	enemy = _foe()
+	_near(_share(func() -> bool:
+		game.lisha.hp = 50.0
+		game.event("kill", {"target": enemy, "pos": enemy.position})
+		return game.lisha.hp == 55.0), 0.06, "lens_brush: 6%", 0.02)
+	await _keep("lucky_cog")
+	_hurt(999.0)
+	_check(not game.lisha.dead and game.lisha.hp == 50.0, "lucky_cog: 50으로")
+	Loadout.put_keepsake(run.save, run.state)
+	_hurt(999.0)
+	_check(game.lisha.dead, "lucky_cog: 다시 지녀도 판마다 한 번")
+
+	for id: String in Keepsakes.ALL:
+		var line: String = Keepsakes.ALL[id].get("line", "")
+		if line == "":
+			continue
+		await _keep(id, 2)
+		if not Offers.has_offer(run.state, line):
+			_check(false, "%s: %s 계열의 유물이 아직 없어 효과 없음" % [id, line])
+			continue
+		_near(game.mods.stat("rare_chance", 0.15), 0.30, id + ": 희귀 +15%p")
+		var ok := true
+		for i in 60:
+			var reward := Rewards.draw(run.state, run.state.rng, [], true)
+			ok = ok and (reward["type"] != "relic" or reward["line"] == line) and reward["type"] != "trial"
+		_check(ok, id + ": 유물 보상은 그 계열")
+		game.event("relic", {"id": _relic_of(line)})
+		_room_start()
+		_near(game.mods.stat("rare_chance", 0.15), 0.15, id + ": 고른 뒤에는 끝")
+		_check(MetaRules.gift_line(run.state) == "", id + ": 계열 지정도 끝")
+
+	await _keep("swift_feather")
+	_room_start()
+	_secs(1.0)
+	_room_end()
+	_near(game.mods.stat("dodge", 0.0), 0.01, "swift_feather: 빠른 전투 회피 +1%")
+	var walk := game.mods.stat("move_speed", 100.0)
+	_near(walk, 101.0, "swift_feather: 이동 속도 +1%")
+	_room_start()
+	_secs(20.5)
+	_room_end()
+	_near(game.mods.stat("dodge", 0.0), 0.01, "swift_feather: 느린 전투는 세지 않음")
+	await _keep("void_egg")
+	_check(game.mods.has_flag("free_link"), "void_egg: 연결 지대 무료")
+	run.extras = {"link": true}
+	run._after_reward()
+	var hp := game.lisha.hp
+	_props("link")[0].use()
+	_check(game.lisha.hp == hp and run.state.room["kind"] == "link", "void_egg: 대가 없이 들어감")
+	_near(game.mods.stat("rare_chance", 0.15), 0.35, "void_egg: 연결 지대 안 희귀 +20%p")
+	_room_start("fight")
+	_near(game.mods.stat("rare_chance", 0.15), 0.15, "void_egg: 밖에서는 없음")
+	await _keep("broken_chain")
+	_near(_hit(_foe(), 10.0), 15.0, "broken_chain: 빈 공격 칸 +50%")
+	_near(_hit(_foe(), 10.0, ["e"]), 10.0, "broken_chain: E는 아님")
+	game.mods.attach("relic", _relic_of("storm"))
+	game.mods.attach("relic", "storm_attack")
+	game.event("relic", {"id": "storm_attack"})
+	_near(game.mods.stat("attack_damage", 10.0), 10.0, "broken_chain: 칸이 차면 없음")
+	_near(game.mods.stat("magic_damage", 10.0), 15.0, "broken_chain: 빈 마법 칸은 그대로")
+	await _keep("evergreen_seed")
+	run.state.room["kind"] = "boss"
+	_room_start("boss")
+	var lost := 0.0
+	for i in 3:
+		lost += _hurt(10.0)
+	_check(lost == 0.0, "evergreen_seed: 처음 3번 무시")
+	_near(_hurt(10.0), 10.0, "evergreen_seed: 4번째는 맞음")
+	run.state.room["kind"] = "fight"
+	_room_start("fight")
+	_near(_hurt(10.0), 10.0, "evergreen_seed: 보스전이 아니면 없음")
+	await _keep("split_tip")
+	_hurt(10.0)
+	_near(game.lisha.invuln, 1.0, "split_tip: 1초 무적")
+	_hurt(10.0)
+	_check(game.lisha.invuln < 1.0, "split_tip: 7초 안에는 다시 없음")
+	await _keep("pressed_bloom")
+	game.mods.attach("relic", "storm_attack")
+	for i in 5:
+		_room_end()
+	_check(run.state.mods.find("relic", "storm_attack")["level"] == 1, "pressed_bloom: 5번까지는 그대로")
+	_room_end()
+	_check(run.state.mods.find("relic", "storm_attack")["level"] == 2, "pressed_bloom: 6번째에 +1")
+	await _keep("silent_seal")
+	_check(run.can_call() and run.state.call >= 0.4 - 0.001, "silent_seal: 게이지 켜짐, 시작 0.4칸")
+	enemy = _foe()
+	run.state.call = 1.0
+	game.input.pressed[&"support"] = true
+	_step()
+	_near(1000.0 - enemy.hp, 40.0, "silent_seal: R")
+
+	# 전투 수와 등급: 실제 전투를 끝내서 센다
+	for pair: Array in [[24, 2], [74, 3]]:
+		var save := _with("keepsake", "worn_strap")
+		save.data["keepsakes"] = {"worn_strap": {"battles": pair[0], "level": 1}}
+		await _start(1, null, save)
+		await _finish_fight()
+		_check(save.data["keepsakes"]["worn_strap"] == {"battles": pair[0] + 1, "level": pair[1]}, "전투 %d번째에 %d등급: %s" % [pair[0] + 1, pair[1], save.data["keepsakes"]])
+
+	# 선물
+	var save := _fresh()
+	_check(not MetaRules.gift(save, "boden") and save.data["keepsakes"].is_empty(), "원두가 없으면 못 줌")
+	save.gain("beans", 30)
+	var given := 0
+	for who: String in Texts.THANKS:
+		if who == "bryn":
+			continue
+		while MetaRules.next_keepsake(save, who) != "":
+			given += int(MetaRules.gift(save, who))
+		_check(not MetaRules.gift(save, who), who + ": 다 준 뒤에는 원두를 쓰지 않음")
+	_check(given == 25 and save.data["keepsakes"].size() == 25 and save.data["money"]["beans"] == 5, "원두 25개로 25개: %d" % given)
+	save.gain("beans", 10)
+	for i in 8:
+		MetaRules.gift(save, "bryn")
+	_check(Companions.level(save, "bryn") == 4 and not MetaRules.gift(save, "bryn") and save.data["money"]["beans"] == 7, "브린: 원두 8개로 호감도 4, 그 뒤에는 받지 않음")
+	save.gain("fine_beans", 1)
+	_check(MetaRules.gift(save, "boden") and save.data["money"]["fine_beans"] == 0, "특급 원두는 친밀도")
+
+
+# --- 장비 형태 4종 ---
+
+func _m_forms() -> void:
+	_check(Heroes.FORMS.size() == 4, "형태 4종")
+	await _form("lisha_basic", 1)
+	_near(_hit(_foe(), 10.0), 10.0, "기본 0단계는 보정 없음")
+	await _form("lisha_basic", 6)
+	_near(_hit(_foe(), 10.0), 11.5, "기본: 공격 +15%")
+	_near(_hit(_foe(), 10.0, ["q", "leap"]), 11.5, "기본: 방패 돌진 +15%")
+	_near(_hit(_foe(), 10.0, ["q", "throw"]), 10.0, "기본: 던지기는 아님")
+	await _form("lisha_rush", 5)
+	_near(_hit(_foe(), 10.0, ["q", "leap"]), 20.0, "맹돌진 5단계: +100%")
+	await _form("lisha_multi", 5)
+	var side := _foe(Vector3(sin(deg_to_rad(14.0)) * 6.0, 0, cos(deg_to_rad(14.0)) * 6.0))
+	var other := _foe(Vector3(-sin(deg_to_rad(28.0)) * 6.0, 0, cos(deg_to_rad(28.0)) * 6.0))
+	game.input.pressed[&"skill_q"] = true
+	_secs(0.15)
+	_check(game.get_children().filter(func(n: Node) -> bool: return n.is_in_group(&"extra_shield")).size() == 5, "겹방패: 작은 방패 5개")
+	_secs(0.6)
+	_check(side.hp < 1000.0 and other.hp < 1000.0, "겹방패: 옆의 적도 맞음 (%.0f, %.0f)" % [side.hp, other.hp])
+	await process_frame
+	_check(run.state.mods.find("form", "lisha_multi")["memory"]["discs"].is_empty(), "겹방패: 끝까지 날면 사라짐")
+	await _form("lisha_storm", 1)
+	game.input.pressed[&"skill_q"] = true
+	for i in 120:
+		_step()
+		if game.shield.state == Shield.State.HOVER:
+			break
+	var near := _foe(Vector3(game.shield.position.x + 1.9, 0, game.shield.position.z))
+	_secs(1.0)
+	var dealt := 1000.0 - near.hp
+	_check(dealt >= 8.0 * 0.45 * 3 and is_equal_approx(fmod(dealt + 0.001, 3.6) < 0.01, true), "번개 원반: 타당 3.6씩 여러 번 (%.2f)" % dealt)
+
+	var save := _fresh()
+	_check(not MetaRules.equip_form(save, "lisha_rush"), "열지 않은 형태는 못 씀")
+	save.gain("antimatter", 100)
+	for id: String in Heroes.FORMS:
+		var before: int = save.data["money"]["antimatter"]
+		var count := 0
+		while MetaRules.buy_form(save, id):
+			count += 1
+		var total := 0
+		for cost: int in Heroes.FORMS[id]["costs"]:
+			total += cost
+		_check(count == 5 and before - save.data["money"]["antimatter"] == total and MetaRules.form_rank(save, id) == 5, "%s: 5번, 비용 %d" % [id, total])
+	_check(100 - save.data["money"]["antimatter"] == 5 + 15 + 16 + 15, "형태 전체 51")
+
+
+# --- 위험 항로 계약 15개 ---
+
+func _m_contracts() -> void:
+	_check(Contracts.ALL.size() == 15 and Contracts.max_heat() == 63, "계약 15개, 위험도 63: %d, %d" % [Contracts.ALL.size(), Contracts.max_heat()])
+	await _contract("hard_labor", 5)
+	_near(_hurt(10.0), 20.0, "hard_labor")
+	await _contract("lasting", 2)
+	game.lisha.hp = 50.0
+	game.lisha.heal(10.0)
+	_near(game.lisha.hp, 55.0, "lasting")
+	await _contract("surcharge", 2)
+	_check(run.price_of({"price": 100}) == 180, "surcharge")
+	await _contract("crowded", 3)
+	_near(run._scale({"kind": "fight"}), 1.6, "crowded")
+	await _contract("extreme", 1)
+	var boss := game.spawn_enemy("raider_red", Vector3(0, 0, 5))
+	_check(is_equal_approx(boss.max_hp, 1800.0) and boss.hp == boss.max_hp and is_equal_approx(boss.power, 1.15), "extreme: 지역 1 보스 (%.0f)" % boss.max_hp)
+	run.state.region = 1
+	boss = game.spawn_enemy("raider_red", Vector3(3, 0, 5))
+	_check(boss.max_hp == 1500.0, "extreme: 1단계는 지역 2 보스에 없음")
+	await _contract("extreme", 4)
+	run.state.region = 3
+	var light := game.spawn_enemy("light_source" if Foes.ALL.has("light_source") or Bosses.ALL.has("light_source") else "raider_red", Vector3(0, 0, 5)) as Boss
+	_check(is_equal_approx(light.power, 1.15), "extreme: 4단계는 지역 4 보스에도")
+	if light.bars.size() > 1:
+		var second: float = light.bars[1].get("hp", light.data["hp"])
+		for i in 20:
+			if light.bar == 1:
+				break
+			light.targetable = true
+			light.wards.clear()
+			light.shifting = 0.0
+			_hit(light, 1.0e7)
+		_check(light.bar == 1 and is_equal_approx(light.max_hp, second * 1.2), "extreme: 두 번째 막대도 +20%%: %.0f" % light.max_hp)
+	await _room(_fresh())
+	var plain := game.spawn_enemy("robot", Vector3(0, 0, 5))
+	var hp := plain.max_hp
+	var speed := plain.speed
+	await _contract("conditioning", 2)
+	_near(game.spawn_enemy("robot", Vector3(0, 0, 5)).max_hp, hp * 1.3, "conditioning")
+	_near(game.spawn_enemy("raider_red", Vector3(3, 0, 5)).max_hp, 1950.0, "conditioning: 보스")
+	await _contract("perks", 2)
+	var changed := true
+	for i in 12:
+		var elite := game.spawn_enemy("robot+", Vector3(i - 6, 0, 5))
+		var count := int(elite.speed > speed * 1.01) + int(elite.pace > 1.01) + int(elite.power > 1.01) + int(elite.max_armor > elite.max_hp * 1.01)
+		changed = changed and count == 2
+	_check(changed, "perks: 정예마다 특성 2개")
+	_check(game.spawn_enemy("robot", Vector3(0, 0, 5)).power == 1.0, "perks: 정예가 아니면 없음")
+	await _contract("managers", 1)
+	var mid := game.spawn_enemy("sawbug*", Vector3(0, 0, 5))
+	_check(mid.armor > 0.0 and is_equal_approx(mid.power, 1.2) and is_equal_approx(mid.max_hp, 135.0), "managers: %.0f, 방어구 %.0f" % [mid.max_hp, mid.armor])
+	await _contract("customs", 1)
+	game.mods.attach("relic", "storm_attack")
+	run._leave({"kind": "next_region", "reward": {}})
+	_check(run.state.region == 1 and run.state.mods.of_source("relic").is_empty() and not run.state.toll, "customs: 지역을 넘으며 유물 1개")
+	await _contract("overtime", 2)
+	var fast := game.spawn_enemy("robot", Vector3(0, 0, 5))
+	_check(is_equal_approx(fast.speed, speed * 1.4) and is_equal_approx(fast.pace, 1.4), "overtime")
+	await _contract("security", 1)
+	_near(_hurt(10.0, ["unblockable", "trap"]), 50.0, "security: 함정 5배")
+	_near(_hurt(10.0), 10.0, "security: 다른 피해는 그대로")
+	for level: int in [1, 4]:
+		var save := _with("recorder", {"blind_spot": 1, "recall_hold": 1, "reroute": 1, "lucky_find": 1})
+		save.data["contracts"] = {"inspection": level}
+		await _room(save)
+		var ids: Array = run.state.mods.of_source("recorder").map(func(e: Dictionary) -> String: return e["id"])
+		if level == 1:
+			_check(ids.has("blind_spot") and ids.has("recall_hold") and not ids.has("lucky_find") and not ids.has("reroute") and run.state.dice == 0, "inspection 1: 10~12번 줄 꺼짐: %s" % str(ids))
+		else:
+			_check(ids.is_empty() and run.state.revives == 0, "inspection 4: 모두 꺼짐")
+	await _contract("barriers", 2)
+	var shielded := game.spawn_enemy("robot", Vector3(0, 0, 5))
+	var full := shielded.hp
+	_hit(shielded, 10.0)
+	_hit(shielded, 10.0, ["effect"])
+	_check(shielded.hp == full, "barriers: 처음 2번 무효")
+	_hit(shielded, 10.0)
+	_check(shielded.hp == full - 10.0 and shielded.barrier == 0.0, "barriers: 3번째부터 맞음")
+	await _contract("approval", 2)
+	ui.hold = true
+	run._pick_relic("storm", false, Callable())
+	_check(ui.asked[-1]["options"].size() == 1, "approval: 유물 선택지 1개")
+	run._add_merchant(Vector3.ZERO, false)
+	run._add_vending(Vector3(3, 0, 0))
+	_check(_props("shop")[-1].data["stock"].size() == 1 and _props("vending")[-1].data["stock"].size() == 1, "approval: 상점 1개")
+	await _contract("deadline", 3)
+	run.state.region_time = 299.0
+	game.lisha.invuln = 0.0
+	_secs(0.5)
+	_check(game.lisha.hp == 100.0, "deadline: 5분 전에는 없음")
+	_secs(3.0)
+	_near(game.lisha.hp, 85.0, "deadline: 넘기면 초당 5", 5.1)
+	_check(game.lisha.hp < 100.0 and run.state.heat == 6, "deadline: 위험도 6")
+
+	var save := _fresh()
+	_check(not MetaRules.set_contract(save, "hard_labor", 1), "첫 승리 전에는 잠김")
+	save.data["stats"]["wins"] = 1
+	_check(MetaRules.set_contract(save, "hard_labor", 5) and not MetaRules.set_contract(save, "hard_labor", 6), "단계 상한")
+	_check(MetaRules.contract_max(save, "extreme") == 3, "강화된 강적 4단계는 공사 필요")
+	save.gain("part", 100)
+	_check(Works.build(save, "extreme") and MetaRules.contract_max(save, "extreme") == 4, "공사 뒤 4단계")
+	for id: String in Contracts.ALL:
+		_check(MetaRules.set_contract(save, id, MetaRules.contract_max(save, id)), "최대 단계: " + id)
+	_check(MetaRules.heat(save) == 63, "전부 올리면 63: %d" % MetaRules.heat(save))
+	await _room(save)
+	_check(run.state.heat == 63, "판의 위험도 63")
+
+
+# --- 공사 ---
+
+func _fountains(works: Dictionary) -> int:
+	var save := _with("works", works)
+	var found := 0
+	for region in 3:
+		for i in 30:
+			var director := RunDirector.new(Loadout.new_run(save, i + 1), save, FakeUi.new())
+			director._open_region(region)
+			found += int(director.state.plan.values().has("fountain"))
+	return found
+
+
+func _m_works() -> void:
+	var none := _fountains({})
+	var all := _fountains({"fountain_2": true, "fountain_3": true})
+	_check(none > 0 and none < all and all > 30, "치료 장치: 지역 1만 %d, 전부 %d" % [none, all])
+	for pair: Array in [[{}, 30.0], [{"purified": true}, 40.0], [{"purified": true, "holy": true}, 50.0]]:
+		await _room(_with("works", pair[0]))
+		game.lisha.hp = 10.0
+		run._add_fountain(Vector3.ZERO)
+		_props("fountain")[0].use()
+		_near(game.lisha.hp, 10.0 + pair[1], "치료 장치 회복 %s" % str(pair[0]))
+	for owned: bool in [false, true]:
+		await _room(_with("works", {"chest_1": true} if owned else {}))
+		var chests := 0
+		for i in 300:
+			chests += int(run._roll_extras("fight")["chest"])
+		_check((chests > 0) == owned, "보급 상자 공사 %s: %d" % [owned, chests])
+	await _room(_with("works", {"chest_1": true, "chest_2": true, "chest_3": true}))
+	_near(game.mods.stat("chest_reward", 100.0), 150.0, "보급 상자 보상 +50%")
+	await _room(_with("works", {"urns_1": true, "urns_2": true, "urns_3": true}))
+	_room_end()
+	_check(run.state.credits == 12, "크레딧 상자: %d" % run.state.credits)
+	for owned: bool in [false, true]:
+		await _room(_with("works", {"keepsake_rest": true} if owned else {}))
+		run._furnish("rest")
+		_check(_props("keepsakes").size() == int(owned), "휴식 구역 보관함 %s" % owned)
+	await _room(_with("works", {"dark_hp": true}))
+	run.give({"type": "shard"}, Callable())
+	run.give({"type": "shard"}, Callable())
+	_check(game.lisha.max_hp() == 110.0 and game.lisha.hp == 110.0, "기록 반응로: 최대 체력 +10")
+	run._leave(run._spec("shop", 7))
+	_check(game.lisha.max_hp() == 110.0, "기록 반응로: 구역을 옮겨도 유지")
+	await _start(1, RunState.from_dict(run.save.data["run"]), run.save)
+	_check(game.lisha.max_hp() == 110.0 and game.lisha.hp == 110.0, "기록 반응로: 이어해도 유지")
+	await _room(_with("works", {"card_dice": true, "part_credit": true, "bean_level": true}))
+	game.mods.attach("relic", "storm_attack")
+	run.give({"type": "card"}, Callable())
+	run.give({"type": "part"}, Callable())
+	run.give({"type": "beans"}, Callable())
+	_check(run.state.dice == 1 and run.state.credits == 20 and run.state.mods.find("relic", "storm_attack")["level"] == 2,
+		"인증 분석기, 부품 환전기, 원두 로스터: %d, %d" % [run.state.dice, run.state.credits])
+	await _room(_with("works", {"boss_parts": true}))
+	run._boss_down()
+	_check(run.save.data["money"]["part"] == 10, "격파 기록 장치: 부품 10")
+	for owned: bool in [false, true]:
+		var save := _with("works", {"sealed": true} if owned else {})
+		await _room(save)
+		run.state.heat = 20
+		var sealed := 0
+		for i in 300:
+			sealed += int(run._roll_extras("fight")["sealed"])
+		_check((sealed > 0) == owned, "봉쇄 구역 관문 %s: %d" % [owned, sealed])
+	var save := _fresh()
+	save.gain("floatstone", 100)
+	save.gain("part", 2000)
+	_check(not Works.build(save, "boss_parts") and save.data["money"]["floatstone"] == 100, "설계실이 먼저")
+	_check(not Works.build(save, "fountain_1"), "무료 공사는 이미 되어 있음")
+	for i in 4:
+		for id: String in Works.ALL:
+			Works.build(save, id)
+	var parts := 0
+	var stones := 0
+	for id: String in Works.ALL:
+		_check(Works.owned(save, id), "모두 지을 수 있음: " + id)
+		parts += int(Works.ALL[id]["cost"].get("part", 0))
+		stones += int(Works.ALL[id]["cost"].get("floatstone", 0))
+	_check(save.data["money"]["part"] == 2000 - parts and save.data["money"]["floatstone"] == 100 - stones, "비용은 한 번씩")
+
+
+# --- 재화, 목표, 이어하기 ---
+
+func _m_money() -> void:
+	var save := _fresh()
+	_check(not save.spend("shard", 1) and not save.spend("shard", -5), "모자라거나 음수면 쓰지 않음")
+	save.gain("shard", -5)  # 오류를 남기고 거부해야 한다
+	_check(save.data["money"]["shard"] == 0, "음수 지급은 거부")
+
+	_check(Goals.ALL.size() == 20, "목표 20개")
+	for id: String in Goals.ALL:
+		_check(Goals.progress(save, id) >= 0 and not Goals.claim(save, id), "처음에는 받을 수 없음: " + id)
+	var totals: Dictionary = save.data["totals"]
+	totals.merge({"boss0": 1, "boss1": 1, "boss2": 1, "forms_won": {"a": 1, "b": 1, "c": 1, "d": 1}, "heat": 16, "kills": 10000,
+		"lines": {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}, "relics": 100, "upgrades": 10, "egg": 1}, true)
+	save.data["stats"]["wins"] = 10
+	for id: String in Keepsakes.ALL:
+		save.data["keepsakes"][id] = {"battles": 0, "level": 1}
+	for id: String in Heroes.FORMS:
+		save.data["forms"][id] = 1
+	for id: String in Works.ALL.keys().slice(0, 10):
+		save.data["works"][id] = true
+	save.data["recorder"] = {"lucky_find": 30}
+	var want := {}
+	for id: String in Goals.ALL:
+		for money: String in Goals.ALL[id]["reward"]:
+			want[money] = want.get(money, 0) + Goals.ALL[id]["reward"][money]
+		_check(Goals.claim(save, id), "조건을 채우면 받음: " + id)
+		_check(not Goals.claim(save, id), "두 번 받지 않음: " + id)
+	for money: String in want:
+		_check(save.data["money"][money] == want[money], "목표 보상 합: " + money)
+
+	# 판의 결과가 누적값에 쌓임
+	save = _fresh()
+	await _start(2, null, save)
+	run.give({"type": "relic", "line": "storm"}, Callable())
+	run.state.record["bosses"] = [0, 1]
+	run.state.record["kills"] = 7
+	run.finished(true)
+	run.finished(true)
+	totals = save.data["totals"]
+	_check(totals["kills"] == 7 and totals["boss0"] == 1 and totals["boss1"] == 1 and totals["relics"] == 1 and totals["lines"].has("storm") and totals["forms_won"].has("lisha_basic")
+		and save.data["stats"]["runs"] == 1, "판이 끝날 때 한 번만 누적: %s" % totals)
+
+	# 보스 첫 보상은 위험도마다 한 번
+	await _room(_fresh())
+	BossRewards.grant(run.save, run.state, 0)
+	BossRewards.grant(run.save, run.state, 0)
+	_check(run.save.data["money"]["antimatter"] == 1 and run.save.data["money"]["shard"] == 50, "첫 보상 뒤에는 조각")
+	run.state.heat = 1
+	BossRewards.grant(run.save, run.state, 0)
+	_check(run.save.data["money"]["antimatter"] == 2, "위험도가 다르면 첫 보상")
+
+	# 타이틀로 나갔다 이어해도 두 번 받지 않음
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "app.json"
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	app.go_ship()
+	app.start_run(5)
+	app.run.give({"type": "shard", "amount": 40}, Callable())
+	app.run.state.region = 0
+	app.run._boss_down()
+	var had: int = app.save.data["money"]["shard"] + app.save.data["money"]["antimatter"]
+	_check(had > 0, "판에서 재화를 얻음")
+	app.show_title()
+	await process_frame
+	_check(app.save.data["money"]["shard"] == 0 and app.save.data["money"]["antimatter"] == 0, "나가면 구역에 들어설 때의 저장으로")
+	app.resume()
+	await process_frame
+	app.run.give({"type": "shard", "amount": 40}, Callable())
+	app.run.enter(app.run._spec("shop", 7))
+	app.show_title()
+	await process_frame
+	_check(app.save.data["money"]["shard"] == 40, "다음 구역에 들어가면 남음: %d" % app.save.data["money"]["shard"])
+	app.resume()
+	await process_frame
+	app.run.finished(false)
+	await process_frame
+	var disk := Save.new(app.save_path)
+	disk.read()
+	_check(disk.data["money"]["shard"] == 40 and disk.data["stats"]["runs"] == 1, "판이 끝난 뒤의 저장")
+	app.game.sfx.stop_all()
+	app.queue_free()
+	await process_frame
+
+
+func _m_save() -> void:
+	var save := _fresh()
+	for money: String in Save.CURRENCIES:
+		save.gain(money, 9)
+	save.data["recorder"] = {"blind_spot": 3}
+	save.data["recorder_side"] = {1: "B"}
+	save.data["recorder_rows"] = {0: true}
+	save.data["keepsakes"] = {"worn_strap": {"battles": 30, "level": 2}}
+	save.data["keepsake"] = "worn_strap"
+	save.data["forms"]["lisha_rush"] = 3
+	save.data["form"] = "lisha_rush"
+	save.data["contracts"] = {"hard_labor": 2}
+	save.data["works"] = {"chest_1": true}
+	save.data["bonds"] = {"boden": 2}
+	save.data["goals"] = {"first_city": true}
+	save.data["boss_first"] = {"lisha:0:0": true}
+	save.data["assist_deaths"] = 4
+	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true}
+	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
+	_check(save.write() and save.write(), "저장")
+	var again := Save.new(save.path)
+	_check(again.read() and again.data == save.data, "모두 그대로 불러옴")
+	var file := FileAccess.open(save.path, FileAccess.WRITE)
+	file.store_string("깨진 파일")
+	file.close()
+	again = Save.new(save.path)
+	_check(again.read() and again.restored and again.data == save.data, "깨지면 이전 사본으로")
+
+
+func _m_standard() -> void:
+	var path := folder + "standard.json"
+	var save := MetaRules.standard_progress(path)
+	var total := 0
+	for id: String in RecorderData.ALL:
+		if RecorderData.ALL[id]["side"] == "A":
+			for cost: int in RecorderData.ALL[id]["costs"]:
+				total += cost
+	_near(float(MetaRules.recorder_spent(save)) / total, 0.4, "기록기 비용의 약 40%", 0.02)
+	for id: String in save.data["recorder"]:
+		_check(int(save.data["recorder"][id]) <= RecorderData.ALL[id]["costs"].size(), "단계 상한: " + id)
+	_check(not FileAccess.file_exists(path), "저장 파일을 만들지 않음")
+	await _room(save)
+	_check(run.state.mods.find("keepsake", "worn_strap")["level"] == 2 and MetaRules.form_rank(save, "lisha_basic") == 3 and run.state.heat == 0, "물건 2등급, 형태 3단계, 위험도 0")
+	print("  표준 상태: 최대 체력 %.0f, 보류 %d, 문 주사위 %d, 크레딧 %d" % [game.lisha.max_hp(), run.state.revives, run.state.dice, run.state.credits])
+
+
+func _m_assist() -> void:
+	var save := _fresh()
+	await _room(save)
+	_near(_hurt(10.0), 10.0, "끄면 그대로")
+	save.data["settings"]["assist"] = true
+	await _room(save)
+	_near(_hurt(10.0), 8.0, "켜면 -20%")
+	_near(_hurt(10.0, ["status"]), 8.0, "상태 이상 피해도")
+	run.finished(false)
+	_check(save.data["assist_deaths"] == 1, "쓰러질 때 쌓임")
+	await _room(save)
+	_near(_hurt(10.0), 7.8, "-22%")
+	save.data["assist_deaths"] = 100
+	await _room(save)
+	_near(_hurt(10.0), 2.0, "최대 80%")
+	save.data["settings"]["assist"] = false
+	run.enter(run._spec("shop", 7))
+	_check(run.state.mods.of_source("assist").is_empty(), "끄면 떨어짐")
+
+
+# --- 화면: 키보드와 마우스 ---
+
+## 방향키만으로 닿는 단추
+func _reachable(screen: Screen) -> Dictionary:
+	var seen := {}
+	var queue: Array = [root.gui_get_focus_owner()]
+	while not queue.is_empty():
+		var control: Control = queue.pop_back()
+		if control == null or seen.has(control) or not screen.is_ancestor_of(control):
+			continue
+		seen[control] = true
+		for side: Side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+			queue.append(control.find_valid_focus_neighbor(side))
+	return seen
+
+
+func _m_screens() -> void:
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "screens.json"
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	for money: String in Save.CURRENCIES:
+		app.save.data["money"][money] = 5000
+	app.save.data["stats"] = {"runs": 3, "wins": 1, "deaths": 2, "last": {"won": false, "region": 1}}
+	app.save.data["totals"] = {"boss0": 1, "shard": 1000}
+	app.go_ship()
+	await process_frame
+	var opened := 0
+	for station: Dictionary in Ship.STATIONS:
+		if station["id"] == "depart":
+			continue
+		app.open_station(station["id"], station)
+		await process_frame
+		await process_frame
+		var screen := app.screens.current
+		var title: String = station["name"]
+		if screen == null or screen is ChoiceScreen:
+			_check(false, "화면이 있음: " + title)
+			continue
+		opened += 1
+		_check(root.gui_get_focus_owner() != null and screen.is_ancestor_of(root.gui_get_focus_owner()), title + ": 처음부터 초점")
+		var seen := _reachable(screen)
+		var missed := screen.buttons.filter(func(b: Button) -> bool: return not b.disabled and not seen.has(b))
+		_check(missed.is_empty(), "%s: 방향키로 모든 단추에 닿음 (못 닿음 %s)" % [title, str(missed.map(func(b: Button) -> String: return b.text))])
+		var locked := screen.buttons.filter(func(b: Button) -> bool: return b.disabled and not seen.has(b))
+		if screen is MetaScreen:
+			var last: Button = screen.buttons[-2]
+			_check(seen.has(last) or not locked.has(last), title + ": 방향키로 목록 끝까지 내려감")
+		# 마우스: 닫기 단추
+		await _click(screen.buttons[-1])
+		_check(app.screens.current == null and not app.game.frozen, title + ": 마우스로 닫기")
+		app.open_station(station["id"], station)
+		await process_frame
+		_press(&"pause")
+		await process_frame
+		_check(app.screens.current == null, title + ": Esc로 닫기")
+	_check(opened == Ship.STATIONS.size() - 1 and opened == 13, "화면 13곳: %d" % opened)
+
+	# 마우스로 사기, 키보드로 사기
+	app.open_station("recorder")
+	await process_frame
+	var buy: Array = app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text == "올리기: 10" and not b.disabled)
+	await _click(buy[0])
+	await process_frame
+	await process_frame
+	_check(app.save.data["recorder"].get("blind_spot", 0) == 1 and app.save.data["money"]["shard"] == 4990, "마우스로 올리기: %s" % app.save.data["recorder"])
+	var focus := root.gui_get_focus_owner() as Button
+	_check(focus != null and focus.text == "올리기: 15", "산 뒤에도 같은 자리에 초점")
+	_key(KEY_ENTER)
+	await process_frame
+	await process_frame
+	_check(app.save.data["recorder"].get("blind_spot", 0) == 2, "Enter로 올리기")
+	var disk := Save.new(app.save_path)
+	disk.read()
+	_check(disk.data["recorder"].get("blind_spot", 0) == 2, "탐사선에서 산 것은 바로 저장")
+	app.screens.close()
+	app.open_station("talk", {"who": "boden"})
+	await process_frame
+	_key(KEY_ENTER)
+	await process_frame
+	_check(app.save.data["keepsakes"].size() == 1 and app.save.data["money"]["beans"] == 4999, "Enter로 선물")
+	app.screens.close()
+
+	# 의뢰서: 조건을 채우면 단추가 열리고, 이야기를 마치면 합류
+	app.open_station("talk", {"who": "sirius"})
+	await process_frame
+	var ask := func() -> Button: return app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text == "모험단 의뢰서 넣기")[0]
+	_check(ask.call().disabled, "조건 전에는 의뢰서 단추가 잠김")
+	app.screens.close()
+	Companions.count(app.save, "sirius", 5000)
+	app.open_station("talk", {"who": "sirius"})
+	await process_frame
+	_check(not ask.call().disabled, "조건을 채우면 의뢰서를 넣을 수 있음")
+	ask.call().pressed.emit()
+	for i in 3:
+		await process_frame
+		await process_frame
+		(app.screens.current as ChoiceScreen)._pick(0)
+	await process_frame
+	_check(Companions.joined(app.save, "sirius") and not app.screens.current is ChoiceScreen, "이야기를 마치면 합류")
+	disk.read()
+	_check(disk.data["crew"].get("sirius", false), "합류는 바로 저장")
+	app.screens.close()
+	# 호감도 4: 예약과 미리 맺는 계약
+	app.save.data["deeds"] = {"sirius": 8, "bryn": 8}
+	app.save.gain("part", 10)
+	for item: Array in [["sirius", "다음 판에 쓸 물건", "reserve"], ["bryn", "다음 판의 계약", "early_pact"]]:
+		app.open_station("talk", {"who": item[0]})
+		await process_frame
+		app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text.begins_with(item[1]))[0].pressed.emit()
+		await process_frame
+		await process_frame
+		(app.screens.current as ChoiceScreen)._pick(0)
+		await process_frame
+		_check(app.save.data[item[2]] != "" and app.screens.current != null and not app.screens.current is ChoiceScreen, "예약하고 돌아옴: " + item[0])
+		app.screens.close()
+	app.save.data["reserve"] = ""
+	app.save.data["early_pact"] = ""
+	app.save.data["deeds"] = {}
+
+	# 휴식 구역에서 물건 교체: 바로 적용되고 판 중에는 저장하지 않음
+	app.start_run(3)
+	var item: String = app.save.data["keepsakes"].keys()[0]
+	app.run.enter(app.run._spec("rest", 14))
+	app.open_station("keepsakes")
+	await process_frame
+	var take: Array = app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text == "지니기")
+	take[0].pressed.emit()
+	await process_frame
+	_check(not app.run.state.mods.find("keepsake", item).is_empty(), "휴식 구역에서 교체")
+	disk.read()
+	_check(disk.data["keepsake"] == "", "판 중에는 저장하지 않음")
+	app.screens.close()
+
+	# 설정의 음량 3종
+	app.show_title()
+	app.save.data["settings"]["music"] = 0.5
+	app.save.data["settings"]["sfx"] = 0.25
+	app.apply_settings()
+	_near(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.5), "음악 음량")
+	_near(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")), linear_to_db(0.25), "효과음 음량")
+	app.start_training()
+	_check(app.game.sfx.get_child(0).bus == &"SFX" and app.game.mods.entries.is_empty(), "효과음은 SFX 버스, 훈련실에는 보정 없음")
+	app.game.sfx.stop_all()
+	app.queue_free()
+	Feedback.shake_scale = 1.0
+	Actor.flash_enabled = true
+	await process_frame

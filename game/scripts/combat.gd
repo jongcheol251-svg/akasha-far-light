@@ -1,0 +1,154 @@
+class_name Combat
+extends RefCounted
+## 모든 피해가 지나가는 한 경로. 분류(tags)와 대상의 분류를 여기서 볼 수 있다.
+
+
+class Hit:
+	var target: Actor
+	var attacker: Object  # hitstop을 가진 때린 쪽(없으면 null)
+	var amount: float
+	var kind: String  # Balance.FEEDBACK의 키
+	var source: Vector3  # 때린 방향의 기준점
+	var tags: Array[String] = []
+	var crit: bool = false
+
+
+## 피해가 속한 칸. tags에 들어 있는 이름으로 찾는다
+const SLOTS: Array[String] = ["attack", "q", "magic", "dash", "e", "call"]
+
+const WET_LIGHTNING := 1.3
+const WET_FIRE := 0.5
+
+var game: Game
+
+
+func _init(owner_game: Game) -> void:
+	game = owner_game
+
+
+func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = []) -> String:
+	var hit := Hit.new()
+	hit.target = target
+	hit.amount = amount
+	hit.kind = kind
+	hit.source = source
+	hit.attacker = attacker
+	hit.tags = tags
+	if target == game.lisha:
+		return _apply_to_lisha(hit)
+	return _apply_to_enemy(hit)
+
+
+func _apply_to_enemy(hit: Hit) -> String:
+	var enemy := hit.target as Enemy
+	if enemy.dead or not enemy.targetable:
+		return "ignored"
+	var data: Dictionary = Balance.FEEDBACK[hit.kind]
+	var push: float = data["push"]
+	var watched := game.is_watched()
+	var ctx := {}
+	var before := enemy.hp + enemy.armor + enemy.barrier
+	var armored := enemy.armor > 0.0
+	if watched:
+		ctx = _boost(hit, enemy)
+		push = game.mods.stat("knockback", push, ctx)
+	enemy.receive(hit)
+	enemy.start_flash(Color.WHITE, Balance.FLASH_ENEMY)
+	if not enemy.immovable and not armored and push > 0.0:
+		enemy.push(Shapes.flat_dir(hit.source, enemy.position, Vector3.FORWARD), push)
+	var stop: float = data["hitstop"]
+	game.sfx.play(data["sound"])
+	if enemy.dead:
+		stop += Balance.KILL_HITSTOP
+		game.sfx.play("kill")
+		game.feedback.burst(enemy.position, enemy.radius)
+	_stop(enemy, stop)
+	_stop(hit.attacker, stop)
+	game.feedback.shake(data["shake"], data["shake_time"])
+	if watched:
+		ctx["dealt"] = maxf(before - enemy.hp - enemy.armor - enemy.barrier, 0.0)
+		game.event("effect_hit" if hit.tags.has("effect") else "hit", ctx)
+		if hit.crit:
+			game.event("crit", ctx)
+		if enemy.dead:
+			game.event("kill", ctx)
+	return "hit"
+
+
+## 피해 = 기본 × (1 + 더하기 합) × 곱하기들 × (치명타 3) × 받는 쪽 보정. 보정이 없으면 기본 그대로다
+func _boost(hit: Hit, enemy: Enemy) -> Dictionary:
+	var slot := ""
+	for item in SLOTS:
+		if hit.tags.has(item):
+			slot = item
+			break
+	var ctx := {"target": enemy, "hit": hit, "slot": slot, "pos": enemy.position, "source": hit.source, "attacker": hit.attacker}
+	var mods := game.mods
+	if hit.tags.has("status"):
+		return ctx
+	var names: Array[String] = ["effect_damage" if hit.tags.has("effect") else "damage"]
+	if slot != "":
+		names.append(slot + "_damage")
+	hit.amount = mods.stat_of(names, hit.amount, ctx)
+	if enemy.armor > 0.0:
+		hit.amount = mods.stat("armor_damage", hit.amount, ctx)
+	var chance := 0.0 if hit.tags.has("effect") else mods.stat_of(["crit", slot + "_crit"], 0.0, ctx)
+	if chance > 0.0 and mods.rng.randf() < chance:
+		hit.crit = true
+		hit.amount *= mods.stat("crit_damage", Mods.CRIT, ctx)
+	if not enemy.statuses.is_empty():
+		hit.amount *= Status.factor(enemy, "taken")
+		if enemy.statuses.has("wet"):
+			hit.amount *= WET_LIGHTNING if hit.tags.has("lightning") else (WET_FIRE if hit.tags.has("fire") else 1.0)
+	return ctx
+
+
+func _apply_to_lisha(hit: Hit) -> String:
+	var lisha := game.lisha
+	var watched := game.is_watched()
+	var ctx := {}
+	if watched:
+		ctx = {"hit": hit, "attacker": hit.attacker, "source": hit.source, "pos": lisha.position}
+		var foe := hit.attacker as Enemy
+		if foe != null:
+			hit.amount *= foe.power
+			if not foe.statuses.is_empty():
+				hit.amount *= Status.factor(foe, "dealt")
+		if hit.tags.has("fire") and lisha.statuses.has("wet"):
+			hit.amount *= WET_FIRE
+		hit.amount = game.mods.stat("damage_taken", game.mods.stat("enemy_damage", hit.amount, ctx), ctx)
+	var outcome := lisha.receive(hit)
+	var result: String = outcome["result"]
+	# 회피와 무효는 때린 쪽에서 맞힌 것으로 센다(같은 공격이 다시 판정되지 않는다)
+	if result == "ignored" or result == "dodged":
+		return result
+	if watched:
+		ctx["amount"] = hit.amount
+		ctx["dealt"] = outcome["dealt"]
+		if hit.tags.has("status"):
+			game.stats["taken"] += outcome["dealt"]
+			game.event("hurt", ctx)
+			return result
+	var key := "block" if result == "blocked" else "hurt"
+	var data: Dictionary = Balance.FEEDBACK[key]
+	if result == "blocked":
+		game.stats["blocked"] += hit.amount
+		var attacker := hit.attacker as Enemy
+		if attacker != null and hit.tags.has("melee") and not attacker.immovable:
+			attacker.push(Shapes.flat_dir(lisha.position, attacker.position, lisha.facing), data["push"])
+	else:
+		game.stats["taken"] += outcome["dealt"]
+		lisha.push(Shapes.flat_dir(hit.source, lisha.position, -lisha.facing), data["push"])
+		lisha.start_flash(Color(1.0, 0.0, 0.0), Balance.FLASH_LISHA)
+	_stop(lisha, data["hitstop"])
+	_stop(hit.attacker, data["hitstop"])
+	game.feedback.shake(data["shake"], data["shake_time"])
+	game.sfx.play(data["sound"])
+	if watched:
+		game.event("guard" if result == "blocked" else "hurt", ctx)
+	return result
+
+
+func _stop(who: Object, time: float) -> void:
+	if who != null and is_instance_valid(who):
+		who.set("hitstop", maxf(who.get("hitstop"), time))

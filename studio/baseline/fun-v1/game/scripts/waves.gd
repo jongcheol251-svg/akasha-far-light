@@ -1,0 +1,124 @@
+class_name Waves
+extends RefCounted
+## 물결과 조 진행, 등장 표시
+
+var game: Game
+var wave: int = 0  # 1부터. 0은 시작 전
+var group: int = 0  # 다음에 낼 조
+var pending: Array[Dictionary] = []
+var break_time: float = 0.0
+var banner: float = 0.0
+var rng := RandomNumberGenerator.new()
+
+
+func _init(owner_game: Game) -> void:
+	game = owner_game
+	rng.randomize()
+
+
+func reset() -> void:
+	for item in pending:
+		item["marker"].queue_free()
+	pending.clear()
+	wave = 0
+	group = 0
+	break_time = 0.0
+	banner = 0.0
+
+
+func start_wave(number: int) -> void:
+	wave = number
+	group = 0
+	banner = Balance.WAVE_BANNER
+	_spawn_group()
+
+
+func is_cleared() -> bool:
+	return wave == Balance.WAVES.size() and _wave_over()
+
+
+func _wave_over() -> bool:
+	return wave > 0 and group >= Balance.WAVES[wave - 1].size() and pending.is_empty() and game.enemies.is_empty()
+
+
+func tick(delta: float) -> void:
+	banner = maxf(banner - delta, 0.0)
+	if wave == 0:
+		return
+	for item in pending.duplicate():
+		item["time"] -= delta
+		if item["time"] <= Balance.EPS:
+			item["marker"].queue_free()
+			pending.erase(item)
+			game.spawn_enemy(item["kind"], item["pos"])
+	if break_time > 0.0:
+		break_time -= delta
+		if break_time <= Balance.EPS:
+			break_time = 0.0
+			start_wave(wave + 1)
+		return
+	if _wave_over():
+		if wave < Balance.WAVES.size():
+			break_time = Balance.WAVE_BREAK
+	elif group < Balance.WAVES[wave - 1].size() and _group_needed():
+		_spawn_group()
+
+
+## 현재 조가 다 나온 뒤, 포드를 뺀 남은 적이 1 이하. 새로 떨어진 포드는 부수거나 잠시 지날 때까지 기다린다
+func _group_needed() -> bool:
+	if not pending.is_empty():
+		return false
+	var remaining := 0
+	for enemy: Enemy in game.enemies:
+		if enemy is Pod:
+			if (enemy as Pod).landed_time < Balance.POD["solo_time"] - Balance.EPS:
+				return false
+		else:
+			remaining += 1
+	return remaining <= Balance.NEXT_GROUP_REMAINING
+
+
+func _spawn_group() -> void:
+	var spec: Dictionary = Balance.WAVES[wave - 1][group]
+	group += 1
+	var points := _free_points()
+	var used := 0
+	for kind: String in spec:
+		for i in spec[kind]:
+			var pos := points[used % points.size()]
+			used += 1
+			# 포드는 낙하 예고(1.5)가 등장 표시를 겸한다
+			if kind == "pod":
+				game.spawn_enemy(kind, _pod_point())
+				continue
+			var marker := Shapes.sector(0.7, 360.0, Color(1.0, 1.0, 1.0, 0.45))
+			marker.position = pos + Vector3(0, 0.04, 0)
+			game.add_child(marker)
+			pending.append({"kind": kind, "pos": pos, "time": Balance.SPAWN_WARN, "marker": marker})
+
+
+## 포드는 리샤가 서 있는 곳으로 떨어진다. 다른 포드와 겹치지 않고, 벽과의 사이에 리샤가 설 틈을 남긴다
+func _pod_point() -> Vector3:
+	var radius: float = Balance.POD["wall_gap"]
+	var point := Shapes.clamp_room(game.lisha.position, radius)
+	for enemy: Enemy in game.enemies:
+		if enemy is Pod and Shapes.flat_distance(point, enemy.position) < Balance.POD["gap"]:
+			var away := Shapes.flat_dir(enemy.position, point, Shapes.flat_dir(enemy.position, Vector3.ZERO, Vector3.BACK))
+			var moved := Shapes.clamp_room(enemy.position + away * Balance.POD["gap"], radius)
+			if Shapes.flat_distance(moved, enemy.position) < Balance.POD["gap"] - Balance.EPS:
+				moved = enemy.position + Shapes.flat_dir(enemy.position, Vector3.ZERO, Vector3.BACK) * Balance.POD["gap"]
+			point = moved
+	return point
+
+
+func _free_points() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for point in Balance.SPAWN_POINTS:
+		if Shapes.flat_distance(point, game.lisha.position) >= Balance.SPAWN_MIN_DISTANCE:
+			points.append(point)
+	for i in range(points.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap := points[i]
+		points[i] = points[j]
+		points[j] = swap
+	return points

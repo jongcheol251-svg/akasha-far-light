@@ -1,0 +1,155 @@
+{
+    "version":  "fun-v1",
+    "date":  "2026-12-23",
+    "scene":  "리샤 전투 시험, 방 1개, 물결 3번",
+    "levels":  {
+                   "beginner":  {
+                                    "runs":  300,
+                                    "win_rate":  0.053,
+                                    "timeouts":  0,
+                                    "time":  53.335,
+                                    "time_p10":  37.1,
+                                    "time_p90":  69.12,
+                                    "win_time":  74.678,
+                                    "taken":  119.775,
+                                    "blocked":  19.613,
+                                    "win_hp_left":  19.459,
+                                    "danger_rate":  0.99,
+                                    "close_win_rate":  0.043,
+                                    "lose_wave":  {
+                                                      "1":  0,
+                                                      "2":  0.3,
+                                                      "3":  0.647
+                                                  },
+                                    "taken_share":  {
+                                                        "melee":  0.577,
+                                                        "shot":  0.347,
+                                                        "fall":  0.067,
+                                                        "ring":  0.009
+                                                    },
+                                    "dealt_share":  {
+                                                        "attack":  0.934,
+                                                        "shield":  0.028,
+                                                        "leap":  0.000,
+                                                        "e":  0.038
+                                                    },
+                                    "per_minute":  {
+                                                       "guard":  3.18,
+                                                       "dash":  0.28,
+                                                       "skill_q":  2.35,
+                                                       "skill_e":  1.27
+                                                   }
+                                },
+                   "novice":  {
+                                  "runs":  300,
+                                  "win_rate":  0.593,
+                                  "timeouts":  0,
+                                  "time":  69.016,
+                                  "time_p10":  60.27,
+                                  "time_p90":  75.67,
+                                  "win_time":  72.849,
+                                  "taken":  119.53,
+                                  "blocked":  57.28,
+                                  "win_hp_left":  22.67,
+                                  "danger_rate":  0.807,
+                                  "close_win_rate":  0.4,
+                                  "lose_wave":  {
+                                                    "1":  0,
+                                                    "2":  0.02,
+                                                    "3":  0.387
+                                                },
+                                  "taken_share":  {
+                                                      "melee":  0.417,
+                                                      "shot":  0.455,
+                                                      "fall":  0.077,
+                                                      "ring":  0.050
+                                                  },
+                                  "dealt_share":  {
+                                                      "attack":  0.896,
+                                                      "shield":  0.059,
+                                                      "leap":  0.002,
+                                                      "e":  0.043
+                                                  },
+                                  "per_minute":  {
+                                                     "guard":  7.17,
+                                                     "dash":  1.19,
+                                                     "skill_q":  5.05,
+                                                     "skill_e":  1.46
+                                                 }
+                              },
+                   "normal":  {
+                                  "runs":  300,
+                                  "win_rate":  0.99,
+                                  "timeouts":  0,
+                                  "time":  68.696,
+                                  "time_p10":  63.9,
+                                  "time_p90":  73.1,
+                                  "win_time":  68.699,
+                                  "taken":  72.188,
+                                  "blocked":  94.147,
+                                  "win_hp_left":  57.823,
+                                  "danger_rate":  0.07,
+                                  "close_win_rate":  0.06,
+                                  "lose_wave":  {
+                                                    "1":  0,
+                                                    "2":  0,
+                                                    "3":  0.01
+                                                },
+                                  "taken_share":  {
+                                                      "melee":  0.301,
+                                                      "shot":  0.556,
+                                                      "fall":  0.066,
+                                                      "ring":  0.077
+                                                  },
+                                  "dealt_share":  {
+                                                      "attack":  0.832,
+                                                      "shield":  0.105,
+                                                      "leap":  0.012,
+                                                      "e":  0.051
+                                                  },
+                                  "per_minute":  {
+                                                     "guard":  11.77,
+                                                     "dash":  3.38,
+                                                     "skill_q":  9.72,
+                                                     "skill_e":  1.89
+                                                 }
+                              },
+                   "expert":  {
+                                  "runs":  300,
+                                  "win_rate":  1,
+                                  "timeouts":  0,
+                                  "time":  67.247,
+                                  "time_p10":  62.58,
+                                  "time_p90":  72.48,
+                                  "win_time":  67.247,
+                                  "taken":  47.533,
+                                  "blocked":  127.733,
+                                  "win_hp_left":  78.886,
+                                  "danger_rate":  0.007,
+                                  "close_win_rate":  0.007,
+                                  "lose_wave":  {
+                                                    "1":  0,
+                                                    "2":  0,
+                                                    "3":  0
+                                                },
+                                  "taken_share":  {
+                                                      "melee":  0.357,
+                                                      "shot":  0.508,
+                                                      "fall":  0.049,
+                                                      "ring":  0.086
+                                                  },
+                                  "dealt_share":  {
+                                                      "attack":  0.777,
+                                                      "shield":  0.130,
+                                                      "leap":  0.025,
+                                                      "e":  0.068
+                                                  },
+                                  "per_minute":  {
+                                                     "guard":  15.17,
+                                                     "dash":  5.28,
+                                                     "skill_q":  16.39,
+                                                     "skill_e":  3.45
+                                                 }
+                              }
+               }
+}

@@ -1,0 +1,59 @@
+class_name Actor
+extends Node3D
+## 리샤와 적의 공통: 히트스톱, 밀림, 번쩍임
+
+var radius: float = 0.5
+var hitstop: float = 0.0
+var flash: float = 0.0
+var flash_color: Color = Color.WHITE
+var knock_velocity: Vector3 = Vector3.ZERO
+var knock_time: float = 0.0
+var _painted: Array[Array] = []
+
+
+func paint(node: MeshInstance3D) -> MeshInstance3D:
+	var mat: StandardMaterial3D = node.material_override
+	_painted.append([mat, mat.albedo_color])
+	return node
+
+
+func start_flash(color: Color, time: float) -> void:
+	flash_color = color
+	flash = time
+	_apply_flash(true)
+
+
+func _apply_flash(on: bool) -> void:
+	for pair in _painted:
+		var mat: StandardMaterial3D = pair[0]
+		mat.albedo_color = flash_color if on else pair[1]
+		mat.emission_enabled = on
+		mat.emission = flash_color
+
+
+func tick_flash(delta: float) -> void:
+	if flash > 0.0:
+		flash -= delta
+		if flash <= Balance.EPS:
+			flash = 0.0
+			_apply_flash(false)
+
+
+func push(dir: Vector3, distance: float) -> void:
+	knock_velocity = dir * (distance / Balance.KNOCK_TIME)
+	knock_time = Balance.KNOCK_TIME
+
+
+func tick_knock(delta: float) -> void:
+	if knock_time > Balance.EPS:
+		var step := minf(delta, knock_time)
+		position = Shapes.clamp_room(position + knock_velocity * step, radius)
+		knock_time -= step
+
+
+## 히트스톱 중이면 시간을 소모하고 true
+func consume_hitstop(delta: float) -> bool:
+	if hitstop > Balance.EPS:
+		hitstop -= delta
+		return true
+	return false

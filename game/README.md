@@ -1,0 +1,80 @@
+# 담당자용 안내
+
+## 구조
+- `scenes/app.tscn`(App)이 시작 장면. 타이틀 → 탐사선(`Ship`) → 한 판(`RunDirector`) → 결과 → 탐사선. 훈련실은 진행자(host) 없이 `main.tscn`만 연다.
+- `Game`(main.gd)은 전투 한 칸. `host`가 흐름을 정하고 `mods`가 수치를 바꾼다. **host가 없고 mods가 비면 재미 기준과 글자까지 같아야 한다.**
+- `scripts/run/`: RunState(저장되는 상태), RunDirector(구역, 문, 보상), EncounterBuilder(편성), Rewards(가방), RunRules(확률과 수량).
+- 지도와 보상은 `state.rng`, 전투 안은 `game.fight_rng`와 `mods.rng`만 쓴다. `randf()`를 쓰면 같은 시드의 판이 달라진다.
+- 저장은 구역에 들어갈 때 한 번. 이어하면 그 구역의 처음부터다. RunState에 필드를 더하면 `FIELDS`에도 적는다.
+
+| 담당 | 고치는 곳 |
+|---|---|
+| 유물 | `scripts/mods/`, `data/relics.gd`, `data/upgrades.gd` |
+| 적 | `scripts/foes/`, `data/foes.gd`, `data/bosses.gd`, `data/regions.gd` |
+| 성장 | `scripts/meta/`, `scripts/ui/meta/`, `data/keepsakes.gd`, `recorder.gd`(클래스 이름은 RecorderData), `contracts.gd`, `texts.gd`, `heroes.gd`(장비 형태) |
+
+새 `class_name`을 만들면 `--headless --path game --import`를 한 번 실행한다. `Recorder`는 sim.gd가 쓰는 이름이라 쓸 수 없다.
+
+## 보정(Mods)
+모든 출처가 `mods.attach(source, id, {level, rarity})`와 `detach(source, id)`로 붙고 떨어진다. source: pact(브린의 계약), relic, upgrade, keepsake, recorder, contract, form, vending, item. 최대 체력이 바뀔 수 있으면 `director.change_mods(func(): …)` 안에서 부른다.
+
+```gdscript
+"id": {"name": "이름", "desc": "공격 피해 +{a}", "show": {"a": {"rarity": [0.4, 0.6, 0.8, 1.0], "percent": true}},
+  "stats": [{"stat": "attack_damage", "add": {"rarity": [0.4, 0.6, 0.8, 1.0], "level": 0.1}, "when": {"back": true}}],
+  "on": [{"event": "hit", "when": {"slot": "attack"}, "chance": 0.5, "cooldown": 0.5, "do": "chain", "damage": 10}],
+  "flags": ["free_link"], "encounters": 6, "time": 2.0, "then": "다음 id", "until_relic": true}
+```
+- 값: 숫자 또는 `{base, rarity[], rank[](단계별), each(단계마다), level(2레벨부터), stack(겹침마다)}`의 합. `show`에는 `percent`, `flat`(0.45배로 표시)을 더할 수 있다.
+- 계산: `(기본 + flat) × (1 + add 합) × mul들`. 피해는 `damage`와 `칸_damage`를 한 덩어리로 더한 뒤 치명타 3배, 받는 쪽 보정(상태 이상, 보스와 정면 감소).
+- `encounters`: 전투 수, `time`: 초, `then`: 끝난 뒤 붙는 항목(먼 빛의 축복).
+
+**수치 이름**
+- 피해: `damage`, `attack_damage`, `q_damage`, `magic_damage`, `dash_damage`, `e_damage`, `call_damage`, `effect_damage`(추가 피해만), `armor_damage`, `trap_damage`, `crit`, `칸_crit`, `crit_damage`, `knockback`
+- 리샤: `max_hp`, `max_over`, `heal`, `move_speed`, `guard_move_speed`, `dodge`, `hurt_invuln`, `damage_taken`, `attack_speed`, `attack_range`, `attack_angle`, `attack_step`, `guard_max`, `guard_cooldown`, `guard_angle`, `guard_convert`, `taunt_radius`, `throw_range`, `throw_speed`, `throw_cooldown`, `hover_time`, `shield_radius`, `shield_timeout`, `leap_width`, `e_duration`, `e_cooldown`, `e_radius`, `dash_count`, `dash_distance`, `dash_cooldown`, `dash_invuln`
+- 적: `enemy_damage`, `enemy_hp`, `boss_hp`, `enemy_speed`, `enemy_pace`, `enemy_count`
+- 판: `start_credits`, `start_revives`, `start_dice`(문), `start_pick_dice`(선택지), `revive_ratio`, `rare_chance`, `epic_chance`, `gold_chance`, `price`, `credit_gain`, `shard_gain` 등 `재화_gain`, `room_heal`, `region_interest`, `call_gain`, `call_start`, `fountain_heal`, `fountain_chance`, `chest_chance`, `chest_reward`
+
+**조건(when)**: `slot`, `tag`(step1~3, throw, return, recall, leap, trap), `back`, `undamaged`, `armored`, `boss`, `elite`, `kind`, `foe_hp_below`, `statuses_min`, `status`, `far`, `near`, `hp_below`, `hp_above`, `over_min`, `shield_out`, `e_active`, `in_fight`, `in_boss`. 더하려면 `mods/conditions.gd`.
+
+**사건(event)** ctx에는 `game`, `pos`와 아래 값이 있다.
+- 적에게: `hit`·`kill`·`crit`(target, hit, slot, dealt), `effect_hit`(추가 피해), `armor_break`, `status`(target, status), `spawn`, `boss_phase`
+- 리샤: `swing`(step, dir), `throw`, `catch`, `leap_end`, `dash_start`, `dash_end`(from), `guard`(attacker, amount), `evade`(대쉬로 피함. 닿아 있는 틱마다 오므로 `cooldown`을 쓴다), `dodge`, `before_hurt`(`ctx["cancel"] = true`면 무효), `hurt`(dealt), `death`(`ctx["revive"]`에 체력을 넣으면 일어남), `e_start`, `e_end`, `call`(charge 1 또는 4), `tick`(delta)
+- 판: `room_start`, `room_end`(kind, hurt), `room_exit`, `relic`(id)
+
+**효과(do)**: `mods/effects/`나 `meta/effects/`에 `extends ModEffect` 파일을 두면 파일 이름이 곧 `do`다. 있는 것: `chain`, `area`, `call_area`, `status`, `heal`, `stack`, `grant`(잠깐 붙는 보정). 피해는 `strike()`, 고정 피해는 `flat()`(0.45배), 장판은 `game.add_zone()`(zone.gd 첫머리).
+
+**상태 이상**: `Status.DEFS`에 한 줄. `burst`(늦게 터짐), `tick`(지속 피해), `none`. `stats`의 `dealt, taken, speed, pace`는 겹침마다 더해진다.
+
+**유물**: `Relics.ALL`에 `line`, `slot`, `tier`, `needs`(선행 묶음들), `pickable`, `levels`. 선택지 규칙은 `mods/offers.gd`. 유물이 한 개라도 있는 계열만 문에 나온다.
+
+## 적과 보스
+- `Foes.ALL`에 넣고 `cost`와 `regions`를 적으면 편성에 나온다: `hp, radius, speed, keep(거리), rest, color, shape(box/sphere/cylinder/capsule), height, ranged, light(약한 공격에도 경직), steady(경직 없음), immovable, front(정면 피해 배율), tags, from(지역 안 순번), max(물결마다), mid(중간 보스의 추가 공격), attacks`. tags의 `machine`은 E에 정지한다.
+- 공격 공통: `type, start(시작 거리), min, windup, active, recovery, interval, damage, unblockable, then(이어질 공격 번호), chained(then으로만 씀), status`. 종류별 값은 `foes/attacks/`의 각 파일 첫머리. 새 파일을 두면 파일 이름이 곧 `type`이다.
+- 더 쓸 수 있는 키: `parts`(겉모습 도형), `turn`(초당 도는 각도), `strafe`(옆으로 빨리 돎), `open_recovery`(공격 뒤 빈틈에는 정면 방어가 풀림). 공격 종류: `blink`, `shelter`, `explode`, `vanish`.
+- 특별한 행동은 `"script": "res://scripts/foes/이름.gd"`(Foe나 Boss를 이음). 얇은 보호막은 `enemy.barrier`.
+- 이름 끝의 `+`는 정예, `*`는 중간 보스(HP 6배, 크기 1.5배).
+- 보스는 `Bosses.ALL`: `open`(처음 쓰는 공격 번호), `phases[{at, summon, invuln, attacks, speed_mul}]`, 막대가 여럿이면 `bars[{hp, open, phases}]`(첫 막대의 체력은 `hp`). `regions.gd`의 `bosses`는 조합들의 목록이고 하나를 뽑는다.
+- **아직 없는 보스 이름은 붉은 강습 기체로 대신 나온다.** 그 지역의 적이 하나도 없으면 전체 적에서 뽑는다.
+
+## 판 밖 성장
+- 탐사선의 자리는 `meta/ship.gd`의 `STATIONS`. `ui/meta/<id>.gd`(`extends Screen`, `build()`에서 `add_label`, `add_button`)를 두면 '준비 중' 대신 열린다. `get_meta("info")`에 자리 정보, `app.save`에 저장, 휴식 구역에서도 `keepsakes`가 열리며 이때는 `app.run`이 있다(`Loadout.put_keepsake`를 `change_mods`로 감싼다).
+- 한 판에 싣는 곳은 `meta/loadout.gd`, 저장의 새 항목은 `Save.defaults()`, 재화는 `save.gain`과 `save.spend`. 바꾼 뒤 `save.write()`.
+- 아직 없는 것: 물건의 전투 수 세기, 도움 모드의 효과, 해금 규칙, 공사의 효과, 대사 표시.
+
+## 시험 (`godot --headless --fixed-fps 60 --path game --script …`)
+- `res://tests/run_flow_tests.gd -- mods,boss` : 이름으로 골라 실행. `full:1-10`은 시드 범위. 데이터를 더하면 `mods`가 이름, 설명, 효과 파일을 검사한다.
+- `res://tests/run_tests.gd` : 훈련실 규칙. `res://tests/sim.gd` : 재미 기준. `bot.gd`와 `sim.gd`는 고치지 않는다.
+- 화면 저장: `--path game --script res://tests/capture_run.gd -- 폴더` (`--headless` 없이)
+
+## 동료: 외상, 계약, 의뢰서
+- 규칙은 `meta/companions.gd`. 의뢰 조건은 `REQUESTS`에 한 줄, 센 값은 `Companions.count(save, 인물, 양)`. 호감도(`level`)는 혜택만 정한다. 합류 여부는 `save.data["crew"]`.
+- 계약은 `data/pacts.gd`의 얻는 것(`GAINS`)과 대가(`COSTS`)의 짝. 이름은 `dark_berry+thin_stem`처럼 적고 `Pacts.find`가 합친다. 화면 글 `text`와 수치를 함께 고친다.
+- 외상은 `state.debt`. 빌리는 규칙은 `RunDirector.can_borrow`와 `_on_credit`, 갚는 곳은 `_settle_debt`, 갚는 지역은 `state.debt_due`. 시리우스의 설명은 `_explain_loan`.
+- 화면이 닫힌 뒤 불리는 콜백(이야기, 예약)은 `talk.gd`처럼 static으로 만든다. 닫힌 화면의 함수는 불리지 않는다.
+- 비교 측정: `studio/tools/pact-check.py`
+
+## 지형
+- 배치는 `run/terrain_maker.gd`가 무작위로 정한다(지역별 재료는 `regions.gd`의 `terrain`). 웅덩이의 `shift`와 함정의 `roam`은 전투 중에 자리를 옮긴다.
+- `scripts/terrain.gd`: 기둥, 물, 쇳물, 틈의 규칙과 수치. `scripts/run/terrain_maker.gd`: 구역마다 배치. 지역별 목록은 `data/regions.gd`의 `terrain`(기둥 수, 무작위로 고르는 묶음 `sets`, 보스방).
+- 피해 분류(tags): `trap`(모든 지형), `fire`(화염구와 쇳물. 젖으면 절반), `fall`(추락), `lightning`(젖은 적에게 +30%). 기둥이 충격파를 막으면 사건 `cover`가 난다.
+- 시험: `tests/run_terrain_tests.gd`

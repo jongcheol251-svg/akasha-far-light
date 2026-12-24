@@ -1,0 +1,283 @@
+extends "res://tests/run_foe_tests.gd"
+## 지형 시험. 실행: ... --headless --fixed-fps 60 --path game --script res://tests/run_terrain_tests.gd [-- pillars,water,lava,gap,shift,rooms]
+
+
+func _go() -> void:
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root.content_scale_size = Vector2i(1280, 720)
+	await process_frame
+	var args := ",".join(OS.get_cmdline_user_args()).split(",", false)
+	if args.is_empty():
+		args = ["pillars", "water", "lava", "gap", "shift", "rooms"]
+	for item in args:
+		section = item
+		await call("_t_" + item)
+		print("[%s] 끝" % section)
+	await _drop()
+	print("검사 %d개, 실패 %d개" % [checks, failures])
+	OS.delay_msec(200)
+	await process_frame
+	quit(1 if failures > 0 else 0)
+
+
+func _field(layout: Dictionary) -> void:
+	await _lab()
+	var full := {"half": Vector2(14, 10)}
+	full.merge(layout, true)
+	game.load_room(full)
+	game.lisha.reset()
+	game.phase = Game.Phase.FIGHT
+	game.host = null
+	game.waves.reset()
+
+
+## 전투 판정이 끝나지 않게 지형과 고리만 진행한다
+func _run_world(ticks: int, dash_dir: Vector3 = Vector3.ZERO) -> void:
+	for i in ticks:
+		game.lisha.tick(DELTA)
+		for enemy: Enemy in game.enemies.duplicate():
+			enemy.tick(DELTA)
+		for ring: ShockRing in game.rings.duplicate():
+			ring.tick(DELTA)
+			if ring.done:
+				game.rings.erase(ring)
+				ring.queue_free()
+		game.terrain.tick(DELTA)
+		Status.tick(game.lisha, DELTA, game)
+		game._prune()
+
+
+func _dummy(at: Vector3, hp: float = 100.0, kind: String = "robot") -> Enemy:
+	var enemy := game.spawn_enemy(kind, at)
+	enemy.max_hp = hp
+	enemy.hp = hp
+	enemy.cooldown = 1.0e6
+	enemy.speed = 0.0
+	return enemy
+
+
+func _t_pillars() -> void:
+	var wall := {"pillars": [Vector3(0, 1.0, -3)]}
+	await _field(wall)
+	game.lisha.position = Vector3(0, 0, 0)
+	game.add_ring(Vector3(0, 0, -6))
+	_run_world(180)
+	_check(game.lisha.hp == game.lisha.max_hp(), "기둥 뒤에서는 충격파를 맞지 않음")
+	await _field(wall)
+	game.lisha.position = Vector3(3, 0, -3)
+	game.add_ring(Vector3(0, 0, -6))
+	_run_world(180)
+	_check(game.lisha.hp < game.lisha.max_hp(), "기둥 옆에서는 맞음")
+	await _field(wall)
+	game.lisha.position = Vector3(0, 0, -4.6)
+	game.add_ring(Vector3(0, 0, -6.5))
+	_run_world(180)
+	_check(game.lisha.hp < game.lisha.max_hp(), "기둥 앞에서는 맞음")
+	# 세 번 막으면 무너지며 주위 적이 다친다
+	await _field(wall)
+	game.lisha.position = Vector3(0, 0, 0)
+	var near := _dummy(Vector3(2.2, 0, -3))
+	var far := _dummy(Vector3(8, 0, -3))
+	for i in 3:
+		_check(Arena.pillars.size() == 1, "무너지기 전 %d" % i)
+		game.add_ring(Vector3(0, 0, -6))
+		_run_world(150)
+	_check(Arena.pillars.is_empty(), "세 번 막으면 무너짐")
+	_check(near.hp < 100.0 and far.hp == 100.0, "무너질 때 가까운 적만 다침")
+	game.add_ring(Vector3(0, 0, -6))
+	_run_world(180)
+	_check(game.lisha.hp < game.lisha.max_hp(), "무너진 뒤에는 막아 주지 않음")
+	# 광선
+	_check(is_equal_approx(Arena.ray_length(Vector3.ZERO, Vector3.RIGHT, 9.0), 9.0), "기둥이 없으면 광선 길이 그대로")
+	Arena.use({"pillars": [Vector3(4, 1, 0)]})
+	_check(is_equal_approx(Arena.ray_length(Vector3.ZERO, Vector3.RIGHT, 9.0), 3.0), "광선은 기둥 앞에서 끊김")
+	_check(is_equal_approx(Arena.ray_length(Vector3.ZERO, Vector3.LEFT, 9.0), 9.0), "반대쪽 광선은 그대로")
+	# 돌진하는 적
+	for kind: String in Foes.ALL:
+		var list: Array = Foes.ALL[kind].get("attacks", [])
+		for index in list.size():
+			if list[index]["type"] != "charge" or Foes.ALL[kind].has("script"):
+				continue
+			await _field({"pillars": [Vector3(0, 1.0, 0)]})
+			var foe := _ready_attack(kind, index, false)
+			foe.position = Vector3(0, 0, -3.0 - foe.radius)
+			game.lisha.position = Vector3(0, 0, 3)
+			game.lisha.invuln = 100.0
+			var stunned := false
+			for i in 180:
+				_run_world(1)
+				stunned = stunned or foe.stun > 0.5
+			_check(stunned, "%s: 기둥에 돌진하면 기절" % kind)
+
+
+func _t_water() -> void:
+	await _field({"patches": [{"type": "water", "at": Vector3(5, 0, 0), "radius": 2.0}]})
+	var wet := _dummy(Vector3(5, 0, 0))
+	var dry := _dummy(Vector3(-5, 0, 0))
+	game.lisha.position = Vector3(5, 0, 1.2)
+	_run_world(2)
+	_check(wet.statuses.has("wet") and not dry.statuses.has("wet") and game.lisha.statuses.has("wet"), "물에 들어가면 젖음")
+	_check(Status.factor(game.lisha, "speed") < 1.0, "젖으면 느려짐")
+	var bolt: Array[String] = ["effect", "lightning"]
+	for enemy: Enemy in [wet, dry]:
+		game.combat.apply(enemy, 10.0, "effect", Vector3.ZERO, null, bolt)
+		Status.add(game, enemy, "chill", 1.0)
+	_check(is_equal_approx(100.0 - wet.hp, 13.0) and is_equal_approx(100.0 - dry.hp, 10.0), "젖은 적은 번개 피해 +30%")
+	_check(wet.statuses["chill"]["stacks"] == 2 and dry.statuses["chill"]["stacks"] == 1, "젖은 적은 서리가 더 쌓임")
+	game.lisha.position = Vector3(0, 0, 0)
+	_run_world(130)
+	_check(not game.lisha.statuses.has("wet"), "나오면 마름")
+
+
+func _t_lava() -> void:
+	var pool := {"patches": [{"type": "lava", "at": Vector3(5, 0, 0), "radius": 1.5}]}
+	await _field(pool)
+	game.lisha.position = Vector3(5, 0, 0)
+	_run_world(24)
+	var burnt: float = game.lisha.max_hp() - game.lisha.hp
+	_check(is_equal_approx(burnt, 5.0), "쇳물은 0.4초마다 5: %s" % burnt)
+	game.lisha.hp = game.lisha.max_hp()
+	Status.soak(game.lisha)
+	_run_world(24)
+	_check(is_equal_approx(game.lisha.max_hp() - game.lisha.hp, 2.5), "젖으면 절반")
+	game.phase = Game.Phase.READY
+	game.lisha.hp = game.lisha.max_hp()
+	_run_world(60)
+	_check(game.lisha.hp == game.lisha.max_hp(), "전투가 아니면 식어 있음")
+	# 적: 돌아가고, 밀어 넣으면 다치고, 스스로 나온다
+	await _field(pool)
+	var walker := game.spawn_enemy("robot", Vector3(9.5, 0, 0))
+	walker.cooldown = 1.0e6
+	game.lisha.position = Vector3(0, 0, 0)
+	game.lisha.invuln = 100.0
+	_run_world(420)
+	_check(walker.hp == walker.max_hp and Shapes.flat_distance(walker.position, game.lisha.position) < 3.0, "적은 쇳물을 돌아서 옴: %s" % walker.position)
+	await _field(pool)
+	var shoved := _dummy(Vector3(5, 0, 0))
+	shoved.position = Vector3(5, 0, 0.3)
+	shoved.speed = 3.0
+	_run_world(90)
+	_check(shoved.hp < 100.0, "밀려 들어간 적은 다침")
+	_check(not game.terrain.inside(game.terrain.patches[0], shoved.position), "스스로 나옴")
+
+
+func _t_gap() -> void:
+	var hole := {"patches": [{"type": "gap", "at": Vector3(5, 0, 0), "size": Vector2(1.5, 1.0), "axis": Vector3.RIGHT, "travel": 0.0, "period": 7.0, "offset": 0.0}]}
+	await _field(hole)
+	game.lisha.position = Vector3(2, 0, 0)
+	_run_world(2)
+	game.lisha.position = Vector3(5, 0, 0)
+	_run_world(12)
+	_check(is_equal_approx(game.lisha.max_hp() - game.lisha.hp, 12.0), "떨어지면 피해 12")
+	_check(Shapes.flat_distance(game.lisha.position, Vector3(2, 0, 0)) < 0.5, "안전했던 자리로 돌아옴")
+	_run_world(60)
+	_check(is_equal_approx(game.lisha.max_hp() - game.lisha.hp, 12.0), "되풀이해 떨어지지 않음")
+	# 대쉬로 건너뜀
+	await _field(hole)
+	game.lisha.position = Vector3(3.3, 0, 0)
+	game.input.held[&"move_right"] = true
+	game.input.pressed[&"dash"] = true
+	_run_world(1)
+	game.input.end_tick()
+	_run_world(14)
+	game.input.release_all()
+	_check(game.lisha.hp == game.lisha.max_hp() and game.lisha.position.x > 6.0, "대쉬로 건너뜀: %s" % game.lisha.position)
+	# 적
+	await _field(hole)
+	var foe := _dummy(Vector3(2.9, 0, 0))
+	foe.push(Vector3.RIGHT, 1.5)
+	_run_world(30)
+	_check(is_equal_approx(foe.hp, 40.0) and foe.stun > 0.0, "밀쳐진 적은 떨어져 60%% 피해: %s" % foe.hp)
+	_check(not game.terrain.inside(game.terrain.patches[0], foe.position), "틈 밖으로 돌아옴: %s" % foe.position)
+	await _field(hole)
+	var elite := _dummy(Vector3(2.9, 0, 0))
+	elite.make_elite()
+	elite.push(Vector3.RIGHT, 1.5)
+	_run_world(30)
+	_check(elite.hp == 100.0, "방어구가 있는 정예는 떨어지지 않음")
+	# 움직이는 틈이 서 있는 적을 떨어뜨리지 않고 밀고 간다
+	hole["patches"][0]["travel"] = 4.0
+	await _field(hole)
+	var stander := _dummy(Vector3(8, 0, 0))
+	_run_world(420)
+	_check(stander.hp == 100.0, "틈이 다가와도 적은 비켜섬")
+
+
+## 자리를 옮기는 웅덩이와 떠도는 화염구
+func _t_shift() -> void:
+	var pool: Array = []
+	var parts := TerrainMaker.pool_parts(Vector3(-8, 0, -4), 1.2, 0.0)
+	for i in 2:
+		pool.append({"type": "lava", "at": parts[i], "radius": 1.2 * (1.0 if i == 0 else 0.75), "pool": 0, "size": 1.2, "shift": 8.0})
+	for new_seed in 12:
+		await _field({"patches": pool, "terrain_seed": new_seed, "pillars": [Vector3(4, 1, 0)]})
+		game.lisha.position = Vector3(12, 0, 8)
+		game.lisha.invuln = 1000.0
+		var old: Vector3 = game.terrain.patches[0]["at"]
+		_run_world(60 * 6)
+		_check(game.terrain._pools[0]["marks"].is_empty() and game.terrain.patches[0]["at"] == old, "옮기기 전")
+		_run_world(60)
+		_check(game.terrain._pools[0]["marks"].size() == 2 and game.terrain.patches[0]["at"] == old, "새 자리를 먼저 보여 줌")
+		var next: Array = game.terrain._pools[0]["next"].duplicate()
+		_run_world(70)
+		_check(game.terrain.patches[0]["at"] == next[0] and game.terrain.patches[1]["at"] == next[1] and next[0] != old, "보여 준 자리로 옮김")
+		_check(not game.terrain.inside(game.terrain.patches[0], Vector3(4, 0, 0), 1.0), "기둥을 피함")
+	await _field({"terrain_seed": 3, "pillars": [Vector3(4, 1, 0)]})
+	game.lisha.position = Vector3(12, 0, 8)
+	game.lisha.invuln = 1000.0
+	var zone := game.add_zone(Vector3(-5, 0, 0), TerrainMaker.trap({"type": "vents", "at": Vector3.ZERO, "delay": 1.0, "roam": true}))
+	var places := {}
+	var steady := true
+	var last := zone.position
+	for i in 60 * 13:
+		zone.tick(DELTA)
+		places[zone.position] = true
+		if zone.delay > Balance.EPS and zone.delay < 2.6:
+			steady = steady and zone.position == last
+		last = zone.position
+	_check(steady, "터지기 2.6초 전부터는 자리를 바꾸지 않음")
+	_check(places.size() == 5, "터질 때마다 자리를 옮김: %d" % places.size())
+	_check(places.keys().all(func(p: Vector3) -> bool: return Shapes.flat_distance(p, Vector3(4, 0, 0)) > 2.2), "함정도 기둥을 피함")
+
+
+func _t_rooms() -> void:
+	var folder := "user://terrain_%d.json" % OS.get_process_id()
+	var save := Save.new(folder)
+	save.wipe()
+	var run := RunDirector.new(Loadout.new_run(save, 3), save, null)
+	await _new_game()
+	run.game = game
+	var seen := {}
+	var spread := {}
+	for region in 4:
+		spread[region] = []
+		run.state.region = region
+		for kind: String in ["fight", "mid", "boss", "shop"]:
+			for n in 60:
+				game.fight_rng.seed = region * 1000 + n
+				var layout := run._layout(kind)
+				Arena.use(layout)
+				var start: Vector3 = layout["start"]
+				game._build_room(layout)
+				for patch: Dictionary in layout["patches"]:
+					seen[patch["type"]] = true
+					if patch["type"] in ["lava", "gap"]:
+						_check(not game.terrain.inside(patch, start, 0.8), "시작 자리가 안전함 %d %s %d" % [region, kind, n])
+				for trap: Dictionary in layout["traps"]:
+					seen[trap["type"]] = true
+					_check(Shapes.flat_distance(trap["at"], start) > 2.0, "시작 자리에 함정 없음")
+				for pillar in Arena.pillars:
+					var at := Vector3(pillar.x, 0, pillar.z)
+					_check(at.length() > pillar.y + 1.2 and Shapes.flat_distance(at, start) > pillar.y + 1.5 and absf(at.x) + pillar.y < Arena.half.x - 1.5, "보상과 시작 자리를 막지 않는 기둥")
+					_check(layout["patches"].all(func(p: Dictionary) -> bool: return not game.terrain.inside(p, at, pillar.y)), "기둥과 겹치지 않는 지형")
+				spread[region].append(layout["pillars"].size() * 100 + layout["patches"].size() * 10 + layout["traps"].size())
+				_check((kind != "boss" or Arena.pillars.size() == 2) and (kind != "shop" or layout["patches"].is_empty() and Arena.pillars.is_empty()), "%s의 기둥과 지형" % kind)
+	for region in 4:
+		var kinds := {}
+		for one: int in spread[region]:
+			kinds[one] = true
+		_check(kinds.size() >= 6, "지역 %d의 방 구성이 다양함: %d가지" % [region, kinds.size()])
+	_check(seen.size() == 5, "지형 종류가 모두 나옴: %s" % str(seen.keys()))
+	for tail: String in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(folder + tail):
+			DirAccess.remove_absolute(folder + tail)

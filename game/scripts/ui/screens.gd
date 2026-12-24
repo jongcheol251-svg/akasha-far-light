@@ -1,0 +1,45 @@
+class_name Screens
+extends CanvasLayer
+## 선택 화면을 하나씩 띄운다. 열려 있는 동안 전투는 멈춘다.
+## ask 요청: {title, body, options[{title, note, text, color, enabled}], on_pick(번호), cancel(닫기 단추 글자, 없으면 꼭 골라야 함),
+##            on_cancel, reroll(Callable), reroll_text}
+
+var app: App
+var current: Screen = null
+
+
+func _init() -> void:
+	layer = 10
+
+
+func ask(request: Dictionary) -> void:
+	var screen := ChoiceScreen.new()
+	screen.request = request
+	open(screen)
+
+
+## 탐사선의 자리와 휴식 구역의 '물건 교체'가 쓰는 화면
+func station(id: String, info: Dictionary = {}) -> void:
+	app.open_station(id, info)
+
+
+func open(screen: Screen) -> void:
+	close()
+	current = screen
+	screen.app = app
+	screen.screens = self
+	add_child(screen)
+	screen.build()
+	screen.focus_first()
+	if app.game != null:
+		app.game.set_frozen(true)
+
+
+func close() -> void:
+	if current == null:
+		return
+	current.queue_free()
+	remove_child(current)
+	current = null
+	if app.game != null:
+		app.game.set_frozen(false)

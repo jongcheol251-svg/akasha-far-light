@@ -1,0 +1,224 @@
+class_name Offers
+extends RefCounted
+## 유물과 개조의 선택지를 만드는 규칙(boons.md 1~3절).
+## 선택지: {id, rarity, level, replace(바뀌는 유물 id 또는 ""), then(먼 빛의 축복 id)}
+
+const RARITY_NAMES: Array[String] = ["일반", "희귀", "영웅", "전승"]
+const RARITY_COLORS: Array[Color] = [Color(0.85, 0.87, 0.9), Color(0.4, 0.65, 1.0), Color(0.8, 0.45, 1.0), Color(1.0, 0.55, 0.25)]
+const DUO_COLOR := Color(0.45, 1.0, 0.55)
+const LEGEND_COLOR := Color(1.0, 0.75, 0.2)
+## 빈 칸을 먼저 채우는 순서. 부름은 여기에 없다
+const PRIORITY: Array[String] = ["attack", "q", "dash", "magic"]
+## 계열별 [희귀, 영웅] 기본 확률. 없으면 base
+const CHANCES := {"base": [0.10, 0.05], "swift": [0.06, 0.03]}
+## 전설과 이중이 선택지에 끼는 확률
+const LEGEND := {"base": 0.12, "swift": 0.01}
+const EXCHANGE := 0.1
+## 한 판에 만나는 계열의 최대 수
+const MAX_LINES := 4
+
+
+## 지금 보상으로 나올 수 있는 계열(신속과 먼 빛 제외)
+static func lines(state: RunState) -> Array[String]:
+	var out: Array[String] = []
+	var met := met_lines(state)
+	for line: String in Relics.LINES:
+		if not Relics.LINES[line].get("special", false) and has_offer(state, line) and (met.size() < MAX_LINES or met.has(line)):
+			out.append(line)
+	return out
+
+
+static func has_offer(state: RunState, line: String) -> bool:
+	for id: String in Relics.ALL:
+		if Relics.ALL[id]["line"] == line and Relics.ALL[id].get("pickable", true):
+			return true
+	return not _owned(state, line).is_empty()
+
+
+static func met_lines(state: RunState) -> Array[String]:
+	var out: Array[String] = []
+	for entry in state.mods.of_source("relic"):
+		var line: String = entry["data"]["line"]
+		if not Relics.LINES[line].get("special", false) and not out.has(line):
+			out.append(line)
+	return out
+
+
+static func _owned(state: RunState, line: String) -> Array[Dictionary]:
+	return state.mods.of_source("relic").filter(func(e: Dictionary) -> bool: return line == "" or e["data"]["line"] == line)
+
+
+## 레벨을 올릴 수 있는 유물
+static func levelable(state: RunState) -> Array[Dictionary]:
+	return _owned(state, "").filter(func(e: Dictionary) -> bool: return e["data"].get("levels", true))
+
+
+static func roll(state: RunState, line: String, boost: bool, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	if line == "far":
+		return _roll_far(state, boost, rng)
+	var priority: Array[String] = []
+	var general: Array[String] = []
+	var rare: Array[String] = []
+	var taken: Array[String] = []
+	var filled := false
+	for slot: String in Relics.SLOTS:
+		filled = filled or not in_slot(state, slot).is_empty()
+	for id: String in Relics.ALL:
+		var data: Dictionary = Relics.ALL[id]
+		if not (data["line"] == line or data.get("line2", "") == line) or not data.get("pickable", true):
+			continue
+		if not state.mods.find("relic", id).is_empty() or not _allowed(state, data):
+			continue
+		var slot: String = data.get("slot", "")
+		if data.get("tier", 1) >= 3:
+			rare.append(id)
+		elif slot != "" and not in_slot(state, slot).is_empty():
+			taken.append(id)
+		elif slot in PRIORITY:
+			priority.append(id)
+		else:
+			general.append(id)
+	var offers: Array[Dictionary] = []
+	# 전설과 이중은 조건을 채운 것마다 확률로 낀다(조건이 있으므로 첫 유물에는 나오지 않는다)
+	var legend: float = state.mods.stat("legend_chance", LEGEND.get(line, LEGEND["base"]))
+	for id in rare.duplicate():
+		if offers.size() < 3 and rng.randf() < legend:
+			rare.erase(id)
+			offers.append(_offer(state, id, boost, rng))
+	# 빈 칸의 것을 먼저. 이미 채운 칸이 있으면 우선 항목은 하나만
+	var first := mini(offers.size() + (1 if filled else 3), 3)
+	while offers.size() < first and not priority.is_empty():
+		offers.append(_offer(state, _pop(priority, rng), boost, rng))
+	# 채워진 칸이 없을 때는 남은 우선 항목이 모자라야 여기까지 온다
+	general.append_array(priority)
+	while offers.size() < 3 and not general.is_empty():
+		offers.append(_offer(state, _pop(general, rng), boost, rng))
+	var exchange := not taken.is_empty() and rng.randf() < EXCHANGE
+	if exchange and offers.size() == 3:
+		offers.pop_at(rng.randi_range(0, 2))
+	while offers.size() < 3 and not taken.is_empty() and (exchange or general.is_empty()):
+		var id := _pop(taken, rng)
+		var held := in_slot(state, Relics.ALL[id]["slot"])
+		offers.append({"id": id, "rarity": mini(held["rarity"] + 1, 3), "level": held["level"], "replace": held["id"]})
+		exchange = false
+	while offers.size() < 3 and not rare.is_empty():
+		offers.append(_offer(state, _pop(rare, rng), boost, rng))
+	# 새로 줄 것이 모자라면 가진 유물의 레벨 상승으로 채운다
+	for entry in _owned(state, line):
+		if offers.size() < 3 and entry["data"].get("levels", true):
+			offers.append({"id": entry["id"], "rarity": entry["rarity"], "level": entry["level"] + 1, "replace": entry["id"]})
+	return offers
+
+
+## 먼 빛: 저주 3개, 저주마다 축복 하나가 짝
+static func _roll_far(state: RunState, boost: bool, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var curses: Array[String] = []
+	var blessings: Array[String] = []
+	var blessed := false
+	for id: String in Relics.ALL:
+		var data: Dictionary = Relics.ALL[id]
+		if data["line"] != "far":
+			continue
+		var held := not state.mods.find("relic", id).is_empty()
+		blessed = blessed or (held and not data.get("pickable", true))
+		if not held and data.get("pickable", true):
+			curses.append(id)
+		elif not held and not data.get("needs_blessing", false):
+			blessings.append(id)
+	if blessed and state.mods.find("relic", "far_revive_bless").is_empty():
+		blessings.append("far_revive_bless")
+	var offers: Array[Dictionary] = []
+	while offers.size() < 3 and not curses.is_empty() and not blessings.is_empty():
+		var offer := _offer(state, _pop(curses, rng), boost, rng)
+		offer["then"] = _pop(blessings, rng)
+		offers.append(offer)
+	return offers
+
+
+static func _pop(pool: Array[String], rng: RandomNumberGenerator) -> String:
+	return pool.pop_at(rng.randi_range(0, pool.size() - 1))
+
+
+static func _offer(state: RunState, id: String, boost: bool, rng: RandomNumberGenerator) -> Dictionary:
+	var data: Dictionary = Relics.ALL[id]
+	var rarity := 0 if data.get("tier", 1) >= 3 else roll_rarity(state, boost, rng, data["line"])
+	return {"id": id, "rarity": rarity, "level": 1, "replace": ""}
+
+
+static func _allowed(state: RunState, data: Dictionary) -> bool:
+	# needs: 유물 id의 묶음들. 묶음마다 하나 이상 있어야 한다
+	for group: Array in data.get("needs", []):
+		if not group.any(func(id: String) -> bool: return not state.mods.find("relic", id).is_empty()):
+			return false
+	return true
+
+
+static func in_slot(state: RunState, slot: String) -> Dictionary:
+	if slot != "":
+		for entry in state.mods.of_source("relic"):
+			if entry["data"].get("slot", "") == slot:
+				return entry
+	return {}
+
+
+static func roll_rarity(state: RunState, boost: bool, rng: RandomNumberGenerator, line: String = "") -> int:
+	var chances: Array = CHANCES.get(line, CHANCES["base"])
+	var roll_value := rng.randf()
+	var epic := state.mods.stat("epic_chance", chances[1] + (0.125 if boost else 0.0))
+	if roll_value < epic:
+		return 2
+	if boost or roll_value < epic + state.mods.stat("rare_chance", chances[0]):
+		return 1
+	return 0
+
+
+static func apply(state: RunState, offer: Dictionary) -> void:
+	if offer["replace"] != "":
+		state.mods.detach("relic", offer["replace"])
+	var options := {"rarity": offer["rarity"], "level": offer["level"]}
+	if offer.has("then"):
+		options["then"] = offer["then"]
+	state.mods.attach("relic", offer["id"], options)
+	# 한 번만 쓰는 '다음 유물' 보정
+	for entry in state.mods.entries.duplicate():
+		if entry["data"].get("until_relic", false):
+			state.mods.detach(entry["source"], entry["id"])
+
+
+static func card(state: RunState, offer: Dictionary) -> Dictionary:
+	var data: Dictionary = Relics.ALL[offer["id"]]
+	var note := "%s · %s" % [Relics.LINES[data["line"]]["name"], RARITY_NAMES[offer["rarity"]]]
+	var color := RARITY_COLORS[offer["rarity"]]
+	if data.has("line2"):
+		note = "%s + %s · 이중" % [Relics.LINES[data["line"]]["name"], Relics.LINES[data["line2"]]["name"]]
+		color = DUO_COLOR
+	elif data.get("tier", 1) >= 3:
+		note = "%s · 전설" % Relics.LINES[data["line"]]["name"]
+		color = LEGEND_COLOR
+	if data.get("slot", "") != "":
+		note += " · " + Relics.SLOTS[data["slot"]]
+	var text := Mods.describe(data, offer.merged({"data": data}))
+	if offer.has("then"):
+		var bless: Dictionary = Relics.ALL[offer["then"]]
+		text += "\n그 뒤: " + Mods.describe(bless, offer.merged({"data": bless}, true))
+	if offer["replace"] != "" and offer["replace"] != offer["id"]:
+		text += "\n%s 유물과 바뀜" % Relics.ALL[offer["replace"]]["name"]
+	if offer["level"] > 1:
+		text += "\n레벨 %d" % offer["level"]
+	return {"title": data["name"], "note": note, "text": text, "color": color}
+
+
+## 아직 가지지 않은 개조 부품 최대 3개
+static func upgrades(state: RunState, rng: RandomNumberGenerator) -> Array[String]:
+	var pool: Array[String] = []
+	for id: String in Upgrades.ALL:
+		var data: Dictionary = Upgrades.ALL[id]
+		if data["hero"] != state.hero or not state.mods.find("upgrade", id).is_empty():
+			continue
+		if data.get("excludes", []).any(func(other: String) -> bool: return not state.mods.find("upgrade", other).is_empty()):
+			continue
+		pool.append(id)
+	var out: Array[String] = []
+	while out.size() < 3 and not pool.is_empty():
+		out.append(_pop(pool, rng))
+	return out

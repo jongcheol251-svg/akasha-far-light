@@ -1,0 +1,204 @@
+class_name Foe
+extends Enemy
+## 데이터로 만드는 적의 공통 틀. 공격은 attacks/ 폴더의 파일(type 이름)이 맡는다.
+
+var data: Dictionary = {}
+var attacks: Array[FoeAttack] = []
+var current: FoeAttack = null
+
+
+func setup(owner_game: Game, new_data: Dictionary) -> void:
+	data = new_data
+	super.setup(owner_game, new_data)
+
+
+func build() -> void:
+	tags.assign(data.get("tags", []))
+	ranged = data.get("ranged", false)
+	immovable = data.get("immovable", false)
+	var color: Color = data.get("color", Color.GRAY)
+	var tall: float = data.get("height", maxf(radius * 2.0, 0.9))
+	match data.get("shape", "capsule"):
+		"box":
+			body.add_child(paint(Shapes.box(Vector3(radius * 1.7, tall, radius * 1.7), color, Vector3(0, tall * 0.5, 0))))
+		"sphere":
+			body.add_child(paint(Shapes.sphere(radius, color, Vector3(0, tall * 0.5 + 0.3, 0))))
+		"cylinder":
+			body.add_child(paint(Shapes.cylinder(radius, tall, color, Vector3(0, tall * 0.5, 0))))
+		_:
+			tall = maxf(tall, radius * 2.0 + 0.3)
+			body.add_child(paint(Shapes.capsule(radius, tall, color, Vector3(0, tall * 0.5, 0))))
+	# 앞을 알 수 있게
+	body.add_child(Shapes.box(Vector3(radius * 0.5, 0.15, radius * 0.5), Color(1, 0.95, 0.8), Vector3(0, tall * 0.7, radius)))
+	_build_parts()
+	for spec: Dictionary in data.get("attacks", []):
+		attacks.append(FoeAttack.make(self, spec))
+
+
+## 실루엣을 만드는 덧도형. s: box(size), cylinder(size.x 반지름, y 높이, z 윗반지름), sphere(size.x), ring(size.x)
+func _build_parts() -> void:
+	var holder := Node3D.new()
+	holder.scale = Vector3.ONE * float(data.get("scale", 1.0))
+	body.add_child(holder)
+	for part: Dictionary in data.get("parts", []):
+		var size: Vector3 = part["size"]
+		var node: MeshInstance3D
+		match part["s"]:
+			"box":
+				node = Shapes.box(size, part["c"])
+			"cylinder":
+				node = Shapes.cylinder(size.x, size.y, part["c"])
+				if size.z > 0.0:
+					(node.mesh as CylinderMesh).top_radius = size.z
+			"sphere":
+				node = Shapes.sphere(size.x, part["c"])
+			_:
+				node = Shapes.sector(size.x, 360.0, part["c"], size.x * 0.8)
+		node.position = part["at"]
+		node.rotation_degrees = part.get("rot", Vector3.ZERO)
+		holder.add_child(paint(node))
+
+
+func bar_height() -> float:
+	return data.get("height", maxf(radius * 2.0, 0.9)) + 0.6
+
+
+func usable() -> Array[FoeAttack]:
+	return attacks.filter(func(a: FoeAttack) -> bool: return a.usable())
+
+
+func wants_attack() -> bool:
+	return attack == Attack.NONE and cooldown <= 0.0 and stun <= 0.0 and stagger <= 0.0 and not usable().is_empty()
+
+
+func begin_attack() -> void:
+	var pool := usable()
+	if not pool.is_empty():
+		start_attack(pool[game.fight_rng.randi_range(0, pool.size() - 1)])
+
+
+func start_attack(which: FoeAttack) -> void:
+	super.begin_attack()
+	current = which
+	current.begin()
+
+
+func cancel_attack(interval: float) -> void:
+	if attack != Attack.NONE and current != null:
+		current.stop()
+		current.ready_in = maxf(interval, current.spec.get("interval", 1.5))
+	super.cancel_attack(interval)
+
+
+func tick(delta: float) -> void:
+	for item in attacks:
+		item.ready_in = maxf(item.ready_in - delta, 0.0)
+	super.tick(delta)
+
+
+func behave(delta: float) -> void:
+	match attack:
+		Attack.NONE:
+			roam(delta)
+		Attack.WINDUP:
+			attack_time += delta
+			if attack_time < current.windup() - Balance.AIM_LOCK:
+				attack_dir = Shapes.flat_dir(position, game.lisha.position, attack_dir)
+				current.aim()
+			body.rotation.y = Shapes.yaw(attack_dir)
+			if attack_time >= current.windup() - Balance.EPS:
+				attack = Attack.ACTIVE
+				attack_time = 0.0
+				current.fire()
+		Attack.ACTIVE:
+			attack_time += delta
+			current.during(delta)
+			# during에서 기절하거나 끊겼을 수 있다
+			if attack == Attack.ACTIVE and attack_time >= current.spec.get("active", 0.1) - Balance.EPS:
+				attack = Attack.RECOVER
+				attack_time = 0.0
+				current.stop()
+		Attack.RECOVER:
+			attack_time += delta
+			if attack_time >= current.spec.get("recovery", 0.5) - Balance.EPS:
+				current.ready_in = current.spec.get("interval", 1.5)
+				# 화면 밖에서는 이어지는 공격도 시작하지 않는다
+				if current.spec.has("then") and game.camera_rig.is_on_screen(position):
+					start_attack(attacks[current.spec["then"]])
+				else:
+					attack = Attack.NONE
+					cooldown = data.get("rest", 0.4)
+
+
+## 공격하지 않을 때의 움직임. keep 거리를 지키고 가까우면 옆으로 돈다
+func roam(delta: float) -> void:
+	var lisha := game.lisha
+	var distance := Shapes.flat_distance(position, lisha.position)
+	var to := Shapes.flat_dir(position, lisha.position, attack_dir)
+	if data.has("turn"):
+		var most := deg_to_rad(data["turn"]) * delta
+		body.rotation.y += clampf(angle_difference(body.rotation.y, Shapes.yaw(to)), -most, most)
+	else:
+		body.rotation.y = Shapes.yaw(to)
+	if speed <= 0.0:
+		return
+	var keep: float = data.get("keep", 1.5)
+	var side := to.rotated(Vector3.UP, PI * 0.5)
+	if distance > keep + 0.2:
+		walk(to, delta)
+	elif distance < keep - 0.6 and keep > 2.0:
+		walk(-to, delta)
+	else:
+		walk(side * (1.0 if data.get("strafe", false) else 0.4), delta)
+
+
+## 기둥에 정면으로 막히면 옆으로 돌아간다
+func walk(dir: Vector3, delta: float) -> void:
+	for pillar in Arena.pillars:
+		var to := Vector3(pillar.x - position.x, 0, pillar.z - position.z)
+		if to.length() - pillar.y - radius < 0.3 and dir.normalized().dot(to.normalized()) > 0.3:
+			var around := Vector3(-to.z, 0, to.x).normalized()
+			if around.dot(dir) < 0.0:
+				around = -around
+			dir = around * dir.length()
+			break
+	super.walk(dir, delta)
+
+
+## front: 앞쪽 120°에서 받는 피해의 배율(1보다 작으면 정면이 단단하다). 효과, 고리, 폭발은 막지 못한다
+func receive(hit: Combat.Hit) -> void:
+	var opened: bool = data.get("open_recovery", false) and (attack == Attack.RECOVER or stun > 0.0)
+	if data.has("front") and not opened and not hit.tags.has("effect") and hit.kind != "shock":
+		if heading().angle_to(Shapes.flat_dir(position, hit.source, heading())) <= deg_to_rad(60.0):
+			hit.amount *= data["front"]
+	super.receive(hit)
+
+
+func react(hit: Combat.Hit) -> void:
+	if data.get("steady", false) or data.get("mid_boss", false):
+		return
+	if hit.kind != "slash" or data.get("light", false):
+		stagger = Balance.STAGGER
+		cancel_attack(0.5)
+
+
+func update_telegraph() -> void:
+	if current == null:
+		return
+	if attack == Attack.WINDUP:
+		current.show_mark(clampf(attack_time / current.windup(), 0.05, 1.0))
+	elif attack != Attack.ACTIVE:
+		current.stop()
+
+
+## 곁에 다른 적을 부른다
+func call_in(kinds: Dictionary) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for title: String in kinds:
+		for i in int(kinds[title]):
+			var side := Vector3(sin(TAU * out.size() / 5.0), 0, cos(TAU * out.size() / 5.0)) * (radius + 2.0)
+			var foe := game.spawn_enemy(title, Shapes.clamp_room(position + side, 0.8))
+			foe.caller = self
+			foe.cooldown = 1.0
+			out.append(foe)
+	return out

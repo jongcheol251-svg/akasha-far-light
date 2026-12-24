@@ -1,0 +1,55 @@
+class_name Loadout
+extends RefCounted
+## 판 밖 성장을 한 판에 싣는다: 기록기, 물건, 장비 형태, 계약. 공사와 도움 모드는 MetaRules.attach_ship_mods가 구역마다 붙인다.
+
+
+static func new_run(save: Save, seed_value: int) -> RunState:
+	var state := RunState.new()
+	state.start(seed_value)
+	var data := save.data
+	# 계약 '정기 점검'은 기록기를 아래 줄부터 끈다
+	var rows := 12
+	for id: String in data["contracts"]:
+		if Contracts.ALL.has(id):
+			rows -= int(Contracts.ALL[id].get("disable_rows", 0)) * int(data["contracts"][id])
+	for id: String in data["recorder"]:
+		if data["recorder"][id] > 0 and RecorderData.ALL.has(id) and is_on(save, id) and RecorderData.ALL[id]["row"] <= rows:
+			state.mods.attach("recorder", id, {"level": data["recorder"][id]})
+	if Heroes.FORMS.has(data["form"]):
+		state.mods.attach("form", data["form"], {"level": data["forms"].get(data["form"], 1)})
+	for id: String in data["contracts"]:
+		var level: int = data["contracts"][id]
+		if level > 0 and Contracts.ALL.has(id):
+			state.mods.attach("contract", id, {"level": level})
+			for i in level:
+				state.heat += int(Contracts.ALL[id]["heat"][i])
+	put_keepsake(save, state)
+	state.credits += int(state.mods.stat("start_credits", 0.0))
+	state.revives = int(state.mods.stat("start_revives", 0.0))
+	state.revives_max = state.revives
+	Companions.load_out(save, state)
+	state.dice = int(state.mods.stat("start_dice", 0.0))
+	state.pick_dice = int(state.mods.stat("start_pick_dice", 0.0))
+	return state
+
+
+## 같은 줄의 A와 B 가운데 켠 쪽(기본 A)
+static func is_on(save: Save, id: String) -> bool:
+	var line: Dictionary = RecorderData.ALL[id]
+	return save.data["recorder_side"].get(line["row"], "A") == line["side"]
+
+
+## 물건은 한 번에 하나. 휴식 구역에서 바꿀 때도 이것을 부른다
+static func put_keepsake(save: Save, state: RunState) -> void:
+	state.mods.detach_source("keepsake")
+	state.mods.detach_source("keepsake_bonus")
+	var id: String = save.data["keepsake"]
+	if not Keepsakes.ALL.has(id):
+		return
+	var level: int = save.data["keepsakes"].get(id, {}).get("level", 1)
+	state.mods.attach("keepsake", id, {"level": level})
+	# 지니는 순간 받는 것은 판마다 한 번
+	var data: Dictionary = Keepsakes.ALL[id]
+	if data.has("equip_credits") and not state.used.has(id):
+		state.used[id] = true
+		state.credits += int(data["equip_credits"][level - 1])

@@ -1,0 +1,341 @@
+class_name Terrain
+extends Node3D
+## 방의 지형: 기둥(충격파와 광선을 막음), 물, 쇳물, 움직이는 틈. 기획은 studio/design/terrain.md
+## 조각(patch): 물과 쇳물은 {type: water|lava, at, radius}, 틈은 {type: gap, at, size(반 크기 Vector2), axis, travel, period, offset}
+## 웅덩이에 shift(초)가 있으면 그때마다 다른 자리로 옮긴다. 옮기기 WARN초 전부터 새 자리를 보여 준다
+## 싸우는 동안에만 위험하다. 조각이 없는 훈련실에서는 아무 일도 하지 않는다.
+
+const PILLAR_HITS := 3
+const COLLAPSE_DAMAGE := 25.0
+const COLLAPSE_REACH := 1.8
+const CRASH_STUN := 1.2
+const LAVA_DAMAGE := 5.0
+const LAVA_BEAT := 0.4
+const FALL_DAMAGE := 12.0
+const FALL_GRACE := 0.12
+const FALL_FOE := 0.6
+const FALL_STUN := 1.0
+## 발이 가장자리에서 이만큼 안으로 들어가야 닿은 것으로 본다
+const EDGE := 0.2
+const WARN := 1.6
+const COLORS := {"water": Color(0.2, 0.5, 0.95, 0.5), "lava": Color(1.0, 0.32, 0.05, 0.9), "gap": Color(0.0, 0.0, 0.02, 1.0)}
+
+var game: Game
+var patches: Array[Dictionary] = []
+var clock: float = 0.0
+var safe: Vector3 = Vector3.ZERO
+var _pillars: Array[Dictionary] = []
+var _fall: float = 0.0
+## 대상 id → 쇳물에 다시 닿을 때까지, 최근 밀쳐진 시간, 돌아가는 방향
+var _burn: Dictionary = {}
+var _pushed: Dictionary = {}
+var _side: Dictionary = {}
+var rng := RandomNumberGenerator.new()
+## 옮겨 다니는 웅덩이: {parts: 조각 2개, left, next(새 자리 2개), marks(예고 표시)}
+var _pools: Array[Dictionary] = []
+
+
+func build(list: Array, new_seed: int = 0) -> void:
+	rng.seed = new_seed
+	_pools.clear()
+	for child in get_children():
+		child.queue_free()
+	patches.clear()
+	_pillars.clear()
+	_burn.clear()
+	_pushed.clear()
+	_side.clear()
+	clock = 0.0
+	_fall = 0.0
+	for pillar in Arena.pillars:
+		var node := Node3D.new()
+		node.position = Vector3(pillar.x, 0, pillar.z)
+		var mesh := Shapes.cylinder(pillar.y, 1.4, Color(0.48, 0.51, 0.57), Vector3(0, 0.7, 0))
+		node.add_child(mesh)
+		add_child(node)
+		_pillars.append({"node": node, "mesh": mesh, "hits": 0})
+	for spec: Dictionary in list:
+		var patch := spec.duplicate()
+		patch["home"] = patch["at"]
+		var color: Color = COLORS[patch["type"]]
+		var node: MeshInstance3D
+		if patch["type"] == "gap":
+			node = Shapes.instance(BoxMesh.new(), Shapes.material(color, true))
+			(node.mesh as BoxMesh).size = Vector3(patch["size"].x * 2.0, 0.02, patch["size"].y * 2.0)
+			var rim := Shapes.instance(BoxMesh.new(), Shapes.material(Color(0.6, 0.45, 1.0), true), Vector3(0, -0.005, 0))
+			(rim.mesh as BoxMesh).size = Vector3(patch["size"].x * 2.0 + 0.24, 0.01, patch["size"].y * 2.0 + 0.24)
+			node.add_child(rim)
+		else:
+			node = Shapes.sector(patch["radius"], 360.0, color)
+		node.position = Vector3(patch["at"].x, 0.02, patch["at"].z)
+		add_child(node)
+		patch["node"] = node
+		patches.append(patch)
+		if patch.get("shift", 0.0) > 0.0:
+			var same := _pools.filter(func(p: Dictionary) -> bool: return p["parts"][0]["pool"] == patch["pool"])
+			if same.is_empty():
+				_pools.append({"parts": [patch], "left": float(patch["shift"]), "next": [], "marks": []})
+			else:
+				same[0]["parts"].append(patch)
+
+
+func active() -> bool:
+	return game.phase == Game.Phase.FIGHT
+
+
+# --- 기둥 ---
+
+## 충격파를 막았거나 돌진에 부딪혔다. 금이 가다 무너진다
+func hit_pillar(index: int) -> void:
+	if index < 0 or index >= _pillars.size():
+		return
+	var pillar := _pillars[index]
+	pillar["hits"] += 1
+	var mesh: MeshInstance3D = pillar["mesh"]
+	(mesh.material_override as StandardMaterial3D).albedo_color = Color(0.48, 0.51, 0.57).lerp(Color(0.75, 0.3, 0.15), pillar["hits"] / float(PILLAR_HITS))
+	mesh.rotation_degrees.z = 4.0 * pillar["hits"]
+	game.sfx.play("break")
+	if pillar["hits"] < PILLAR_HITS:
+		return
+	var at: Vector3 = (pillar["node"] as Node3D).position
+	var reach := Arena.pillars[index].y + COLLAPSE_REACH
+	(pillar["node"] as Node3D).queue_free()
+	_pillars.remove_at(index)
+	Arena.pillars.remove_at(index)
+	game.feedback.shockwave(at, reach)
+	var tags: Array[String] = ["effect", "collapse"]
+	for enemy: Enemy in game.enemies.duplicate():
+		if enemy.targetable and Shapes.flat_distance(at, enemy.position) <= reach + enemy.radius:
+			game.combat.apply(enemy, COLLAPSE_DAMAGE, "effect", at, null, tags)
+
+
+# --- 조각의 모양 ---
+
+func inside(patch: Dictionary, p: Vector3, margin: float = 0.0) -> bool:
+	if patch["type"] == "gap":
+		return absf(p.x - patch["at"].x) < patch["size"].x + margin and absf(p.z - patch["at"].z) < patch["size"].y + margin
+	return Shapes.flat_distance(p, patch["at"]) < patch["radius"] + margin
+
+
+## 가장자리에서 바깥을 향하는 방향
+func outward(patch: Dictionary, p: Vector3) -> Vector3:
+	var d := Vector3(p.x - patch["at"].x, 0, p.z - patch["at"].z)
+	if patch["type"] != "gap":
+		return d.normalized() if d.length() > 0.01 else Vector3.RIGHT
+	var size: Vector2 = patch["size"]
+	var over := Vector3(d.x - clampf(d.x, -size.x, size.x), 0, d.z - clampf(d.z, -size.y, size.y))
+	if over.length() > 0.001:
+		return over.normalized()
+	# 안쪽이면 가까운 변으로
+	if size.x - absf(d.x) < size.y - absf(d.z):
+		return Vector3(1.0 if d.x >= 0.0 else -1.0, 0, 0)
+	return Vector3(0, 0, 1.0 if d.z >= 0.0 else -1.0)
+
+
+func push_out(p: Vector3, margin: float) -> Vector3:
+	for patch in patches:
+		if patch["type"] == "water" or not inside(patch, p, margin):
+			continue
+		if patch["type"] == "gap":
+			var side := outward(patch, p)
+			if absf(side.x) >= absf(side.z):
+				p.x = patch["at"].x + signf(side.x) * (patch["size"].x + margin)
+			else:
+				p.z = patch["at"].z + signf(side.z) * (patch["size"].y + margin)
+		else:
+			var center: Vector3 = patch["at"]
+			var out: Vector3 = outward(patch, p) * (float(patch["radius"]) + margin)
+			p = Vector3(center.x + out.x, p.y, center.z + out.z)
+		p = Shapes.clamp_room(p, maxf(margin, 0.5))
+	return p
+
+
+# --- 적의 걸음 ---
+
+## 위험한 곳을 돌아가는 방향. 이미 들어가 있으면 가장 가까운 밖으로
+func steer(who: Enemy, dir: Vector3) -> Vector3:
+	if patches.is_empty() or not active():
+		return dir
+	for patch in patches:
+		if patch["type"] == "water":
+			continue
+		var out := outward(patch, who.position)
+		if inside(patch, who.position):
+			return out * dir.length()
+		if not inside(patch, who.position, who.radius + 0.4) or dir.normalized().dot(out) > -0.1:
+			continue
+		var id := who.get_instance_id()
+		var memory: Dictionary = _side.get(id, {})
+		var along := out.rotated(Vector3.UP, PI * 0.5)
+		# 한 번 정한 쪽으로 잠시 계속 돈다(좌우로 떨지 않게)
+		if memory.is_empty() or memory["until"] < clock:
+			memory = {"sign": 1.0 if along.dot(dir) >= 0.0 else -1.0}
+		memory["until"] = clock + 1.0
+		_side[id] = memory
+		return along * float(memory["sign"]) * dir.length()
+	return dir
+
+
+func keep(from: Vector3, next: Vector3) -> Vector3:
+	if patches.is_empty() or not active():
+		return next
+	for patch in patches:
+		if patch["type"] != "water" and inside(patch, next) and not inside(patch, from):
+			return from
+	return next
+
+
+# --- 자리 옮기기 ---
+
+## 기둥과 다른 지형을 피한 무작위 자리. 못 찾으면 있던 자리
+func free_spot(radius: float, now: Vector3, skip: Array = []) -> Vector3:
+	var blocked: Array[Vector3] = Arena.pillars.duplicate()
+	for patch in patches:
+		if not patch in skip:
+			var reach: float = patch["size"].length() if patch["type"] == "gap" else patch["radius"]
+			blocked.append(Vector3(patch["at"].x, reach, patch["at"].z))
+	var at := TerrainMaker.spot(blocked, Arena.half, Arena.cut, radius, rng, 0.2)
+	return now if at == TerrainMaker.NOWHERE else at
+
+
+func _tick_pools(delta: float) -> void:
+	for pool in _pools:
+		var parts: Array = pool["parts"]
+		pool["left"] -= delta
+		if pool["left"] <= WARN and pool["next"].is_empty():
+			var size: float = parts[0]["size"]
+			var now: Vector3 = (parts[0]["at"] + parts[1]["at"]) * 0.5
+			var at := free_spot(size * 1.275, now, parts)
+			pool["next"] = [parts[0]["at"], parts[1]["at"]] if at == now else TerrainMaker.pool_parts(at, size, rng.randf_range(0.0, TAU))
+			for i in 2:
+				var mark := Shapes.sector(parts[i]["radius"], 360.0, Color(COLORS[parts[i]["type"]], 0.3))
+				mark.position = Vector3(pool["next"][i].x, 0.03, pool["next"][i].z)
+				add_child(mark)
+				pool["marks"].append(mark)
+		if pool["left"] > 0.0:
+			continue
+		for i in 2:
+			parts[i]["at"] = pool["next"][i]
+			(parts[i]["node"] as Node3D).position = Vector3(parts[i]["at"].x, 0.02, parts[i]["at"].z)
+			(pool["marks"][i] as Node3D).queue_free()
+		pool["left"] += float(parts[0]["shift"])
+		pool["next"] = []
+		pool["marks"] = []
+
+
+# --- 갱신 ---
+
+func tick(delta: float) -> void:
+	if patches.is_empty():
+		return
+	var on := active()
+	if on:
+		clock += delta
+		_tick_pools(delta)
+	for pool in _pools:
+		for mark: Node3D in pool["marks"]:
+			mark.visible = on
+	for patch in patches:
+		var node: MeshInstance3D = patch["node"]
+		if patch["type"] == "gap":
+			node.visible = on
+			patch["at"] = patch["home"] + patch["axis"] * sin(TAU * clock / float(patch["period"]) + float(patch["offset"])) * float(patch["travel"])
+			node.position = Vector3(patch["at"].x, 0.02, patch["at"].z)
+		elif patch["type"] == "lava":
+			(node.material_override as StandardMaterial3D).albedo_color = COLORS["lava"].darkened(0.12 + 0.12 * sin(clock * 3.0)) if on else Color(0.25, 0.14, 0.12, 0.8)
+	_tick_lisha(delta, on)
+	for enemy: Enemy in game.enemies.duplicate():
+		if enemy.targetable and not enemy.dead:
+			_tick_enemy(enemy, delta, on)
+
+
+func _tick_lisha(delta: float, on: bool) -> void:
+	var lisha := game.lisha
+	if lisha.dead:
+		return
+	var airborne := lisha.state in [Lisha.State.DASH, Lisha.State.LEAP] or lisha.dash.invuln > Balance.EPS
+	var over_gap := false
+	var near_gap := false
+	for patch in patches:
+		var touching := inside(patch, lisha.position, -EDGE)
+		match patch["type"]:
+			"water":
+				if touching and not airborne:
+					Status.soak(lisha)
+			"lava":
+				if on and touching and not airborne and _burns(lisha, delta):
+					var tags: Array[String] = ["status", "trap", "fire"]
+					game.combat.apply(lisha, LAVA_DAMAGE, "hurt", patch["at"], null, tags)
+			"gap":
+				over_gap = over_gap or touching
+				near_gap = near_gap or inside(patch, lisha.position, 0.6)
+	_cool(lisha, delta)
+	if not on or not near_gap:
+		safe = lisha.position
+	if not on or not over_gap or airborne or lisha.dead:
+		_fall = 0.0
+		return
+	_fall += delta
+	if _fall < FALL_GRACE:
+		return
+	_fall = 0.0
+	game.feedback.burst(lisha.position, lisha.radius)
+	var tags: Array[String] = ["status", "trap", "fall"]
+	game.combat.apply(lisha, FALL_DAMAGE, "hurt", lisha.position, null, tags)
+	if not lisha.dead:
+		lisha.land(push_out(safe, 0.7))
+		game.sfx.play("hurt")
+
+
+func _tick_enemy(enemy: Enemy, delta: float, on: bool) -> void:
+	var id := enemy.get_instance_id()
+	if enemy.knock_time > Balance.EPS:
+		_pushed[id] = clock + 0.2
+	for patch in patches:
+		if not inside(patch, enemy.position, -EDGE):
+			continue
+		match patch["type"]:
+			"water":
+				Status.soak(enemy)
+			"lava":
+				if on and _burns(enemy, delta):
+					var tags: Array[String] = ["effect", "trap", "fire"]
+					game.combat.apply(enemy, game.mods.stat("trap_damage", LAVA_DAMAGE), "effect", patch["at"], null, tags)
+			"gap":
+				if on:
+					_over_gap(enemy, _pushed.get(id, -1.0) >= clock)
+		if enemy.dead:
+			return
+	_cool(enemy, delta)
+
+
+func _over_gap(enemy: Enemy, was_pushed: bool) -> void:
+	var foe := enemy as Foe
+	var heavy: bool = enemy.immovable or enemy.armor > 0.0 or enemy.is_boss or (foe != null and foe.data.get("mid_boss", false))
+	if was_pushed and not heavy:
+		_pushed.erase(enemy.get_instance_id())
+		game.feedback.burst(enemy.position, enemy.radius)
+		var tags: Array[String] = ["effect", "trap", "fall"]
+		game.combat.apply(enemy, enemy.max_hp * FALL_FOE, "effect", enemy.position, null, tags)
+		if enemy.dead:
+			return
+		enemy.knock_time = 0.0
+		enemy.cancel_attack(0.5)
+		enemy.stun = maxf(enemy.stun, FALL_STUN)
+	elif enemy.attack == Enemy.Attack.ACTIVE:
+		return  # 돌진이나 도약으로 지나가는 중
+	enemy.position = push_out(enemy.position, enemy.radius)
+
+
+func _burns(who: Actor, _delta: float) -> bool:
+	var id := who.get_instance_id()
+	if _burn.get(id, 0.0) > Balance.EPS:
+		return false
+	_burn[id] = LAVA_BEAT
+	return true
+
+
+func _cool(who: Actor, delta: float) -> void:
+	var id := who.get_instance_id()
+	if _burn.has(id):
+		_burn[id] = maxf(_burn[id] - delta, 0.0)

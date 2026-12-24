@@ -1,0 +1,78 @@
+class_name Works
+extends RefCounted
+## 탐사선 공사 가운데 판에 영향을 주는 것. 비용은 부품 또는 부양석.
+## needs: 먼저 해야 하는 공사. stats와 on은 구역에 들어갈 때마다 'works' 보정으로 붙는다
+
+const ALL := {
+	"fountain_1": {"name": "치료 장치: 스타폴 시티", "desc": "그 지역에 치료 장치 구역이 생길 수 있음", "cost": {}},
+	"fountain_2": {"name": "치료 장치: 오숀", "desc": "그 지역에 치료 장치 구역이 생길 수 있음", "cost": {"part": 20}},
+	"fountain_3": {"name": "치료 장치: 아키츠", "desc": "그 지역에 치료 장치 구역이 생길 수 있음", "cost": {"part": 40}},
+	"purified": {"name": "정수 필터", "desc": "치료 장치 회복 +10%p", "cost": {"part": 20},
+		"stats": [{"stat": "fountain_heal", "flat": 0.1}]},
+	"holy": {"name": "고급 정수 필터", "desc": "치료 장치 회복 +10%p 추가", "cost": {"part": 40}, "needs": "purified",
+		"stats": [{"stat": "fountain_heal", "flat": 0.1}]},
+	"chest_1": {"name": "시간제 보급 상자", "desc": "전투 구역에 보급 상자가 생길 수 있음", "cost": {"part": 10}},
+	"chest_2": {"name": "보급 상자 확장", "desc": "보급 상자의 보상 +25%", "cost": {"part": 150}, "needs": "chest_1",
+		"stats": [{"stat": "chest_reward", "add": 0.25}]},
+	"chest_3": {"name": "보급 상자 대형화", "desc": "보급 상자의 보상 +25% 추가", "cost": {"part": 500}, "needs": "chest_2",
+		"stats": [{"stat": "chest_reward", "add": 0.25}]},
+	# 항아리 대신 전투를 끝낼 때 크레딧 # 자체
+	"urns_1": {"name": "크레딧 상자", "desc": "전투를 끝낼 때 크레딧 +4", "cost": {"part": 40},
+		"on": [{"event": "room_end", "do": "gain_bonus", "give": "credits", "amount": 4}]},
+	"urns_2": {"name": "크레딧 상자 증설", "desc": "전투를 끝낼 때 크레딧 +4 추가", "cost": {"part": 80}, "needs": "urns_1",
+		"on": [{"event": "room_end", "do": "gain_bonus", "give": "credits", "amount": 4}]},
+	"urns_3": {"name": "크레딧 상자 대량 설치", "desc": "전투를 끝낼 때 크레딧 +4 추가", "cost": {"part": 120}, "needs": "urns_2",
+		"on": [{"event": "room_end", "do": "gain_bonus", "give": "credits", "amount": 4}]},
+	"keepsake_rest": {"name": "휴식 구역 보관함", "desc": "휴식 구역에서 물건을 바꿀 수 있음", "cost": {"part": 10}},
+	"desk": {"name": "고급 공사 설계실", "desc": "부양석 공사가 열림", "cost": {"floatstone": 2}},
+	"dark_hp": {"name": "기록 반응로", "desc": "기록 조각 보상을 받을 때 최대 체력 +5", "cost": {"floatstone": 3}, "needs": "desk",
+		"on": [{"event": "gain", "do": "gain_bonus", "currency": "shard", "give": "max_hp", "amount": 5}]},
+	"card_dice": {"name": "인증 분석기", "desc": "인증 카드 보상을 받을 때 문 다시 뽑기 +1", "cost": {"floatstone": 3}, "needs": "desk",
+		"on": [{"event": "gain", "do": "gain_bonus", "currency": "card", "give": "dice", "amount": 1}]},
+	"part_credit": {"name": "부품 환전기", "desc": "부품 보상을 받을 때 크레딧 +20", "cost": {"floatstone": 3}, "needs": "desk",
+		"on": [{"event": "gain", "do": "gain_bonus", "currency": "part", "give": "credits", "amount": 20}]},
+	"bean_level": {"name": "원두 로스터", "desc": "원두 보상을 받을 때 무작위 유물 레벨 +1", "cost": {"floatstone": 3}, "needs": "desk",
+		"on": [{"event": "gain", "do": "gain_bonus", "currency": "beans", "give": "level", "amount": 1}]},
+	"boss_parts": {"name": "격파 기록 장치", "desc": "지역 보스를 이길 때 부품을 더 받음", "cost": {"floatstone": 4}, "needs": "desk"},
+	"sealed": {"name": "봉쇄 구역 관문", "desc": "위험도 5/10/15 이상에서 지역 1/2/3에 봉쇄 구역이 생길 수 있음", "cost": {"floatstone": 5}, "needs": "desk"},
+	"extreme": {"name": "강적 분석실", "desc": "계약 '강화된 강적'의 4단계가 열림", "cost": {"part": 100}},
+}
+
+
+## 비용이 없는 공사는 처음부터 되어 있다
+static func owned(save: Save, id: String) -> bool:
+	return save.data["works"].has(id) or (ALL.has(id) and ALL[id]["cost"].is_empty())
+
+
+static func can_build(save: Save, id: String) -> bool:
+	if owned(save, id) or not ALL.has(id):
+		return false
+	var needs: String = ALL[id].get("needs", "")
+	if needs != "" and not owned(save, needs):
+		return false
+	for money: String in ALL[id]["cost"]:
+		if save.data["money"][money] < ALL[id]["cost"][money]:
+			return false
+	return true
+
+
+static func build(save: Save, id: String) -> bool:
+	if not can_build(save, id):
+		return false
+	for money: String in ALL[id]["cost"]:
+		save.spend(money, ALL[id]["cost"][money])
+	save.data["works"][id] = true
+	return true
+
+
+## 가진 공사의 효과를 모은 보정 데이터. 없으면 빈 Dictionary
+static func mod_data(save: Save) -> Dictionary:
+	var stats: Array = []
+	var on: Array = []
+	for id: String in ALL:
+		if owned(save, id):
+			stats.append_array(ALL[id].get("stats", []))
+			on.append_array(ALL[id].get("on", []))
+	if stats.is_empty() and on.is_empty():
+		return {}
+	return {"name": "탐사선 공사", "stats": stats, "on": on}

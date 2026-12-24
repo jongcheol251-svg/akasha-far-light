@@ -1,0 +1,53 @@
+class_name RunHud
+extends RefCounted
+## 한 판 동안 전투 화면에 덧그리는 정보. 상태는 읽기만 한다.
+
+
+static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
+	var state := run.state
+	run.draw_props(hud)
+	hud._text(Vector2(size.x * 0.5, 30), "%s  %d번 구역" % [Regions.ALL[state.region]["name"], state.number], 20, Color(0.85, 0.88, 0.95))
+	var lines: Array[String] = ["크레딧 %d" % state.credits]
+	if state.debt > 0:
+		var pledge := run.collateral()
+		lines.append("%s 보스 뒤 외상 %d" % [Regions.ALL[state.debt_due]["name"], state.debt])
+		if state.credits < state.debt and not pledge.is_empty():
+			lines.append("담보: %s" % pledge["data"]["name"])
+	for pact in state.mods.of_source("pact"):
+		# 아래에서 위로 쌓이므로 대가를 먼저 넣는다
+		lines.append("대가: %s" % Pacts.cost_of(pact["id"])["name"])
+		lines.append("계약: %s" % Pacts.gain_of(pact["id"])["name"])
+	if state.revives > 0:
+		lines.append("긴급 회수 보류 %d" % state.revives)
+	if state.dice > 0:
+		lines.append("다시 뽑기 %d" % state.dice)
+	var limit := state.mods.stat("time_limit", 0.0)
+	if limit > 0.0:
+		var left := int(ceilf(maxf(limit - state.region_time, 0.0)))
+		@warning_ignore("integer_division")
+		lines.append("기한 %d:%02d" % [left / 60, left % 60])
+	for i in lines.size():
+		hud._text(Vector2(size.x - 110, size.y - 30 - i * 26), lines[i], 19, Color(1.0, 0.85, 0.45))
+	if run.can_call():
+		var left := size.x * 0.5 + 322
+		for i in 4:
+			hud._bar(Rect2(left + i * 38, size.y - 40, 34, 14), state.call - i, Color(1.0, 0.85, 0.3))
+		hud._text(Vector2(left + 70, size.y - 48), "R  지원 요청", 17, Color.WHITE if state.call >= 1.0 else Color(0.6, 0.6, 0.65))
+	var row := 0
+	for enemy: Enemy in run.game.enemies:
+		if enemy.targetable:
+			hud.edge_arrow(enemy.position, size, Color(1.0, 0.25, 0.25) if enemy.is_boss else Color(1.0, 0.6, 0.25), 18.0 if enemy.is_boss else 9.0)
+		if not enemy.is_boss:
+			continue
+		var boss := enemy as Boss
+		var rect := Rect2(size.x * 0.5 - 260, 44 + row * 34, 520, 18)
+		hud._bar(rect, boss.hp / boss.max_hp, Color(0.45, 0.45, 0.5) if boss.is_warded() else Color(0.9, 0.25, 0.25))
+		var title: String = boss.data["name"] + ("  ×%d" % (boss.bars.size() - boss.bar) if boss.bars.size() - boss.bar > 1 else "")
+		hud._text(rect.get_center() + Vector2(0, 6), title + ("  (무적: 부른 적을 먼저)" if boss.is_warded() else ""), 15)
+		row += 1
+	if not run.chest.is_empty():
+		hud._text(Vector2(size.x * 0.5, 130), "보급 상자 %.1f초" % run.chest["left"], 26, Color(1.0, 0.85, 0.3))
+	if run.notice_time > 0.0:
+		var parts := run.notice.split("\n")
+		for i in parts.size():
+			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + i * 34), parts[i], 26, Color(1.0, 0.92, 0.6))

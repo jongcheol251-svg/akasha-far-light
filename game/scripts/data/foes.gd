@@ -1,0 +1,131 @@
+class_name Foes
+extends RefCounted
+## 적의 표. cost는 편성 값, regions는 나오는 지역(1~4). 형식은 game/README.md
+## 기존 3종은 builtin: 수치는 Balance, 동작은 robot.gd·drone.gd·pod.gd
+## 수치는 run-spec 4절, 거기 없는 값은 모두 # 자체
+## 더 쓰는 키: parts(덧붙이는 도형), turn(돌아서는 속도 초당 도), strafe(옆걸음), open_recovery(마무리 중에는 정면이 열림)
+## cost가 없고 regions가 빈 항목은 소환이나 변신으로만 나온다
+
+const ALL := {
+	"robot": {"builtin": true, "name": "정비 로봇", "cost": 1.0, "regions": [1]},
+	"drone": {"builtin": true, "name": "경비 드론", "cost": 1.0, "regions": [1]},
+	"pod": {"builtin": true, "name": "강습 포드", "cost": 4.0, "regions": [1], "from": 4, "max": 1},
+
+	# --- 지역 1 ---
+	"sawbug": {"name": "톱니 벌레", "cost": 0.6, "regions": [1], "hp": 18.0, "speed": 4.5, "radius": 0.35, "keep": 3.0, # 자체
+		"color": Color(0.75, 0.4, 0.15), "shape": "box", "tags": ["machine"],
+		"parts": [{"s": "cylinder", "size": Vector3(0.42, 0.1, 0), "at": Vector3(0, 0.95, 0), "c": Color(0.85, 0.85, 0.9), "rot": Vector3(0, 0, 90)}],
+		"attacks": [{"type": "leap", "start": 4.5, "windup": 0.6, "active": 0.3, "recovery": 0.7, "interval": 1.6, "radius": 1.1, "damage": 8.0}], # 자체
+		# 중간 보스일 때 더해지는 공격
+		"mid": [{"type": "ring", "start": 6.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 5.0, "damage": 12.0, "limit": 12.0, "unblockable": true}]}, # 자체
+	"turret": {"name": "경비 포탑", "cost": 2.0, "regions": [1], "from": 3, "max": 2, "hp": 60.0, "speed": 0.0, "radius": 0.6, # 자체
+		"color": Color(0.1, 0.55, 0.55), "shape": "cylinder", "height": 0.7, "tags": ["machine"], "immovable": true, "ranged": true,
+		"parts": [{"s": "box", "size": Vector3(0.3, 0.3, 1.1), "at": Vector3(0, 0.95, 0.45), "c": Color(0.75, 0.8, 0.85)},
+			{"s": "sphere", "size": Vector3(0.35, 0, 0), "at": Vector3(0, 0.95, 0), "c": Color(0.15, 0.7, 0.7)}],
+		"attacks": [{"type": "beam", "start": 12.0, "windup": 0.9, "active": 0.25, "recovery": 0.8, "interval": 2.8, "length": 14.0, "width": 0.3, "damage": 14.0}], # 자체
+		"mid": [{"type": "ring", "start": 9.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 6.0, "damage": 12.0, "limit": 12.0, "unblockable": true}]}, # 자체
+
+	# --- 지역 2 ---
+	"crab": {"name": "변이 게", "cost": 1.5, "regions": [2], "hp": 90.0, "speed": 3.0, "radius": 0.7, "keep": 3.5, "strafe": true, # 자체
+		"color": Color(0.85, 0.3, 0.25), "shape": "box", "height": 0.55, "tags": [], "front": 0.4,
+		"parts": [{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(-0.65, 0.4, 0.7), "c": Color(0.95, 0.5, 0.35)},
+			{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(0.65, 0.4, 0.7), "c": Color(0.95, 0.5, 0.35)},
+			{"s": "box", "size": Vector3(2.0, 0.1, 0.15), "at": Vector3(0, 0.15, -0.3), "c": Color(0.55, 0.2, 0.15)}],
+		"attacks": [{"type": "charge", "start": 6.0, "windup": 0.7, "active": 0.4, "recovery": 0.9, "interval": 2.5, "speed": 13.0, "width": 0.7, "damage": 14.0}], # 자체
+		"mid": [{"type": "leap", "start": 9.0, "windup": 0.9, "active": 0.4, "recovery": 1.0, "interval": 6.0, "radius": 2.6, "damage": 16.0, "unblockable": true}]}, # 자체
+	"corpse": {"name": "걷는 시체", "cost": 1.0, "regions": [2], "hp": 70.0, "speed": 1.5, "radius": 0.45, "keep": 5.0, # 자체
+		"color": Color(0.45, 0.58, 0.3), "shape": "capsule", "height": 1.5, "tags": [], "ranged": true,
+		"parts": [{"s": "box", "size": Vector3(0.14, 0.14, 0.8), "at": Vector3(-0.4, 1.0, 0.35), "c": Color(0.55, 0.65, 0.4)},
+			{"s": "box", "size": Vector3(0.14, 0.14, 0.8), "at": Vector3(0.4, 1.0, 0.35), "c": Color(0.55, 0.65, 0.4)}],
+		"attacks": [{"type": "bomb", "start": 9.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 3.5, "radius": 1.5, "fuse": 0.9, "damage": 8.0, # 자체
+			"pool": {"radius": 1.5, "time": 2.0, "interval": 0.5, "damage": 3.0}}]},
+	"spirit": {"name": "스피릿", "cost": 1.2, "regions": [2], "hp": 50.0, "speed": 2.5, "radius": 0.4, "keep": 6.0, "light": true, # 자체
+		"color": Color(0.6, 0.95, 1.0, 0.65), "shape": "sphere", "height": 1.2, "tags": [], "ranged": true,
+		"parts": [{"s": "cylinder", "size": Vector3(0.12, 0.7, 0), "at": Vector3(0, 0.35, -0.1), "c": Color(0.6, 0.95, 1.0, 0.4)}],
+		"attacks": [{"type": "blink", "start": 14.0, "windup": 0.4, "active": 0.1, "recovery": 0.2, "interval": 3.5, "distance": 5.5, "then": 1}, # 자체
+			{"type": "shot", "chained": true, "windup": 0.6, "active": 0.1, "recovery": 0.8, "interval": 0.5, "count": 2, "spread": 40.0, "homing": 60.0, "speed": 6.5, "damage": 8.0}]}, # 자체
+	"seeker": {"name": "수색자", "cost": 2.0, "regions": [2], "from": 3, "max": 1, "hp": 80.0, "speed": 2.6, "radius": 0.5, "keep": 4.0, # 자체
+		"color": Color(0.9, 0.25, 0.65), "shape": "cylinder", "height": 1.4, "tags": [],
+		"parts": [{"s": "ring", "size": Vector3(0.8, 0, 0), "at": Vector3(0, 1.75, 0), "c": Color(0.5, 0.9, 1.0)},
+			{"s": "sphere", "size": Vector3(0.22, 0, 0), "at": Vector3(0, 1.75, 0), "c": Color(0.5, 0.9, 1.0)}],
+		"attacks": [{"type": "shelter", "start": 20.0, "windup": 0.6, "active": 0.1, "recovery": 0.6, "interval": 5.0, "radius": 8.0, "amount": 20.0}, # 자체
+			{"type": "ring", "start": 5.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 5.0, "damage": 12.0, "limit": 9.0, "unblockable": true}], # 자체
+		"mid": [{"type": "shot", "start": 12.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 4.0, "count": 5, "spread": 70.0, "speed": 8.0, "damage": 9.0}]}, # 자체
+
+	# --- 지역 3 ---
+	"katana": {"name": "카타나 조직원", "cost": 1.5, "regions": [3], "hp": 95.0, "speed": 4.2, "radius": 0.45, "keep": 3.0, # 자체
+		"color": Color(0.16, 0.18, 0.45), "shape": "capsule", "height": 1.5, "tags": [],
+		"parts": [{"s": "box", "size": Vector3(0.06, 0.06, 1.4), "at": Vector3(0.45, 0.85, 0.55), "c": Color(0.92, 0.95, 1.0)},
+			{"s": "box", "size": Vector3(0.75, 0.12, 0.75), "at": Vector3(0, 1.3, 0), "c": Color(0.85, 0.2, 0.3)}],
+		"attacks": [{"type": "charge", "start": 5.0, "windup": 0.55, "active": 0.22, "recovery": 0.15, "interval": 2.2, "speed": 20.0, "width": 0.8, "damage": 11.0, "then": 1}, # 자체
+			{"type": "charge", "chained": true, "windup": 0.45, "active": 0.22, "recovery": 0.9, "interval": 0.5, "speed": 20.0, "width": 0.8, "damage": 11.0}], # 자체
+		"mid": [{"type": "fan", "start": 3.0, "windup": 0.8, "active": 0.15, "recovery": 1.0, "interval": 4.0, "range": 3.2, "angle": 360.0, "damage": 14.0, "unblockable": true}]}, # 자체
+	"guard": {"name": "재벌 경비병", "cost": 2.0, "regions": [3], "hp": 130.0, "speed": 2.2, "radius": 0.65, "keep": 1.6, # 자체
+		"color": Color(0.22, 0.28, 0.34), "shape": "box", "height": 1.7, "tags": [], "front": 0.1, "turn": 100.0, "open_recovery": true,
+		"parts": [{"s": "box", "size": Vector3(1.5, 1.5, 0.16), "at": Vector3(0, 0.85, 0.8), "c": Color(0.95, 0.75, 0.25)},
+			{"s": "sphere", "size": Vector3(0.28, 0, 0), "at": Vector3(0, 1.95, 0), "c": Color(0.85, 0.7, 0.55)}],
+		"attacks": [{"type": "fan", "start": 2.4, "windup": 0.75, "active": 0.15, "recovery": 1.2, "interval": 2.2, "range": 2.6, "angle": 100.0, "damage": 16.0}], # 자체
+		"mid": [{"type": "charge", "start": 10.0, "min": 3.0, "windup": 0.9, "active": 0.6, "recovery": 1.2, "interval": 5.0, "speed": 14.0, "width": 1.1, "damage": 18.0}]}, # 자체
+	"sniper": {"name": "저격 용병", "cost": 1.5, "regions": [3], "max": 3, "hp": 75.0, "speed": 2.6, "radius": 0.4, "keep": 8.0, "light": true, # 자체
+		"color": Color(0.5, 0.5, 0.22), "shape": "capsule", "height": 1.3, "tags": [], "ranged": true,
+		"parts": [{"s": "box", "size": Vector3(0.1, 0.1, 1.7), "at": Vector3(0.25, 0.9, 0.7), "c": Color(0.1, 0.1, 0.1)},
+			{"s": "cylinder", "size": Vector3(0.6, 0.08, 0), "at": Vector3(0, 1.38, 0), "c": Color(0.3, 0.3, 0.15)}],
+		"attacks": [{"type": "shot", "start": 14.0, "windup": 1.0, "active": 0.1, "recovery": 0.8, "interval": 3.2, "speed": 30.0, "size": 0.18, "range": 24.0, "aim": 16.0, "damage": 18.0}]}, # 자체
+	"vampire": {"name": "흡혈 용병", "cost": 2.0, "regions": [3], "from": 3, "max": 2, "hp": 100.0, "speed": 3.6, "radius": 0.45, "keep": 1.5, # 자체
+		"color": Color(0.45, 0.04, 0.1), "shape": "capsule", "height": 1.6, "tags": [], "script": "res://scripts/foes/vampire.gd",
+		"parts": [{"s": "box", "size": Vector3(1.1, 1.3, 0.1), "at": Vector3(0, 0.85, -0.5), "c": Color(0.08, 0.02, 0.05)},
+			{"s": "sphere", "size": Vector3(0.25, 0, 0), "at": Vector3(0, 1.75, 0), "c": Color(0.9, 0.88, 0.85)}],
+		"attacks": [{"type": "fan", "start": 2.0, "windup": 0.55, "active": 0.15, "recovery": 0.8, "interval": 1.6, "range": 2.2, "angle": 100.0, "damage": 13.0}]}, # 자체
+	"vamp_bat": {"name": "박쥐", "regions": [], "hp": 30.0, "speed": 5.0, "radius": 0.3, "light": true, "life": 4.0, "back": "vampire", # 자체
+		"color": Color(0.3, 0.05, 0.4), "shape": "sphere", "height": 1.0, "tags": [], "script": "res://scripts/foes/bat.gd", "attacks": [],
+		"parts": [{"s": "box", "size": Vector3(0.7, 0.05, 0.3), "at": Vector3(-0.55, 0.85, 0), "c": Color(0.15, 0.02, 0.2), "rot": Vector3(0, 0, -20)},
+			{"s": "box", "size": Vector3(0.7, 0.05, 0.3), "at": Vector3(0.55, 0.85, 0), "c": Color(0.15, 0.02, 0.2), "rot": Vector3(0, 0, 20)}]},
+
+	# --- 지역 4 ---
+	"priest": {"name": "교단 사제", "cost": 2.0, "regions": [4], "hp": 120.0, "speed": 2.2, "radius": 0.5, "keep": 6.0, # 자체
+		"color": Color(0.38, 0.16, 0.6), "shape": "cylinder", "height": 1.6, "tags": [], "ranged": true,
+		"parts": [{"s": "cylinder", "size": Vector3(0.3, 0.8, 0.02), "at": Vector3(0, 2.0, 0), "c": Color(0.9, 0.75, 0.2)},
+			{"s": "box", "size": Vector3(0.08, 2.0, 0.08), "at": Vector3(0.65, 1.0, 0.2), "c": Color(0.6, 0.9, 0.2)}],
+		"attacks": [{"type": "shot", "start": 11.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 2.8, "count": 3, "spread": 30.0, "speed": 9.0, "damage": 8.0, # 자체
+			"status": {"id": "venom", "power": 3.0}}],
+		"mid": [{"type": "bomb", "start": 12.0, "windup": 0.8, "active": 0.1, "recovery": 1.0, "interval": 6.0, "count": 4, "scatter": 3.5, "radius": 1.6, "fuse": 1.0, "damage": 14.0}]}, # 자체
+	"angel": {"name": "빛의 천사", "cost": 3.0, "regions": [4], "max": 2, "hp": 170.0, "speed": 2.4, "radius": 0.6, "keep": 4.0, # 자체
+		"color": Color(0.96, 0.96, 1.0), "shape": "capsule", "height": 1.8, "tags": [], "ranged": true,
+		"parts": [{"s": "box", "size": Vector3(1.1, 0.7, 0.08), "at": Vector3(-0.95, 1.4, -0.2), "c": Color(1.0, 0.92, 0.6), "rot": Vector3(0, 0, 25)},
+			{"s": "box", "size": Vector3(1.1, 0.7, 0.08), "at": Vector3(0.95, 1.4, -0.2), "c": Color(1.0, 0.92, 0.6), "rot": Vector3(0, 0, -25)},
+			{"s": "ring", "size": Vector3(0.45, 0, 0), "at": Vector3(0, 2.2, 0), "c": Color(1.0, 0.85, 0.2)}],
+		"attacks": [{"type": "beam", "start": 8.0, "windup": 0.9, "active": 1.4, "recovery": 1.0, "interval": 3.5, "length": 10.0, "width": 0.3, "sweep": 60.0, "damage": 14.0}, # 자체
+			{"type": "blink", "start": 16.0, "min": 6.0, "windup": 0.5, "active": 0.1, "recovery": 0.3, "interval": 5.0, "distance": 4.0}], # 자체
+		"mid": [{"type": "ring", "start": 8.0, "windup": 1.0, "active": 2.4, "count": 2, "recovery": 1.0, "interval": 7.0, "damage": 14.0, "limit": 12.0, "unblockable": true}]}, # 자체
+	"mote": {"name": "빛무리", "cost": 0.5, "regions": [4], "hp": 30.0, "speed": 4.2, "radius": 0.3, "keep": 1.0, "light": true, # 자체
+		"color": Color(1.0, 0.95, 0.35), "shape": "sphere", "height": 0.9, "tags": [],
+		"parts": [{"s": "box", "size": Vector3(0.9, 0.06, 0.06), "at": Vector3(0, 0.75, 0), "c": Color(1.0, 1.0, 0.8)},
+			{"s": "box", "size": Vector3(0.06, 0.9, 0.06), "at": Vector3(0, 0.75, 0), "c": Color(1.0, 1.0, 0.8)}],
+		"attacks": [{"type": "explode", "start": 1.6, "windup": 0.7, "active": 0.1, "recovery": 0.1, "interval": 1.0, "range": 1.8, "angle": 360.0, "damage": 10.0}]}, # 자체
+}
+
+
+## 적이나 보스의 데이터. 아직 없는 이름이면 예시로 대신한다. mid면 중간 보스로 강화한다
+static func find(kind: String, mid: bool = false) -> Dictionary:
+	var data: Dictionary
+	if ALL.has(kind):
+		data = ALL[kind]
+	else:
+		data = Bosses.find(kind)
+	if not mid:
+		return data
+	data = data.duplicate(true)
+	data["hp"] *= 6.0
+	data["radius"] *= 1.5
+	if data.has("height"):
+		data["height"] *= 1.5
+	data["scale"] = 1.5
+	data["attacks"].append_array(data.get("mid", []))
+	data["mid_boss"] = true
+	return data
+
+
+static func make(data: Dictionary) -> Enemy:
+	if data.has("script"):
+		return (load(data["script"]) as GDScript).new()
+	return Boss.new() if data.has("phases") else Foe.new()

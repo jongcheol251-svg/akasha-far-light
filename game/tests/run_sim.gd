@@ -1,0 +1,169 @@
+extends SceneTree
+## 한 판 전체를 자동으로 여러 번 돌려 판마다 JSON 한 줄을 적는다. sim.gd(훈련실)의 한 판 버전.
+## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1]
+
+const DELTA := 1.0 / 60.0
+const LIMIT := 5400.0
+const ROOM_LIMIT := 400.0
+const BOT := preload("res://tests/run_bot.gd")
+
+var game: Game
+var tune: Dictionary = {}
+var progress: String = "none"
+var choices: Dictionary = {}
+var taken: Dictionary = {}
+var last_hit: String = ""
+
+
+class Meter extends Combat:
+	var sim: SceneTree
+
+	func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = []) -> String:
+		var before: float = game.stats["taken"]
+		var result := super.apply(target, amount, kind, source, attacker, tags)
+		var hurt := float(game.stats["taken"]) - before
+		if target == game.lisha and hurt > 0.0:
+			var from := "field"
+			if attacker is Enemy:
+				var enemy := attacker as Enemy
+				from = enemy.kind if enemy.kind != "" else String((enemy.get_script() as Script).get_global_name()).to_lower()
+			elif attacker == null and kind == "hurt" and not tags.has("trap"):
+				from = "ring" if tags.has("unblockable") else "shot"
+			elif tags.has("trap"):
+				from = "trap"
+			sim.taken[from] = sim.taken.get(from, 0.0) + hurt
+			sim.last_hit = from
+		return result
+
+
+class AutoUi extends RefCounted:
+	var bot: Object
+
+	func station(_id: String, _info: Dictionary = {}) -> void:
+		pass
+
+	func ask(request: Dictionary) -> void:
+		bot.answer(request)
+
+
+func _initialize() -> void:
+	_go()
+
+
+func _go() -> void:
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root.content_scale_size = Vector2i(1280, 720)
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	for arg in args.slice(4):
+		var pair := arg.split("=")
+		if pair[0] == "progress":
+			progress = pair[1]
+		elif pair[0] in ["pact", "loan"]:
+			choices[pair[0]] = pair[1]
+		else:
+			tune[pair[0]] = float(pair[1])
+	var out := FileAccess.open(args[3], FileAccess.WRITE)
+	for i in int(args[2]):
+		out.store_line(JSON.stringify(await _play(args[0], int(args[1]) + i, args[3] + ".save")))
+		out.flush()
+	out.close()
+	for tail: String in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(args[3] + ".save" + tail):
+			DirAccess.remove_absolute(args[3] + ".save" + tail)
+	quit()
+
+
+func _new_save(path: String) -> Save:
+	if progress == "standard":
+		return MetaRules.standard_progress(path)
+	var save := Save.new(path)
+	save.wipe()
+	return save
+
+
+func _play(profile: String, seed_value: int, path: String) -> Dictionary:
+	seed(seed_value)
+	taken.clear()
+	last_hit = ""
+	var save := _new_save(path)
+	var state := Loadout.new_run(save, seed_value)
+	var stats: Array = []
+	for title: String in tune:
+		stats.append({"stat": title, "mul": tune[title]})
+	if not stats.is_empty():
+		state.mods.attach_data("tune", "tune", {"name": "조정", "stats": stats})
+	var ui := AutoUi.new()
+	var run := RunDirector.new(state, save, ui)
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	game.host = run
+	run.attach_to(game)
+	root.add_child(game)
+	await process_frame
+	game.set_physics_process(false)
+	var meter := Meter.new(game)
+	meter.sim = self
+	game.combat = meter
+	var bot := BOT.new(game, profile, seed_value)
+	bot.run = run
+	for title: String in choices:
+		bot.set(title, choices[title])
+	ui.bot = bot
+	run.begin()
+	var ticks := 0
+	var lowest := 1.0
+	var danger := 0.0
+	var room_time := 0.0
+	var idle := 0
+	var room_key := -1
+	var problem := ""
+	var regions: Array = []
+	var before := {"time": 0.0, "taken": 0.0, "rooms": 0}
+	var region := 0
+	var fights: Array = []
+	while not run.over and problem == "":
+		var record: Dictionary = state.record
+		if game.phase == Game.Phase.FIGHT:
+			bot.tick(DELTA)
+			room_time += DELTA
+			idle = 0
+		elif game.phase == Game.Phase.READY:
+			if room_time > 0.0:
+				fights.append([state.region, state.room["kind"], snappedf(room_time, 0.1)])
+				room_time = 0.0
+			idle += 1
+			if idle % 4 == 0 and not bot.explore() and idle > 600:
+				problem = "길이 없음: %s" % state.room["kind"]
+		game._physics_process(DELTA)
+		ticks += 1
+		var ratio: float = game.lisha.hp / maxf(game.lisha.max_hp(), 1.0)
+		lowest = minf(lowest, ratio)
+		if game.phase == Game.Phase.FIGHT and ratio < 0.3:
+			danger += DELTA
+		if state.region != region or run.over:
+			regions.append({"region": region, "time": snappedf(record["time"] - before["time"], 0.1), "taken": roundi(record["taken"] - before["taken"]),
+				"rooms": record["rooms"] - before["rooms"], "relics": state.mods.of_source("relic").size(), "revives": state.revives, "hp": roundi(state.hp)})
+			before = {"time": record["time"], "taken": record["taken"], "rooms": record["rooms"]}
+			region = state.region
+		if room_time > ROOM_LIMIT:
+			problem = "전투가 끝나지 않음: %s %s" % [state.room["kind"], game.enemies.map(func(e: Enemy) -> String: return "%s %d" % [e.kind, e.hp])]
+		elif record["time"] > LIMIT:
+			problem = "시간 초과"
+		if ticks % 120 == 0:
+			await process_frame
+	var relics: Array = state.mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
+	var result := {"profile": profile, "seed": seed_value, "won": run.over and game.won, "problem": problem, "region": state.region, "number": state.number,
+		"room": state.room["kind"], "time": snappedf(state.record["time"], 0.1), "taken_total": roundi(state.record["taken"]), "dealt": roundi(state.record["dealt"]),
+		"kills": state.record["kills"], "rooms": state.record["rooms"], "hp_lowest": snappedf(lowest, 0.01), "danger_time": snappedf(danger, 0.1),
+		"regions": regions, "fights": fights, "taken": taken.duplicate(), "killer": "" if game.won else last_hit, "relics": relics,
+		"pact": state.mods.of_source("pact").map(func(e: Dictionary) -> String: return e["id"]), "deeds": state.deeds.duplicate(), "requests": save.data["requests"].duplicate(),
+		"upgrades": state.mods.of_source("upgrade").size(), "actions": bot.actions.duplicate()}
+	bot.run = null
+	ui.bot = null
+	game.sfx.stop_all()
+	game.host = null
+	game.queue_free()
+	game = null
+	await process_frame
+	await process_frame
+	return result

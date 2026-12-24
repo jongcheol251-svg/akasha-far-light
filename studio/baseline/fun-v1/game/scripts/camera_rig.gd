@@ -1,0 +1,69 @@
+class_name CameraRig
+extends Node3D
+## 회전 없이 리샤를 따라가는 카메라와 흔들림
+
+var camera: Camera3D
+var focus: Vector3 = Vector3.ZERO
+var shake_strength: float = 0.0
+var shake_time: float = 0.0
+var shake_total: float = 1.0
+
+
+func setup() -> void:
+	camera = Camera3D.new()
+	camera.fov = Balance.CAMERA_FOV
+	camera.rotation_degrees = Vector3(-Balance.CAMERA_PITCH, 0, 0)
+	add_child(camera)
+	camera.current = true
+
+
+func offset() -> Vector3:
+	var pitch := deg_to_rad(Balance.CAMERA_PITCH)
+	return Vector3(0, sin(pitch), cos(pitch)) * Balance.CAMERA_DISTANCE
+
+
+func reset(target: Vector3) -> void:
+	focus = target
+	shake_time = 0.0
+	shake_strength = 0.0
+	camera.position = focus + offset()
+
+
+func shake(strength: float, time: float) -> void:
+	if shake_time > 0.0 and strength < shake_strength * shake_time / shake_total:
+		return
+	shake_strength = strength
+	shake_time = time
+	shake_total = time
+
+
+func tick(delta: float, target: Vector3) -> void:
+	focus = focus.lerp(target, 1.0 - exp(-delta / Balance.CAMERA_LAG))
+	var jitter := Vector3.ZERO
+	if shake_time > 0.0:
+		shake_time -= delta
+		var power := shake_strength * clampf(shake_time / shake_total, 0.0, 1.0)
+		jitter = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * power
+	camera.position = focus + offset() + camera.basis * jitter
+
+
+## 화면 크기와 무관하게 시야각으로 계산
+func is_on_screen(point: Vector3) -> bool:
+	var local := Transform3D(camera.basis, focus + offset()).affine_inverse() * point
+	if local.z >= 0.0:
+		return false
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.x / size.y if size.y > 200.0 else 16.0 / 9.0
+	var half := tan(deg_to_rad(Balance.CAMERA_FOV) * 0.5) * -local.z
+	return absf(local.y) <= half and absf(local.x) <= half * aspect
+
+
+## 화면 좌표 아래의 바닥 위치
+func floor_point(screen: Vector2) -> Vector3:
+	var from := camera.project_ray_origin(screen)
+	var dir := camera.project_ray_normal(screen)
+	if absf(dir.y) < 0.001:
+		return focus
+	var point := from + dir * (-from.y / dir.y)
+	point.y = 0.0
+	return point

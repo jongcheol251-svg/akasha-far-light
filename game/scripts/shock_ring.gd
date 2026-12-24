@@ -1,0 +1,75 @@
+class_name ShockRing
+extends Node3D
+## 바닥을 따라 퍼지는 충격 고리(막기 불가). 만든 적이 사라져도 끝까지 퍼진다.
+
+var game: Game
+## 고리의 바깥 반지름
+var reach: float = 0.0
+## 이미 맞았거나 무적으로 피했다
+var passed: bool = false
+var done: bool = false
+## 새 적은 setup 전에 이 값들을 바꿔 쓴다
+var start: float = Balance.POD["ring_start"]
+var limit: float = Balance.POD["ring_end"]
+var speed: float = Balance.POD["ring_speed"]
+var width: float = Balance.POD["ring_width"]
+var damage: float = Balance.POD["ring_damage"]
+var attacker: Object = null
+var _mesh: MeshInstance3D
+
+
+func setup(owner_game: Game, center: Vector3) -> void:
+	game = owner_game
+	position = Vector3(center.x, 0, center.z)
+	reach = start
+	_mesh = Shapes.sector(reach, 360.0, Color(0.7, 0.2, 1.0, 0.85), _inner())
+	_mesh.position.y = 0.08
+	add_child(_mesh)
+
+
+func _inner() -> float:
+	return maxf(reach - width, 0.0)
+
+
+## 기둥 뒤로는 고리가 이어지지 않는다
+func _shade() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for pillar in Arena.pillars:
+		var to := Vector3(pillar.x - position.x, 0, pillar.z - position.z)
+		if to.length() > pillar.y and to.length() < reach:
+			out.append(Vector2(Shapes.yaw(to), asin(pillar.y / to.length())))
+	return out
+
+
+func tick(delta: float) -> void:
+	reach = minf(reach + speed * delta, limit)
+	_mesh.mesh = Shapes.sector_mesh(reach, 360.0, _inner(), _shade())
+	_strike()
+	done = reach >= limit - Balance.EPS
+
+
+## 몸에 닿는 순간 한 번만 판정한다. 그때 무적이면 피한 것이다.
+## 대쉬의 무적 동안 고리가 대쉬를 시작한 자리에 닿아도 피한 것이다(바깥으로 대쉬해도 뒤늦게 맞지 않는다)
+func _strike() -> void:
+	if passed:
+		return
+	var lisha := game.lisha
+	if lisha.dash.invuln > Balance.EPS and _touches(lisha.dash.origin, lisha.radius):
+		passed = true
+		game.event("evade", {"pos": lisha.position})
+		return
+	if not _touches(lisha.position, lisha.radius):
+		return
+	passed = true
+	var pillar := Arena.cover(position, lisha.position)
+	if pillar >= 0:
+		game.terrain.hit_pillar(pillar)
+		game.event("cover", {"pos": lisha.position})
+		return
+	var tags_list: Array[String] = ["unblockable"]
+	game.combat.apply(lisha, damage, "hurt", position, attacker, tags_list)
+
+
+func _touches(point: Vector3, radius: float) -> bool:
+	var distance := Shapes.flat_distance(position, point)
+	return distance - radius <= reach and distance + radius >= _inner()

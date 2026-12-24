@@ -1,0 +1,299 @@
+extends "res://tests/bot.gd"
+## 한 판용 자동 플레이. 실력 수치와 기본 전투 판단은 bot.gd(재미 기준) 그대로이고,
+## 새 적의 공격과 장판, 기둥, 지원 요청, 보상과 문 고르기만 더한다.
+
+const DOOR_VALUE := {"relic": 10.0, "trial": 8.0, "upgrade": 10.0, "life": 8.0, "resonance": 7.0, "swift": 7.0, "credits": 6.0, "heal": 5.0}
+const RARITIES := ["일반", "희귀", "영웅", "전승"]
+
+var run: Object
+## 가시 정원에서 할 일: random, none(들러서 거절), skip(지나침), 또는 계약 이름(비교 시험용. 나오지 않았어도 그 계약을 맺는다)
+var pact: String = "random"
+var loan: String = "random"
+var used: Dictionary = {}
+var room_key: int = -1
+var last_p: Vector3 = Vector3.INF
+var slide: float = 0.0
+var slide_until: float = 0.0
+var stuck: float = 0.0
+
+
+func _hp_ratio() -> float:
+	return game.lisha.hp / maxf(game.lisha.max_hp(), 1.0)
+
+
+# --- 전투 ---
+
+func tick(delta: float) -> void:
+	_check_stuck(delta)
+	if run.state.call >= 1.0 and clock >= next_think:
+		# 가득 찼거나 위험할 때 쓴다
+		if (run.state.call >= 4.0 or _hp_ratio() < 0.35) and rng.randf() < profile["skill"]:
+			_tap(&"support")
+	super.tick(delta)
+
+
+func _away_from(point: Vector3) -> Vector3:
+	var p := game.lisha.position
+	var away := Shapes.flat_dir(point, p, Vector3.RIGHT)
+	var goal := p + away * 3.0
+	if Shapes.flat_distance(goal, Arena.clamp_point(goal, 0.5)) > 0.05:
+		away = Shapes.flat_dir(p, Vector3.ZERO, Vector3.RIGHT)
+	return away
+
+
+func _move(dir: Vector3) -> void:
+	super._move(_around(dir).rotated(Vector3.UP, slide))
+
+
+# --- 지형 ---
+
+## 가려는 앞에 쇳물이나 틈이 있으면 알아챈 만큼 돌아간다
+func _around(dir: Vector3) -> Vector3:
+	if dir == Vector3.ZERO or not game.terrain.active():
+		return dir
+	var p := game.lisha.position
+	for i in game.terrain.patches.size():
+		var patch: Dictionary = game.terrain.patches[i]
+		if patch["type"] == "water" or not game.terrain.inside(patch, p, 1.2):
+			continue
+		var out := game.terrain.outward(patch, p)
+		if dir.dot(out) < -0.1 and _ready_for("edge%d" % i):
+			var along := out.rotated(Vector3.UP, PI * 0.5)
+			return along if along.dot(dir) >= 0.0 else -along
+	return dir
+
+
+func _avoid_terrain(p: Vector3) -> bool:
+	for i in game.terrain.patches.size():
+		var patch: Dictionary = game.terrain.patches[i]
+		if patch["type"] == "water":
+			continue
+		if not game.terrain.inside(patch, p, 2.0):
+			# 멀어지면 잊고, 다음에 다시 알아채야 한다
+			seen.erase("edge%d" % i)
+			seen.erase("in%d" % i)
+		elif game.terrain.inside(patch, p, 0.5 if patch["type"] == "gap" else 0.0):
+			# 밟고 있으면 아픈 것을 알므로 놓치지는 않고 반응만 늦다
+			if not seen.has("in%d" % i):
+				seen["in%d" % i] = clock + maxf(rng.randfn(profile["react"], profile["react"] * 0.25), 0.1)
+			if clock >= seen["in%d" % i]:
+				_hold(&"guard", false)
+				_hold(&"attack", false)
+				super._move(game.terrain.outward(patch, p))
+				return true
+	return false
+
+
+
+## 가려는데 제자리면(기둥에 걸림) 잠깐 옆으로 돈다
+func _check_stuck(delta: float) -> void:
+	var walking := game.input.move_dir() != Vector3.ZERO and not game.input.is_held(&"guard")
+	stuck = stuck + delta if walking and Shapes.flat_distance(last_p, game.lisha.position) < 0.01 else 0.0
+	last_p = game.lisha.position
+	if clock > slide_until:
+		slide = 0.0
+	if stuck > 0.4:
+		stuck = 0.0
+		slide = PI * 0.45 * (1.0 if rng.randf() < 0.5 else -1.0)
+		slide_until = clock + 0.7
+
+func _avoid_unblockable(p: Vector3) -> bool:
+	return super(p) or _avoid_terrain(p) or _avoid_zone(p) or _avoid_attack(p)
+
+
+func _avoid_zone(p: Vector3) -> bool:
+	for zone: Zone in game.zones:
+		var id := "zone%d" % zone.get_instance_id()
+		if not zone.spec.get("lisha", false):
+			continue
+		if zone.delay > 1.0:
+			seen.erase(id)
+			continue
+		if Shapes.flat_distance(zone.position, p) - zone.radius - game.lisha.radius > 0.2 or not _ready_for(id):
+			continue
+		_hold(&"guard", false)
+		_hold(&"attack", false)
+		_move(_away_from(zone.position))
+		if zone.delay < 0.25 and game.lisha.dash.cooldown <= 0.0:
+			_tap(&"dash")
+		return true
+	return false
+
+
+## 새 적의 공격이 지금 리샤에게 닿을 만한가
+func _threatens(foe: Foe, p: Vector3) -> bool:
+	var spec: Dictionary = foe.current.spec
+	var at: Vector3 = foe.position
+	var distance := Shapes.flat_distance(at, p)
+	match spec["type"]:
+		"summon", "ring", "bomb", "shot":
+			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
+		"leap":
+			return distance < spec["start"] + 1.0
+		"fan":
+			return distance < spec["range"] + 0.9
+		"beam", "charge":
+			var reach: float = spec["length"] if spec.has("length") else spec["speed"] * spec["active"]
+			var to := p - at
+			to.y = 0.0
+			var ahead := to.dot(foe.attack_dir)
+			var aside := (to - foe.attack_dir * ahead).length()
+			return spec.has("sweep") or spec.get("arms", 1) > 1 or (ahead > -0.5 and ahead < reach + 1.0 and aside < spec["width"] + 1.2)
+	return distance < spec.get("range", spec.get("radius", spec.get("start", 3.0))) + 1.0
+
+
+func _avoid_attack(p: Vector3) -> bool:
+	for enemy: Enemy in game.enemies:
+		if not enemy is Foe or (enemy as Foe).current == null:
+			continue
+		var foe := enemy as Foe
+		var spec: Dictionary = foe.current.spec
+		var id := "purple%d" % foe.get_instance_id()
+		if foe.attack != Enemy.Attack.WINDUP:
+			seen.erase(id)
+			continue
+		if not spec.get("unblockable", false) or not _threatens(foe, p) or not _ready_for(id):
+			continue
+		_hold(&"guard", false)
+		_hold(&"attack", false)
+		var away := _away_from(foe.position)
+		if spec["type"] in ["beam", "charge"]:
+			away = foe.attack_dir.rotated(Vector3.UP, PI * 0.5)
+			if away.dot(p - foe.position) < 0.0:
+				away = -away
+		_move(away)
+		var left: float = foe.current.windup() - foe.attack_time
+		if spec["type"] == "leap":
+			left += spec["active"]
+		if left < 0.15 and game.lisha.dash.cooldown <= 0.0:
+			_tap(&"dash")
+			seen[id] = INF
+		return true
+	return false
+
+
+func _watch_attacks(p: Vector3) -> void:
+	super(p)
+	for enemy: Enemy in game.enemies:
+		if not enemy is Foe or (enemy as Foe).current == null:
+			continue
+		var foe := enemy as Foe
+		var spec: Dictionary = foe.current.spec
+		var id := "red%d" % foe.get_instance_id()
+		if foe.attack != Enemy.Attack.WINDUP:
+			seen.erase(id)
+		elif not spec.get("unblockable", false) and _threatens(foe, p) and _ready_for(id):
+			_respond(foe.position, foe.current.windup() - foe.attack_time + spec.get("active", 0.1) + 0.1)
+			seen[id] = INF
+
+
+# --- 전투 밖 ---
+
+## 전투가 없을 때 매 틱. 걸어가는 시간은 재지 않으므로 곧바로 옮겨 가서 쓴다. 쓸 것이 없으면 false
+func explore() -> bool:
+	game.input.release_all()
+	var key: int = run.state.visited
+	if key != room_key:
+		room_key = key
+		used.clear()
+	var doors: Array[Prop] = []
+	for prop: Prop in game.props.duplicate():
+		if not prop.enabled:
+			continue
+		var role: String = prop.data.get("role", "")
+		if role == "door":
+			doors.append(prop)
+		elif role != "keepsakes" and not used.has(prop.get_instance_id()):
+			used[prop.get_instance_id()] = true
+			if _wants(role):
+				_use(prop)
+				return true
+	if doors.is_empty():
+		return false
+	var best: Prop = doors[0]
+	var top := -INF
+	for door in doors:
+		var score := _door_score(door.data["room"]) + rng.randfn(0.0, 4.0 * profile["react"])
+		if score > top:
+			top = score
+			best = door
+	_use(best)
+	return true
+
+
+func _use(prop: Prop) -> void:
+	game.lisha.position = Vector3(prop.position.x, 0, prop.position.z)
+	prop.use()
+
+
+func _wants(role: String) -> bool:
+	match role:
+		"purge":
+			return false
+		"fountain":
+			return _hp_ratio() < 0.95
+		"chest":
+			return _hp_ratio() > 0.5 and rng.randf() < 0.6
+		"link":
+			return _hp_ratio() > 0.6 and rng.randf() < 0.5
+		"sealed":
+			return _hp_ratio() > 0.7 and rng.randf() < profile["skill"]
+	return true
+
+
+func _door_score(room: Dictionary) -> float:
+	var hurt := 1.0 - _hp_ratio()
+	match room["kind"]:
+		"garden":
+			return -100.0 if pact == "skip" else (100.0 if pact != "random" else 6.0)
+		"fountain", "rest":
+			return 4.0 + hurt * 14.0
+		"story":
+			return 7.0
+		"shop":
+			return 6.0 + run.state.credits / 80.0
+		"boss":
+			return 9.0
+	var score: float = DOOR_VALUE.get(room["reward"].get("type", ""), 3.0)
+	if room["reward"].get("boost", false):
+		score += 2.0
+	if room.get("skull", false):
+		score -= 1.0 + hurt * 6.0
+	return score
+
+
+## 선택 화면을 대신 고른다
+func answer(request: Dictionary) -> void:
+	if request.get("kind", "") == "pact" and pact != "random":
+		if pact == "none":
+			request["on_pick"].call(request["ids"].size())
+		else:
+			# "mix"는 시드마다 얻는 것과 대가의 64가지 짝을 차례로 고르게 쓴다
+			var n: int = run.state.seed_value
+			@warning_ignore("integer_division")
+			var id := Pacts.make(Pacts.GAINS.keys()[n % 8], Pacts.COSTS.keys()[n / 8 % 8]) if pact == "mix" else pact
+			run._remove("garden")
+			run.sign_pact(id)
+		return
+	var options: Array = request.get("options", [])
+	var best := -1
+	var top := -INF
+	for i in options.size():
+		if not options[i].get("enabled", true):
+			continue
+		var note: String = options[i].get("note", "")
+		if note.begins_with("외상") and (loan == "none" or (loan == "random" and rng.randf() < 0.5)):
+			continue
+		var score := rng.randfn(0.0, 2.0 * profile["react"])
+		for r in RARITIES.size():
+			if note.contains(RARITIES[r]):
+				score += r
+		if String(options[i].get("text", "")).contains("바뀜"):
+			score -= 1.5
+		if score > top:
+			top = score
+			best = i
+	if best >= 0:
+		request["on_pick"].call(best)
+	elif request.has("on_cancel"):
+		request["on_cancel"].call()

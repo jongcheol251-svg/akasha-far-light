@@ -1,0 +1,115 @@
+class_name Boss
+extends Foe
+## 단계와 무적이 있는 적. 공격 차례를 기다리지 않고 스스로 공격한다.
+## 체력 막대가 둘 이상이면 data["bars"]에 막대마다 {hp, open, phases}를 적는다. 없으면 data 자체가 막대 하나다.
+
+const SHIFT_TIME := 1.0
+
+var bars: Array = []
+var bar: int = 0
+var next_phase: int = 0
+## 단계가 바뀌는 동안의 무적
+var shifting: float = 0.0
+## 이 적들이 모두 쓰러질 때까지 무적
+var wards: Array[Enemy] = []
+
+
+func build() -> void:
+	super.build()
+	is_boss = true
+	immovable = true
+	bars = data.get("bars", [data])
+	_open(bars[0])
+
+
+func bar_height() -> float:
+	return -50.0  # 머리 위 대신 화면 위의 큰 막대로 보인다
+
+
+func _open(spec: Dictionary) -> void:
+	next_phase = 0
+	_use(spec.get("open", range(attacks.size())))
+
+
+func _use(numbers: Array) -> void:
+	for i in attacks.size():
+		attacks[i].enabled = numbers.has(i)
+
+
+func is_attacking() -> bool:
+	return false
+
+
+func wants_attack() -> bool:
+	return false
+
+
+func is_warded() -> bool:
+	return not wards.is_empty()
+
+
+func tick(delta: float) -> void:
+	if shifting > 0.0 or is_warded():
+		shifting = maxf(shifting - delta, 0.0)
+		wards = wards.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.dead)
+		targetable = shifting <= Balance.EPS and wards.is_empty()
+	super.tick(delta)
+
+
+func behave(delta: float) -> void:
+	if attack == Attack.NONE and cooldown <= 0.0 and shifting <= 0.0 and not usable().is_empty() \
+			and game.camera_rig.is_on_screen(position) and not _other_winding():
+		begin_attack()
+	super.behave(delta)
+
+
+## 보스가 둘일 때 예고가 동시에 시작되지 않게 한다
+func _other_winding() -> bool:
+	return game.enemies.any(func(e: Enemy) -> bool:
+		return e != self and e.is_boss and e.attack == Attack.WINDUP and e.attack_time < 0.6)
+
+
+func _phases() -> Array:
+	return bars[bar].get("phases", [])
+
+
+## 한 번에 큰 피해를 받아도 단계를 건너뛰지 않는다
+func receive(hit: Combat.Hit) -> void:
+	var phases := _phases()
+	if next_phase < phases.size():
+		hit.amount = minf(hit.amount, maxf(hp - max_hp * float(phases[next_phase]["at"]), 0.0))
+	elif bar + 1 < bars.size():
+		hit.amount = minf(hit.amount, maxf(hp - 1.0, 0.0))
+	super.receive(hit)
+	if dead:
+		return
+	if next_phase < phases.size():
+		if hp <= max_hp * float(phases[next_phase]["at"]) + 0.01:
+			next_phase += 1
+			_shift(phases[next_phase - 1])
+	elif bar + 1 < bars.size() and hp <= 1.01:
+		bar += 1
+		max_hp = game.mods.stat("boss_hp", bars[bar].get("hp", data["hp"]))
+		hp = max_hp
+		_open(bars[bar])
+		_shift(bars[bar])
+
+
+func _shift(spec: Dictionary) -> void:
+	cancel_attack(0.0)
+	shifting = SHIFT_TIME
+	targetable = false
+	game.feedback.shockwave(position, 4.0)
+	game.sfx.play("shock")
+	if spec.has("attacks") and spec["attacks"][0] is int:
+		_use(spec["attacks"])
+	speed *= spec.get("speed_mul", 1.0)
+	if spec.has("summon"):
+		var called := call_in(spec["summon"])
+		if spec.get("invuln", false):
+			wards = called
+	game.event("boss_phase", {"target": self, "phase": next_phase, "bar": bar, "pos": position})
+
+
+func react(_hit: Combat.Hit) -> void:
+	pass

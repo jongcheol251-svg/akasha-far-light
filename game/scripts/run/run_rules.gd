@@ -1,0 +1,58 @@
+class_name RunRules
+extends RefCounted
+## 한 판의 확률과 수량. run-spec 3절. [자체] 표시는 자료에 없어 우리가 정한 값
+
+## 재미 기준(훈련실)에 맞춘 한 판의 배율. studio/tools/run-check.ps1로 다시 잰다
+## 규칙 시험은 이 값을 비우고 돌린다
+static var scale := {"enemy_hp": 1.4, "boss_hp": 1.4, "enemy_damage": 0.77}
+
+# 보상 가방 [자체]
+const GOLD_BAG := {"relic": 6, "swift": 1, "resonance": 2, "life": 1, "credits": 2, "upgrade": 1}
+const BLUE_BAG := {"shard": 5, "part": 3, "card": 2, "beans": 2}
+## 보상 수량: [일반, 해골, 강화(봉쇄 구역·외우주 중간 보스)]
+const AMOUNTS := {"credits": [100, 200, 200], "resonance": [1, 1, 2], "life": [1, 1, 2],
+	"shard": [10, 25, 25], "part": [5, 10, 10], "card": [1, 2, 2], "beans": [1, 1, 1]}
+const UPGRADE_MAX := [2, 2, 2, 3]
+## 파란 보상 문을 고를 때마다 다음 파란 비율에 곱한다 [자체]
+const BLUE_STREAK := 0.7
+const SKULL_CHANCE := 0.15  # [자체] 지역 안 5번째 구역부터
+
+# 특별 구역 [자체]
+const VENDING := 0.20
+const LINK := 0.15
+const LINK_GAP := 5
+const CHEST := 0.12
+const PURGE := 0.12
+const SEALED := 0.15
+const SEALED_HEAT := [5, 10, 15]
+const TRIAL := 0.10
+const FOUNTAIN := 0.5
+const SECOND_MID := 0.4
+const SEALED_SCALE := 1.35
+const SKULL_SCALE := 1.35
+
+const FOUNTAIN_HEAL := 0.3
+const REVIVE_HEAL := 0.5
+const SELL := [30, 60, 120]
+const SHOP_COUNT := 3
+const LINK_COST := 20
+
+# 전투 편성 [자체]
+const BUDGET := 4.0
+const BUDGET_STEP := 0.55
+const WAVE_BREAK := 1.0
+## 한 조에 함께 나오는 값의 합
+const GROUP_COST := 4.0
+const ELITE_COST := 2.0
+const START_DELAY := 0.0  # 등장 표시 1초가 '1초 뒤'를 맡는다
+const CHEST_TIME := 25.0
+const CHEST_REWARDS := [{"type": "credits", "amount": 100}, {"type": "shard", "amount": 100}, {"type": "part", "amount": 50}, {"type": "heal", "amount": 100}]
+const TRIAL_GAP := 3.0
+const TRIAL_DAMAGE := 10.0
+
+# 지원 요청 [자체]
+const CALL_MAX := 4.0
+const CALL_DEALT := 600.0
+const CALL_TAKEN := 100.0
+
+const TUNNELS := 5
