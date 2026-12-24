@@ -589,7 +589,35 @@ func _t_doors() -> void:
 		var want: Dictionary = run.doors[0].data["room"]["reward"]
 		run.doors[0].use()
 		_check(run.state.number == 2 and run.state.room["reward"] == want, "문에 보인 보상이 다음 구역의 보상")
-	_check(counts.size() == 2 and not counts.has(3), "지역 1의 문은 1~2개: %s" % counts)
+	_check(counts.keys().all(func(n: int) -> bool: return n >= 2 and n <= 3), "첫 갈림길의 문은 2~3개: %s" % counts)
+	# 문은 지도의 선과 같고, 지도와 갈 곳은 저장된다
+	await _start(5)
+	while not run.over and run.state.region == 0 and run.state.room["kind"] != "boss":
+		var here: Dictionary = run.state.map["nodes"][run.state.node]
+		_check(here["row"] == run.state.index and run.state.trail[-1] == here["id"], "지도의 자리와 구역 순번")
+		_check(run.doors.map(func(d: Prop) -> int: return d.data["room"]["node"]) == here["next"], "문은 지도의 선과 같음")
+		for door in run.doors:
+			var node: Dictionary = run.state.map["nodes"][door.data["room"]["node"]]
+			var room: Dictionary = door.data["room"]
+			_check(room["kind"] == node["kind"] or room["kind"] == "trial" and node["kind"] == "fight", "문과 지도의 종류가 같음")
+			if room["kind"] == "fight":
+				_check(Rewards.is_gold(room["reward"]) != node["blue"], "문과 지도의 보상 색이 같음")
+			_check(not node["mystery"] or door.label == "알 수 없는 구역" and door.sub == "들어가야 안다", "?는 문에서도 가림")
+		run.set_goal(run.state.map["nodes"].size() - 1)
+		var back := RunState.from_dict(run.state.to_dict())
+		_check(back.map == run.state.map and back.trail == run.state.trail and back.goal == run.state.goal, "지도 저장")
+		await _pass_room(run.state.index)
+	_check(run.game.waves.plan.size() > 0 and run.boss_name() != "", "보스 이름")
+	# 지도가 없던 예전 저장
+	await _start(6)
+	var old := run.state.to_dict()
+	for key in ["map", "node", "trail", "goal"]:
+		old.erase(key)
+	old["room"].erase("node")
+	old["room"]["index"] = 6
+	run.state = RunState.from_dict(old)
+	run.enter(run.state.room)
+	_check(run.state.map["nodes"][run.state.node]["row"] == 6 and not run.doors.is_empty(), "예전 저장도 이어짐")
 
 
 func _t_reroll() -> void:
@@ -626,8 +654,8 @@ func _t_regions() -> void:
 			if item["kind"] == "boss":
 				numbers.append(item["number"])
 		_check(numbers.slice(0, 3) == [14, 24, 36], "보스 번호 14, 24, 36: %s" % str(numbers))
-		_check(shops.slice(0, 3) == [2, 2, 2], "지역마다 상점 2회: %s" % str(shops))
-		_check(kinds.get("rest", 0) == 3 and kinds.get("mid", 0) >= 3 and kinds["empty"] == 2, "휴식 3, 중간 보스 3 이상, 빈 방 2: %s" % kinds)
+		_check(shops.slice(0, 3).min() >= 1, "지역마다 상점을 한 번은 만남: %s" % str(shops))
+		_check(kinds.get("rest", 0) == 3 and kinds["empty"] == 2, "휴식 3, 빈 방 2: %s" % kinds)
 		_check(run.over and game.won, "빛의 근원까지")
 
 
@@ -672,7 +700,7 @@ func _t_special() -> void:
 	_near(game.lisha.hp, hp - 21.0, "연결 지대 비용 20 + 1")
 	_check(run.state.room["kind"] == "link" and run.doors.map(func(d: Prop) -> String: return d.label) == labels, "연결 지대의 문은 원래 갈림길과 같음")
 	_props("far")[0].use()
-	_check(not run.state.mods.find("relic", "far_edge").is_empty(), "먼 빛 유물")
+	_check(run.state.mods.of_source("relic").any(func(e: Dictionary) -> bool: return e["data"]["line"] == "far"), "먼 빛 유물")
 	# 봉쇄 구역: 다치면 회복 1
 	for hurt: bool in [false, true]:
 		await _start(4)
@@ -876,7 +904,7 @@ func _t_companions() -> void:
 			"dark_berry":
 				_near(_hit(_dummy("robot", Vector3(0, 0, 3)), 10.0), 14.5, "피해 +45%")
 			"thorn_husk":
-				_near(game.mods.stat("damage_taken", 10.0), 8.2, "받는 피해 -18%")
+				_near(game.mods.stat("damage_taken", 10.0), 8.6, "받는 피해 -14%")
 			"quick_blood":
 				_near(lisha._m("attack_speed", 1.0), 1.18, "공격 속도")
 				_near(lisha._m("move_speed", 1.0), 1.12, "이동 속도")
@@ -888,7 +916,7 @@ func _t_companions() -> void:
 				_near(foe.hp, 970.0, "막은 피해의 세 배를 되돌림")
 			"last_grape":
 				lisha.hp = 49.0
-				_near(_hit(_dummy("robot", Vector3(0, 0, 3)), 10.0), 22.0, "낮은 체력의 피해")
+				_near(_hit(_dummy("robot", Vector3(0, 0, 3)), 10.0), 19.0, "낮은 체력의 피해")
 			"second_passion":
 				_near(lisha._m("e_cooldown", 10.0), 4.0, "E 재사용")
 				_near(lisha._m("e_duration", 4.0), 6.0, "E 지속")
@@ -897,7 +925,7 @@ func _t_companions() -> void:
 			"dry_root":
 				lisha.hp = 50.0
 				lisha.heal(20.0)
-				_near(lisha.hp, 63.0, "회복 -35%")
+				_near(lisha.hp, 64.0, "회복 -30%")
 			"lost_sap":
 				game.event("room_start", {"kind": "fight"})
 				_near(lisha.hp, 98.0, "구역마다 체력 2")
@@ -914,13 +942,13 @@ func _t_companions() -> void:
 				_near(lisha._m("max_over", 40.0), 20.0, "과생명 절반")
 			"thirsty_vine":
 				game.event("e_start", {"pos": lisha.position})
-				_near(lisha.hp, 95.0, "E의 대가")
+				_near(lisha.hp, 92.0, "E의 대가")
 
 	# 정원은 지역 2에 한 번. 맺은 계약은 저장된다
 	for seed_value in range(1, 13):
 		var plan_run := RunDirector.new(Loadout.new_run(_save("g"), seed_value), _save("g"), FakeUi.new())
 		plan_run._open_region(1)
-		_check(plan_run.state.plan.values().count("garden") == 1, "지역 2의 가시 정원 (시드 %d)" % seed_value)
+		_check(plan_run.state.map["nodes"].filter(func(n: Dictionary) -> bool: return n["kind"] == "garden").size() == 1, "지역 2의 가시 정원 (시드 %d)" % seed_value)
 	var kept := RunState.from_dict(run.state.to_dict())
 	_check(kept.mods.of_source("pact").size() == 1, "계약도 저장됨")
 
@@ -1029,6 +1057,9 @@ func _t_resume() -> void:
 	await _start(11)
 	for i in 5:
 		await _pass_room()
+	while run.state.room["kind"] != "fight":
+		await _pass_room()
+	print("이어할 구역 ", run.state.number)
 	var before := run.state.to_dict()
 	var doors := run.doors.map(func(d: Prop) -> Dictionary: return d.data["room"])
 	var waves := game.waves.plan.duplicate(true)
@@ -1155,15 +1186,38 @@ func _t_app() -> void:
 	_check(app.run != null and app.run.state.number == 1, "출발 장치 → 1번 구역")
 	_press(&"relic_list")
 	await process_frame
-	_check(app.screens.current is ModsScreen and app.game.frozen, "Tab: 가진 것")
+	_check(app.screens.current is ModsScreen and app.game.frozen, "I: 가진 것")
 	_press(&"relic_list")
 	await process_frame
-	_check(app.screens.current == null and not app.game.frozen, "Tab으로 닫음")
-	_key(KEY_TAB)
+	_check(app.screens.current == null and not app.game.frozen, "I로 닫음")
+	for code: Key in [KEY_TAB, KEY_M]:
+		_key(code)
+		await process_frame
+		_check(app.screens.current is MapScreen and app.game.frozen, "실제 Tab과 M 키: 지도")
+		_key(KEY_I)
+		await process_frame
+		_check(app.screens.current is ModsScreen, "지도에서 I: 가진 것")
+		_key(code)
+		await process_frame
+		_check(app.screens.current is MapScreen, "가진 것에서 지도로")
+		_key(code)
+		await process_frame
+		_check(app.screens.current == null and not app.game.frozen, "같은 키로 닫음")
+	# 갈 곳을 누르면 그쪽으로 가는 문에 표시가 붙는다
+	_key(KEY_M)
 	await process_frame
-	_key(KEY_TAB)
-	await process_frame
-	_check(app.screens.current == null, "실제 Tab 키로 열고 닫음")
+	var map_screen := app.screens.current as MapScreen
+	var nodes: Array = app.run.state.map["nodes"]
+	_check(nodes.all(func(n: Dictionary) -> bool: return map_screen.view.at(map_screen.view.place(n)) == n["id"]), "방마다 누를 자리가 겹치지 않음")
+	for id in nodes.size():
+		map_screen._describe(id)
+		map_screen._pick(id)
+		_check((app.run.state.goal == id) == (id > 0), "갈 곳 정하기 %d" % id)
+		var marked := app.run.doors.filter(func(d: Prop) -> bool: return d.data["mark"]).size()
+		_check(marked >= 1 if id > 0 else marked == 0, "갈 수 있는 문에 표시 %d" % id)
+	map_screen._pick(nodes.size() - 1)
+	_check(app.run.state.goal == -1, "다시 누르면 지움")
+	map_screen.close()
 	app.game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	_check(app.game.paused, "창이 포커스를 잃으면 일시정지")
 	app.game.set_paused(false)

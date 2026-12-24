@@ -77,7 +77,13 @@ reroll={
 }
 relic_list={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194306,"script":null)
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":73,"script":null)
+]
+}
+map={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":77,"script":null)
+, Object(InputEventKey,"device":-1,"physical_keycode":4194306,"script":null)
 ]
 }
 pause={

@@ -75,9 +75,10 @@ static func mid(region: int, rng: RandomNumberGenerator) -> Array:
 	return [[{String(mids[rng.randi_range(0, mids.size() - 1)]) + "*": 1}]]
 
 
-static func boss(region: int, rng: RandomNumberGenerator) -> Array:
+## pick: 지도에 정해 둔 조합 번호. 없으면 여기서 고른다
+static func boss(region: int, rng: RandomNumberGenerator, pick: int = -1) -> Array:
 	var sets: Array = Regions.ALL[region]["bosses"]
 	var spec := {}
-	for kind: String in sets[rng.randi_range(0, sets.size() - 1)]:
+	for kind: String in sets[pick if pick >= 0 else rng.randi_range(0, sets.size() - 1)]:
 		spec[kind] = 1
 	return [[spec]]

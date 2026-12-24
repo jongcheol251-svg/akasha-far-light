@@ -3,7 +3,7 @@ extends RefCounted
 ## 한 판의 상태. 구역에 들어갈 때마다 저장되고, 이어하면 그 구역의 처음부터 다시 한다.
 
 const FIELDS: Array[String] = ["hero", "seed_value", "heat", "region", "number", "index", "hp", "over", "e_cooldown", "credits", "revives",
-	"revives_max", "dice", "pick_dice", "call", "visited", "last_link", "blue_streak", "bag_gold", "bag_blue", "plan", "tunnels",
+	"revives_max", "dice", "pick_dice", "call", "visited", "last_link", "blue_streak", "bag_gold", "bag_blue", "map", "node", "trail", "goal", "tunnels",
 	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds"]
 
 var hero: String = "lisha"
@@ -31,8 +31,12 @@ var last_link: int = -99
 var blue_streak: int = 0
 var bag_gold: Array = []
 var bag_blue: Array = []
-## 지역 안 순번 → 정해진 특별 구역
-var plan: Dictionary = {}
+## 지역의 갈림길 지도(RunMap). 외우주에서는 비어 있다
+var map: Dictionary = {}
+## 지금 있는 방의 id, 지나온 id, 지도에서 정한 갈 곳(-1이면 없음)
+var node: int = 0
+var trail: Array = []
+var goal: int = -1
 ## 외우주: {holder, first, done[], mids[], found}
 var tunnels: Dictionary = {}
 ## 다음 전투 구역에 반드시 생길 것

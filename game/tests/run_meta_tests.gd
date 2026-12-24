@@ -585,9 +585,9 @@ func _fountains(works: Dictionary) -> int:
 	var found := 0
 	for region in 3:
 		for i in 30:
-			var director := RunDirector.new(Loadout.new_run(save, i + 1), save, FakeUi.new())
+			var director := RunDirector.new(Loadout.new_run(save, hash([region, i])), save, FakeUi.new())
 			director._open_region(region)
-			found += int(director.state.plan.values().has("fountain"))
+			found += int(director.state.map["nodes"].any(func(n: Dictionary) -> bool: return n["kind"] == "fountain"))
 	return found
 
 

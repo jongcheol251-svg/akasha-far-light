@@ -27,7 +27,11 @@ const SEALED := 0.15
 const SEALED_HEAT := [5, 10, 15]
 const TRIAL := 0.10
 const FOUNTAIN := 0.5
-const SECOND_MID := 0.4
+## 지도: 길 하나를 아무렇게나 갈 때 만나는 평균 수(보스 앞 상점은 따로 하나) [자체]
+const MAP_SHOPS := 1.0
+const MAP_MIDS := 1.4
+## 옆 층과 갈라지지 않고 곧게 이어질 확률. 낮을수록 갈림길이 많다 [자체]
+const MAP_STRAIGHT := 0.05
 const SEALED_SCALE := 1.35
 const SKULL_SCALE := 1.35
 

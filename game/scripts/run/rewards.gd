@@ -15,10 +15,10 @@ static func is_gold(reward: Dictionary) -> bool:
 
 
 ## 문 하나의 보상. taken은 같은 갈림길에 이미 나온 보상, exclude는 다시 뽑을 때 피할 보상
-static func draw(state: RunState, rng: RandomNumberGenerator, taken: Array = [], force_gold: bool = false) -> Dictionary:
+static func draw(state: RunState, rng: RandomNumberGenerator, taken: Array = [], force_gold: bool = false, force_blue: bool = false) -> Dictionary:
 	var ratio: float = Regions.ALL[state.region]["blue"] * pow(RunRules.BLUE_STREAK, state.blue_streak)
 	ratio -= state.mods.stat("gold_chance", 0.0)
-	var gold := rng.randf() >= ratio or force_gold
+	var gold := (rng.randf() >= ratio or force_gold) and not force_blue
 	var bag: Array = state.bag_gold if gold else state.bag_blue
 	var fits := _fitting(state, bag, taken)
 	if fits.is_empty():

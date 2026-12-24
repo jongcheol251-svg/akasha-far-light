@@ -3,7 +3,7 @@
 ## 구조
 - `scenes/app.tscn`(App)이 시작 장면. 타이틀 → 탐사선(`Ship`) → 한 판(`RunDirector`) → 결과 → 탐사선. 훈련실은 진행자(host) 없이 `main.tscn`만 연다.
 - `Game`(main.gd)은 전투 한 칸. `host`가 흐름을 정하고 `mods`가 수치를 바꾼다. **host가 없고 mods가 비면 재미 기준과 글자까지 같아야 한다.**
-- `scripts/run/`: RunState(저장되는 상태), RunDirector(구역, 문, 보상), EncounterBuilder(편성), Rewards(가방), RunRules(확률과 수량).
+- `scripts/run/`: RunState(저장되는 상태), RunDirector(구역, 문, 보상), EncounterBuilder(편성), Rewards(가방), RunRules(확률과 수량), RunMap(지역의 갈림길 지도. 문은 `RunState.map`의 선에서 나온다).
 - 지도와 보상은 `state.rng`, 전투 안은 `game.fight_rng`와 `mods.rng`만 쓴다. `randf()`를 쓰면 같은 시드의 판이 달라진다.
 - 저장은 구역에 들어갈 때 한 번. 이어하면 그 구역의 처음부터다. RunState에 필드를 더하면 `FIELDS`에도 적는다.
 
@@ -78,3 +78,8 @@
 - `scripts/terrain.gd`: 기둥, 물, 쇳물, 틈의 규칙과 수치. `scripts/run/terrain_maker.gd`: 구역마다 배치. 지역별 목록은 `data/regions.gd`의 `terrain`(기둥 수, 무작위로 고르는 묶음 `sets`, 보스방).
 - 피해 분류(tags): `trap`(모든 지형), `fire`(화염구와 쇳물. 젖으면 절반), `fall`(추락), `lightning`(젖은 적에게 +30%). 기둥이 충격파를 막으면 사건 `cover`가 난다.
 - 시험: `tests/run_terrain_tests.gd`
+
+## 갈림길 지도
+- `scripts/run/run_map.gd`: 지도 만들기와 규칙. 방 수는 `data/regions.gd`의 `widths`, 평균 횟수는 RunRules의 `MAP_*`.
+- `ui/map_screen.gd`, `ui/map_view.gd`: 지도 화면(M, Tab). `ui/map_icons.gd`: 지도와 문이 함께 쓰는 그림. 새 방 종류를 만들면 여기에 이름, 설명, 그림을 더한다.
+- 시험: `tests/run_map_tests.gd`(지도 3,000장).

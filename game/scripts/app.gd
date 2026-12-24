@@ -157,6 +157,11 @@ func open_station(id: String, info: Dictionary = {}) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"relic_list") and run != null and screens.current == null and not game.paused:
+	if run == null or screens.current != null or game.paused or run.over:
+		return
+	if event.is_action_pressed(&"relic_list"):
 		get_viewport().set_input_as_handled()
 		screens.open(ModsScreen.new())
+	elif event.is_action_pressed(&"map"):
+		get_viewport().set_input_as_handled()
+		screens.open(MapScreen.new())

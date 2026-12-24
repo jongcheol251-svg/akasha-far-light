@@ -44,7 +44,7 @@ func attach_to(owner_game: Game) -> void:
 func begin() -> void:
 	if state.room.is_empty():
 		_open_region(0)
-		var first := _spec("fight", 1)
+		var first := _spec("fight", 1, {"node": 0})
 		first["reward"] = Rewards.draw(state, state.rng, [], true)
 		state.room = first
 		state.hp = state.mods.stat("max_hp", Balance.HP_MAX)
@@ -54,7 +54,10 @@ func begin() -> void:
 func _open_region(region: int) -> void:
 	state.region = region
 	state.index = 0
-	state.plan = {}
+	state.map = {}
+	state.node = 0
+	state.trail = []
+	state.goal = -1
 	state.tunnels = {}
 	state.region_time = 0.0
 	var rng := state.rng
@@ -65,33 +68,62 @@ func _open_region(region: int) -> void:
 			mids.append(order.pop_at(rng.randi_range(0, order.size() - 1)))
 		state.tunnels = {"holder": rng.randi_range(0, RunRules.TUNNELS - 1), "first": -1, "done": [], "mids": mids, "found": false}
 		return
-	var data: Dictionary = Regions.ALL[region]
-	var rooms: int = data["rooms"]
-	state.plan[rooms] = "boss"
-	state.plan[rooms - 1] = "shop"
-	if data["first_empty"]:
-		state.plan[1] = "empty"
-	@warning_ignore("integer_division")
-	state.plan[rooms / 2 + rng.randi_range(-1, 1)] = "shop"
-	_place("story", 4, rng)
-	_place("mid", 4, rng)
-	if rng.randf() < RunRules.SECOND_MID:
-		_place("mid", 4, rng)
+	_draw_map(region)
+
+
+## 지역의 갈림길을 한꺼번에 정한다
+func _draw_map(region: int) -> void:
+	var rng := state.rng
 	# 공사를 하지 않아도 난수는 똑같이 쓴다
-	if rng.randf() < RunRules.FOUNTAIN + state.mods.stat("fountain_chance", 0.0) and Works.owned(save, "fountain_%d" % (region + 1)):
-		_place("fountain", 3, rng)
-	# 브린의 가시 정원: 지역 2에 한 번. 지나쳤으면 지역 3에 다시
-	if region in [1, 2] and not state.used.has("garden"):
-		_place("garden", 3, rng)
+	var fountain := rng.randf() < RunRules.FOUNTAIN + state.mods.stat("fountain_chance", 0.0) and Works.owned(save, "fountain_%d" % (region + 1))
+	state.map = RunMap.make(region, rng, {"fountain": fountain, "gold_chance": state.mods.stat("gold_chance", 0.0),
+		# 브린의 가시 정원: 지역 2에 하나. 지나쳤으면 지역 3에 다시
+		"garden": region in [1, 2] and not state.used.has("garden"),
+		"sealed": state.heat >= RunRules.SEALED_HEAT[mini(region, 2)] and Works.owned(save, "sealed")})
+	state.node = 0
+	state.trail = []
+	state.goal = -1
 
 
-func _place(kind: String, from: int, rng: RandomNumberGenerator) -> void:
-	var free: Array[int] = []
-	for i in range(from, int(Regions.ALL[state.region]["rooms"]) - 1):
-		if not state.plan.has(i):
-			free.append(i)
-	if not free.is_empty():
-		state.plan[free[rng.randi_range(0, free.size() - 1)]] = kind
+## 지금 방이 지도의 어디인지 맞춘다. 지도가 없던 예전 저장도 이어할 수 있다
+func _locate(room: Dictionary) -> void:
+	if room["region"] == 3 or room["kind"] in ["rest", "next_region"]:
+		return
+	if state.map.is_empty():
+		_draw_map(room["region"])
+	if room.has("node"):
+		state.node = room["node"]
+	elif not room.has("exits") or state.trail.is_empty():
+		state.node = RunMap.find(state.map, room["index"], room["kind"])
+	if state.trail.is_empty() or state.trail[-1] != state.node:
+		state.trail.append(state.node)
+	if state.goal == state.node or (state.goal >= 0 and not RunMap.reaches(state.map, state.node, state.goal)):
+		state.goal = -1
+
+
+## 지도에서 누른 방을 갈 곳으로 정한다. 다시 누르면 지운다
+func set_goal(id: int) -> void:
+	state.goal = id if id != state.goal and id != state.node and RunMap.reaches(state.map, state.node, id) else -1
+	_mark_doors()
+
+
+func _mark_doors() -> void:
+	for door in doors:
+		var id: int = door.data["room"].get("node", -1)
+		door.data["mark"] = state.goal >= 0 and id >= 0 and RunMap.reaches(state.map, id, state.goal)
+
+
+## 바로 다음 방으로 가는 문의 정보. 없으면 빈 사전
+func door_to(id: int) -> Dictionary:
+	for door in doors:
+		if is_instance_valid(door) and door.data["room"].get("node", -1) == id:
+			return door.data["room"]
+	return {}
+
+
+func boss_name() -> String:
+	var names: Array = Regions.ALL[state.region]["bosses"][state.map["boss"]].map(func(kind: String) -> String: return Bosses.find(kind)["name"])
+	return ", ".join(names)
 
 
 func finished(won: bool) -> void:
@@ -118,6 +150,7 @@ func _spec(kind: String, index: int, more: Dictionary = {}) -> Dictionary:
 
 
 func enter(room: Dictionary) -> void:
+	_locate(room)
 	state.room = room
 	save.data["run"] = state.to_dict()
 	save.write()
@@ -141,6 +174,7 @@ func enter(room: Dictionary) -> void:
 	state.record["rooms"] += 1
 	extras = _roll_extras(kind)
 	_add_doors(_exits(room))
+	_mark_doors()
 	for item: Dictionary in layout["traps"]:
 		game.add_zone(item["at"], TerrainMaker.trap(item))
 	_show_hint(kind)
@@ -152,7 +186,7 @@ func enter(room: Dictionary) -> void:
 		"mid":
 			_fight(EncounterBuilder.mid(state.region, game.fight_rng))
 		"boss":
-			_fight(EncounterBuilder.boss(state.region, game.fight_rng))
+			_fight(EncounterBuilder.boss(state.region, game.fight_rng, state.map.get("boss", -1)))
 		"trial":
 			_setup_trial(room["reward"]["lines"])
 		_:
@@ -475,46 +509,37 @@ func _exits(room: Dictionary) -> Array:
 		return [_spec("rest", state.index)]
 	if room["kind"] == "rest":
 		return [{"kind": "next_region", "reward": {}}]
-	var next := state.index + 1
-	var planned: String = state.plan.get(next, "")
-	if planned == "boss" or planned == "shop":
-		return [_spec(planned, next)]
-	if planned == "mid":
-		var prize := {"type": "relic", "boost": true}
-		var lines := Offers.lines(state)
-		prize["line"] = lines[state.rng.randi_range(0, lines.size() - 1)]
-		return [_spec("mid", next, {"reward": prize})]
 	var out: Array = []
-	if planned != "":
-		out.append(_spec(planned, next))
-	var count := _door_count(data["doors"])
 	var taken: Array = []
-	while out.size() < maxi(count, 2 if planned != "" else 1):
-		var reward := Rewards.draw(state, state.rng, taken)
-		taken.append(reward)
-		out.append(_fight_door(next, reward))
+	for id: int in state.map["nodes"][state.node]["next"]:
+		out.append(_node_spec(state.map["nodes"][id], taken))
 	return out
 
 
-func _fight_door(index: int, reward: Dictionary) -> Dictionary:
-	if reward["type"] == "trial":
-		return _spec("trial", index, {"reward": reward})
-	var skull := index >= 5 and state.rng.randf() < RunRules.SKULL_CHANCE
-	if skull:
+## 지도의 방 하나를 문의 정보로. 보상은 바로 앞에 와서야 정해진다
+func _node_spec(node: Dictionary, taken: Array) -> Dictionary:
+	var kind: String = node["kind"]
+	var out := _spec(kind, node["row"], {"node": node["id"]})
+	if node["mystery"]:
+		out["mystery"] = true
+	match kind:
+		"fight":
+			var reward := Rewards.draw(state, state.rng, taken, not node["blue"], node["blue"])
+			taken.append(reward)
+			return _fight_door(out, reward, node["skull"])
+		"mid":
+			var lines := Offers.lines(state)
+			out["reward"] = {"type": "relic", "boost": true, "line": lines[state.rng.randi_range(0, lines.size() - 1)]}
+		"sealed":
+			out["reward"] = Rewards.draw(state, state.rng, [], true)
+			out["reward"]["boost"] = true
+	return out
+
+
+func _fight_door(spec: Dictionary, reward: Dictionary, skull: bool) -> Dictionary:
+	if skull and reward["type"] != "trial":
 		reward["skull"] = true
-	return _spec("fight", index, {"reward": reward, "skull": skull})
-
-
-func _door_count(weights: Array) -> int:
-	var total := 0
-	for weight: int in weights:
-		total += weight
-	var roll := state.rng.randi_range(1, total)
-	for i in weights.size():
-		roll -= int(weights[i])
-		if roll <= 0:
-			return i + 1
-	return 1
+	return spec.merged({"kind": "trial" if reward["type"] == "trial" else "fight", "reward": reward, "skull": skull and reward["type"] != "trial"}, true)
 
 
 ## 외우주: 중앙 ↔ 통로(구역 2개). 좌표를 찾으면 빛의 근원으로 가는 문이 열린다
@@ -576,6 +601,11 @@ func _dress(door: Prop, spec: Dictionary) -> void:
 		door.sub = "해골: 강한 적"
 	if kind == "garden":
 		door.sub = "강한 힘과 대가"
+	door.data["icon"] = "skull" if spec.get("skull", false) else kind
+	if spec.get("mystery", false):
+		door.label = MapIcons.NAMES["mystery"]
+		door.sub = MapIcons.ABOUT["mystery"]
+		door.data["icon"] = "mystery"
 	door.action = _leave.bind(spec)
 	if kind in ["fight", "trial", "mid"] and not reward.is_empty():
 		door.alt = _reroll.bind(door)
@@ -601,7 +631,9 @@ func _reroll(door: Prop) -> void:
 			reward = {"type": "relic", "line": reward["lines"][0], "boost": true}
 		spec = spec.merged({"reward": reward}, true)
 	else:
-		spec = _fight_door(spec["index"], reward)
+		spec = _fight_door(spec, reward, state.map["nodes"][spec["node"]]["skull"] if spec.has("node") and state.region < 3 else false)
+	if spec.has("node") and state.region < 3:
+		state.map["nodes"][spec["node"]]["blue"] = not Rewards.is_gold(reward)
 	for item in doors:
 		_dress(item, spec if item == door else item.data["room"])
 
@@ -631,7 +663,7 @@ func _leave(next: Dictionary) -> void:
 	if next["kind"] == "next_region":
 		state.toll = state.mods.has_flag("region_toll")
 		_open_region(state.region + 1)
-		next = _spec("hub", 1) if state.region == 3 else _spec("empty" if Regions.ALL[state.region]["first_empty"] else "fight", 1)
+		next = _spec("hub", 1) if state.region == 3 else _spec("empty" if Regions.ALL[state.region]["first_empty"] else "fight", 1, {"node": 0})
 		if next["kind"] == "fight":
 			next["reward"] = Rewards.draw(state, state.rng)
 	elif next.has("tunnel") and state.tunnels["first"] < 0:

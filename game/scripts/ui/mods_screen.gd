@@ -1,6 +1,6 @@
 class_name ModsScreen
 extends Screen
-## 지금 가진 유물과 보정 목록(Tab)
+## 지금 가진 유물과 보정 목록(I)
 
 const GROUPS := {"pact": "브린의 계약", "relic": "유물", "upgrade": "개조 부품", "item": "강화", "vending": "판매기 품목", "keepsake": "물건", "form": "장비 형태",
 	"recorder": "항해 기록기", "contract": "위험 항로 계약"}
@@ -10,7 +10,12 @@ var _scroll: ScrollContainer
 
 
 func build() -> void:
-	add_label("가진 것", 28, Color(1.0, 0.9, 0.55))
+	var head := HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 18)
+	box.add_child(head)
+	add_label("가진 것", 28, Color(1.0, 0.9, 0.55), head)
+	add_button("지도 (M)", _open_map, head)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
 	scroll.custom_minimum_size = Vector2(760, 440)
@@ -36,14 +41,21 @@ func build() -> void:
 			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if list.get_child_count() == 0:
 		add_label("아직 가진 것이 없다", 18, Color(0.7, 0.72, 0.78), list)
-	add_button("닫기", close)
+	add_button("닫기 (I)", close)
 
 
-## Tab과 위아래 키는 단추의 포커스 이동이 먼저 가져가므로 그 전에 받는다
+func _open_map() -> void:
+	screens.open(MapScreen.new())
+
+
+## 위아래 키와 Tab은 단추의 포커스 이동이 먼저 가져가므로 그 전에 받는다
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"relic_list"):
 		get_viewport().set_input_as_handled()
 		close()
+	elif event.is_action_pressed(&"map"):
+		get_viewport().set_input_as_handled()
+		_open_map()
 	elif event.is_action_pressed(&"ui_down", true) or event.is_action_pressed(&"move_down", true):
 		get_viewport().set_input_as_handled()
 		_scroll.scroll_vertical += 60

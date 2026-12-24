@@ -35,9 +35,12 @@ func draw_props(hud: Hud) -> void:
 			continue
 		var at := hud._screen_pos(prop.position + Vector3(0, 2.4, 0))
 		# 화면 위로 벗어나면 끝에 붙인다. 문이 맨 위, 나머지는 그 아래
-		at.y = maxf(at.y, 60.0 if prop.data.get("role", "") == "door" else 112.0)
+		at.y = maxf(at.y, 88.0 if prop.data.get("role", "") == "door" else 140.0)
 		var on := game.focus_prop == prop
 		var color := Color(1.0, 0.9, 0.4) if on else Color.WHITE
-		hud._text(at, ("F  " if on else "") + prop.label, 20, color)
+		if prop.data.has("icon"):
+			MapIcons.draw(hud._canvas, prop.data["icon"], at + Vector2(0, -31), 11.0, color)
+		var mark: String = "▶ " if prop.data.get("mark", false) else ""
+		hud._text(at, mark + ("F  " if on else "") + prop.label, 20, Color(1.0, 0.85, 0.35) if mark != "" else color)
 		if prop.sub != "":
 			hud._text(at + Vector2(0, 22), prop.sub, 15, color.darkened(0.1))

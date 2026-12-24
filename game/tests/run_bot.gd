@@ -213,7 +213,7 @@ func explore() -> bool:
 	var best: Prop = doors[0]
 	var top := -INF
 	for door in doors:
-		var score := _door_score(door.data["room"]) + rng.randfn(0.0, 4.0 * profile["react"])
+		var score := _door_score(door.data["room"]) + _ahead(door.data["room"]) + rng.randfn(0.0, 4.0 * profile["react"])
 		if score > top:
 			top = score
 			best = door
@@ -239,6 +239,25 @@ func _wants(role: String) -> bool:
 		"sealed":
 			return _hp_ratio() > 0.7 and rng.randf() < profile["skill"]
 	return true
+
+
+## 지도에서 그 문 너머에 이어지는 길의 값. 멀수록 덜 친다
+func _ahead(room: Dictionary) -> float:
+	if not room.has("node") or run.state.region == 3:
+		return 0.0
+	var nodes: Array = run.state.map["nodes"]
+	var worth := {}
+	for i in range(nodes.size() - 1, int(room["node"]) - 1, -1):
+		var best := 0.0
+		for next: int in nodes[i]["next"]:
+			var node: Dictionary = nodes[next]
+			# 먼 방은 보상의 색만 안다
+			var seen: Dictionary = {"kind": node["kind"], "skull": node["skull"], "reward": {"type": "shard" if node["blue"] else "relic"} if node["kind"] == "fight" else {"type": "relic", "boost": true}}
+			if node["mystery"]:
+				seen["kind"] = "story"
+			best = maxf(best if next != nodes[i]["next"][0] else -INF, 0.8 * (_door_score(seen) + worth[next]))
+		worth[i] = best
+	return worth[int(room["node"])]
 
 
 func _door_score(room: Dictionary) -> float:
