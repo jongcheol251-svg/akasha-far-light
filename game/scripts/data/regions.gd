@@ -35,6 +35,6 @@ const ALL: Array[Dictionary] = [
 	{"id": "outer", "name": "외우주", "first": 37, "rooms": 0, "budget": 2.0, "elite": 0.5, "elite_from": 1,
 		"widths": [1, 1], "blue": 0.0, "first_empty": false, "color": Color(0.1, 0.1, 0.2),
 		"sizes": [Vector2(11, 8), Vector2(12, 8)], "cuts": [2.0, 3.0], "terrain": {"pillars": [0, 2], "sets": [["gaps"], ["gaps"], ["vents"], ["gaps", "water"]], "boss": [[]]},
-		"hint": "움직이는 틈으로 적을 밀어 떨어뜨릴 수 있다",
+		"hint": "갈라진 틈은 대쉬로 건넌다. 적을 밀어 떨어뜨릴 수 있다",
 		"mids": ["priest", "angel"], "bosses": [["light_source"]], "boss_shard": 250, "boss_part": 50, "boss_first": "antimatter"},
 ]

@@ -1,7 +1,7 @@
 class_name Terrain
 extends Node3D
 ## 방의 지형: 기둥(충격파와 광선을 막음), 물, 쇳물, 움직이는 틈. 기획은 studio/design/terrain.md
-## 조각(patch): 물과 쇳물은 {type: water|lava, at, radius}, 물길은 {type: water, at, poly: 테두리}, 틈은 {type: gap, at, size(반 크기 Vector2), axis, travel, period, offset}
+## 조각(patch): 물과 쇳물은 {type: water|lava, at, radius}, 물길과 갈라진 틈은 {type: water|gap, at, poly: 테두리}, 틈은 {type: gap, at, size(반 크기 Vector2), axis, travel, period, offset}
 ## 웅덩이에 shift(초)가 있으면 그때마다 다른 자리로 옮긴다. 옮기기 WARN초 전부터 새 자리를 보여 준다
 ## 싸우는 동안에만 위험하다. 조각이 없는 훈련실에서는 아무 일도 하지 않는다.
 
@@ -59,7 +59,9 @@ func build(list: Array, new_seed: int = 0) -> void:
 		patch["home"] = patch["at"]
 		var color: Color = COLORS[patch["type"]]
 		var node: MeshInstance3D
-		if patch["type"] == "gap":
+		if patch["type"] == "gap" and patch.has("poly"):
+			node = Shapes.instance(_sheet(patch["poly"]), Shapes.material(color, true))
+		elif patch["type"] == "gap":
 			node = Shapes.instance(BoxMesh.new(), Shapes.material(color, true))
 			(node.mesh as BoxMesh).size = Vector3(patch["size"].x * 2.0, 0.02, patch["size"].y * 2.0)
 			var rim := Shapes.instance(BoxMesh.new(), Shapes.material(Color(0.6, 0.45, 1.0), true), Vector3(0, -0.005, 0))
@@ -125,15 +127,21 @@ func hit_pillar(index: int) -> void:
 # --- 조각의 모양 ---
 
 func inside(patch: Dictionary, p: Vector3, margin: float = 0.0) -> bool:
-	if patch["type"] == "gap":
-		return absf(p.x - patch["at"].x) < patch["size"].x + margin and absf(p.z - patch["at"].z) < patch["size"].y + margin
 	if patch.has("poly"):
 		return RoomFloor.depth(patch["poly"], p) > -margin
+	if patch["type"] == "gap":
+		return absf(p.x - patch["at"].x) < patch["size"].x + margin and absf(p.z - patch["at"].z) < patch["size"].y + margin
 	return Shapes.flat_distance(p, patch["at"]) < patch["radius"] + margin
 
 
 ## 가장자리에서 바깥을 향하는 방향
 func outward(patch: Dictionary, p: Vector3) -> Vector3:
+	if patch.has("poly"):
+		var at := Vector2(p.x, p.z)
+		var out := RoomFloor._nearest(at, [patch["poly"]]) - at
+		if not RoomFloor.holds(at, patch["poly"]):
+			out = -out
+		return Vector3(out.x, 0, out.y).normalized() if out.length() > 0.001 else Vector3.RIGHT
 	var d := Vector3(p.x - patch["at"].x, 0, p.z - patch["at"].z)
 	if patch["type"] != "gap":
 		return d.normalized() if d.length() > 0.01 else Vector3.RIGHT
@@ -151,7 +159,9 @@ func push_out(p: Vector3, margin: float) -> Vector3:
 	for patch in patches:
 		if patch["type"] == "water" or not inside(patch, p, margin):
 			continue
-		if patch["type"] == "gap":
+		if patch.has("poly"):
+			p = Arena.floor.clamp_point(p, margin + 0.02, true)
+		elif patch["type"] == "gap":
 			var side := outward(patch, p)
 			if absf(side.x) >= absf(side.z):
 				p.x = patch["at"].x + signf(side.x) * (patch["size"].x + margin)
@@ -173,6 +183,9 @@ func steer(who: Enemy, dir: Vector3) -> Vector3:
 		return dir
 	for patch in patches:
 		if patch["type"] == "water":
+			continue
+		# 갈라진 틈은 길 찾기가 돌아간다
+		if patch.has("poly") and not inside(patch, who.position):
 			continue
 		var out := outward(patch, who.position)
 		if inside(patch, who.position):
@@ -196,6 +209,10 @@ func keep(from: Vector3, next: Vector3) -> Vector3:
 		return next
 	for patch in patches:
 		if patch["type"] != "water" and inside(patch, next) and not inside(patch, from):
+			if patch.has("poly"):
+				# 틈의 가장자리를 따라 미끄러진다
+				next = Arena.floor.clamp_point(next, 0.02, true)
+				continue
 			return from
 	return next
 
@@ -252,7 +269,9 @@ func tick(delta: float) -> void:
 			mark.visible = on
 	for patch in patches:
 		var node: MeshInstance3D = patch["node"]
-		if patch["type"] == "gap":
+		if patch["type"] == "gap" and patch.has("poly"):
+			node.visible = on and not patch.get("drawn", false)
+		elif patch["type"] == "gap":
 			node.visible = on
 			patch["at"] = patch["home"] + patch["axis"] * sin(TAU * clock / float(patch["period"]) + float(patch["offset"])) * float(patch["travel"])
 			node.position = Vector3(patch["at"].x, 0.02, patch["at"].z)

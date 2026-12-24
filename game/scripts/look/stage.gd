@@ -88,6 +88,7 @@ func apply() -> void:
 	# 물길은 배경이 직접 그린다
 	for patch in game.terrain.patches:
 		if patch.has("poly"):
+			patch["drawn"] = active
 			(patch["node"] as Node3D).visible = not active
 		elif patch["type"] == "water":
 			Look.tint(patch["node"], _set.water() if active else Terrain.COLORS["water"])

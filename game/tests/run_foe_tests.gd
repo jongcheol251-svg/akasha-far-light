@@ -1,7 +1,7 @@
 extends SceneTree
 ## 적, 중간 보스, 보스, 무작위 편성 시험. 실패가 있으면 종료 코드 1.
 ## 실행: Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game --script res://tests/run_foe_tests.gd
-## 일부만: -- foes,mids,bosses,rules  또는  -- soak:1 (지역 1의 편성 200번. 지역 1~4를 따로 돌린다)
+## 일부만: -- foes,mids,bosses,rules  또는  -- soak:1 (지역 1의 편성 200번. 지역 1~4를 따로 돌린다. soak:1:0-100처럼 나눌 수 있다)
 
 const DELTA := 1.0 / 60.0
 const SOAK_RUNS := 200
@@ -26,7 +26,8 @@ func _go() -> void:
 	for item in args:
 		section = item
 		if item.begins_with("soak:"):
-			await _t_soak(int(item.get_slice(":", 1)) - 1)
+			var part := item.get_slice(":", 2) if item.count(":") > 1 else "0-%d" % SOAK_RUNS
+			await _t_soak(int(item.get_slice(":", 1)) - 1, int(part.get_slice("-", 0)), int(part.get_slice("-", 1)))
 		else:
 			await call("_t_" + item)
 		print("[%s] 끝" % section)
@@ -493,7 +494,7 @@ func _check_inside(enemy: Enemy, label: String) -> void:
 
 
 ## 지역의 무작위 편성과 방 모양으로 싸운다. 리샤는 무적이고 천천히 돌며 4분의 1초마다 하나를 때린다
-func _t_soak(region: int) -> void:
+func _t_soak(region: int, from: int = 0, to: int = SOAK_RUNS) -> void:
 	await _new_game()
 	var save := Save.new("user://foe_test_%d.json" % OS.get_process_id())
 	var run := RunDirector.new(Loadout.new_run(save, region + 1), save, null)
@@ -504,7 +505,7 @@ func _t_soak(region: int) -> void:
 	var unfinished := 0
 	var stuck := {}
 	var kinds := {}
-	for n in SOAK_RUNS:
+	for n in range(from, to):
 		rng.seed = region * 1000 + n
 		game.fight_rng.seed = rng.seed
 		var layout := run._layout("fight")
@@ -519,6 +520,7 @@ func _t_soak(region: int) -> void:
 		game.waves.begin(plan, 0.2, int(rng.seed))
 		game.phase = Game.Phase.FIGHT
 		var still := {}
+		var roamed := {}
 		var ticks := 0
 		while game.phase == Game.Phase.FIGHT and ticks < 60 * 180:
 			ticks += 1
@@ -536,18 +538,22 @@ func _t_soak(region: int) -> void:
 					continue
 				kinds[enemy.kind if enemy.kind != "" else (enemy.get_script() as Script).get_global_name()] = true
 				_check_inside(enemy, "편성 %d" % n)
-				# 4초 간격으로 보아, 멀리서 다가가야 하는데 제자리면 끼인 것
+				# 4초 동안 한 번도 자리를 떠나지 않았는데 멀리서 다가가야 하면 끼인 것
+				var who := enemy.get_instance_id()
+				if still.has(who):
+					roamed[who] = maxf(roamed.get(who, 0.0), Shapes.flat_distance(still[who], enemy.position))
 				if ticks % 240 == 0:
 					var foe := enemy as Foe
 					var keep: float = foe.data.get("keep", 1.5) if foe != null else 7.5
 					if enemy.speed > 0.0 and enemy.attack == Enemy.Attack.NONE and enemy.stun <= 0.0 and Shapes.flat_distance(enemy.position, game.lisha.position) > keep + 2.0:
 						var id := enemy.get_instance_id()
-						if still.has(id) and Shapes.flat_distance(still[id], enemy.position) < 0.3:
+						if still.has(id) and roamed.get(id, 0.0) < 0.3:
 							var title: String = enemy.kind if enemy.kind != "" else (enemy.get_script() as Script).get_global_name()
 							stuck[title] = stuck.get(title, 0) + 1
 						still[id] = enemy.position
+						roamed[id] = 0.0
 		if game.phase == Game.Phase.FIGHT:
 			unfinished += 1
 	_check(unfinished == 0, "지역 %d: 끝나지 않은 전투 %d" % [region + 1, unfinished])
 	_check(stuck.is_empty(), "지역 %d: 끼인 적 %s" % [region + 1, str(stuck)])
-	print("  지역 %d: 편성 %d번, 나온 종류 %s" % [region + 1, SOAK_RUNS, str(kinds.keys())])
+	print("  지역 %d: 편성 %d번, 나온 종류 %s" % [region + 1, to - from, str(kinds.keys())])

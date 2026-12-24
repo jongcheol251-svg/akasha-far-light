@@ -402,6 +402,7 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 	enemy.position = terrain.push_out(pos, 0.6)
 	add_child(enemy)
 	enemy.setup(self, data)
+	enemy.position = Shapes.clamp_room(enemy.position, maxf(enemy.radius, 0.4))
 	enemies.append(enemy)
 	if is_watched():
 		enemy.max_hp = mods.stat("boss_hp" if enemy.is_boss else "enemy_hp", enemy.max_hp)

@@ -25,16 +25,25 @@ func _go() -> void:
 	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
-	for region: String in Rooms.ALL:
-		for shape: Dictionary in Rooms.ALL[region]:
+	# 지역 이름을 주면 그 지역만, 번호를 붙이면 그 모양만: -- ohsone outer:0,3
+	var only := OS.get_cmdline_user_args()
+	for item: String in Rooms.ALL if only.is_empty() else only:
+		var region := item.get_slice(":", 0)
+		for number in Rooms.ALL[region].size():
+			if item.contains(":") and not str(number) in item.get_slice(":", 1).split(","):
+				continue
+			var shape: Dictionary = Rooms.ALL[region][number]
 			for mirror: bool in [false, true]:
 				var floor := RoomFloor.make(shape, mirror)
 				var title := "%s%s" % [shape["name"], " 뒤집음" if mirror else ""]
 				_shape(floor, title)
 				_routes(floor, title)
 				_bodies(floor, title)
-	_flight()
-	_channels()
+			if shape.has("rifts"):
+				_rifts(shape)
+	if only.is_empty() or only.has("ohsone"):
+		_flight()
+		_channels()
 	game.sfx.stop_all()
 	game.queue_free()
 	Arena.reset()
@@ -53,6 +62,13 @@ func _shape(floor: RoomFloor, title: String) -> void:
 	# 덩치 큰 적(반지름 1.5)과 강습 포드(벽에서 2)도 어디서나 이어진 길이 있다
 	for inset: float in [0.4, 1.0, 1.5, 2.0]:
 		_check(floor._inset(inset)[0].size() == 1, "%s: 반지름 %.1f에 끊기지 않음" % [title, inset])
+		# 갈라진 틈이 있어도 걸어서 어디든 간다(강습 포드는 걷지 않는다)
+		if inset < 2.0 and not floor.rifts.is_empty():
+			var spots := floor.grid().filter(func(p: Vector3) -> bool: return floor.contains(p, inset))
+			var cut_off := spots.filter(func(p: Vector3) -> bool:
+				var goal: Vector3 = floor.route(p, floor.start, inset)["goal"]
+				return not floor._open(RoomFloor._flat(p), RoomFloor._flat(goal), inset))
+			_check(cut_off.is_empty(), "%s: 반지름 %.1f이 걸어서 못 가는 곳 %d/%d" % [title, inset, cut_off.size(), spots.size()])
 	_check(floor.contains(floor.start, 2.0) and floor.contains(floor.center, 1.5), title + ": 시작과 보상 자리")
 	_check(Shapes.flat_distance(floor.start, floor.center) > 4.0, title + ": 시작과 보상이 떨어짐")
 	_check(floor.doors.size() == 3, title + ": 문 자리 3개")
@@ -88,7 +104,7 @@ func _routes(floor: RoomFloor, title: String) -> void:
 		for i in 900:
 			if Shapes.flat_distance(at, to) < 0.15:
 				break
-			var next := floor.clamp_point(at + Shapes.flat_dir(at, floor.route(at, to, 0.6)["goal"], Vector3.BACK) * 0.1, 0.6)
+			var next := floor.clamp_point(at + Shapes.flat_dir(at, floor.route(at, to, 0.6)["goal"], Vector3.BACK) * 0.1, 0.6, true)
 			walked += Shapes.flat_distance(at, next)
 			at = next
 		lost += 0 if Shapes.flat_distance(at, to) < 0.15 else 1
@@ -105,7 +121,7 @@ func _bodies(floor: RoomFloor, title: String) -> void:
 	for n in 300:
 		var far := Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40))
 		var kept := Shapes.clamp_room(far, 0.6)
-		_check(floor.contains(kept, 0.57), "%s: 바닥 안으로 되돌림 %s → %s" % [title, far, kept])
+		_check(floor.contains(kept, 0.57, true), "%s: 바닥 안으로 되돌림 %s → %s" % [title, far, kept])
 		_check(Shapes.flat_distance(kept, Shapes.clamp_room(kept, 0.6)) < 0.001, title + ": 되돌린 자리는 그대로")
 	for at in floor.grid():
 		var spots := floor.spawn_points(at, Balance.SPAWN_MIN_DISTANCE, RunRules.SPAWN_REACH, rng)
@@ -126,7 +142,7 @@ func _bodies(floor: RoomFloor, title: String) -> void:
 			if i % 60 == 0:
 				game.input.pressed[&"dash"] = true
 			game._physics_process(DELTA)
-			_check(floor.contains(game.lisha.position, 0.3), title + ": 대쉬해도 안에 있음")
+			_check(floor.contains(game.lisha.position, 0.3, true), title + ": 대쉬해도 안에 있음")
 	game.input.held.clear()
 
 
@@ -165,6 +181,87 @@ func _channels() -> void:
 			game._physics_process(DELTA)
 			_check(not game.lisha.statuses.has("wet"), "섬 위는 마름")
 	_check(names.size() == 6, "여섯 모양이 모두 나옴: %d" % names.size())
+
+
+## 갈라진 틈: 대쉬로 건너고, 밟으면 떨어지고, 적은 돌아온다
+func _rifts(shape: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	if true:
+		var floor := RoomFloor.make(shape)
+		var title: String = shape["name"]
+		var patches: Array = floor.rifts.map(func(loop: PackedVector2Array) -> Dictionary: return {"type": "gap", "at": Vector3.ZERO, "poly": loop})
+		var layout := {"floor": floor, "half": floor.half, "start": floor.start, "patches": patches}
+		game.load_room(layout)
+		game.host = null
+		game.phase = Game.Phase.FIGHT
+		for k in patches.size():
+			var loop: PackedVector2Array = floor.rifts[k]
+			var crossed := 0
+			var tried := 0
+			var fell := 0
+			for i in loop.size():
+				var a := loop[i]
+				var b := loop[(i + 1) % loop.size()]
+				if a.distance_to(b) < 2.0:
+					continue
+				var out := (b - a).orthogonal().normalized()
+				if RoomFloor.holds((a + b) * 0.5 + out * 0.05, loop):
+					out = -out
+				var from := RoomFloor._up((a + b) * 0.5 + out * 0.45)
+				var to := from - RoomFloor._up(out) * 4.0
+				if not floor.contains(from, 0.4) or not floor.contains(to, 0.4):
+					continue
+				tried += 1
+				_ready_lisha(from)
+				game.lisha.dash.start(from, -RoomFloor._up(out), game.mods)
+				game.lisha._enter(Lisha.State.DASH)
+				for n in 40:
+					game.lisha.tick(DELTA)
+					game.terrain.tick(DELTA)
+				if game.lisha.hp == game.lisha.max_hp() and RoomFloor.depth(loop, game.lisha.position) < 0.0 and Shapes.flat_distance(game.lisha.position, from) > 2.0:
+					crossed += 1
+				else:
+					printerr("  못 건넘 %s → %s, 끝난 자리 %s 체력 %.0f" % [from, to, game.lisha.position, game.lisha.hp])
+				# 가운데에 서 있으면 떨어지고 바닥으로 돌아온다
+				_ready_lisha(from)
+				game.terrain.tick(DELTA)
+				game.lisha.position = from - RoomFloor._up(out) * 1.5
+				if game.terrain.inside(patches[k], game.lisha.position, -0.25):
+					for n in 60:
+						game.lisha.tick(DELTA)
+						game.terrain.tick(DELTA)
+					fell += 1
+					_check(is_equal_approx(game.lisha.max_hp() - game.lisha.hp, Terrain.FALL_DAMAGE) and floor.contains(game.lisha.position, 0.3), "%s: 틈 %d에 떨어져 한 번 다치고 바닥으로 돌아옴 %.0f %s" % [title, k, game.lisha.hp, game.lisha.position])
+			_check(tried > 0 and crossed == tried, "%s: 틈 %d을 대쉬로 건넘 %d/%d" % [title, k, crossed, tried])
+			_check(fell > 0, "%s: 틈 %d에 떨어져 봄" % [title, k])
+		# 적은 틈을 밟지 않고 걸어서 다가온다
+		for kind: String in ["robot", "guard", "priest"]:
+			for n in 6:
+				game.load_room(layout)
+				game.phase = Game.Phase.FIGHT
+				_ready_lisha(floor.grid()[rng.randi_range(0, floor.grid().size() - 1)])
+				game.lisha.invuln = 1000.0
+				var enemy := game.spawn_enemy(kind, floor.grid()[rng.randi_range(0, floor.grid().size() - 1)])
+				enemy.cooldown = 1.0e6
+				var near := INF
+				var dropped := false
+				for i in 60 * 25:
+					enemy.tick(DELTA)
+					game.terrain.tick(DELTA)
+					dropped = dropped or enemy.hp < enemy.max_hp or patches.any(func(p: Dictionary) -> bool: return game.terrain.inside(p, enemy.position, -0.05))
+					near = minf(near, Shapes.flat_distance(enemy.position, game.lisha.position))
+					if near < 6.5 and floor.route(enemy.position, game.lisha.position, enemy.radius)["length"] < 6.5:
+						break
+				_check(near < 6.6, "%s: %s가 돌아서 다가옴 %.1f" % [title, kind, near])
+				_check(not dropped, "%s: %s가 틈을 밟지 않음" % [title, kind])
+	game.phase = Game.Phase.READY
+
+
+func _ready_lisha(at: Vector3) -> void:
+	game.input.release_all()
+	game.lisha.reset()
+	game.lisha.position = at
 
 
 ## 방패는 허공을 넘고, 던진 곳으로 뛰어들면 바닥에 내려선다. 탄도 난간을 넘는다

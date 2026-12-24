@@ -51,6 +51,9 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 		# 물길이 있는 방에는 웅덩이를 한 벌만 더한다
 		if channels and what == "water" and i >= picked.size():
 			continue
+		# 갈라진 방에는 움직이는 틈도 한 벌만 더한다
+		if floor != null and not floor.rifts.is_empty() and what == "gaps" and i >= picked.size():
+			continue
 		match what:
 			"water", "lava":
 				_pool(out, what, blocked, rng)

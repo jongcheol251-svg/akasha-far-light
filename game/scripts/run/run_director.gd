@@ -257,11 +257,12 @@ func _layout(kind: String) -> Dictionary:
 	if kind in FIGHTS:
 		TerrainMaker.fill(out, data["terrain"], kind == "boss", rng)
 	if out.has("floor"):
-		for loop: PackedVector2Array in (out["floor"] as RoomFloor).shallows:
-			var middle := Vector2.ZERO
-			for p in loop:
-				middle += p / loop.size()
-			out["patches"].append({"type": "water", "at": Vector3(middle.x, 0, middle.y), "poly": loop})
+		for item: Array in [["water", (out["floor"] as RoomFloor).shallows], ["gap", (out["floor"] as RoomFloor).rifts]]:
+			for loop: PackedVector2Array in item[1]:
+				var middle := Vector2.ZERO
+				for p in loop:
+					middle += p / loop.size()
+				out["patches"].append({"type": item[0], "at": Vector3(middle.x, 0, middle.y), "poly": loop})
 	return out
 
 

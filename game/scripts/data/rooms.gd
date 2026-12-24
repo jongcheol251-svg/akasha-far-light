@@ -1,7 +1,7 @@
 class_name Rooms
 extends RefCounted
 ## 지역마다 손으로 설계한 전투 방의 모양. 좌우로 뒤집어서도 나온다.
-## outer: 바깥 테두리, holes: 뚫린 곳, shallows: 걸어서 건너는 얕은 물(젖어서 느려진다), doors: 문 자리(왼쪽부터, 테두리 위), center: 보상, start: 시작. 점은 Vector2(x, z), z가 작을수록 화면 위
+## outer: 바깥 테두리, holes: 뚫린 곳, shallows: 걸어서 건너는 얕은 물(젖어서 느려진다), rifts: 대쉬로 건너는 갈라진 틈(폭 2.6 이하. 걸어서 돌아가는 길이 있어야 한다), doors: 문 자리(왼쪽부터, 테두리 위), center: 보상, start: 시작. 점은 Vector2(x, z), z가 작을수록 화면 위
 ## 규칙: 길의 폭은 6 이상, 가운데가 (0, 0). run_room_tests.gd가 모든 모양을 검사한다
 
 const ALL := {
@@ -59,5 +59,26 @@ const ALL := {
 			"doors": [Vector2(-13.5, -14), Vector2(13.5, -14), Vector2(19, 0)], "center": Vector2(0, 0), "start": Vector2(-13.5, 9)},
 		{"name": "계단식 작업장", "outer": [Vector2(1, -15), Vector2(20, -15), Vector2(20, -2), Vector2(11, -2), Vector2(11, 6), Vector2(0, 6), Vector2(0, 15), Vector2(-20, 15), Vector2(-20, 3), Vector2(-10, 3), Vector2(-10, -6), Vector2(1, -6)],
 			"doors": [Vector2(5, -15), Vector2(14, -15), Vector2(20, -7)], "center": Vector2(0.5, 0), "start": Vector2(-14, 10)},
+	],
+	"outer": [
+		{"name": "금 간 바위", "outer": [Vector2(-12, -14), Vector2(12, -14), Vector2(19, -8), Vector2(19, 8), Vector2(12, 14), Vector2(-12, 14), Vector2(-19, 8), Vector2(-19, -8)],
+			"rifts": [[Vector2(-6, -14.5), Vector2(-3.4, -14.5), Vector2(-2.8, -9), Vector2(-3.6, -4), Vector2(-2.8, 1.5), Vector2(-5, 2), Vector2(-5.9, -4), Vector2(-5.1, -9)], [Vector2(6, 14.5), Vector2(3.4, 14.5), Vector2(2.8, 9), Vector2(3.6, 4), Vector2(2.8, -1.5), Vector2(5, -2), Vector2(5.9, 4), Vector2(5.1, 9)]],
+			"doors": [Vector2(-19, 0), Vector2(2, -14), Vector2(19, 0)], "center": Vector2(1, -6), "start": Vector2(-11, 7)},
+		{"name": "세 조각", "outer": [Vector2(-16, -13), Vector2(16, -13), Vector2(20, -9), Vector2(20, 9), Vector2(16, 13), Vector2(-16, 13), Vector2(-20, 9), Vector2(-20, -9)],
+			"rifts": [[Vector2(-8.4, -13.5), Vector2(-6, -13.5), Vector2(-6.6, -8), Vector2(-6, -3.6), Vector2(-8.2, -3.4), Vector2(-9, -8)], [Vector2(-8.2, 3.4), Vector2(-6, 3.6), Vector2(-6.8, 8), Vector2(-6.2, 13.5), Vector2(-8.6, 13.5), Vector2(-9, 8)], [Vector2(6.2, -13.5), Vector2(8.6, -13.5), Vector2(9, -6), Vector2(8, 3.4), Vector2(5.8, 3.2), Vector2(6.7, -6)]],
+			"doors": [Vector2(-12.5, -13), Vector2(0, -13), Vector2(13, -13)], "center": Vector2(0, -5), "start": Vector2(-14, 6)},
+		{"name": "부서진 고리", "outer": [Vector2(-11, -15), Vector2(11, -15), Vector2(18, -9), Vector2(18, 9), Vector2(11, 15), Vector2(-11, 15), Vector2(-18, 9), Vector2(-18, -9)],
+			"holes": [[Vector2(-3.5, -5.5), Vector2(3.5, -5.5), Vector2(6.5, -2.5), Vector2(6.5, 2.5), Vector2(3.5, 5.5), Vector2(-3.5, 5.5), Vector2(-6.5, 2.5), Vector2(-6.5, -2.5)]],
+			"rifts": [[Vector2(5.5, -1.4), Vector2(12, -0.7), Vector2(18.5, -1.6), Vector2(18.5, 0.9), Vector2(12, 1.6), Vector2(5.5, 0.9)], [Vector2(-18.5, -8.4), Vector2(-14, -6.4), Vector2(-12, -7.2), Vector2(-10.8, -5.4), Vector2(-13.6, -4), Vector2(-18.5, -5.6)]],
+			"doors": [Vector2(-7, -15), Vector2(1.5, -15), Vector2(9, -15)], "center": Vector2(0, -10), "start": Vector2(0, 10)},
+		{"name": "허공의 다리", "outer": [Vector2(-19, -13), Vector2(-7, -13), Vector2(-5, -5), Vector2(5, -5), Vector2(7, -13), Vector2(19, -13), Vector2(21, -9), Vector2(21, 9), Vector2(19, 13), Vector2(7, 13), Vector2(5, 5), Vector2(-5, 5), Vector2(-7, 13), Vector2(-19, 13), Vector2(-21, 9), Vector2(-21, -9)],
+			"rifts": [[Vector2(-21.5, -1), Vector2(-17, -0.3), Vector2(-13.5, -1.4), Vector2(-13, 0.9), Vector2(-17, 2), Vector2(-21.5, 1.2)], [Vector2(13, -1.2), Vector2(17, -0.4), Vector2(21.5, -1.4), Vector2(21.5, 1), Vector2(17, 1.9), Vector2(13.4, 1.1)]],
+			"doors": [Vector2(-13, -13), Vector2(13, -13), Vector2(21, -6)], "center": Vector2(0, 0), "start": Vector2(-12.5, 8.5)},
+		{"name": "둥근 제단", "outer": [Vector2(-11, -15), Vector2(11, -15), Vector2(18, -9), Vector2(18, 9), Vector2(11, 15), Vector2(-11, 15), Vector2(-18, 9), Vector2(-18, -9)],
+			"rifts": [[Vector2(8.2, 4.2), Vector2(6.5, 6.5), Vector2(4.2, 8.2), Vector2(3.2, 6.2), Vector2(4.9, 4.9), Vector2(6.2, 3.2)], [Vector2(-4.2, 8.2), Vector2(-6.5, 6.5), Vector2(-8.2, 4.2), Vector2(-6.2, 3.2), Vector2(-4.9, 4.9), Vector2(-3.2, 6.2)], [Vector2(-8.2, -4.2), Vector2(-6.5, -6.5), Vector2(-4.2, -8.2), Vector2(-3.2, -6.2), Vector2(-4.9, -4.9), Vector2(-6.2, -3.2)], [Vector2(4.2, -8.2), Vector2(6.5, -6.5), Vector2(8.2, -4.2), Vector2(6.2, -3.2), Vector2(4.9, -4.9), Vector2(3.2, -6.2)]],
+			"doors": [Vector2(-8.5, -15), Vector2(0, -15), Vector2(8.5, -15)], "center": Vector2(0, 0), "start": Vector2(0, 11.5)},
+		{"name": "흩어진 계단", "outer": [Vector2(-20, -15), Vector2(-1, -15), Vector2(-1, -6), Vector2(10, -6), Vector2(10, 3), Vector2(20, 3), Vector2(20, 15), Vector2(0, 15), Vector2(0, 6), Vector2(-11, 6), Vector2(-11, -2), Vector2(-20, -2)],
+			"rifts": [[Vector2(-1.5, -7), Vector2(-0.6, -4.6), Vector2(-3.9, -1.3), Vector2(-5.9, -2.3)], [Vector2(1, 7), Vector2(0.4, 4.6), Vector2(3.7, 1.3), Vector2(5.7, 2.4)]],
+			"doors": [Vector2(-20, -8.5), Vector2(-10, -15), Vector2(6, -6)], "center": Vector2(-12, -8.5), "start": Vector2(13, 10)},
 	],
 }
