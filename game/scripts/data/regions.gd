@@ -1,7 +1,7 @@
 class_name Regions
 extends RefCounted
 ## 지역 4곳. first: 첫 구역 번호, rooms: 구역 수(마지막은 보스, 그 앞은 상점), budget: 편성 배율, elite: 정예 확률,
-## widths: 지도 한 층의 방 수(최소, 최대), blue: 파란색 보상 비율, mids: 중간 보스로 나올 적, bosses: 하나를 고르는 보스 조합
+## widths: 지도 한 층의 방 수(최소, 최대), blue: 파란색 보상 비율, sea: 방의 바깥이 바다, mids: 중간 보스로 나올 적, bosses: 하나를 고르는 보스 조합
 
 const ALL: Array[Dictionary] = [
 	{"id": "starfall", "name": "스타폴 시티", "first": 1, "rooms": 14, "budget": 1.0, "elite": 0.2, "elite_from": 6,
@@ -14,9 +14,9 @@ const ALL: Array[Dictionary] = [
 			{"title": "기록을 받는다", "text": "기록 조각 50", "give": {"type": "shard", "amount": 50}},
 			{"title": "삯을 받는다", "text": "크레딧 100", "give": {"type": "credits", "amount": 100}}]}},
 	{"id": "ohsone", "name": "오숀", "first": 15, "rooms": 10, "budget": 1.35, "elite": 0.3, "elite_from": 1,
-		"widths": [3, 4], "blue": 0.40, "first_empty": true, "color": Color(0.14, 0.25, 0.27),
+		"widths": [3, 4], "blue": 0.40, "first_empty": true, "color": Color(0.14, 0.25, 0.27), "sea": true,
 		"sizes": [Vector2(12, 9), Vector2(13, 9), Vector2(12, 10)], "cuts": [0.0, 3.0, 4.0], "terrain": {"pillars": [0, 3], "sets": [["water"], ["water", "water"], ["water", "geyser"], ["geyser"], ["water", "vents"]], "boss": [["water"], ["water", "water"]]},
-		"hint": "젖은 적은 느려지고 번개와 서리에 약하다",
+		"hint": "얕은 물은 건널 수 있지만 젖으면 느려진다. 젖은 적은 번개와 서리에 약하다",
 		"mids": ["crab", "seeker"], "bosses": [["serpent_mystic"]], "boss_shard": 100, "boss_part": 20, "boss_first": "floatstone",
 		"story": {"who": "노점 요리사", "text": "(임시) 물가의 노점에서 따뜻한 김이 오른다.", "choices": [
 			{"title": "진한 국물", "text": "유물 2개의 등급이 오름", "give": {"type": "rarity_up", "amount": 2}},

@@ -90,7 +90,7 @@ func _build_room(layout: Dictionary) -> void:
 	var floor_color: Color = layout.get("color", Color(0.2, 0.23, 0.28))
 	var line := floor_color.lightened(0.1)
 	if Arena.floor != null:
-		RoomView.build(room_root, Arena.floor, floor_color, line)
+		RoomView.build(room_root, Arena.floor, floor_color, line, layout.get("sea", false))
 		terrain.build(layout.get("patches", []), layout.get("terrain_seed", 0))
 		return
 	room_root.add_child(Shapes.box(Vector3(half.x * 2, 0.2, half.y * 2), floor_color, Vector3(0, -0.1, 0)))

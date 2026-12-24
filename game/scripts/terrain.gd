@@ -1,7 +1,7 @@
 class_name Terrain
 extends Node3D
 ## 방의 지형: 기둥(충격파와 광선을 막음), 물, 쇳물, 움직이는 틈. 기획은 studio/design/terrain.md
-## 조각(patch): 물과 쇳물은 {type: water|lava, at, radius}, 틈은 {type: gap, at, size(반 크기 Vector2), axis, travel, period, offset}
+## 조각(patch): 물과 쇳물은 {type: water|lava, at, radius}, 물길은 {type: water, at, poly: 테두리}, 틈은 {type: gap, at, size(반 크기 Vector2), axis, travel, period, offset}
 ## 웅덩이에 shift(초)가 있으면 그때마다 다른 자리로 옮긴다. 옮기기 WARN초 전부터 새 자리를 보여 준다
 ## 싸우는 동안에만 위험하다. 조각이 없는 훈련실에서는 아무 일도 하지 않는다.
 
@@ -65,11 +65,14 @@ func build(list: Array, new_seed: int = 0) -> void:
 			var rim := Shapes.instance(BoxMesh.new(), Shapes.material(Color(0.6, 0.45, 1.0), true), Vector3(0, -0.005, 0))
 			(rim.mesh as BoxMesh).size = Vector3(patch["size"].x * 2.0 + 0.24, 0.01, patch["size"].y * 2.0 + 0.24)
 			node.add_child(rim)
+		elif patch.has("poly"):
+			node = Shapes.instance(_sheet(patch["poly"]), Look.flat(color))
+			Look.calm(node)
 		else:
 			node = Shapes.sector(patch["radius"], 360.0, color)
 			if patch["type"] == "water":
 				Look.calm(node)
-		node.position = Vector3(patch["at"].x, 0.02, patch["at"].z)
+		node.position = Vector3(0, 0.02, 0) if patch.has("poly") else Vector3(patch["at"].x, 0.02, patch["at"].z)
 		add_child(node)
 		patch["node"] = node
 		patches.append(patch)
@@ -79,6 +82,12 @@ func build(list: Array, new_seed: int = 0) -> void:
 				_pools.append({"parts": [patch], "left": float(patch["shift"]), "next": [], "marks": []})
 			else:
 				same[0]["parts"].append(patch)
+
+
+static func _sheet(loop: PackedVector2Array) -> ArrayMesh:
+	var floor := RoomFloor.new()
+	floor.outer = loop
+	return floor.mesh()
 
 
 func active() -> bool:
@@ -116,6 +125,8 @@ func hit_pillar(index: int) -> void:
 func inside(patch: Dictionary, p: Vector3, margin: float = 0.0) -> bool:
 	if patch["type"] == "gap":
 		return absf(p.x - patch["at"].x) < patch["size"].x + margin and absf(p.z - patch["at"].z) < patch["size"].y + margin
+	if patch.has("poly"):
+		return RoomFloor.depth(patch["poly"], p) > -margin
 	return Shapes.flat_distance(p, patch["at"]) < patch["radius"] + margin
 
 
@@ -189,14 +200,14 @@ func keep(from: Vector3, next: Vector3) -> Vector3:
 
 # --- 자리 옮기기 ---
 
-## 기둥과 다른 지형을 피한 무작위 자리. 못 찾으면 있던 자리
-func free_spot(radius: float, now: Vector3, skip: Array = []) -> Vector3:
+## 기둥과 다른 지형을 피한 무작위 자리. dry면 얕은 물길도 피한다. 못 찾으면 있던 자리
+func free_spot(radius: float, now: Vector3, skip: Array = [], dry: bool = true) -> Vector3:
 	var blocked: Array[Vector3] = Arena.pillars.duplicate()
 	for patch in patches:
-		if not patch in skip:
+		if not patch in skip and not patch.has("poly"):
 			var reach: float = patch["size"].length() if patch["type"] == "gap" else patch["radius"]
 			blocked.append(Vector3(patch["at"].x, reach, patch["at"].z))
-	var at := TerrainMaker.spot(blocked, Arena.half, Arena.cut, radius, rng, 0.2, Arena.floor)
+	var at := TerrainMaker.spot(blocked, Arena.half, Arena.cut, radius, rng, 0.2, Arena.floor, 0.3, dry)
 	return now if at == TerrainMaker.NOWHERE else at
 
 

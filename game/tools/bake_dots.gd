@@ -17,6 +17,10 @@ const LIST := [
 	["sirius", "make_person", [Color(0.93, 0.95, 1.0), Color(0.26, 0.28, 0.4), Color(1.0, 0.62, 0.15)], PERSON, 1.0, 0.6, 1.8],
 	["bryn", "make_person", [Color(0.14, 0.12, 0.18), Color(0.28, 0.13, 0.32), Color(0.72, 0.35, 1.0), "bryn"], PERSON, 1.0, 0.6, 1.8],
 	["traveller", "make_person", [Color(0.55, 0.42, 0.3), Color(0.42, 0.44, 0.36), Color(0.9, 0.78, 0.5)], PERSON, 1.0, 0.6, 1.8],
+	["cook", "make_person", [Color(0.36, 0.22, 0.16), Color(0.86, 0.84, 0.78), Color(0.95, 0.45, 0.2), "cook"], PERSON, 1.0, 0.6, 1.95],
+	["crab", "make_crab", [], FOE, 1.0, 1.35, 1.2], ["crab_mid", "make_crab", [], FOE, 1.5, 2.05, 1.8], ["corpse", "make_corpse", [], FOE, 1.0, 0.95, 1.9],
+	["spirit", "make_spirit", [], FOE, 1.0, 0.85, 1.8], ["seeker", "make_seeker", [], FOE, 1.0, 1.0, 2.3], ["seeker_mid", "make_seeker", [], FOE, 1.5, 1.5, 3.4],
+	["serpent_mystic", "make_mystic", [], FOE, 1.0, 2.2, 3.9], ["serpent_head", "make_serpent_head", [], FOE, 1.0, 1.2, 2.5],
 	["raider_red", "make_raider", [0], FOE, 1.0, 2.6, 3.2], ["raider_blue", "make_raider", [1], FOE, 1.0, 2.2, 3.4], ["raider_green", "make_raider", [2], FOE, 1.0, 1.9, 3.2],
 ]
 

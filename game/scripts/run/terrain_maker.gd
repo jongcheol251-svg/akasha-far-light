@@ -37,34 +37,40 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 	for i in 2 if boss else rng.randi_range(rule["pillars"][0], rule["pillars"][1]) * times:
 		var size := rng.randf_range(0.7, 1.3)
 		# 문과 귀퉁이의 물건을 가리지 않게 벽에서 떨어뜨린다
-		var at := spot(for_pillars, half - Vector2(2.4, 2.2), 0.0, size, rng, 2.0, floor, 2.4)
+		var at := spot(for_pillars, half - Vector2(2.4, 2.2), 0.0, size, rng, 2.0, floor, 2.4, true)
 		if at != NOWHERE:
 			out["pillars"].append(Vector3(at.x, size, at.z))
 			blocked.append(Vector3(at.x, size, at.z))
 			for_pillars.append(blocked[-1])
 	var sets: Array = rule["boss" if boss else "sets"]
 	var picked: Array = sets[rng.randi_range(0, sets.size() - 1)]
-	for what: String in picked if times == 1 else picked + picked:
+	var channels := floor != null and not floor.shallows.is_empty()
+	var list: Array = picked if times == 1 else picked + picked
+	for i in list.size():
+		var what: String = list[i]
+		# 물길이 있는 방에는 웅덩이를 한 벌만 더한다
+		if channels and what == "water" and i >= picked.size():
+			continue
 		match what:
 			"water", "lava":
 				_pool(out, what, blocked, rng)
 			"gaps":
-				for i in 2:
+				for k in 2:
 					_gap(out, blocked, rng)
 			"vents":
 				_vents(out, blocked, rng)
 			"geyser":
-				for i in 2:
-					_trap(out, what, spot(blocked, half, cut, 1.6, rng, 0.3, floor), CYCLE + i * CYCLE * 0.5, true)
+				for k in 2:
+					_trap(out, what, spot(blocked, half, cut, 1.6, rng, 0.3, floor), CYCLE + k * CYCLE * 0.5, true)
 
 
 ## 비어 있는 자리. 못 찾으면 NOWHERE. margin은 가장자리에서 띄우는 거리(floor가 있는 방)
-static func spot(blocked: Array[Vector3], half: Vector2, cut: float, radius: float, rng: RandomNumberGenerator, gap: float = 0.6, floor: RoomFloor = null, margin: float = 0.3) -> Vector3:
+static func spot(blocked: Array[Vector3], half: Vector2, cut: float, radius: float, rng: RandomNumberGenerator, gap: float = 0.6, floor: RoomFloor = null, margin: float = 0.3, dry: bool = false) -> Vector3:
 	for i in 40 if floor == null else 100:
 		var x := half.x - radius - 0.3
 		var z := half.y - radius - 0.3
 		var at := Vector3(rng.randf_range(-x, x), 0, rng.randf_range(-z, z))
-		if absf(at.x) + absf(at.z) <= half.x + half.y - cut - radius * 1.42 and is_free(blocked, at, radius + gap) and (floor == null or floor.contains(at, radius + margin)):
+		if absf(at.x) + absf(at.z) <= half.x + half.y - cut - radius * 1.42 and is_free(blocked, at, radius + gap) and (floor == null or floor.contains(at, radius + margin)) and not (dry and floor != null and floor.is_wet(at, radius)):
 			return at
 	return NOWHERE
 
@@ -83,7 +89,7 @@ static func _pool(out: Dictionary, what: String, blocked: Array[Vector3], rng: R
 	var size := rng.randf_range(1.5, 2.4) if what == "water" else rng.randf_range(1.0, 1.6)
 	var turn := rng.randf_range(0.0, TAU)
 	var shift: float = rng.randf_range(SHIFT[0], SHIFT[1]) if rng.randf() < SHIFT_CHANCE else 0.0
-	var at := spot(blocked, out["half"], out["cut"], size * 1.275, rng, 0.6, out.get("floor"))
+	var at := spot(blocked, out["half"], out["cut"], size * 1.275, rng, 0.6, out.get("floor"), 0.3, true)
 	if at == NOWHERE:
 		return
 	var parts := pool_parts(at, size, turn)
@@ -134,7 +140,7 @@ static func _vents(out: Dictionary, blocked: Array[Vector3], rng: RandomNumberGe
 		_:
 			var used := blocked.duplicate()
 			for i in 4:
-				var at := spot(used, half, out["cut"], radius, rng, 0.2, out.get("floor"))
+				var at := spot(used, half, out["cut"], radius, rng, 0.2, out.get("floor"), 0.3, true)
 				if at != NOWHERE:
 					points.append(at)
 					used.append(Vector3(at.x, radius, at.z))
@@ -145,11 +151,15 @@ static func _vents(out: Dictionary, blocked: Array[Vector3], rng: RandomNumberGe
 		var at := points[i]
 		var inside := absf(at.x) <= half.x - radius and absf(at.z) <= half.y - radius and absf(at.x) + absf(at.z) <= half.x + half.y - float(out["cut"]) - radius * 1.42
 		# 넓은 방에는 두 벌을 놓으므로 앞의 것과 겹치지 않게 한다
-		if inside and (floor == null or floor.contains(at, radius)) and is_free(blocked, at, 0.2 if floor == null else radius):
+		if inside and (floor == null or floor.contains(at, radius)) and is_free(blocked, at, 0.2 if floor == null else radius) and not (channels_at(floor, at, radius)):
 			_trap(out, "vents", at, CYCLE + i * step, shape == "roam")
 			placed.append(Vector3(at.x, radius, at.z))
 	if floor != null:
 		blocked.append_array(placed)
+
+
+static func channels_at(floor: RoomFloor, at: Vector3, radius: float) -> bool:
+	return floor != null and floor.is_wet(at, radius)
 
 
 static func _trap(out: Dictionary, what: String, at: Vector3, delay: float, roam: bool) -> void:

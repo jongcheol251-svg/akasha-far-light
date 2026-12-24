@@ -47,7 +47,7 @@ func tick(delta: float) -> void:
 	if _leaving and _plume_time <= 0.0:
 		# 다음에 터질 자리를 미리 보여 준다
 		_leaving = false
-		position = game.terrain.free_spot(radius, position)
+		position = game.terrain.free_spot(radius, position, [], not spec.get("wet", false))
 	if delay > Balance.EPS:
 		delay -= delta
 		_show()

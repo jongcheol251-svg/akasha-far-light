@@ -34,6 +34,7 @@ func _go() -> void:
 				_routes(floor, title)
 				_bodies(floor, title)
 	_flight()
+	_channels()
 	game.sfx.stop_all()
 	game.queue_free()
 	Arena.reset()
@@ -127,6 +128,43 @@ func _bodies(floor: RoomFloor, title: String) -> void:
 			game._physics_process(DELTA)
 			_check(floor.contains(game.lisha.position, 0.3), title + ": 대쉬해도 안에 있음")
 	game.input.held.clear()
+
+
+## 얕은 물길: 섬은 말라 있고, 물길을 건너면 젖고, 새로 놓는 지형은 물길을 피한다
+func _channels() -> void:
+	var save := Save.new("user://room_test_%d.json" % OS.get_process_id())
+	var run := RunDirector.new(Loadout.new_run(save, 3), save, null)
+	run.game = game
+	run.state.region = 1
+	var names := {}
+	for n in 60:
+		game.fight_rng.seed = n
+		run.state.visited = n
+		var layout := run._layout("fight")
+		var floor: RoomFloor = layout["floor"]
+		var wet: Array = layout["patches"].filter(func(p: Dictionary) -> bool: return p.has("poly"))
+		names[floor.outer.size() * 100 + int(floor.area)] = true
+		_check(layout["sea"] and wet.size() == floor.shallows.size() and not wet.is_empty(), "오숀: 물길이 지형으로 들어감")
+		_check(not floor.is_wet(floor.start, 1.0) and not floor.is_wet(floor.center, 0.5), "시작과 보상 자리는 마름")
+		var damp := floor.grid().filter(func(p: Vector3) -> bool: return floor.is_wet(p)).size() / float(floor.grid().size())
+		_check(damp > 0.08 and damp < 0.5, "물길은 바닥의 일부: %.2f" % damp)
+		for trap: Dictionary in layout["traps"]:
+			_check(trap["type"] == "geyser" or not floor.is_wet(trap["at"], 1.0), "화염구는 마른 곳에(물기둥은 물에서도 솟는다)")
+		for pillar: Vector3 in layout["pillars"]:
+			_check(not floor.is_wet(Vector3(pillar.x, 0, pillar.z), pillar.y - 0.01), "기둥은 마른 곳에")
+		if n < 12:
+			game.load_room(layout)
+			for loop: Dictionary in wet:
+				var inside: Vector3 = floor.grid().filter(func(p: Vector3) -> bool: return RoomFloor.depth(loop["poly"], p) > 0.6)[0]
+				game.lisha.statuses.clear()
+				game.lisha.position = inside
+				game._physics_process(DELTA)
+				_check(game.lisha.statuses.has("wet"), "물길에 들어가면 젖음")
+			game.lisha.statuses.clear()
+			game.lisha.position = floor.start
+			game._physics_process(DELTA)
+			_check(not game.lisha.statuses.has("wet"), "섬 위는 마름")
+	_check(names.size() == 6, "여섯 모양이 모두 나옴: %d" % names.size())
 
 
 ## 방패는 허공을 넘고, 던진 곳으로 뛰어들면 바닥에 내려선다. 탄도 난간을 넘는다

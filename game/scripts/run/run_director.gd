@@ -237,7 +237,7 @@ func _layout(kind: String) -> Dictionary:
 	var data: Dictionary = Regions.ALL[state.region]
 	var rng := game.fight_rng
 	var out := {"half": Vector2(14, 10) if kind == "boss" else data["sizes"][rng.randi_range(0, data["sizes"].size() - 1)],
-		"cut": data["cuts"][rng.randi_range(0, data["cuts"].size() - 1)], "color": data["color"], "pillars": [], "traps": [], "patches": []}
+		"cut": data["cuts"][rng.randi_range(0, data["cuts"].size() - 1)], "color": data["color"], "sea": data.get("sea", false), "pillars": [], "traps": [], "patches": []}
 	var half: Vector2 = out["half"]
 	out["start"] = Vector3(0, 0, half.y - 4.0)
 	# 지역의 모양이 있으면 넓은 방. 보스방은 아직 직사각형이다
@@ -256,6 +256,12 @@ func _layout(kind: String) -> Dictionary:
 		out.merge({"floor": floor, "half": floor.half, "cut": 0.0, "start": floor.start}, true)
 	if kind in FIGHTS:
 		TerrainMaker.fill(out, data["terrain"], kind == "boss", rng)
+	if out.has("floor"):
+		for loop: PackedVector2Array in (out["floor"] as RoomFloor).shallows:
+			var middle := Vector2.ZERO
+			for p in loop:
+				middle += p / loop.size()
+			out["patches"].append({"type": "water", "at": Vector3(middle.x, 0, middle.y), "poly": loop})
 	return out
 
 

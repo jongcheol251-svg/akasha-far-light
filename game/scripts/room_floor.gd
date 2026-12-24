@@ -10,6 +10,8 @@ const GRID := 1.5
 
 var outer: PackedVector2Array
 var holes: Array[PackedVector2Array] = []
+## 걸어서 건널 수 있는 얕은 물. 바닥의 일부다
+var shallows: Array[PackedVector2Array] = []
 ## 감싸는 직사각형의 절반
 var half: Vector2 = Vector2.ZERO
 var area: float = 0.0
@@ -28,6 +30,8 @@ static func make(shape: Dictionary, mirror: bool = false) -> RoomFloor:
 	out.outer = _loop(shape["outer"], mirror)
 	for hole: Array in shape.get("holes", []):
 		out.holes.append(_loop(hole, mirror))
+	for shallow: Array in shape.get("shallows", []):
+		out.shallows.append(_loop(shallow, mirror))
 	for p in out.outer:
 		out.half = Vector2(maxf(out.half.x, absf(p.x)), maxf(out.half.y, absf(p.y)))
 	out.area = _size(out.outer)
@@ -95,6 +99,18 @@ func contains(p: Vector3, inset: float = 0.0) -> bool:
 		if Geometry2D.is_point_in_polygon(at, body):
 			return true
 	return false
+
+
+## 얕은 물에 닿는가. reach는 몸이나 물건의 반지름
+func is_wet(p: Vector3, reach: float = 0.0) -> bool:
+	return shallows.any(func(loop: PackedVector2Array) -> bool: return depth(loop, p) > -reach)
+
+
+## 테두리 안쪽으로 들어간 거리. 밖이면 음수
+static func depth(loop: PackedVector2Array, p: Vector3) -> float:
+	var at := _flat(p)
+	var gap := _nearest(at, [loop]).distance_to(at)
+	return gap if Geometry2D.is_point_in_polygon(at, loop) else -gap
 
 
 static func _nearest(at: Vector2, loops: Array) -> Vector2:

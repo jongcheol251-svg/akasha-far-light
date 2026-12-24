@@ -6,7 +6,7 @@ const RAIL := Color(0.42, 0.45, 0.52)
 const DEPTH := 2.4
 
 
-static func build(root: Node3D, floor: RoomFloor, color: Color, line: Color) -> void:
+static func build(root: Node3D, floor: RoomFloor, color: Color, line: Color, sea: bool = false) -> void:
 	root.add_child(Shapes.instance(floor.mesh(), Shapes.material(color)))
 	for i in range(-int(floor.half.x / 2.0), int(floor.half.x / 2.0) + 1):
 		_lines(root, floor, i * 2.0, false, line)
@@ -15,7 +15,10 @@ static func build(root: Node3D, floor: RoomFloor, color: Color, line: Color) -> 
 	for loop: PackedVector2Array in [floor.outer] + floor.holes:
 		for i in loop.size():
 			_edge(root, loop[i], loop[(i + 1) % loop.size()], color)
-	_city(root, floor)
+	if sea:
+		root.add_child(Shapes.box(Vector3(160, 0.1, 120), Color(0.03, 0.12, 0.2), Vector3(0, -1.6, 0)))
+	else:
+		_city(root, floor)
 
 
 static func _lines(root: Node3D, floor: RoomFloor, at: float, along_x: bool, line: Color) -> void:
