@@ -18,7 +18,12 @@ var index: int = 0
 var hp: float = Balance.HP_MAX
 var over: float = 0.0
 var e_cooldown: float = 0.0
-var credits: int = 0
+var credits: int = 0:
+	set(value):
+		# 얻은 합계. 외상을 갚을 만큼 버는지 재는 데 쓴다
+		if value > credits:
+			record["earned"] = int(record.get("earned", 0)) + value - credits
+		credits = value
 var revives: int = 0
 var revives_max: int = 0
 ## 문 보상 다시 뽑기 / 선택지 다시 뽑기

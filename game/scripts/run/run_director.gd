@@ -6,6 +6,7 @@ extends RoomHost
 
 signal run_over(won: bool)
 
+const COIN_TIME := 0.9
 const FIGHTS: Array[String] = ["fight", "mid", "boss", "trial", "sealed"]
 ## 전투 직후에 뜨는 선택 화면이 연타하던 입력을 받지 않는 시간(초)
 const PICK_GUARD := 0.35
@@ -15,6 +16,8 @@ var save: Save
 ## 선택 화면. ask(request) 하나만 쓴다. request는 scripts/ui/screens.gd 참고
 var ui: Object
 var doors: Array[Prop] = []
+## 적이 떨어뜨린 크레딧의 짧은 글자
+var coins: Array[Dictionary] = []
 var extras: Dictionary = {}
 var notice: String = ""
 var notice_time: float = 0.0
@@ -160,6 +163,7 @@ func enter(room: Dictionary) -> void:
 	game.fight_rng.seed = state.fight_seed()
 	state.mods.rng.seed = state.fight_seed() + 1
 	doors.clear()
+	coins.clear()
 	pending_reward = {}
 	chest = {}
 	trial_line = ""
@@ -293,6 +297,10 @@ func _fight(plan: Array) -> void:
 
 func tick(delta: float) -> void:
 	notice_time = maxf(notice_time - delta, 0.0)
+	for coin in coins.duplicate():
+		coin["left"] -= delta
+		if coin["left"] <= 0.0:
+			coins.erase(coin)
 	_tick_deadline(delta)
 	if game.phase == Game.Phase.FIGHT:
 		game.stats["time"] += delta
@@ -326,12 +334,36 @@ func notify(event: String, ctx: Dictionary) -> void:
 		"kill":
 			state.record["kills"] += 1
 			var foe: Enemy = ctx["target"]
+			_pay_for(foe)
 			if foe.is_boss and not game.enemies.any(func(e: Enemy) -> bool: return e.is_boss and not e.dead):
 				# 마지막 보스가 쓰러지면 부른 적도 멈춘다
 				for enemy in game.enemies:
 					if not enemy.dead:
 						enemy.dead = true
 						enemy.visible = false
+
+
+## 쓰러뜨린 적이 크레딧을 준다. 불러낸 적은 끝없이 나올 수 있으므로 주지 않는다
+func _pay_for(foe: Enemy) -> void:
+	if foe.caller != null:
+		return
+	var amount := 0.0
+	if foe.is_boss:
+		var bosses: int = Regions.ALL[state.region]["bosses"][0].size()
+		amount = RunRules.KILL_BOSS / float(bosses)
+	elif foe is Foe and (foe as Foe).data.get("mid_boss", false):
+		amount = RunRules.KILL_MID
+	else:
+		amount = float(Foes.ALL.get(foe.kind, {}).get("cost", 0.0)) * RunRules.KILL_CREDITS * (RunRules.KILL_ELITE if foe.elite else 1.0)
+	if amount <= 0.0:
+		return
+	amount = state.mods.stat("bounty", amount)
+	if amount <= 0.0:
+		return
+	var got := maxi(roundi(state.mods.stat("credit_gain", amount)), 1)
+	state.credits += got
+	state.record["bounty"] = int(state.record.get("bounty", 0)) + got
+	coins.append({"pos": foe.position, "amount": got, "left": COIN_TIME})
 
 
 ## 지원 요청을 주는 것: 부름 유물, 없으면 지원 요청을 켜는 물건
@@ -501,6 +533,10 @@ func _boss_down() -> void:
 func _settle_debt() -> void:
 	if state.debt <= 0 or state.region < state.debt_due:
 		return
+	var loans: Array = state.record.get("loans", [])
+	if not loans.is_empty():
+		loans[-1]["earned"] = int(state.record.get("earned", 0)) - int(loans[-1]["from"])
+		loans[-1]["paid"] = state.credits >= state.debt
 	if state.credits >= state.debt:
 		state.credits -= state.debt
 		Companions.count(save, "sirius", state.debt)
@@ -864,6 +900,7 @@ func _sell(title: String, stock: Array) -> void:
 		elif lender and _on_credit(item):
 			state.debt = loan_of(item)
 			state.debt_due = _due_region()
+			state.record.get_or_add("loans", []).append({"debt": state.debt, "from": int(state.record.get("earned", 0)), "held": state.credits})
 			say("시리우스 론: 갚을 크레딧 %d" % state.debt)
 		else:
 			return

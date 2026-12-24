@@ -64,3 +64,9 @@ const CALL_DEALT := 600.0
 const CALL_TAKEN := 100.0
 
 const TUNNELS := 5
+
+# 적이 주는 크레딧 [자체]: 편성 값 1마다, 정예의 배율, 중간 보스, 지역 보스. 부른 적은 주지 않는다
+const KILL_CREDITS := 1.0
+const KILL_ELITE := 2.0
+const KILL_MID := 10
+const KILL_BOSS := 25

@@ -196,10 +196,6 @@ func _draw_world_labels(size: Vector2) -> void:
 			_text(at - Vector2(0, 8), "정지", 16, Color(0.6, 0.9, 1.0))
 	if game.phase == Game.Phase.READY and game.host == null:
 		_text(_screen_pos(Balance.DEVICE_POS + Vector3(0, 1.8, 0)), "F: 전투 시작", 22)
-	if game.host != null and game.phase == Game.Phase.FIGHT:
-		for enemy: Enemy in game.enemies:
-			if enemy.targetable:
-				edge_arrow(enemy.position, size, Color(1.0, 0.4, 0.25, 0.85), 10.0)
 	if not game.shield.in_hand():
 		edge_arrow(game.shield.position, size, Color(0.9, 0.5, 1.0))
 

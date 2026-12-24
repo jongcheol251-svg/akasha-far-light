@@ -362,6 +362,9 @@ func answer(request: Dictionary) -> void:
 		var note: String = options[i].get("note", "")
 		if note.begins_with("외상") and (loan == "none" or (loan == "random" and rng.randf() < 0.5)):
 			continue
+		# 외상이 있으면 갚을 돈은 남긴다
+		if run.state.debt > 0 and note.ends_with(" 크레딧") and run.state.credits - int(note) < run.state.debt and int(note) > 0:
+			continue
 		var score := rng.randfn(0.0, 2.0 * profile["react"])
 		for r in RARITIES.size():
 			if note.contains(RARITIES[r]):

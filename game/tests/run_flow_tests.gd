@@ -55,7 +55,7 @@ func _go() -> void:
 			item = "full"
 		only.append(item)
 	for test: Callable in [_t_mods, _t_conditions, _t_player, _t_armor, _t_status, _t_effects, _t_attacks, _t_boss, _t_arena, _t_builder, _t_bag,
-			_t_doors, _t_reroll, _t_regions, _t_outer, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_resume, _t_ends, _t_repro, _t_app, _t_full]:
+			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_resume, _t_ends, _t_repro, _t_app, _t_full]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -461,6 +461,26 @@ func _t_boss() -> void:
 	_secs(1.1)
 	_hit(two, 1.0e6)
 	_check(two.dead, "마지막 막대가 비면 쓰러짐")
+
+
+## 적이 주는 크레딧
+func _t_bounty() -> void:
+	await _start(4)
+	var before := run.state.credits
+	var pay := func(kind: String, elite: bool, caller: Enemy) -> int:
+		var foe := game.spawn_enemy(kind, Vector3(3, 0, 0))
+		foe.elite = elite
+		foe.caller = caller
+		var had := run.state.credits
+		run.notify("kill", {"target": foe})
+		foe.dead = true
+		return run.state.credits - had
+	_check(pay.call("robot", false, null) == 1 and pay.call("turret", false, null) == 2 and pay.call("sawbug", false, null) == 1, "편성 값에 맞는 크레딧")
+	_check(pay.call("turret", true, null) == 4, "정예는 두 배")
+	_check(pay.call("robot", false, game.enemies[0]) == 0, "불러낸 적은 주지 않음")
+	_check(pay.call("raider_red", false, null) == 25, "지역 보스")
+	_check(run.state.record["earned"] == run.state.credits - before and run.state.record["bounty"] == 33, "번 돈의 기록: %s" % str(run.state.record))
+	_check(run.coins.size() == 5, "글자로 보여 줌")
 
 
 func _t_arena() -> void:

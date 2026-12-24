@@ -7,6 +7,9 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	var state := run.state
 	run.draw_props(hud)
 	hud._text(Vector2(size.x * 0.5, 30), "%s  %d번 구역" % [Regions.ALL[state.region]["name"], state.number], 20, Color(0.85, 0.88, 0.95))
+	for coin in run.coins:
+		var fade: float = coin["left"] / RunDirector.COIN_TIME
+		hud._text(hud._screen_pos(coin["pos"] + Vector3(0, 1.2 + (1.0 - fade) * 0.8, 0)), "+%d" % coin["amount"], 17, Color(1.0, 0.85, 0.4, minf(fade * 2.0, 1.0)))
 	var lines: Array[String] = ["크레딧 %d" % state.credits]
 	if state.debt > 0:
 		var pledge := run.collateral()
