@@ -104,9 +104,14 @@ func tick(delta: float) -> void:
 	taunt = maxf(taunt - delta, 0.0)
 	if stun > Balance.EPS:
 		stun -= delta
+		# 소수점 오차가 남으면 기절이 끝나지 않은 것으로 여겨 다시는 공격하지 못한다
+		if stun <= Balance.EPS:
+			stun = 0.0
 		return
 	if stagger > Balance.EPS:
 		stagger -= delta
+		if stagger <= Balance.EPS:
+			stagger = 0.0
 		return
 	if attack == Attack.NONE:
 		cooldown = maxf(cooldown - delta, 0.0)

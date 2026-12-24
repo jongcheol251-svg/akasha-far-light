@@ -358,8 +358,27 @@ func _t_mids() -> void:
 			await _every_attack(kind, true)
 
 
+## 경직이나 기절이 끝난 적은 다시 공격한다. 남은 시간의 소수점 오차 때문에 영영 멈춘 적이 있었다
+func _recovers(kind: String, what: String, time: float) -> void:
+	await _lab()
+	var foe := game.spawn_enemy(kind, Vector3(0, 0, -4))
+	foe.set(what, time)
+	var began := false
+	for i in 900:
+		game.lisha.invuln = 1.0
+		_step()
+		began = began or foe.attack == Enemy.Attack.WINDUP
+		if began:
+			break
+	_check(began, "%s: %s %.1f초 뒤 다시 공격" % [kind, what, time])
+
+
 ## 규칙: 화면 밖, 이어지는 공격, 예고 하한, 고리를 낸 적이 죽은 뒤
 func _t_rules() -> void:
+	for kind: String in Foes.ALL:
+		if kind != "vamp_bat":
+			await _recovers(kind, "stagger", Balance.STAGGER)
+			await _recovers(kind, "stun", Balance.E_STUN)
 	for kind: String in ["sniper", "katana", "raider_blue", "light_source"]:
 		await _lab()
 		var foe := game.spawn_enemy(kind, Vector3(0, 0, -3)) as Foe
