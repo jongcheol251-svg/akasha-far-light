@@ -1,6 +1,6 @@
 class_name StarfallSet
 extends Node3D
-## 스타폴 시티의 2.5D 배경: 밤의 옥상, 난간, 네온 간판, 주황 등, 아래로 흐린 도시.
+## 스타폴 시티의 2.5D 배경: 금속과 기계로 된 밤의 옥상, 난간, 네온 간판, 주황 등, 아래로 흐린 도시.
 ## 방의 모양은 그대로 쓰고 겉모습만 바꾼다. 싸우는 바닥 위에는 아무것도 놓지 않는다.
 
 const PINK := Color(1.0, 0.2, 0.5)
@@ -12,6 +12,7 @@ const SIDE := 14.0
 static var _mats: Dictionary = {}
 var _signs: Array[Dictionary] = []
 var _cars: Array[Dictionary] = []
+var _blades: Array[Node3D] = []
 var _clock: float = 0.0
 var _floor: RoomFloor
 var _rng := RandomNumberGenerator.new()
@@ -35,17 +36,20 @@ func build() -> void:
 	_rng.seed = hash([_floor.half, _floor.area])
 	var deck := MeshInstance3D.new()
 	deck.mesh = _floor.mesh()
-	deck.material_override = tiles("stone")
+	deck.material_override = MetalFloor.material()
 	add_child(deck)
-	# 거리를 가늠하는 얇은 금속 띠. 위험 표시보다 어둡다
+	_fans()
+	# 거리를 가늠하는 전선 홈: 어두운 띠 가운데로 가는 빛이 지난다. 위험 표시보다 어둡다
 	for along_x: bool in [true, false]:
 		var reach := _floor.half.y if along_x else _floor.half.x
 		for i in range(-int(reach / 6.0), int(reach / 6.0) + 1):
 			for part: PackedVector2Array in _floor.spans(i * 6.0, along_x):
 				var a := part[0]
 				var b := part[-1]
-				var size := Vector3(absf(b.x - a.x), 0.02, 0.34) if along_x else Vector3(0.34, 0.02, absf(b.y - a.y))
-				_box(size, Vector3((a.x + b.x) * 0.5, 0.0, (a.y + b.y) * 0.5), tiles("metal"))
+				var at := Vector3((a.x + b.x) * 0.5, 0.0, (a.y + b.y) * 0.5)
+				for layer: Array in [[0.3, 0.012, flat(Color(0.1, 0.11, 0.16))], [0.05, 0.018, light(Color(0.12, 0.3, 0.38), 0.5)]]:
+					var size := Vector3(absf(b.x - a.x), layer[1], layer[0]) if along_x else Vector3(layer[0], layer[1], absf(b.y - a.y))
+					_box(size, at, layer[2])
 	var spare := LAMP_EVERY * 0.5
 	for loop: PackedVector2Array in [_floor.outer] + _floor.holes:
 		for i in loop.size():
@@ -64,6 +68,8 @@ func _process(delta: float) -> void:
 		var beat := fmod(_clock + float(sign["shift"]), 7.0)
 		var power := 0.25 if beat < 0.07 or (beat > 0.16 and beat < 0.2) else 1.0
 		(sign["light"] as OmniLight3D).light_energy = 3.2 * power
+	for blade in _blades:
+		blade.rotation.y += delta * 1.6
 	for car in _cars:
 		car["at"] = wrapf(float(car["at"]) + float(car["speed"]) * delta, -45.0, 45.0)
 		(car["node"] as Node3D).position = Vector3(car["at"], car["y"], car["z"])
@@ -89,7 +95,7 @@ func _lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3
 	lamp.light_color = color
 	lamp.light_energy = energy
 	lamp.omni_range = reach
-	lamp.light_specular = 0.3
+	lamp.light_specular = 0.15
 	add_child(lamp)
 	return lamp
 
@@ -113,7 +119,7 @@ func _edge(a: Vector2, b: Vector2, spare: float, lamps: bool) -> float:
 	for i in posts + 1:
 		_box(Vector3(0.12, 0.66, 0.12), Vector3((float(i) / posts - 0.5) * length, 0.33, 0), tiles("metal"), 0.0, node)
 	_box(Vector3(length + 0.3, SIDE, 0.3), Vector3(0, -SIDE * 0.5 - 0.08, 0), windows(0), 0.0, node)
-	_box(Vector3(length + 0.5, 0.5, 0.42), Vector3(0, -0.9, 0), tiles("brick"), 0.0, node)
+	_box(Vector3(length + 0.5, 0.5, 0.42), Vector3(0, -0.9, 0), tiles("metal"), 0.0, node)
 	if not lamps:
 		return spare
 	while spare < length:
@@ -123,6 +129,33 @@ func _edge(a: Vector2, b: Vector2, spare: float, lamps: bool) -> float:
 		_lamp(Vector3(p.x - out.x * 0.4, 1.5, p.y - out.y * 0.4), Color(1.0, 0.62, 0.3), 1.9, 6.0)
 		spare += LAMP_EVERY
 	return spare - length
+
+
+# --- 바닥의 기계 ---
+
+## 바닥과 같은 높이의 네모난 환풍기. 밟고 지나갈 수 있고, 둥근 위험 표시와 헷갈리지 않게 틀이 네모나고 어둡다
+func _fans() -> void:
+	var made: Array[Vector3] = []
+	for i in 60:
+		if made.size() >= 5:
+			return
+		var at := Vector3(roundf(_rng.randf_range(-_floor.half.x, _floor.half.x) / 6.0) * 6.0 + 3.0, 0, roundf(_rng.randf_range(-_floor.half.y, _floor.half.y) / 6.0) * 6.0 + 3.0)
+		var free := made.all(func(m: Vector3) -> bool: return m.distance_to(at) > 8.0)
+		for corner: Vector3 in [Vector3(-1.6, 0, -1.6), Vector3(1.6, 0, -1.6), Vector3(-1.6, 0, 1.6), Vector3(1.6, 0, 1.6)]:
+			free = free and _floor.contains(at + corner)
+		if not free:
+			continue
+		made.append(at)
+		_box(Vector3(2.2, 0.01, 2.2), at, tiles("metal"))
+		_box(Vector3(1.9, 0.012, 1.9), at + Vector3(0, 0.001, 0), flat(Color(0.045, 0.05, 0.08)))
+		var blade := Node3D.new()
+		blade.position = at + Vector3(0, 0.008, 0)
+		add_child(blade)
+		for k in 3:
+			_box(Vector3(1.7, 0.004, 0.3), Vector3.ZERO, flat(Color(0.17, 0.19, 0.25)), k * PI / 3.0, blade)
+		_blades.append(blade)
+		for k in 6:
+			_box(Vector3(1.9, 0.006, 0.07), at + Vector3(0, 0.016, -0.8 + k * 0.32), flat(Color(0.24, 0.26, 0.33)))
 
 
 # --- 뒤쪽의 이웃 건물과 간판 ---
@@ -232,19 +265,27 @@ static func light(color: Color, power: float) -> StandardMaterial3D:
 	return _mats[key]
 
 
+static func flat(color: Color) -> StandardMaterial3D:
+	var key := "flat%s" % color
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = 0.5
+		_mats[key] = m
+	return _mats[key]
+
+
 static func tiles(kind: String) -> StandardMaterial3D:
 	if not _mats.has(kind):
 		match kind:
-			"stone":
-				_mats[kind] = _tiles(Color(0.31, 0.34, 0.45), Color(0.11, 0.11, 0.18), 4, 3)
 			"metal":
-				_mats[kind] = _tiles(Color(0.33, 0.32, 0.42), Color(0.13, 0.11, 0.2), 2, 8)
+				_mats[kind] = _tiles(Color(0.33, 0.32, 0.42), Color(0.13, 0.11, 0.2), 2, 8, false)
 			_:
 				_mats[kind] = _tiles(Color(0.36, 0.25, 0.34), Color(0.13, 0.08, 0.15), 8, 5)
 	return _mats[kind]
 
 
-static func _tiles(base: Color, seam: Color, cells: int, seed_value: int) -> StandardMaterial3D:
+static func _tiles(base: Color, seam: Color, cells: int, seed_value: int, staggered: bool = true) -> StandardMaterial3D:
 	var size := 128
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
@@ -258,7 +299,7 @@ static func _tiles(base: Color, seam: Color, cells: int, seed_value: int) -> Sta
 			@warning_ignore("integer_division")
 			var row := y / step
 			@warning_ignore("integer_division")
-			var cx := (x + (step / 2 if row % 2 == 1 else 0)) % size
+			var cx := (x + (step / 2 if staggered and row % 2 == 1 else 0)) % size
 			var joint := cx % step == 0 or y % step == 0
 			@warning_ignore("integer_division")
 			var tone := hash([cx / step, row, seed_value]) % 100 / 100.0
