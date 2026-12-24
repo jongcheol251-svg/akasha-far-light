@@ -45,6 +45,11 @@ func tick(delta: float) -> void:
 	reach = minf(reach + speed * delta, limit)
 	_mesh.mesh = Shapes.sector_mesh(reach, 360.0, _inner(), _shade())
 	_strike()
+	var gap := Shapes.flat_distance(position, game.lisha.position) - game.lisha.radius - reach
+	var near := not passed and gap >= 0.0 and gap / speed <= FoeAttack.PURPLE_CUE
+	if near and _mesh.material_overlay == null and reach > start + 0.5:
+		game.sfx.play("cue")
+	_mesh.material_overlay = FoeAttack.glow() if near else null
 	done = reach >= limit - Balance.EPS
 
 

@@ -113,19 +113,26 @@ func _tick_call(delta: float) -> void:
 	call_point = Shapes.clamp_room(position + toward * Balance.POD["call_offset"], Balance.ROBOT["radius"])
 
 
+## 훈련실은 재미 기준을 잰 값 그대로 두고, 한 판에서는 보고 피할 시간을 준다
+func _warn() -> float:
+	return FoeAttack.PURPLE_MIN if game.host is RunDirector else float(Balance.POD["ring_warn"])
+
+
 ## 예고 뒤 충격 고리. 정지·파괴되면 behave가 불리지 않아 새 고리가 나오지 않는다
 func _tick_ring(delta: float) -> void:
 	if ring_warning > Balance.EPS:
 		ring_warning -= delta
 		if ring_warning <= Balance.EPS:
 			ring_warning = 0.0
-			game.add_ring(position)
+			var ring := game.add_ring(position)
+			if game.host is RunDirector:
+				ring.speed = FoeAttack.RING_SPEED
 		return
 	ring_timer -= delta
 	if ring_timer > Balance.EPS:
 		return
-	ring_warning = Balance.POD["ring_warn"]
-	ring_timer = Balance.POD["ring_interval"] - Balance.POD["ring_warn"]
+	ring_warning = _warn()
+	ring_timer = Balance.POD["ring_interval"] - _warn()
 	game.sfx.play("ring")
 
 
@@ -137,7 +144,7 @@ func update_telegraph() -> void:
 	_call_mark.visible = calling > 0.0 and not dead
 	_call_mark.position = call_point - position + Vector3(0, 0.04, 0)
 	var swelling := ring_warning > 0.0 and not dead
-	var progress: float = 1.0 - ring_warning / Balance.POD["ring_warn"] if swelling else 0.0
+	var progress: float = 1.0 - ring_warning / _warn() if swelling else 0.0
 	_swell.visible = swelling
 	_swell.scale = Vector3.ONE * (1.0 + 0.35 * progress)
 	body.scale = Vector3.ONE * (1.0 + 0.25 * progress)

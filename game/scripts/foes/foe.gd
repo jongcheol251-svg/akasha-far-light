@@ -81,6 +81,8 @@ func start_attack(which: FoeAttack) -> void:
 	super.begin_attack()
 	current = which
 	current.begin()
+	if current.purple():
+		game.sfx.play("warn")
 
 
 func cancel_attack(interval: float) -> void:
@@ -102,7 +104,7 @@ func behave(delta: float) -> void:
 			roam(delta)
 		Attack.WINDUP:
 			attack_time += delta
-			if attack_time < current.windup() - Balance.AIM_LOCK:
+			if attack_time < current.windup() - current.aim_lock():
 				attack_dir = Shapes.flat_dir(position, game.lisha.position, attack_dir)
 				current.aim()
 			body.rotation.y = Shapes.yaw(attack_dir)
@@ -114,7 +116,7 @@ func behave(delta: float) -> void:
 			attack_time += delta
 			current.during(delta)
 			# during에서 기절하거나 끊겼을 수 있다
-			if attack == Attack.ACTIVE and attack_time >= current.spec.get("active", 0.1) - Balance.EPS:
+			if attack == Attack.ACTIVE and attack_time >= current.active() - Balance.EPS:
 				attack = Attack.RECOVER
 				attack_time = 0.0
 				current.stop()
@@ -187,6 +189,8 @@ func update_telegraph() -> void:
 		return
 	if attack == Attack.WINDUP:
 		current.show_mark(clampf(attack_time / current.windup(), 0.05, 1.0))
+		if current.purple():
+			current.cue(current.windup() - attack_time <= current.cue_lead() * pace)
 	elif attack != Attack.ACTIVE:
 		current.stop()
 

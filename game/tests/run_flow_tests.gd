@@ -404,8 +404,8 @@ func _t_attacks() -> void:
 			if guard:
 				game.input.held[&"guard"] = true
 			game.input.cursor_override = Vector3(0, 0, 9)
-			_secs(1.5)
 			var unblockable: bool = spec.get("unblockable", false)
+			_secs(3.0 if unblockable else 1.5)
 			if guard and not unblockable:
 				_check(lisha.hp == 100.0 and game.stats["blocked"] > 0.0, "%s: 막을 수 있음" % type)
 			else:

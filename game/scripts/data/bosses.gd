@@ -30,7 +30,7 @@ const ALL := {
 			{"s": "cylinder", "size": Vector3(0.3, 1.4, 0), "at": Vector3(1.2, 2.0, -0.4), "c": Color(0.6, 0.85, 1.0)}],
 		"attacks": [CLEAVE, RUSH, BARRAGE, QUAKE, SPIN,
 			# 고유: 도는 십자 광선
-			{"type": "beam", "start": 12.0, "windup": 1.0, "active": 2.0, "recovery": 1.2, "interval": 9.0, "length": 16.0, "width": 0.35, "arms": 4, "sweep": 45.0, "again": 0.9, "damage": 14.0, "unblockable": true}], # 자체
+			{"type": "beam", "start": 12.0, "windup": 1.0, "active": 2.0, "recovery": 1.2, "interval": 9.0, "length": 16.0, "width": 0.35, "arms": 4, "sweep": 34.0, "again": 0.9, "damage": 14.0, "unblockable": true}], # 자체
 		"open": [0, 1, 2, 4, 5], "phases": RAIDER_PHASES},
 	"raider_green": {"name": "지즈 강습 기체 · 초록", "hp": 1750.0, "speed": 3.4, "radius": 1.2, "keep": 3.0, "rest": 0.9, "height": 2.0,
 		"color": Color(0.15, 0.6, 0.3), "shape": "cylinder", "tags": ["machine"],
@@ -50,7 +50,7 @@ const ALL := {
 			{"s": "box", "size": Vector3(0.12, 3.2, 0.12), "at": Vector3(1.1, 1.6, 0.3), "c": Color(0.95, 0.85, 0.4)}],
 		"attacks": [{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.5, "recovery": 0.9, "interval": 2.5, "count": 5, "spread": 70.0, "volley": 2, "speed": 8.0, "damage": 10.0}, # 자체
 			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 5.0, "count": 3, "scatter": 3.5, "radius": 1.7, "fuse": 1.0, "damage": 14.0}, # 자체
-			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 2.4, "count": 2, "recovery": 1.2, "interval": 8.0, "speed": 10.0, "damage": 14.0, "unblockable": true}, # 자체
+			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 2.4, "count": 2, "recovery": 1.2, "interval": 8.0, "damage": 14.0, "unblockable": true}, # 자체
 			{"type": "fan", "start": 3.0, "windup": 0.8, "active": 0.15, "recovery": 1.0, "interval": 3.0, "range": 3.2, "angle": 150.0, "damage": 16.0}], # 자체
 		"phases": [{"at": 0.66, "summon": {"serpent_head": 3}, "invuln": true}, {"at": 0.33, "summon": {"serpent_head": 6}, "invuln": true}]},
 	"serpent_head": {"name": "물뱀 머리", "hp": 170.0, "speed": 0.0, "radius": 0.65, "rest": 1.0, "height": 1.3,
@@ -70,7 +70,7 @@ const ALL := {
 			{"type": "fan", "start": 3.4, "windup": 0.7, "active": 0.15, "recovery": 1.0, "interval": 2.0, "range": 3.8, "angle": 60.0, "damage": 15.0}, # 자체
 			# 50%부터 셋 중 하나(번개, 파도, 서리를 흉내낸 지원)
 			{"type": "bomb", "start": 14.0, "windup": 0.6, "active": 0.2, "recovery": 0.8, "interval": 7.0, "count": 4, "scatter": 3.5, "radius": 1.4, "fuse": 0.9, "damage": 13.0}, # 자체
-			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 0.1, "recovery": 1.0, "interval": 7.0, "speed": 10.0, "damage": 14.0, "unblockable": true}, # 자체
+			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 0.1, "recovery": 1.0, "interval": 7.0, "damage": 14.0, "unblockable": true}, # 자체
 			{"type": "shot", "start": 14.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 7.0, "count": 8, "spread": 360.0, "speed": 6.0, "damage": 10.0}], # 자체
 		"open": [0, 1], "support": [2, 3, 4], "phases": [{"at": 0.5}]},
 	"pack_axe": {"name": "블러드팩 도끼잡이", "hp": 2600.0, "speed": 3.0, "radius": 1.0, "keep": 2.0, "rest": 1.2, "height": 2.2,
@@ -100,7 +100,7 @@ const ALL := {
 			# 기절 폭탄(기절 상태 이상이 없어 큰 폭탄만)
 			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 6.0, "count": 5, "scatter": 5.0, "radius": 1.8, "fuse": 1.0, "damage": 16.0}, # 자체
 			{"type": "beam", "start": 12.0, "windup": 1.0, "active": 2.2, "recovery": 1.4, "interval": 10.0, "length": 18.0, "width": 0.35, "arms": 6, "sweep": 28.0, "again": 0.9, "damage": 20.0, "unblockable": true}, # 자체
-			{"type": "ring", "start": 14.0, "windup": 1.0, "active": 3.6, "count": 3, "recovery": 1.4, "interval": 10.0, "speed": 10.0, "damage": 14.0, "unblockable": true}], # 자체
+			{"type": "ring", "start": 14.0, "windup": 1.0, "active": 3.6, "count": 3, "recovery": 1.4, "interval": 10.0, "damage": 14.0, "unblockable": true}], # 자체
 		"phases": [],
 		"bars": [{"open": [0, 1, 2, 3], "phases": [{"at": 0.7, "summon": {"mote": 4}}, {"at": 0.4, "summon": {"priest": 1, "mote": 3}}]},
 			{"hp": 3600.0, "open": [1, 2, 4, 7, 8, 9], "phases": []}]},

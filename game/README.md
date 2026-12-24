@@ -83,3 +83,8 @@
 - `scripts/run/run_map.gd`: 지도 만들기와 규칙. 방 수는 `data/regions.gd`의 `widths`, 평균 횟수는 RunRules의 `MAP_*`.
 - `ui/map_screen.gd`, `ui/map_view.gd`: 지도 화면(M, Tab). `ui/map_icons.gd`: 지도와 문이 함께 쓰는 그림. 새 방 종류를 만들면 여기에 이름, 설명, 그림을 더한다.
 - 시험: `tests/run_map_tests.gd`(지도 3,000장).
+
+## 막을 수 없는(보라색) 공격
+- 규칙은 `foes/foe_attack.gd`의 `PURPLE_*`와 `RING_SPEED`. 자료의 `windup`에 1.35를 곱하고, 빨라진 적도 실제 1.1초 아래로 줄지 않는다. 훈련실의 강습 포드는 재미 기준을 잰 값 그대로다.
+- 새 공격을 만들면 `cue_lead()`가 '닿기 0.35초 전'이 되는지 확인한다. `run_foe_tests.gd -- purple`이 자료의 모든 보라색 공격을 신호 뒤 0.25초 늦은 대쉬로 피해 본다.
+- `run_bot.gd`의 봇은 고리를 반응 시간만큼 늦게 본다(훈련실의 `bot.gd`는 즉시 안다).

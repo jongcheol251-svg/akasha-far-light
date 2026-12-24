@@ -98,7 +98,29 @@ func _check_stuck(delta: float) -> void:
 		slide_until = clock + 0.7
 
 func _avoid_unblockable(p: Vector3) -> bool:
-	return super(p) or _avoid_terrain(p) or _avoid_zone(p) or _avoid_attack(p)
+	return _avoid_rings(p) or super(p) or _avoid_terrain(p) or _avoid_zone(p) or _avoid_attack(p)
+
+
+## 고리는 bot.gd 대신 여기서 본다. 훈련실의 봇은 고리가 생기는 순간 이미 알고 있어 사람보다 훨씬 잘 피한다.
+## 여기서는 절반은 예고를 보고 준비하고, 나머지는 고리가 나온 뒤 반응 시간만큼 늦게 움직인다
+func _avoid_rings(p: Vector3) -> bool:
+	for ring: ShockRing in game.rings:
+		seen["ring%d" % ring.get_instance_id()] = -INF
+		if ring.passed:
+			continue
+		var id := "wave%d" % ring.get_instance_id()
+		if not seen.has(id):
+			var lead := 0.12 + rng.randfn(0.0, profile["react"] * 0.35) if rng.randf() < profile["notice"] else -INF
+			var late := 0.0 if rng.randf() < 0.5 else maxf(rng.randfn(profile["react"], profile["react"] * 0.25), 0.1)
+			seen[id] = lead
+			seen[id + "at"] = clock + late
+		var gap := Shapes.flat_distance(ring.position, p) - game.lisha.radius - ring.reach
+		if clock >= seen[id + "at"] and gap >= -0.2 and gap / ring.speed <= seen[id] and game.lisha.dash.cooldown <= 0.0:
+			seen[id] = -INF
+			_hold(&"guard", false)
+			_tap(&"dash")
+			return true
+	return false
 
 
 func _avoid_zone(p: Vector3) -> bool:

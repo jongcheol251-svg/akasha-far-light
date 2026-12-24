@@ -24,6 +24,11 @@ func place_marks(progress: float) -> void:
 	marks[1].scale = Vector3(progress, 1, progress)
 
 
+## 내려앉는 순간이 닿는 때이므로 뛰는 시간을 뺀다
+func cue_lead() -> float:
+	return maxf(PURPLE_CUE - float(spec["active"]), 0.0)
+
+
 func fire() -> void:
 	_from = foe.position
 
@@ -33,6 +38,8 @@ func during(_delta: float) -> void:
 	foe.position = _from.lerp(_to, progress)
 	foe.body.position.y = sin(progress * PI) * 1.5
 	place_marks(1.0)
+	if purple() and foe.attack == Enemy.Attack.ACTIVE:
+		cue(float(spec["active"]) - foe.attack_time <= PURPLE_CUE)
 	if progress >= 1.0 - Balance.EPS:
 		foe.body.position.y = 0.0
 		if touches(foe.position, spec["radius"]):

@@ -150,6 +150,7 @@ const SOUNDS := {
 	"hurt": ["saw", 110.0, 110.0, 0.15], "shock": ["noise_sine", 60.0, 60.0, 0.50],
 	"throw": ["sine", 500.0, 300.0, 0.12], "catch": ["sine", 300.0, 600.0, 0.12],
 	"fail": ["square", 90.0, 90.0, 0.08],
+	"warn": ["triangle", 330.0, 247.0, 0.22], "cue": ["triangle", 1320.0, 1320.0, 0.07],
 	"ring": ["sine", 180.0, 420.0, 0.8], "effect": ["triangle", 700.0, 900.0, 0.05],
 	"reward": ["sine", 440.0, 880.0, 0.25], "break": ["noise", 0.0, 0.0, 0.2],
 }

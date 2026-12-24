@@ -77,6 +77,8 @@ func _show() -> void:
 	var warn: float = minf(spec.get("warn", 0.8), maxf(spec.get("cycle", spec.get("delay", 0.8)), 0.01))
 	var ratio := 1.0 if delay <= 0.0 else 1.0 - clampf(delay / warn, 0.0, 1.0)
 	_fill.visible = ratio > 0.0
+	# 막을 수 없는 공격과 같은 신호: 터지기 직전에 하얗게 빛난다
+	_fill.material_overlay = FoeAttack.glow() if spec.get("lisha", false) and delay > 0.0 and delay <= FoeAttack.PURPLE_CUE else null
 	_fill.scale = Vector3(maxf(ratio, 0.01), 1, maxf(ratio, 0.01))
 
 

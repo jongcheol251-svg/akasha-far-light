@@ -4,6 +4,14 @@ extends RefCounted
 ## 공통 spec: type, start(시작 거리), min, windup, active, recovery, interval, damage, unblockable, then(이어서 할 공격 번호), status
 
 const FOLDER := "res://scripts/foes/attacks/"
+## 막을 수 없는(보라색) 공격은 보고 피할 시간을 준다: 자료의 예고에 곱하는 수, 실제 예고의 최소 시간,
+## 방향이 굳은 뒤 남는 시간, '지금 대쉬' 신호가 켜지는 시점(닿기 전 초), 고리가 퍼지는 속도, 폭탄이 떨어져 터지기까지의 최소 시간
+const PURPLE_STRETCH := 1.35
+const PURPLE_MIN := 1.1
+const PURPLE_LOCK := 0.4
+const PURPLE_CUE := 0.35
+const RING_SPEED := 7.5
+const FUSE_MIN := 1.2
 
 var foe: Foe
 var spec: Dictionary = {}
@@ -11,6 +19,8 @@ var spec: Dictionary = {}
 var ready_in: float = 0.0
 var enabled: bool = true
 var marks: Array[MeshInstance3D] = []
+var _cued: bool = false
+static var _glow: StandardMaterial3D
 
 
 static func make(owner: Foe, new_spec: Dictionary) -> FoeAttack:
@@ -51,12 +61,57 @@ func place_marks(_progress: float) -> void:
 
 # --- 공통 ---
 
+func purple() -> bool:
+	return spec.get("unblockable", false)
+
+
 func windup() -> float:
+	if purple():
+		return maxf(spec.get("windup", 0.6) * PURPLE_STRETCH, PURPLE_MIN * foe.pace)
 	# 행동 속도가 빨라져도 실제 예고는 0.4초 아래로 줄지 않는다
 	return maxf(spec.get("windup", 0.6), 0.4 * foe.pace)
 
 
+## 때리는 시간
+func active() -> float:
+	return spec.get("active", 0.1)
+
+
+## 예고가 끝나기 얼마 전에 방향이 굳는가
+func aim_lock() -> float:
+	return PURPLE_LOCK * foe.pace if purple() else Balance.AIM_LOCK
+
+
+func cue_lead() -> float:
+	return PURPLE_CUE
+
+
+## 닿기 직전에 표시가 하얗게 빛나고 소리가 난다. 이때 대쉬하면 피한다
+func cue(on: bool) -> void:
+	if on == _cued:
+		return
+	_cued = on
+	for mark in marks:
+		mark.material_overlay = glow() if on else null
+	if on:
+		foe.game.sfx.play("cue")
+
+
+static func glow() -> StandardMaterial3D:
+	if _glow == null:
+		_glow = Shapes.material(Color(1.0, 0.95, 1.0, 0.5), true)
+	return _glow
+
+
+## 다른 적이 보라색 공격을 예고하는 동안에는 겹쳐 시작하지 않는다
+func _crowded() -> bool:
+	return foe.game.enemies.any(func(other: Enemy) -> bool:
+		return other != foe and other is Foe and other.attack == Enemy.Attack.WINDUP and (other as Foe).current != null and (other as Foe).current.purple())
+
+
 func usable() -> bool:
+	if purple() and _crowded():
+		return false
 	var distance := Shapes.flat_distance(foe.position, foe.game.lisha.position)
 	return enabled and ready_in <= 0.0 and not spec.get("chained", false) and distance <= spec.get("start", 3.0) and distance >= spec.get("min", 0.0)
 
@@ -68,6 +123,7 @@ func show_mark(progress: float) -> void:
 
 
 func stop() -> void:
+	cue(false)
 	for mark in marks:
 		mark.visible = false
 

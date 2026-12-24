@@ -22,7 +22,7 @@ func _go() -> void:
 	await process_frame
 	var args := ",".join(OS.get_cmdline_user_args()).split(",", false)
 	if args.is_empty():
-		args = ["rules", "foes", "mids", "bosses"]
+		args = ["rules", "purple", "foes", "mids", "bosses"]
 	for item in args:
 		section = item
 		if item.begins_with("soak:"):
@@ -72,6 +72,81 @@ func _lab() -> void:
 	game.lisha.position = Vector3.ZERO
 	game.camera_rig.reset(Vector3.ZERO)
 	game.input.cursor_override = Vector3(9, 0, 0)
+
+
+## 막을 수 없는 공격: 예고가 1.1초 이상이고, '지금 대쉬' 신호를 보고 0.25초 늦게 대쉬한 사람이 피할 수 있다
+func _t_purple() -> void:
+	var specs: Array = []
+	for table: Dictionary in [Foes.ALL, Bosses.ALL]:
+		for kind: String in table:
+			for spec: Dictionary in table[kind].get("attacks", []) + table[kind].get("mid", []):
+				if spec.get("unblockable", spec["type"] == "bomb") and not specs.any(func(s: Array) -> bool: return s[1] == spec):
+					specs.append([kind, spec])
+	_check(specs.size() >= 15, "보라색 공격을 모두 찾음: %d" % specs.size())
+	for item: Array in specs:
+		var spec: Dictionary = item[1]
+		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0]}[spec["type"]]
+		for distance: float in spots:
+			for pace: float in [1.0, 1.4]:
+				for dodge: bool in [true, false]:
+					await _purple_case(item[0], spec, distance, pace, dodge)
+	# 두 적이 보라색 공격을 겹쳐 예고하지 않는다
+	await _lab()
+	var one := game.spawn_enemy("seeker", Vector3(0, 0, -4)) as Foe
+	var two := game.spawn_enemy("seeker", Vector3(3, 0, -3)) as Foe
+	one.start_attack(one.attacks[1])
+	_check(not two.attacks[1].usable(), "예고가 겹치지 않음")
+
+
+func _purple_case(kind: String, spec: Dictionary, distance: float, pace: float, dodge: bool) -> void:
+	await _lab()
+	var tag := "%s %s 거리 %.0f 속도 %.1f" % [kind, spec["type"], distance, pace]
+	var foe := Foe.new()
+	game.add_child(foe)
+	foe.position = Vector3(0, 0, -distance)
+	foe.setup(game, {"hp": 500.0, "radius": 0.9, "speed": 0.0, "attacks": [spec.merged({"interval": 99.0, "pool": {"radius": 0.1, "time": 0.0, "damage": 0.0}}, true)], "steady": true})
+	foe.pace = pace
+	game.enemies.append(foe)
+	game.input.cursor_override = Vector3(0, 0, -distance)
+	foe.start_attack(foe.attacks[0])
+	var struck := -1
+	var longest := 0.0
+	var press := -1
+	var was := false
+	var hurt := 0.0
+	var spot := game.lisha.position
+	for i in 420:
+		if i == press:
+			# 광선과 돌진은 옆으로, 나머지는 바깥으로
+			var side: bool = spec["type"] in ["charge", "beam"]
+			game.input.held[&"move_right" if side else &"move_down"] = true
+			game.input.pressed[&"dash"] = true
+		elif i == press + 12:
+			game.input.held.clear()
+			if spec["type"] == "ring":
+				game.lisha.position = spot
+		_step()
+		var on: bool = foe.attacks[0]._cued
+		for ring in game.rings:
+			on = on or ring._mesh.material_overlay != null
+		for zone in game.zones:
+			on = on or zone._fill.material_overlay != null
+			longest = maxf(longest, zone.delay)
+		if dodge and on and not was:
+			press = i + 15
+		was = on
+		if struck < 0 and foe.attack != Enemy.Attack.WINDUP:
+			struck = i
+		if not dodge or spec["type"] != "beam" or struck < 0 or i < struck + 24:
+			hurt = maxf(hurt, 100.0 - game.lisha.hp)
+		game.lisha.hp = 100.0
+	var seen: float = longest if spec["type"] == "bomb" else struck / 60.0
+	_check(seen >= 1.08, tag + ": 예고 %.2f초" % seen)
+	if dodge:
+		_check(press > 0, tag + ": 신호가 켜짐")
+		_check(hurt <= 0.0, tag + ": 신호를 보고 피함 (피해 %.0f)" % hurt)
+	elif spec["type"] != "ring" or distance <= spec.get("limit", 20.0):
+		_check(hurt > 0.0 or distance > spec.get("range", 99.0), tag + ": 가만히 있으면 맞음")
 
 
 func _step(count: int = 1) -> void:
@@ -313,7 +388,7 @@ func _t_rules() -> void:
 	await _lab()
 	var seeker := game.spawn_enemy("seeker", Vector3(0, 0, -5)) as Foe
 	seeker.start_attack(seeker.attacks[1])
-	_step(58)
+	_step(76)
 	_check(not game.rings.is_empty(), "고리가 나옴")
 	_hit(seeker, 1.0e6)
 	_step(60)
