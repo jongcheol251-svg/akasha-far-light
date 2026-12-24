@@ -273,10 +273,14 @@ func _m_keepsakes() -> void:
 			_check(ResourceLoader.exists(Portraits.FOLDER % [who, mood]), "그림: %s %s" % [who, mood])
 		for line: Dictionary in Texts.LINES.filter(func(l: Dictionary) -> bool: return l["who"] == who):
 			_check(line.get("mood", "") in moods, "대사의 표정: %s %s" % [who, line["when"]])
-		_check(who == "lisha" or Texts.THANKS_MOODS.get(who, "") in moods, "선물의 표정: " + who)
-	for mood: String in Texts.LOAN_MOODS + Texts.JOIN_MOODS["sirius"]:
+		_check(not Texts.THANKS.has(who) or Texts.THANKS_MOODS.get(who, "") in moods, "선물의 표정: " + who)
+	for mood: String in Texts.LOAN_MOODS:
 		_check(ResourceLoader.exists(Portraits.FOLDER % ["sirius", mood]), "시리우스의 표정: " + mood)
-	_check(Texts.LOAN_MOODS.size() == Texts.LOAN.size() and Portraits.face("bryn") == null and Portraits.face("lisha", "없는 표정") != null, "그림이 없는 인물과 표정")
+	for who: String in Texts.JOIN:
+		_check(Texts.JOIN_MOODS[who].size() == Texts.JOIN[who].size(), "합류 이야기의 표정 수: " + who)
+		for mood: String in Texts.JOIN_MOODS[who]:
+			_check(ResourceLoader.exists(Portraits.FOLDER % [who, mood]), "합류 이야기의 표정: %s %s" % [who, mood])
+	_check(Texts.LOAN_MOODS.size() == Texts.LOAN.size() and Portraits.OWN.size() == 9 and Portraits.face("trader") == null and Portraits.face("lisha", "없는 표정") != null, "그림이 없는 인물과 표정")
 
 	await _keep("worn_strap")
 	_check(game.lisha.max_hp() == 125.0, "worn_strap")
@@ -958,8 +962,16 @@ func _m_screens() -> void:
 	_check(disk.data["keepsake"] == "", "판 중에는 저장하지 않음")
 	app.screens.close()
 
-	# 설정의 음량 3종
 	app.show_title()
+	# 브린의 계약: 얼굴 그림과 카드 넷이 화면 안에 들어간다
+	var pacts := Pacts.roll(RandomNumberGenerator.new(), 3)
+	app.screens.ask({"title": "브린", "who": "bryn", "mood": "offer", "body": "계약", "cancel": "생각한다", "options": pacts.map(Pacts.card) + [{"title": "거절한다", "note": "대가 없음", "text": "선물"}]})
+	await process_frame
+	await process_frame
+	var panel: Control = app.screens.current._panel
+	_check(pacts.size() == 3 and panel.get_global_rect().end.x <= app.screens.current.size.x and panel.get_global_rect().position.y >= 0.0, "계약 카드 넷이 화면 안: %s" % panel.get_global_rect())
+	app.screens.close()
+	# 설정의 음량 3종
 	app.save.data["settings"]["music"] = 0.5
 	app.save.data["settings"]["sfx"] = 0.25
 	app.apply_settings()

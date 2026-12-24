@@ -9,3 +9,4 @@
 | Windblown 화면 5장 | 참고 그림 | Motion Twin의 게임 화면, 사용자가 전달 | 없음. **게임에 넣거나 나눠 주지 않는다** | — | 아니요 | `studio/reference/windblown/` (2026-12-25 철회한 화풍. 원본만 보관) |
 | 드래곤 퀘스트 I & II HD-2D Remake 화면 3장 | 참고 그림 | © ARMOR PROJECT/BIRD STUDIO/SPIKE CHUNSOFT/SQUARE ENIX, 사용자가 전달 | 없음. **게임에 넣거나 나눠 주지 않는다** | — | 아니요 | `studio/reference/dq-hd2d/` (구도와 빛 참고용) |
 | 임시 도트 그림 15장 (리샤, 적, 보스, 상점과 계약의 인물) | 그림, 투명 PNG | 직접 제작. 코드로 만든 도형 인형을 `game/tools/bake_dots.gd`로 변환 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/dots/`. 최종 도트로 바꿀 때까지 쓴다 |
+| 브린·로빈·플로레인의 표정 초상화 21장 (7장씩) | 그림, 1024×1024 투명 PNG | 사용자가 제작해 전달 | 사용자 제작물 | 아니요 | 확인 필요(NAI로 만들 예정이라고 했음) | `studio/art/portraits/{bryn,robin,florain}/`. 2026-12-25에 받았고 원본과 같은 파일임을 확인. 게임에는 같은 사본을 쓴다 |

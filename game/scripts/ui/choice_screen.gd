@@ -68,7 +68,8 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 	if not card:
 		button.custom_minimum_size = Vector2(320, 0)
 		return
-	button.custom_minimum_size = Vector2(230, 250)
+	# 얼굴 그림이 왼쪽을 차지하는 대화창에서는 카드 넷이 한 줄에 들어가게 좁힌다
+	button.custom_minimum_size = Vector2(186 if request.has("who") and request["options"].size() > 3 else 230, 250)
 	var inner := VBoxContainer.new()
 	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE

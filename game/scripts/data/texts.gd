@@ -2,7 +2,8 @@ class_name Texts
 extends RefCounted
 ## 대사. 인물의 소유자가 있으므로 모두 임시이며 확정 대사가 아니다. 화면에도 (임시)로 보인다.
 
-const NAMES := {"lisha": "리샤", "boden": "보든", "baekha": "백하", "sirius": "시리우스", "rubelia": "루벨리아", "louis": "루이", "trader": "흑령회 상인", "bryn": "브린"}
+const NAMES := {"lisha": "리샤", "boden": "보든", "baekha": "백하", "sirius": "시리우스", "rubelia": "루벨리아", "louis": "루이", "trader": "흑령회 상인", "bryn": "브린",
+	"robin": "로빈", "florain": "플로레인"}
 
 ## when: first(첫 귀환), won(승리), lost_0~lost_3(그 지역에서 쓰러짐)
 const LINES := [
@@ -48,12 +49,12 @@ const LINES := [
 	{"who": "trader", "when": "lost_1", "text": "(임시) 물가용 장비가 입고됐습니다. 효과는 장담 못 합니다."},
 	{"who": "trader", "when": "lost_2", "text": "(임시) 두 분 상대 요금은 따로 받지 않습니다."},
 	{"who": "trader", "when": "lost_3", "text": "(임시) 마지막 상점의 물건, 다음엔 꼭 보고 가시지요."},
-	{"who": "bryn", "when": "first", "text": "(임시) 돌아오셨군요. 열매는 여기 있습니다. 드실지는 당신이 정하실 일이고요."},
-	{"who": "bryn", "when": "won", "text": "(임시) 대가를 치르고도 끝까지 가셨군요. 값을 너무 싸게 불렀나 봅니다."},
-	{"who": "bryn", "when": "lost_0", "text": "(임시) 정원까지 오지 못하셨군요. 기다렸다는 뜻은 아닙니다."},
-	{"who": "bryn", "when": "lost_1", "text": "(임시) 화연성에는 바다가 없었습니다. 있었다면 누군가 팔았겠지요. 다음에는 숨을 아끼십시오."},
-	{"who": "bryn", "when": "lost_2", "text": "(임시) 대가가 비쌌습니까? 다음에는 거절하셔도 됩니다. 저는 권할 뿐이지요."},
-	{"who": "bryn", "when": "lost_3", "text": "(임시) 그 빛은 보랏빛이었습니까? …아닙니다. 잊어 주십시오."},
+	{"who": "bryn", "when": "first", "mood": "offer", "text": "(임시) 돌아오셨군요. 열매는 여기 있습니다. 드실지는 당신이 정하실 일이고요."},
+	{"who": "bryn", "when": "won", "mood": "happy", "text": "(임시) 대가를 치르고도 끝까지 가셨군요. 값을 너무 싸게 불렀나 봅니다."},
+	{"who": "bryn", "when": "lost_0", "mood": "neutral", "text": "(임시) 정원까지 오지 못하셨군요. 기다렸다는 뜻은 아닙니다."},
+	{"who": "bryn", "when": "lost_1", "mood": "concerned", "text": "(임시) 화연성에는 바다가 없었습니다. 있었다면 누군가 팔았겠지요. 다음에는 숨을 아끼십시오."},
+	{"who": "bryn", "when": "lost_2", "mood": "offer", "text": "(임시) 대가가 비쌌습니까? 다음에는 거절하셔도 됩니다. 저는 권할 뿐이지요."},
+	{"who": "bryn", "when": "lost_3", "mood": "sad", "text": "(임시) 그 빛은 보랏빛이었습니까? …아닙니다. 잊어 주십시오."},
 ]
 
 ## 선물을 받을 때
@@ -68,7 +69,7 @@ const THANKS := {
 }
 
 
-const THANKS_MOODS := {"boden": "happy", "baekha": "happy", "sirius": "surprised", "rubelia": "gentle_smile", "louis": "happy"}
+const THANKS_MOODS := {"boden": "happy", "baekha": "happy", "sirius": "surprised", "rubelia": "gentle_smile", "louis": "happy", "bryn": "surprised"}
 
 
 ## 시리우스의 외상 설명. 둘째 쪽의 빈칸은 갚을 비율(%), 셋째 쪽의 빈칸은 갚는 지역
@@ -89,7 +90,7 @@ const JOIN := {
 		"(임시) 첫 계약자는 가론이라고 했습니다. 좋은 거래였습니다. 그런데 이름이 아직 잊히지 않습니다. 손해를 본 쪽은 누구였을까요.",
 		"(임시) 이번에는 열매가 없습니다. 조건도 없고요. 보랏빛 하늘을 찾을 때까지… 같이, 가도 되겠습니까."],
 }
-const JOIN_MOODS := {"sirius": ["neutral", "sad", "happy"]}
+const JOIN_MOODS := {"sirius": ["neutral", "sad", "happy"], "bryn": ["surprised", "sad", "happy"]}
 
 
 static func find(who: String, when: String) -> Dictionary:

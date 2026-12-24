@@ -785,7 +785,7 @@ func _roll_pacts() -> Array:
 
 
 func _offer_pact(ids: Array, again: bool) -> void:
-	var request := {"title": "브린", "kind": "pact", "ids": ids, "body": "\"선택은 당신 몫입니다. 댓가도 마찬가지일 뿐\"\n계약은 하나만, 판이 끝날 때까지 이어진다",
+	var request := {"title": "브린", "who": "bryn", "mood": "offer", "kind": "pact", "ids": ids, "body": "\"선택은 당신 몫입니다. 댓가도 마찬가지일 뿐\"\n계약은 하나만, 판이 끝날 때까지 이어진다",
 		"options": ids.map(Pacts.card)
 				+ [{"title": "거절한다", "note": "대가 없음", "text": "배웅 선물: 크레딧 %d" % Pacts.FAREWELL["amount"]}],
 		"cancel": "조금 더 생각한다", "on_pick": func(i: int) -> void:
