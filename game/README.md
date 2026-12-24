@@ -88,3 +88,9 @@
 - 규칙은 `foes/foe_attack.gd`의 `PURPLE_*`와 `RING_SPEED`. 자료의 `windup`에 1.35를 곱하고, 빨라진 적도 실제 1.1초 아래로 줄지 않는다. 훈련실의 강습 포드는 재미 기준을 잰 값 그대로다.
 - 새 공격을 만들면 `cue_lead()`가 '닿기 0.35초 전'이 되는지 확인한다. `run_foe_tests.gd -- purple`이 자료의 모든 보라색 공격을 신호 뒤 0.25초 늦은 대쉬로 피해 본다.
 - `run_bot.gd`의 봇은 고리를 반응 시간만큼 늦게 본다(훈련실의 `bot.gd`는 즉시 안다).
+
+## 직사각형이 아닌 방
+- 모양은 `data/rooms.gd`(지역 id → 모양 목록). 목록이 없는 지역과 보스방, 상점 등은 예전의 직사각형(`half`, `cut`)이다. 훈련실도 그대로다.
+- `room_floor.gd`(RoomFloor): 안쪽 판정, 벽으로 되돌리기, 길 찾기(`route`), 등장 자리(`spawn_points`), 물건 자리(`nooks`), 바닥 그물. `room_view.gd`가 그린다. 지금 방의 것은 `Arena.floor`(없으면 null).
+- 몸은 `Arena.clamp_point`, 허공을 넘는 것은 `Arena.clamp_air`로 되돌린다. 리샤에게 걸어가는 적은 `Enemy.path()`를 거친다.
+- 시험: `run_room_tests.gd`가 `Rooms.ALL`의 모든 모양과 뒤집은 모양을 검사한다. 모양을 더하면 이것만 돌려도 끊긴 길, 막힌 문, 좁은 곳을 찾는다.

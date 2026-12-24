@@ -946,9 +946,13 @@ func _walk() -> float:
 	Arena.pillars.clear()
 	game.terrain.build([])
 	game.lisha.position = Vector3.ZERO
+	# 전투가 없으면 걸음이 1.4배이므로 전투 중의 걸음을 잰다
+	var phase := game.phase
+	game.phase = Game.Phase.FIGHT
 	game.input.held[&"move_right"] = true
 	_secs(1.0)
 	game.input.release_all()
+	game.phase = phase
 	return game.lisha.position.x
 
 

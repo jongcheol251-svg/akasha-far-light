@@ -147,7 +147,7 @@ func roam(delta: float) -> void:
 	var keep: float = data.get("keep", 1.5)
 	var side := to.rotated(Vector3.UP, PI * 0.5)
 	if distance > keep + 0.2:
-		walk(to, delta)
+		walk(path(to), delta)
 	elif distance < keep - 0.6 and keep > 2.0:
 		walk(-to, delta)
 	else:

@@ -110,7 +110,7 @@ func tick(delta: float) -> void:
 		State.OUT:
 			var reach := game.mods.stat("throw_range", Balance.SHIELD_RANGE)
 			var step := minf(game.mods.stat("throw_speed", Balance.SHIELD_OUT_SPEED) * delta, reach - travelled)
-			var next := Shapes.clamp_room(position + direction * step, Balance.SHIELD_RADIUS)
+			var next := Arena.clamp_air(position + direction * step, Balance.SHIELD_RADIUS)
 			var moved := Shapes.flat_distance(position, next)
 			travelled += moved
 			position = next

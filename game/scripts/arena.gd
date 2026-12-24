@@ -7,17 +7,21 @@ static var half: Vector2 = Balance.ROOM_HALF
 static var cut: float = 0.0
 ## 기둥: x와 z는 위치, y는 반지름
 static var pillars: Array[Vector3] = []
+## 직사각형이 아닌 방의 바닥. 없으면 half와 cut의 방
+static var floor: RoomFloor = null
 
 
 static func reset() -> void:
 	half = Balance.ROOM_HALF
 	cut = 0.0
+	floor = null
 	pillars.clear()
 
 
 static func use(layout: Dictionary) -> void:
 	half = layout.get("half", Balance.ROOM_HALF)
 	cut = layout.get("cut", 0.0)
+	floor = layout.get("floor")
 	pillars.clear()
 	for pillar: Vector3 in layout.get("pillars", []):
 		pillars.append(pillar)
@@ -25,6 +29,8 @@ static func use(layout: Dictionary) -> void:
 
 ## 벽 안으로만 되돌린다(기둥은 무시)
 static func clamp_walls(p: Vector3, inset: float) -> Vector3:
+	if floor != null:
+		return floor.clamp_point(p, inset)
 	var out := Vector3(clampf(p.x, -half.x + inset, half.x - inset), p.y, clampf(p.z, -half.y + inset, half.y - inset))
 	if cut > 0.0:
 		var excess := absf(out.x) + absf(out.z) - (half.x + half.y - cut - inset * sqrt(2.0))
@@ -44,9 +50,25 @@ static func clamp_point(p: Vector3, inset: float) -> Vector3:
 	return out
 
 
+## 허공을 넘는 것(방패, 뛰어든 몸)의 자리. 난간은 넘고, 방을 감싸는 직사각형 밖으로는 나가지 않는다
+static func clamp_air(p: Vector3, inset: float, over_pillars: bool = false) -> Vector3:
+	if floor == null:
+		return clamp_walls(p, inset) if over_pillars else clamp_point(p, inset)
+	var out := Vector3(clampf(p.x, -half.x + inset, half.x - inset), p.y, clampf(p.z, -half.y + inset, half.y - inset))
+	if over_pillars:
+		return out
+	for pillar in pillars:
+		var center := Vector3(pillar.x, out.y, pillar.z)
+		if Shapes.flat_distance(out, center) < pillar.y + inset:
+			out = center + Shapes.flat_dir(center, out, Vector3.BACK) * (pillar.y + inset)
+	return out
+
+
 ## 탄이 방을 벗어났거나 기둥에 닿았는가
 static func outside(p: Vector3) -> bool:
-	if absf(p.x) > half.x or absf(p.z) > half.y:
+	# 난간 너머로는 조금 더 날아간다
+	var over := 3.0 if floor != null else 0.0
+	if absf(p.x) > half.x + over or absf(p.z) > half.y + over:
 		return true
 	if cut > 0.0 and absf(p.x) + absf(p.z) > half.x + half.y - cut:
 		return true

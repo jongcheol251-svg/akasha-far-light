@@ -236,6 +236,20 @@ func _layout(kind: String) -> Dictionary:
 		"cut": data["cuts"][rng.randi_range(0, data["cuts"].size() - 1)], "color": data["color"], "pillars": [], "traps": [], "patches": []}
 	var half: Vector2 = out["half"]
 	out["start"] = Vector3(0, 0, half.y - 4.0)
+	# 지역의 모양이 있으면 넓은 방. 보스방은 아직 직사각형이다
+	if kind in FIGHTS and kind != "boss" and Rooms.ALL.has(data["id"]):
+		var shapes: Array = Rooms.ALL[data["id"]]
+		# 판마다 다른 순서로 돌려 써서 같은 모양이 잇달아 나오지 않는다
+		var order := range(shapes.size())
+		var shuffle := RandomNumberGenerator.new()
+		shuffle.seed = hash([state.seed_value, state.region, "rooms"])
+		for i in range(order.size() - 1, 0, -1):
+			var j := shuffle.randi_range(0, i)
+			var swap: int = order[i]
+			order[i] = order[j]
+			order[j] = swap
+		var floor := RoomFloor.make(shapes[order[state.visited % order.size()]], rng.randf() < 0.5)
+		out.merge({"floor": floor, "half": floor.half, "cut": 0.0, "start": floor.start}, true)
 	if kind in FIGHTS:
 		TerrainMaker.fill(out, data["terrain"], kind == "boss", rng)
 	return out
@@ -403,8 +417,13 @@ func _cleared() -> void:
 		return
 	pending_reward = reward
 	game.sfx.play("reward")
-	game.add_prop(Vector3.ZERO, {"label": Rewards.title(reward), "color": Rewards.color(reward), "shape": "orb", "data": {"role": "reward"},
+	game.add_prop(_center(), {"label": Rewards.title(reward), "color": Rewards.color(reward), "shape": "orb", "data": {"role": "reward"},
 		"action": _take_reward})
+
+
+## 보상이 놓이는 자리
+func _center() -> Vector3:
+	return Arena.floor.center if Arena.floor != null else Vector3.ZERO
 
 
 func _take_reward() -> void:
@@ -424,25 +443,33 @@ func _remove(role: String) -> void:
 ## 보상을 받은 뒤: 덧붙는 장치가 나타나고 문이 열린다
 func _after_reward() -> void:
 	var half := Arena.half
+	# 판매기, 분해기, 상자, 연결 지대, 봉쇄 구역
+	var spots: Array[Vector3] = [Vector3(-half.x + 2.0, 0, 1.5), Vector3(half.x - 2.0, 0, 1.5), Vector3(half.x - 2.5, 0, half.y - 2.5),
+		Vector3(-half.x + 2.5, 0, half.y - 2.5), Vector3(0, 0, half.y - 2.0)]
+	if Arena.floor != null:
+		var taken: Array[Vector3] = [_center()]
+		for door in doors:
+			taken.append(door.position)
+		spots = Arena.floor.nooks(5, taken)
 	if extras.get("vending", false):
-		_add_vending(Vector3(-half.x + 2.0, 0, 1.5))
+		_add_vending(spots[0])
 	if extras.get("purge", false):
-		game.add_prop(Vector3(half.x - 2.0, 0, 1.5), {"label": "유물 분해기", "color": Color(0.8, 0.4, 0.4), "action": _purge, "data": {"role": "purge"}})
+		game.add_prop(spots[1], {"label": "유물 분해기", "color": Color(0.8, 0.4, 0.4), "action": _purge, "data": {"role": "purge"}})
 	if extras.get("chest", false):
-		game.add_prop(Vector3(half.x - 2.5, 0, half.y - 2.5), {"label": "시간제 보급 상자", "sub": "열면 전투 시작", "color": Color(0.9, 0.7, 0.2),
+		game.add_prop(spots[2], {"label": "시간제 보급 상자", "sub": "열면 전투 시작", "color": Color(0.9, 0.7, 0.2),
 			"action": _open_chest, "data": {"role": "chest"}})
 	if extras.get("link", false):
 		var cost := RunRules.LINK_COST + ceili(state.number / 5.0)
 		if state.mods.has_flag("free_link"):
 			cost = 0
 		var side := _spec("link", state.index, {"cost": cost, "exits": _door_specs()})
-		game.add_prop(Vector3(-half.x + 2.5, 0, half.y - 2.5), {"label": "연결 지대", "sub": "체력 %d" % cost, "color": Relics.LINES["far"]["color"],
+		game.add_prop(spots[3], {"label": "연결 지대", "sub": "체력 %d" % cost, "color": Relics.LINES["far"]["color"],
 			"action": _leave.bind(side), "data": {"role": "link"}})
 	if extras.get("sealed", false):
 		var prize := Rewards.draw(state, state.rng, [], true)
 		prize["boost"] = true
 		var side := _spec("sealed", state.index, {"reward": prize, "exits": _door_specs()})
-		game.add_prop(Vector3(0, 0, half.y - 2.0), {"label": "봉쇄 구역", "sub": Rewards.title(prize), "color": Color(0.9, 0.2, 0.3),
+		game.add_prop(spots[4], {"label": "봉쇄 구역", "sub": Rewards.title(prize), "color": Color(0.9, 0.2, 0.3),
 			"action": _leave.bind(side), "data": {"role": "sealed"}})
 	extras = {}
 	_open_doors()
@@ -579,7 +606,16 @@ func _add_doors(specs: Array) -> void:
 	var gap := minf(5.5, (half.x * 2.0 - 5.0) / maxf(specs.size() - 1, 1))
 	for i in specs.size():
 		var at := Vector3((i - (specs.size() - 1) * 0.5) * gap, 0, -half.y + 0.4)
+		var turn := 0.0
+		if Arena.floor != null:
+			# 문이 하나면 가운데, 둘이면 양 끝 자리
+			var places := Arena.floor.doors
+			var place := places[1 if specs.size() == 1 else i * (places.size() - 1) / (specs.size() - 1)]
+			var inward := Arena.floor.inward(place)
+			at = Vector3(place.x + inward.x * 0.4, 0, place.y + inward.y * 0.4)
+			turn = atan2(inward.x, inward.y)
 		var door := game.add_prop(at, {"shape": "door", "enabled": false, "color": Color(0.5, 0.55, 0.6), "reach": 2.0, "data": {"role": "door"}})
+		door.rotation.y = turn
 		doors.append(door)
 		_dress(door, specs[i])
 
@@ -896,7 +932,7 @@ func _open_chest() -> void:
 
 func _setup_trial(lines: Array) -> void:
 	for i in 2:
-		game.add_prop(Vector3(-3.0 + 6.0 * i, 0, 0), {"label": "%s 유물" % Relics.LINES[lines[i]]["name"], "sub": "고르지 않은 쪽이 방해한다", "shape": "orb",
+		game.add_prop(_center() + Vector3(-3.0 + 6.0 * i, 0, 0), {"label": "%s 유물" % Relics.LINES[lines[i]]["name"], "sub": "고르지 않은 쪽이 방해한다", "shape": "orb",
 			"color": Relics.LINES[lines[i]]["color"], "data": {"role": "trial"}, "action": _pick_trial.bind(lines[i], lines[1 - i])})
 
 

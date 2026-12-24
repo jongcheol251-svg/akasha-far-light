@@ -2,6 +2,10 @@ class_name RunRules
 extends RefCounted
 ## 한 판의 확률과 수량. run-spec 3절. [자체] 표시는 자료에 없어 우리가 정한 값
 
+## 싸움이 끝난 뒤의 걸음 배율, 넓은 방에서 적이 나오는 가장 먼 거리(걸어서)
+const STROLL := 1.4
+const SPAWN_REACH := 11.0
+
 ## 재미 기준(훈련실)에 맞춘 한 판의 배율. studio/tools/run-check.ps1로 다시 잰다
 ## 규칙 시험은 이 값을 비우고 돌린다
 static var scale := {"enemy_hp": 1.4, "boss_hp": 1.4, "enemy_damage": 0.77}

@@ -1,0 +1,334 @@
+class_name RoomFloor
+extends RefCounted
+## 직사각형이 아닌 방의 바닥. 바깥 테두리 하나와 뚫린 곳들로 이루어지고, 오목해도 된다.
+## 가장자리는 낮은 난간과 허공이라 몸은 넘지 못하지만 탄, 방패, 충격파, 광선은 넘어간다.
+## 테두리의 점은 Vector2(x, z)로 적고, 방의 가운데가 (0, 0)이다. 기획은 studio/design/rooms-and-map.md
+
+## 넓은 방에서 적이 걷는 길을 다시 찾기까지의 걸음 수
+const REROUTE := 12
+const GRID := 1.5
+
+var outer: PackedVector2Array
+var holes: Array[PackedVector2Array] = []
+## 감싸는 직사각형의 절반
+var half: Vector2 = Vector2.ZERO
+var area: float = 0.0
+## 문 자리(왼쪽부터), 보상 자리, 시작 자리
+var doors: Array[Vector2] = []
+var center: Vector3 = Vector3.ZERO
+var start: Vector3 = Vector3.ZERO
+## 몸의 반지름 → 가장자리에서 그만큼 줄인 테두리
+var _insets: Dictionary = {}
+var _navs: Dictionary = {}
+var _grid: Array[Vector3] = []
+
+
+static func make(shape: Dictionary, mirror: bool = false) -> RoomFloor:
+	var out := RoomFloor.new()
+	out.outer = _loop(shape["outer"], mirror)
+	for hole: Array in shape.get("holes", []):
+		out.holes.append(_loop(hole, mirror))
+	for p in out.outer:
+		out.half = Vector2(maxf(out.half.x, absf(p.x)), maxf(out.half.y, absf(p.y)))
+	out.area = _size(out.outer)
+	for hole in out.holes:
+		out.area -= _size(hole)
+	var side := Vector2(-1.0 if mirror else 1.0, 1.0)
+	for door: Vector2 in shape["doors"]:
+		out.doors.append(door * side)
+	if mirror:
+		out.doors.reverse()
+	out.center = _up(shape["center"] * side)
+	out.start = _up(shape["start"] * side)
+	return out
+
+
+static func _up(p: Vector2) -> Vector3:
+	return Vector3(p.x, 0, p.y)
+
+
+static func _flat(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+
+## 도는 방향을 하나로 맞춘다
+static func _loop(points: Array, mirror: bool) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Vector2 in points:
+		out.append(Vector2(-p.x if mirror else p.x, p.y))
+	if Geometry2D.is_polygon_clockwise(out):
+		out.reverse()
+	return out
+
+
+static func _size(loop: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in loop.size():
+		sum += loop[i].cross(loop[(i + 1) % loop.size()])
+	return absf(sum) * 0.5
+
+
+# --- 안과 밖 ---
+
+## [바깥 테두리들, 뚫린 곳들]. 몸의 가운데가 있어도 되는 자리의 테두리
+func _inset(inset: float) -> Array:
+	var key := roundi(inset * 100.0)
+	if not _insets.has(key):
+		var bodies: Array[PackedVector2Array] = []
+		for loop in Geometry2D.offset_polygon(outer, -key * 0.01, Geometry2D.JOIN_MITER) if key != 0 else [outer]:
+			if key == 0 or not Geometry2D.is_polygon_clockwise(loop):
+				bodies.append(loop)
+		var gaps: Array[PackedVector2Array] = []
+		for hole in holes:
+			gaps.append_array(Geometry2D.offset_polygon(hole, key * 0.01, Geometry2D.JOIN_MITER) if key != 0 else [hole])
+		_insets[key] = [bodies, gaps]
+	return _insets[key]
+
+
+func contains(p: Vector3, inset: float = 0.0) -> bool:
+	var at := _flat(p)
+	var loops := _inset(inset)
+	for gap: PackedVector2Array in loops[1]:
+		if Geometry2D.is_point_in_polygon(at, gap):
+			return false
+	for body: PackedVector2Array in loops[0]:
+		if Geometry2D.is_point_in_polygon(at, body):
+			return true
+	return false
+
+
+static func _nearest(at: Vector2, loops: Array) -> Vector2:
+	var best := at
+	var least := INF
+	for loop: PackedVector2Array in loops:
+		for i in loop.size():
+			var on := Geometry2D.get_closest_point_to_segment(at, loop[i], loop[(i + 1) % loop.size()])
+			if on.distance_squared_to(at) < least:
+				least = on.distance_squared_to(at)
+				best = on
+	return best
+
+
+func clamp_point(p: Vector3, inset: float) -> Vector3:
+	var at := _flat(p)
+	var loops := _inset(inset)
+	var bodies: Array = loops[0]
+	if not bodies.any(func(body: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(at, body)):
+		at = _nearest(at, bodies)
+	for gap: PackedVector2Array in loops[1]:
+		if Geometry2D.is_point_in_polygon(at, gap):
+			at = _nearest(at, [gap])
+	return Vector3(at.x, p.y, at.y)
+
+
+# --- 길 찾기 ---
+
+## 모퉁이(꺾이는 점)들과 그 사이의 거리. 길은 언제나 모퉁이에서 꺾인다
+func _nav(inset: float) -> Dictionary:
+	var key := roundi(inset * 100.0)
+	if _navs.has(key):
+		return _navs[key]
+	var nodes: Array[Vector2] = []
+	var loops := _inset(inset + 0.06)
+	for body: PackedVector2Array in loops[0]:
+		nodes.append_array(_corners(body, false))
+	for gap: PackedVector2Array in loops[1]:
+		nodes.append_array(_corners(gap, true))
+	var far: Array = []
+	for a in nodes:
+		far.append(nodes.map(func(b: Vector2) -> float: return a.distance_to(b) if _open(a, b, inset) else INF))
+	for k in nodes.size():
+		for i in nodes.size():
+			for j in nodes.size():
+				far[i][j] = minf(far[i][j], far[i][k] + far[k][j])
+	_navs[key] = {"nodes": nodes, "far": far, "to": Vector2.INF, "left": []}
+	return _navs[key]
+
+
+static func _corners(loop: PackedVector2Array, hole: bool) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var turn := -1.0 if Geometry2D.is_polygon_clockwise(loop) else 1.0
+	for i in loop.size():
+		var bend := (loop[i] - loop[i - 1]).cross(loop[(i + 1) % loop.size()] - loop[i]) * turn
+		# Geometry2D는 y가 위인 좌표로 방향을 센다
+		if (bend > 0.001) == hole and absf(bend) > 0.001:
+			out.append(loop[i])
+	return out
+
+
+## 반지름 inset의 몸이 a에서 b까지 곧장 걸어갈 수 있는가
+func _open(a: Vector2, b: Vector2, inset: float) -> bool:
+	if a.distance_squared_to(b) < 0.0001:
+		return true
+	var line := PackedVector2Array([a, b])
+	var loops := _inset(maxf(inset - 0.03, 0.0))
+	for gap: PackedVector2Array in loops[1]:
+		if not Geometry2D.intersect_polyline_with_polygon(line, gap).is_empty():
+			return false
+	return loops[0].any(func(body: PackedVector2Array) -> bool: return Geometry2D.clip_polyline_with_polygon(line, body).is_empty())
+
+
+func is_open(from: Vector3, to: Vector3, inset: float) -> bool:
+	return _open(_flat(clamp_point(from, inset)), _flat(clamp_point(to, inset)), inset)
+
+
+## 모퉁이마다 목적지까지 남은 거리. 목적지가 반 걸음 넘게 옮겨 가면 다시 잰다
+func _left(nav: Dictionary, to: Vector2, inset: float) -> Array:
+	if (nav["to"] as Vector2).distance_to(to) > 0.5:
+		nav["to"] = to
+		var direct: Array = nav["nodes"].map(func(n: Vector2) -> float: return n.distance_to(to) if _open(n, to, inset) else INF)
+		nav["left"] = range(direct.size()).map(func(i: int) -> float:
+			var best := INF
+			for j in direct.size():
+				best = minf(best, nav["far"][i][j] + direct[j])
+			return best)
+	return nav["left"]
+
+
+## 다음에 향할 자리와 걸어야 할 거리: {goal, length}
+func route(from: Vector3, to: Vector3, inset: float) -> Dictionary:
+	var a := _flat(clamp_point(from, inset))
+	var b := _flat(clamp_point(to, inset))
+	if _open(a, b, inset):
+		return {"goal": to, "length": a.distance_to(b)}
+	var nav := _nav(inset)
+	var left := _left(nav, b, inset)
+	var goal := b
+	var least := INF
+	for i in left.size():
+		var node: Vector2 = nav["nodes"][i]
+		var step := a.distance_to(node)
+		# 이미 닿은 모퉁이는 지나간 것으로 본다
+		if step < 0.12 or step + left[i] >= least or not _open(a, node, inset):
+			continue
+		least = step + left[i]
+		goal = node
+	return {"goal": _up(goal), "length": least if least < INF else a.distance_to(b)}
+
+
+# --- 자리 고르기 ---
+
+## 고르게 흩어진 바닥의 점들
+func grid() -> Array[Vector3]:
+	if _grid.is_empty():
+		var columns := int(half.x / GRID)
+		var rows := int(half.y / GRID)
+		for i in range(-columns, columns + 1):
+			for j in range(-rows, rows + 1):
+				var at := Vector3(i * GRID, 0, j * GRID)
+				if contains(at, 1.0):
+					_grid.append(at)
+	return _grid
+
+
+## 적이 나올 자리: 리샤에게서 걸어서 near~far 떨어진 두 무리. 번갈아 하나씩 준다
+func spawn_points(lisha: Vector3, near: float, far: float, rng: RandomNumberGenerator) -> Array[Vector3]:
+	var pool: Array[Vector3] = []
+	for at in grid():
+		if Shapes.flat_distance(at, lisha) >= near and Arena.touching(at, 1.0) < 0 and route(at, lisha, 0.5)["length"] <= far:
+			pool.append(at)
+	if pool.is_empty():
+		return pool
+	var first := pool[rng.randi_range(0, pool.size() - 1)]
+	var second := first
+	for at in pool:
+		if Shapes.flat_distance(at, first) > Shapes.flat_distance(second, first):
+			second = at
+	var groups: Array = [[], []]
+	for at in pool:
+		groups[0 if Shapes.flat_distance(at, first) <= Shapes.flat_distance(at, second) else 1].append(at)
+	groups[0].sort_custom(func(a: Vector3, b: Vector3) -> bool: return Shapes.flat_distance(a, first) < Shapes.flat_distance(b, first))
+	groups[1].sort_custom(func(a: Vector3, b: Vector3) -> bool: return Shapes.flat_distance(a, second) < Shapes.flat_distance(b, second))
+	var out: Array[Vector3] = []
+	for i in maxi(groups[0].size(), groups[1].size()):
+		for group: Array in groups:
+			if i < group.size():
+				out.append(group[i])
+	return out
+
+
+## 보상 곁에서 서로 떨어진 자리들. 판매기와 상자 같은 물건을 놓는다
+func nooks(count: int, taken: Array[Vector3]) -> Array[Vector3]:
+	var used := taken.duplicate()
+	var out: Array[Vector3] = []
+	for i in count:
+		var best := center
+		var top := -INF
+		for at in grid():
+			if Arena.touching(at, 1.2) >= 0 or not contains(at, 1.4):
+				continue
+			var room := INF
+			for other in used:
+				room = minf(room, Shapes.flat_distance(at, other))
+			# 넉넉히 떨어지면 그다음은 보상에서 가까운 쪽
+			var score := minf(room, 4.0) * 10.0 - Shapes.flat_distance(at, center)
+			if score > top:
+				top = score
+				best = at
+		out.append(best)
+		used.append(best)
+	return out
+
+
+## 문 자리에서 방 안을 보는 방향
+func inward(door: Vector2) -> Vector2:
+	var best := Vector2.DOWN
+	var least := INF
+	for loop: PackedVector2Array in [outer] + holes:
+		for i in loop.size():
+			var a := loop[i]
+			var b := loop[(i + 1) % loop.size()]
+			var gap := Geometry2D.get_closest_point_to_segment(door, a, b).distance_to(door)
+			if gap < least:
+				least = gap
+				best = (b - a).orthogonal().normalized()
+				if not contains(_up((a + b) * 0.5 + best * 0.2)):
+					best = -best
+	return best
+
+
+# --- 그리기 ---
+
+## 뚫린 곳이 없는 조각들로 나눈다
+func _pieces() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = [outer]
+	for hole in holes:
+		var middle := Vector2.ZERO
+		for p in hole:
+			middle += p / hole.size()
+		var next: Array[PackedVector2Array] = []
+		for piece in out:
+			for side: float in [-1.0, 1.0]:
+				var box := PackedVector2Array([Vector2(middle.x, -99), Vector2(middle.x + side * 99, -99), Vector2(middle.x + side * 99, 99), Vector2(middle.x, 99)])
+				for part in Geometry2D.intersect_polygons(piece, box):
+					next.append_array(Geometry2D.clip_polygons(part, hole))
+		out = next
+	return out
+
+
+func mesh() -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for piece in _pieces():
+		for i in Geometry2D.triangulate_polygon(piece):
+			verts.append(_up(piece[i]))
+			normals.append(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+## 한 줄(x 또는 z가 at)이 바닥 위를 지나는 구간들
+func spans(at: float, along_x: bool) -> Array:
+	var line := PackedVector2Array([Vector2(-99, at), Vector2(99, at)] if along_x else [Vector2(at, -99), Vector2(at, 99)])
+	var out: Array = Geometry2D.intersect_polyline_with_polygon(line, outer)
+	for hole in holes:
+		var next: Array = []
+		for part: PackedVector2Array in out:
+			next.append_array(Geometry2D.clip_polyline_with_polygon(part, hole))
+		out = next
+	return out

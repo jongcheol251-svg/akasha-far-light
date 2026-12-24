@@ -4,6 +4,9 @@ extends Actor
 
 enum Attack { NONE, WINDUP, ACTIVE, RECOVER }
 
+const HURRY_FROM := 9.0
+const HURRY := 1.5
+
 var game: Game
 var kind: String = ""
 var tags: Array[String] = ["machine"]
@@ -36,6 +39,8 @@ var is_boss: bool = false
 ## 행동 속도와 주는 피해의 배율
 var pace: float = 1.0
 var power: float = 1.0
+var _route: Dictionary = {}
+var _route_left: int = 0
 
 
 func setup(owner_game: Game, data: Dictionary) -> void:
@@ -153,9 +158,24 @@ func react(_hit: Combat.Hit) -> void:
 	pass
 
 
+## 리샤에게 걸어가는 방향. 오목한 방에서는 모퉁이를 돌아간다. direct는 곧장 가는 방향
+func path(direct: Vector3) -> Vector3:
+	if Arena.floor == null:
+		return direct
+	_route_left -= 1
+	if _route_left <= 0 or _route.is_empty():
+		_route_left = RoomFloor.REROUTE
+		_route = Arena.floor.route(position, game.lisha.position, radius)
+		_route["direct"] = _route["goal"] == game.lisha.position
+	return direct if _route["direct"] else Shapes.flat_dir(position, _route["goal"], direct)
+
+
 func walk(dir: Vector3, delta: float) -> void:
 	dir = game.terrain.steer(self, dir)
 	var step := speed * delta
+	# 넓은 방에서 멀리 떨어지면 서두른다
+	if Arena.floor != null and Shapes.flat_distance(position, game.lisha.position) > HURRY_FROM:
+		step *= HURRY
 	if not statuses.is_empty():
 		step *= Status.factor(self, "speed")
 	position = game.terrain.keep(position, Shapes.clamp_room(position + dir * step, radius))

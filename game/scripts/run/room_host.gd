@@ -29,13 +29,24 @@ func draw(_hud: Hud, _size: Vector2) -> void:
 
 ## 장치, 문, 보상의 글자
 func draw_props(hud: Hud) -> void:
+	var tags: Array[Vector2] = []
 	for prop in game.props:
 		# 닫힌 문의 글자는 열릴 때 보인다
 		if prop.label == "" or not prop.enabled:
 			continue
 		var at := hud._screen_pos(prop.position + Vector3(0, 2.4, 0))
 		# 화면 위로 벗어나면 끝에 붙인다. 문이 맨 위, 나머지는 그 아래
-		at.y = maxf(at.y, 88.0 if prop.data.get("role", "") == "door" else 140.0)
+		var is_door: bool = prop.data.get("role", "") == "door"
+		at.y = maxf(at.y, 88.0 if is_door else 140.0)
+		# 넓은 방에서는 문이 화면 밖에 있을 수 있다. 이름을 화면 끝에 붙이고 화살표로 방향을 알린다
+		if is_door and not game.camera_rig.is_on_screen(prop.position):
+			var size := hud.get_viewport().get_visible_rect().size
+			hud.edge_arrow(prop.position, size, Color(1.0, 0.85, 0.35), 10.0)
+			at = Vector2(clampf(at.x, 150.0, size.x - 150.0), minf(at.y, size.y - 210.0))
+			while tags.any(func(other: Vector2) -> bool: return absf(other.x - at.x) < 200.0 and absf(other.y - at.y) < 66.0):
+				at.y += 12.0
+		if is_door:
+			tags.append(at)
 		var on := game.focus_prop == prop
 		var color := Color(1.0, 0.9, 0.4) if on else Color.WHITE
 		if prop.data.has("icon"):

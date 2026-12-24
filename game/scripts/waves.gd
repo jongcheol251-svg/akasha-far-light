@@ -124,6 +124,10 @@ func _pod_point() -> Vector3:
 
 
 func _free_points() -> Array[Vector3]:
+	if Arena.floor != null:
+		var near := Arena.floor.spawn_points(game.lisha.position, Balance.SPAWN_MIN_DISTANCE, RunRules.SPAWN_REACH, rng)
+		if not near.is_empty():
+			return near
 	var points: Array[Vector3] = []
 	for point in Arena.spawn_points():
 		if Shapes.flat_distance(point, game.lisha.position) >= Balance.SPAWN_MIN_DISTANCE:

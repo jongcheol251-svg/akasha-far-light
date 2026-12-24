@@ -15,6 +15,7 @@ var last_p: Vector3 = Vector3.INF
 var slide: float = 0.0
 var slide_until: float = 0.0
 var stuck: float = 0.0
+var hunting: bool = false
 
 
 func _hp_ratio() -> float:
@@ -36,13 +37,45 @@ func _away_from(point: Vector3) -> Vector3:
 	var p := game.lisha.position
 	var away := Shapes.flat_dir(point, p, Vector3.RIGHT)
 	var goal := p + away * 3.0
+	if Arena.floor != null:
+		# 오목한 방에서는 여덟 방향 가운데 위협에서 가장 멀어지는 쪽
+		var best := away
+		var top := -INF
+		for i in 8:
+			var dir := away.rotated(Vector3.UP, TAU * i / 8.0)
+			var score := Shapes.flat_distance(Arena.clamp_point(p + dir * 3.0, 0.5), point) - 0.05 * minf(i, 8 - i)
+			if score > top:
+				top = score
+				best = dir
+		return best
 	if Shapes.flat_distance(goal, Arena.clamp_point(goal, 0.5)) > 0.05:
 		away = Shapes.flat_dir(p, Vector3.ZERO, Vector3.RIGHT)
 	return away
 
 
 func _move(dir: Vector3) -> void:
+	if hunting and dir != Vector3.ZERO:
+		dir = _path(dir)
 	super._move(_around(dir).rotated(Vector3.UP, slide))
+
+
+func _think(p: Vector3) -> void:
+	hunting = Arena.floor != null
+	super(p)
+	hunting = false
+
+
+## 가장 가까운 적까지 모퉁이를 돌아가는 방향
+func _path(direct: Vector3) -> Vector3:
+	var p := game.lisha.position
+	var target: Enemy = null
+	for enemy: Enemy in game.enemies:
+		if enemy.targetable and (target == null or Shapes.flat_distance(enemy.position, p) < Shapes.flat_distance(target.position, p)):
+			target = enemy
+	if target == null:
+		return direct
+	var goal: Vector3 = Arena.floor.route(p, target.position, game.lisha.radius)["goal"]
+	return Shapes.flat_dir(p, goal, direct)
 
 
 # --- 지형 ---
@@ -88,8 +121,12 @@ func _avoid_terrain(p: Vector3) -> bool:
 ## 가려는데 제자리면(기둥에 걸림) 잠깐 옆으로 돈다
 func _check_stuck(delta: float) -> void:
 	var walking := game.input.move_dir() != Vector3.ZERO and not game.input.is_held(&"guard")
-	stuck = stuck + delta if walking and Shapes.flat_distance(last_p, game.lisha.position) < 0.01 else 0.0
-	last_p = game.lisha.position
+	# 기둥 앞에서 좌우로 떨기만 하는 것도 걸린 것이다
+	if not walking or Shapes.flat_distance(last_p, game.lisha.position) > 0.3:
+		stuck = 0.0
+		last_p = game.lisha.position
+	else:
+		stuck += delta
 	if clock > slide_until:
 		slide = 0.0
 	if stuck > 0.4:

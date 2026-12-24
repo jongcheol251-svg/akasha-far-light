@@ -194,7 +194,7 @@ func free_spot(radius: float, now: Vector3, skip: Array = []) -> Vector3:
 		if not patch in skip:
 			var reach: float = patch["size"].length() if patch["type"] == "gap" else patch["radius"]
 			blocked.append(Vector3(patch["at"].x, reach, patch["at"].z))
-	var at := TerrainMaker.spot(blocked, Arena.half, Arena.cut, radius, rng, 0.2)
+	var at := TerrainMaker.spot(blocked, Arena.half, Arena.cut, radius, rng, 0.2, Arena.floor)
 	return now if at == TerrainMaker.NOWHERE else at
 
 

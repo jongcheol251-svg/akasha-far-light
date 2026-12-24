@@ -29,7 +29,7 @@ func _fly(game: Game, discs: Array, delta: float) -> void:
 	for disc: Dictionary in discs.duplicate():
 		var from: Vector3 = disc["pos"]
 		var step: float = game.mods.stat("throw_speed", Balance.SHIELD_OUT_SPEED) * delta
-		var next := Shapes.clamp_room(from + disc["dir"] * step, SIZE)
+		var next := Arena.clamp_air(from + disc["dir"] * step, SIZE)
 		disc["pos"] = next
 		disc["travelled"] += Shapes.flat_distance(from, next)
 		for enemy: Enemy in game.enemies.duplicate():

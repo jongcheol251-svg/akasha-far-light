@@ -42,7 +42,7 @@ func behave(delta: float) -> void:
 			var to := Shapes.flat_dir(position, lisha.position, attack_dir)
 			body.rotation.y = Shapes.yaw(to)
 			if distance > keep + 0.3:
-				walk(to, delta)
+				walk(path(to), delta)
 			elif distance < keep - 0.3 and taunt <= 0.0:
 				walk(-to, delta)
 		Attack.WINDUP:

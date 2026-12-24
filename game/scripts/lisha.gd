@@ -422,8 +422,8 @@ func _leap(delta: float) -> void:
 			step = minf(step, maxf(along - sqrt(maxf(limit * limit - side, 0.0)), 0.0))
 			blocker = enemy
 	var from := position
-	# 기둥은 뛰어넘는다
-	position = Arena.clamp_walls(position + dir * step, radius)
+	# 기둥과 허공은 뛰어넘는다
+	position = Arena.clamp_air(position + dir * step, radius, true)
 	var width := _m("leap_width", Balance.LEAP_WIDTH)
 	for enemy: Enemy in game.enemies.duplicate():
 		if hit_list.has(enemy) or not enemy.targetable:
@@ -444,6 +444,9 @@ func _move(delta: float) -> void:
 	match state:
 		State.FREE:
 			speed = _m("move_speed", Balance.MOVE_SPEED)
+			# 싸움이 끝나면 보상과 문까지 빨리 걷는다
+			if game.host is RunDirector and game.phase == Game.Phase.READY:
+				speed *= RunRules.STROLL
 		State.ATTACK, State.THROW_WINDUP, State.THROW_RECOVER:
 			speed = _m("move_speed", Balance.ATTACK_MOVE_SPEED)
 		State.GUARD_WINDUP, State.GUARD_HOLD, State.GUARD_RECOVER:

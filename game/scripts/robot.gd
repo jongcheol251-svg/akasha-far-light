@@ -38,12 +38,12 @@ func behave(delta: float) -> void:
 				var side := to.rotated(Vector3.UP, PI * 0.5)
 				var dir := side * 0.5
 				if distance > keep + 0.2:
-					dir = to
+					dir = path(to)
 				elif distance < keep - 0.2:
 					dir = -to
 				walk(dir, delta)
 			elif distance > Balance.ROBOT["start"] - 0.1:
-				walk(to, delta)
+				walk(path(to), delta)
 		Attack.WINDUP:
 			attack_time += delta
 			if attack_time < Balance.ROBOT["windup"] - Balance.AIM_LOCK:

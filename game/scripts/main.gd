@@ -81,6 +81,10 @@ func _build_room(layout: Dictionary) -> void:
 	var half := Arena.half
 	var floor_color: Color = layout.get("color", Color(0.2, 0.23, 0.28))
 	var line := floor_color.lightened(0.1)
+	if Arena.floor != null:
+		RoomView.build(room_root, Arena.floor, floor_color, line)
+		terrain.build(layout.get("patches", []), layout.get("terrain_seed", 0))
+		return
 	room_root.add_child(Shapes.box(Vector3(half.x * 2, 0.2, half.y * 2), floor_color, Vector3(0, -0.1, 0)))
 	# 거리감을 위한 바닥 선
 	var columns := int((half.x - 0.5) / 2.0)
