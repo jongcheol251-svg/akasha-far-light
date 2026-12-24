@@ -13,8 +13,8 @@ const GAINS := {
 	"greedy_bunch": {"name": "욕심의 송이", "text": "가진 유물 5개의 등급이 오르고 모든 피해 +25%", "early": false, "stats": [{"stat": "damage", "add": 0.25}], "now": {"type": "rarity_up", "amount": 5}},
 	"answering_thorn": {"name": "돌려주는 가시", "text": "막은 피해의 300%를 공격한 적에게 되돌림",
 		"on": [{"event": "guard", "do": "thorns", "ratio": 3.0}]},
-	"last_grape": {"name": "마지막 한 알", "text": "체력 50% 아래에서 모든 피해 +90%",
-		"stats": [{"stat": "damage", "add": 0.9, "when": {"hp_below": 0.5}}]},
+	"last_grape": {"name": "마지막 한 알", "text": "체력 50% 아래에서 모든 피해 +60%",
+		"stats": [{"stat": "damage", "add": 0.6, "when": {"hp_below": 0.5}}]},
 	"second_passion": {"name": "두 번째 열정", "text": "무지개 결속(E) 재사용 -60%, 지속 시간 +50%",
 		"stats": [{"stat": "e_cooldown", "mul": 0.4}, {"stat": "e_duration", "mul": 1.5}]},
 }

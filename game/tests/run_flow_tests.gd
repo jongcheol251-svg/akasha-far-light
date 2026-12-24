@@ -936,7 +936,7 @@ func _t_companions() -> void:
 				_near(foe.hp, 970.0, "막은 피해의 세 배를 되돌림")
 			"last_grape":
 				lisha.hp = 49.0
-				_near(_hit(_dummy("robot", Vector3(0, 0, 3)), 10.0), 19.0, "낮은 체력의 피해")
+				_near(_hit(_dummy("robot", Vector3(0, 0, 3)), 10.0), 16.0, "낮은 체력의 피해")
 			"second_passion":
 				_near(lisha._m("e_cooldown", 10.0), 4.0, "E 재사용")
 				_near(lisha._m("e_duration", 4.0), 6.0, "E 지속")
