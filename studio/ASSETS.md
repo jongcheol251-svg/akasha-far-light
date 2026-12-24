@@ -5,4 +5,5 @@
 | 이름 | 종류 | 만든 사람·출처 | 라이선스 | 크레딧 필요 | AI 생성 여부 | 증빙 위치 |
 |---|---|---|---|---|---|---|
 | 캐릭터 시트 인물 그림 8장(루이는 시트에서 찾지 못함) | 그림 | 각 캐릭터 시트 | 사용자 확인: 저작권 없음 | 아니요 | 예(전부) | 2026-12-24 사용자 설명, `studio/reference/portraits/` |
-| Windblown 화면 5장 | 참고 그림 | Motion Twin의 게임 화면, 사용자가 전달 | 없음. **게임에 넣거나 나눠 주지 않는다** | — | 아니요 | `studio/reference/windblown/` (화풍 참고용) |
+| Windblown 화면 5장 | 참고 그림 | Motion Twin의 게임 화면, 사용자가 전달 | 없음. **게임에 넣거나 나눠 주지 않는다** | — | 아니요 | `studio/reference/windblown/` (2026-12-25 철회한 화풍. 원본만 보관) |
+| 드래곤 퀘스트 I & II HD-2D Remake 화면 3장 | 참고 그림 | © ARMOR PROJECT/BIRD STUDIO/SPIKE CHUNSOFT/SQUARE ENIX, 사용자가 전달 | 없음. **게임에 넣거나 나눠 주지 않는다** | — | 아니요 | `studio/reference/dq-hd2d/` (구도와 빛 참고용) |
