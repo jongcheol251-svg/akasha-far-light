@@ -79,7 +79,7 @@ func _routes(floor: RoomFloor, title: String) -> void:
 	var points := floor.grid()
 	var lost := 0
 	var worst := 0.0
-	for n in 60:
+	for n in 200:
 		var from := points[rng.randi_range(0, points.size() - 1)]
 		var to := points[rng.randi_range(0, points.size() - 1)]
 		var length: float = floor.route(from, to, 0.6)["length"]

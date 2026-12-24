@@ -103,7 +103,9 @@ func hit_pillar(index: int) -> void:
 	var pillar := _pillars[index]
 	pillar["hits"] += 1
 	var mesh: MeshInstance3D = pillar["mesh"]
-	(mesh.material_override as StandardMaterial3D).albedo_color = Color(0.48, 0.51, 0.57).lerp(Color(0.75, 0.3, 0.15), pillar["hits"] / float(PILLAR_HITS))
+	# 2.5D에서는 재질에 곱하는 색이라 더 밝다
+	var base: Color = mesh.get_meta("tint", Color(0.48, 0.51, 0.57))
+	(mesh.material_override as StandardMaterial3D).albedo_color = base.lerp(Color(0.75, 0.3, 0.15) * (base.r / 0.48), pillar["hits"] / float(PILLAR_HITS))
 	mesh.rotation_degrees.z = 4.0 * pillar["hits"]
 	game.sfx.play("break")
 	if pillar["hits"] < PILLAR_HITS:

@@ -4,6 +4,8 @@ extends Node3D
 ## 지역마다 build()와 아래의 빛, 문, 기둥을 바꿔 쓰고 Stage.SETS에 더한다.
 
 static var _mats: Dictionary = {}
+static var _noise: ImageTexture
+static var _soft: GradientTexture2D
 var game: Game
 var _floor: RoomFloor
 var _rng := RandomNumberGenerator.new()
@@ -114,9 +116,102 @@ func _lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3
 	return lamp
 
 
-func _clear_behind(x: float, z: float, wide: float) -> bool:
+## 테두리의 한 변을 만들 노드. 변의 가운데에 놓고 x가 변을 따라간다. 돌려주는 값: [노드, 바깥 방향(z의 부호), 바깥 방향]
+func _side(a: Vector2, b: Vector2) -> Array:
+	var along := (b - a).normalized()
+	var out := Vector2(along.y, -along.x)
+	var middle := (a + b) * 0.5
+	if _floor.contains(Vector3(middle.x + out.x * 0.3, 0, middle.y + out.y * 0.3)):
+		out = -out
+	var node := Node3D.new()
+	node.position = Vector3(middle.x, 0, middle.y)
+	node.rotation.y = -along.angle()
+	add_child(node)
+	return [node, signf(node.basis.z.x * out.x + node.basis.z.z * out.y), out]
+
+
+## 떠오르는 작은 빛 조각
+func _sparks(color: Color, power: float, amount: int, at: Vector3, box: Vector3, speed: float) -> void:
+	var out := CPUParticles3D.new()
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE * 0.07
+	cube.material = light(color, power)
+	out.mesh = cube
+	out.amount = amount
+	out.lifetime = 6.0
+	out.preprocess = 6.0
+	out.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	out.emission_box_extents = box
+	out.direction = Vector3.UP
+	out.spread = 25.0
+	out.gravity = Vector3.ZERO
+	out.initial_velocity_min = speed * 0.4
+	out.initial_velocity_max = speed
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.position = at
+	add_child(out)
+
+
+func _fall(size: Vector2, at: Vector3, turn: float, speed: float, parent: Node3D = null, colors: Array = []) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/look/fall.gdshader")
+	m.set_shader_parameter("noise", noise())
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("speed", speed)
+	if not colors.is_empty():
+		m.set_shader_parameter("deep", colors[0])
+		m.set_shader_parameter("bright", colors[1])
+	var quad := QuadMesh.new()
+	quad.size = size
+	var node := Shapes.instance(quad, m, at)
+	node.rotation.y = turn
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(parent if parent != null else self).add_child(node)
+
+
+func _mist(at: Vector3, wide: float, color: Color = Color(0.7, 0.92, 0.95, 0.13)) -> void:
+	if _soft == null:
+		_soft = GradientTexture2D.new()
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.gradient = Gradient.new()
+		_soft.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		_soft.width = 32
+		_soft.height = 32
+	var key := "mist%s" % color
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_texture = _soft
+		m.albedo_color = color
+		_mats[key] = m
+	var out := CPUParticles3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(4.0, 2.6)
+	quad.material = _mats[key]
+	out.mesh = quad
+	out.amount = 9
+	out.lifetime = 5.0
+	out.preprocess = 5.0
+	out.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	out.emission_box_extents = Vector3(wide * 0.5, 0.2, 0.6)
+	out.direction = Vector3(0, 0.4, 1)
+	out.spread = 30.0
+	out.gravity = Vector3.ZERO
+	out.initial_velocity_min = 0.3
+	out.initial_velocity_max = 0.7
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.position = at
+	add_child(out)
+
+
+## 뒤에 세운 것이 방의 다른 쪽을 가리지 않는가
+func _clear_behind(x: float, z: float, wide: float, deep: float = 7.0) -> bool:
 	for i in range(-2, 3):
-		for back: float in [0.0, 2.0, 4.0, 7.0]:
+		for back: float in [0.0, 2.0, 4.0, 7.0, deep]:
 			if _floor.contains(Vector3(x + i * wide * 0.25, 0, z - back)):
 				return false
 	return true
@@ -186,3 +281,15 @@ static func _tiles(base: Color, seam: Color, cells: int, seed_value: int, stagge
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE * 0.25
 	return m
+
+
+static func noise() -> ImageTexture:
+	if _noise == null:
+		var maker := FastNoiseLite.new()
+		maker.seed = 3
+		maker.frequency = 0.035
+		maker.fractal_octaves = 3
+		var image := maker.get_seamless_image(128, 128)
+		image.generate_mipmaps()
+		_noise = ImageTexture.create_from_image(image)
+	return _noise

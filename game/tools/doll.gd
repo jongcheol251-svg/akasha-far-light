@@ -210,6 +210,11 @@ func make_person(hair: Color, coat: Color, trim: Color, extra: String = "") -> v
 		add("eye%d" % int(side), box(Vector3(0.07, 0.1, 0.03)), trim.darkened(0.25), Vector3(0.11 * side, -0.03, 0.265), Vector3.ZERO, head, 0.3)
 		if extra == "bryn":
 			add("ear%d" % int(side), box(Vector3(0.2, 0.07, 0.05)), SKIN, Vector3(0.34 * side, 0.02, -0.02), Vector3(0, 0, 24 * side), head)
+	if extra == "navigator":
+		add("cap", tube(0.3, 0.34, 0.14), coat.darkened(0.2), Vector3(0, 0.27, -0.02), Vector3.ZERO, head)
+		add("peak", box(Vector3(0.36, 0.05, 0.2)), DARK, Vector3(0, 0.2, 0.3), Vector3(12, 0, 0), head)
+		add("badge", ball(0.06), trim, Vector3(0, 0.29, 0.3), Vector3.ZERO, head, 0.5)
+		add("beard", box(Vector3(0.3, 0.18, 0.1)), hair, Vector3(0, -0.17, 0.2), Vector3.ZERO, head)
 	if extra == "cook":
 		add("cap", tube(0.27, 0.31, 0.3), Color(0.96, 0.95, 0.92), Vector3(0, 0.36, -0.04), Vector3.ZERO, head)
 		add("apron", box(Vector3(0.36, 0.42, 0.05)), Color(0.96, 0.95, 0.92), Vector3(0, -0.1, 0.27), Vector3(-7, 0, 0), body)
@@ -447,6 +452,184 @@ func make_serpent_head() -> void:
 		add("horn%d" % int(side), box(Vector3(0.1, 0.12, 0.5)), GOLD, Vector3(0.24 * side, 0.26, -0.44), Vector3(24, 0, 0), head)
 
 
+# --- 아키츠와 외우주의 적 ---
+
+## 두 다리와 두 팔이 있는 사람꼴. 돌려주는 값은 몸
+func _fighter(coat: Color, trim: Color, hair: Color, skin: Color = SKIN, bulk: float = 1.0) -> Node3D:
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		limb("leg_" + side[0], Vector3(0.2 * bulk, 0.52, 0.23 * bulk), DARK, Vector3(0.15 * side[1] * bulk, 0.54, 0))
+		add("boot_" + side[0], box(Vector3(0.22 * bulk, 0.16, 0.3 * bulk)), coat.darkened(0.4), Vector3(0, -0.44, 0.03), Vector3.ZERO, parts["leg_" + side[0]])
+	var body := add("body", tube(0.27 * bulk, 0.25 * bulk, 0.62), coat, Vector3(0, 0.84, 0))
+	add("belt", tube(0.29 * bulk, 0.28 * bulk, 0.1), trim, Vector3(0, -0.18, 0), Vector3.ZERO, body, 0.2)
+	add("collar", box(Vector3(0.1, 0.4, 0.05)), trim, Vector3(0, 0.08, 0.26 * bulk), Vector3.ZERO, body, 0.2)
+	var head := add("head", ball(0.27, 1.95), skin, Vector3(0, 0.56, 0.03), Vector3.ZERO, body)
+	add("hair", ball(0.31, 1.95), hair, Vector3(0, 0.07, -0.07), Vector3.ZERO, head)
+	add("bangs", box(Vector3(0.42, 0.12, 0.1)), hair.lightened(0.08), Vector3(0, 0.14, 0.23), Vector3(-14, 0, 0), head)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		add("eye_" + side[0], box(Vector3(0.07, 0.08, 0.03)), trim, Vector3(0.11 * side[1], -0.03, 0.265), Vector3.ZERO, head, 0.8)
+		var arm := limb("arm_" + side[0], Vector3(0.16 * bulk, 0.5, 0.18 * bulk), coat.lightened(0.1), Vector3(0.36 * side[1] * bulk, 0.26, 0), body)
+		add("hand_" + side[0], ball(0.1 * bulk), skin, Vector3(0, -0.52, 0), Vector3.ZERO, arm)
+	return body
+
+
+func make_katana() -> void:
+	var red := Color(0.9, 0.2, 0.3)
+	var body := _fighter(Color(0.2, 0.23, 0.52), red, Color(0.1, 0.1, 0.16))
+	add("coat", tube(0.4, 0.28, 0.4), Color(0.17, 0.19, 0.46), Vector3(0, -0.42, 0), Vector3.ZERO, body)
+	add("shawl", box(Vector3(0.72, 0.13, 0.44)), red, Vector3(0, 0.3, 0), Vector3.ZERO, body)
+	add("band", box(Vector3(0.6, 0.09, 0.6)), red, Vector3(0, 0.2, 0), Vector3.ZERO, parts["head"])
+	add("knot", box(Vector3(0.08, 0.3, 0.24)), red, Vector3(0.1, 0.08, -0.38), Vector3(-30, 0, 0), parts["head"])
+	add("blade", box(Vector3(0.06, 0.1, 1.2)), Color(0.95, 0.97, 1.0), Vector3(0, -0.54, 0.72), Vector3.ZERO, parts["arm_r"], 0.4)
+	add("guard", box(Vector3(0.18, 0.2, 0.06)), GOLD, Vector3(0, -0.54, 0.13), Vector3.ZERO, parts["arm_r"], 0.3)
+
+
+func make_guard() -> void:
+	var steel := Color(0.36, 0.44, 0.54)
+	var body := _fighter(steel, GOLD, DARK, SKIN, 1.45)
+	add("vest", box(Vector3(0.86, 0.5, 0.62)), steel.darkened(0.2), Vector3(0, 0.12, 0), Vector3.ZERO, body)
+	add("helmet", ball(0.36, 1.7), steel.lightened(0.15), Vector3(0, 0.1, -0.02), Vector3.ZERO, parts["head"])
+	add("visor", box(Vector3(0.44, 0.14, 0.1)), Color(1.0, 0.75, 0.25), Vector3(0, 0.0, 0.28), Vector3.ZERO, parts["head"], 1.0)
+	# 큰 방패는 언제나 앞에 든다
+	add("shield", box(Vector3(1.3, 1.36, 0.14)), Color(0.95, 0.74, 0.26), Vector3(0, -0.06, 0.74), Vector3.ZERO, body)
+	add("shield_in", box(Vector3(1.06, 1.12, 0.06)), Color(0.28, 0.32, 0.4), Vector3(0, -0.06, 0.82), Vector3.ZERO, body)
+	add("shield_mark", box(Vector3(0.4, 0.4, 0.05)), Color(0.95, 0.74, 0.26), Vector3(0, 0.02, 0.86), Vector3(0, 0, 45), body, 0.4)
+	add("rod", box(Vector3(0.08, 0.08, 0.7)), Color(0.5, 0.9, 1.0), Vector3(0, -0.52, 0.34), Vector3.ZERO, parts["arm_r"], 0.9)
+
+
+func make_sniper() -> void:
+	var olive := Color(0.55, 0.56, 0.3)
+	var body := _fighter(olive, Color(1.0, 0.4, 0.2), Color(0.24, 0.24, 0.16))
+	add("cloak", tube(0.44, 0.24, 0.56), olive.darkened(0.25), Vector3(0, -0.02, -0.08), Vector3.ZERO, body)
+	add("hat", tube(0.52, 0.46, 0.08), olive.darkened(0.35), Vector3(0, 0.22, 0), Vector3.ZERO, parts["head"])
+	add("crown", tube(0.28, 0.22, 0.2), olive.darkened(0.2), Vector3(0, 0.34, 0), Vector3.ZERO, parts["head"])
+	add("rifle", box(Vector3(0.1, 0.13, 1.7)), Color(0.24, 0.24, 0.3), Vector3(0.24, 0.12, 0.72), Vector3.ZERO, body)
+	add("scope", box(Vector3(0.09, 0.1, 0.32)), Color(0.5, 0.55, 0.6), Vector3(0.24, 0.26, 0.5), Vector3.ZERO, body)
+	add("lens", ball(0.07), Color(1.0, 0.25, 0.2), Vector3(0.24, 0.26, 0.68), Vector3.ZERO, body, 2.0)
+
+
+func make_vampire() -> void:
+	var blood := Color(0.62, 0.08, 0.16)
+	var body := _fighter(blood, Color(1.0, 0.3, 0.3), Color(0.9, 0.88, 0.94), Color(0.94, 0.9, 0.92))
+	add("cape", box(Vector3(1.05, 1.2, 0.08)), Color(0.2, 0.08, 0.2), Vector3(0, -0.12, -0.36), Vector3(8, 0, 0), body)
+	add("lining", box(Vector3(0.9, 1.08, 0.05)), blood.lightened(0.1), Vector3(0, -0.12, -0.3), Vector3(8, 0, 0), body)
+	for side: float in [-1.0, 1.0]:
+		add("collar%d" % int(side), box(Vector3(0.3, 0.42, 0.08)), Color(0.26, 0.1, 0.24), Vector3(0.24 * side, 0.46, -0.24), Vector3(0, 30 * side, -16 * side), body)
+		add("nail%d" % int(side), box(Vector3(0.18, 0.07, 0.3)), Color(1.0, 0.86, 0.86), Vector3(0, -0.58, 0.12), Vector3.ZERO, parts["arm_l" if side < 0.0 else "arm_r"])
+
+
+func make_bat() -> void:
+	var body := add("body", ball(0.24), Color(0.44, 0.16, 0.5), Vector3(0, 0.9, 0))
+	for side: float in [-1.0, 1.0]:
+		add("eye%d" % int(side), box(Vector3(0.08, 0.08, 0.05)), Color(1.0, 0.3, 0.3), Vector3(0.09 * side, 0.03, 0.22), Vector3.ZERO, body, 2.0)
+		add("ear%d" % int(side), tube(0.08, 0.01, 0.2), Color(0.44, 0.16, 0.5), Vector3(0.13 * side, 0.26, 0), Vector3.ZERO, body)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		var wing := add("wing_" + side[0], box(Vector3(0.56, 0.05, 0.38)), Color(0.32, 0.1, 0.4), Vector3(0.44 * side[1], 0.06, -0.02), Vector3(0, 0, 14 * side[1]), body)
+		add("tip_" + side[0], box(Vector3(0.34, 0.05, 0.24)), Color(0.4, 0.14, 0.48), Vector3(0.4 * side[1], -0.05, -0.05), Vector3(0, 14 * side[1], -34 * side[1]), wing)
+
+
+## 블러드팩 창잡이: 붉은 방패와 긴 창
+func make_spear() -> void:
+	var body := _fighter(Color(0.82, 0.64, 0.24), Color(0.85, 0.16, 0.2), Color(0.86, 0.84, 0.9), Color(0.93, 0.88, 0.9), 1.5)
+	body.position.y = 0.95
+	add("plate", box(Vector3(0.84, 0.44, 0.6)), Color(0.66, 0.5, 0.2), Vector3(0, 0.14, 0), Vector3.ZERO, body)
+	add("skirt", tube(0.56, 0.4, 0.44), Color(0.55, 0.12, 0.16), Vector3(0, -0.44, 0), Vector3.ZERO, body)
+	add("cape", box(Vector3(1.0, 1.3, 0.09)), Color(0.55, 0.1, 0.14), Vector3(0, -0.1, -0.46), Vector3(9, 0, 0), body)
+	parts["head"].scale = Vector3.ONE * 1.25
+	parts["head"].position.y = 0.66
+	add("helm", box(Vector3(0.66, 0.16, 0.66)), GOLD, Vector3(0, 0.24, 0), Vector3.ZERO, parts["head"], 0.2)
+	add("plume", box(Vector3(0.1, 0.34, 0.56)), Color(0.9, 0.16, 0.2), Vector3(0, 0.44, -0.08), Vector3(-14, 0, 0), parts["head"])
+	for side: float in [-1.0, 1.0]:
+		add("pad%d" % int(side), ball(0.28), GOLD, Vector3(0, 0.02, 0), Vector3.ZERO, parts["arm_l" if side < 0.0 else "arm_r"])
+	add("shield", box(Vector3(1.0, 1.4, 0.14)), Color(0.7, 0.12, 0.16), Vector3(-0.34, -0.1, 0.74), Vector3.ZERO, body)
+	add("shield_mark", box(Vector3(0.5, 0.5, 0.08)), GOLD, Vector3(-0.34, 0.0, 0.82), Vector3(0, 0, 45), body, 0.3)
+	add("spear", box(Vector3(0.1, 0.1, 3.3)), Color(0.5, 0.36, 0.26), Vector3(0.1, -0.52, 0.66), Vector3.ZERO, parts["arm_r"])
+	add("point", box(Vector3(0.12, 0.26, 0.6)), Color(0.96, 0.97, 1.0), Vector3(0.1, -0.52, 2.2), Vector3.ZERO, parts["arm_r"], 0.6)
+
+
+## 블러드팩 도끼잡이: 덩치 큰 근육질
+func make_axe() -> void:
+	var body := _fighter(Color(0.62, 0.2, 0.5), Color(1.0, 0.55, 0.25), Color(0.3, 0.1, 0.16), Color(0.88, 0.62, 0.52), 1.95)
+	body.position.y = 1.0
+	add("chest", ball(0.62, 1.5), Color(0.88, 0.62, 0.52), Vector3(0, 0.2, 0.05), Vector3.ZERO, body)
+	add("strap", box(Vector3(0.14, 1.0, 0.1)), Color(0.35, 0.16, 0.14), Vector3(0, 0.16, 0.6), Vector3(0, 0, 40), body)
+	add("fur", tube(0.72, 0.5, 0.26), Color(0.36, 0.2, 0.26), Vector3(0, 0.56, -0.06), Vector3.ZERO, body)
+	parts["head"].scale = Vector3.ONE * 1.35
+	parts["head"].position.y = 0.9
+	for side: float in [-1.0, 1.0]:
+		add("horn%d" % int(side), tube(0.1, 0.02, 0.4), Color(1.0, 0.94, 0.8), Vector3(0.32 * side, 0.3, 0), Vector3(0, 0, -34 * side), parts["head"])
+	var arm: Node3D = parts["arm_r"]
+	add("haft", box(Vector3(0.14, 0.14, 2.0)), Color(0.46, 0.3, 0.2), Vector3(0.1, -0.54, 0.6), Vector3.ZERO, arm)
+	add("axe", box(Vector3(0.12, 1.0, 0.6)), Color(0.86, 0.88, 0.95), Vector3(0.1, -0.54, 1.4), Vector3.ZERO, arm, 0.2)
+	add("edge", box(Vector3(0.14, 1.2, 0.12)), Color(1.0, 0.5, 0.35), Vector3(0.1, -0.54, 1.74), Vector3.ZERO, arm, 0.9)
+
+
+## 교단 사제: 뾰족한 두건과 지팡이
+func make_priest() -> void:
+	var robe := Color(0.44, 0.24, 0.72)
+	var body := add("body", tube(0.44, 0.24, 1.1), robe, Vector3(0, 0.62, 0))
+	add("hem", tube(0.46, 0.43, 0.1), GOLD, Vector3(0, -0.5, 0), Vector3.ZERO, body, 0.4)
+	add("line", box(Vector3(0.14, 0.86, 0.06)), GOLD, Vector3(0, 0, 0.34), Vector3(-10, 0, 0), body, 0.3)
+	add("shoulder", tube(0.4, 0.22, 0.28), robe.lightened(0.14), Vector3(0, 0.48, 0), Vector3.ZERO, body)
+	var head := add("head", ball(0.26, 1.9), Color(0.95, 0.93, 0.86), Vector3(0, 0.8, 0.04), Vector3.ZERO, body)
+	add("hood", tube(0.34, 0.03, 0.86), robe.lightened(0.08), Vector3(0, 0.42, -0.06), Vector3(-6, 0, 0), head)
+	add("hood_edge", tube(0.36, 0.34, 0.09), GOLD, Vector3(0, 0.02, -0.02), Vector3(-6, 0, 0), head, 0.4)
+	add("mask", box(Vector3(0.1, 0.2, 0.05)), GOLD, Vector3(0, -0.06, 0.26), Vector3.ZERO, head, 0.6)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		add("eye_" + side[0], box(Vector3(0.09, 0.05, 0.04)), Color(0.8, 0.5, 1.0), Vector3(0.12 * side[1], 0.0, 0.25), Vector3.ZERO, head, 1.8)
+		limb("arm_" + side[0], Vector3(0.2, 0.56, 0.24), robe.lightened(0.12), Vector3(0.36 * side[1], 0.42, 0), body)
+	add("staff", box(Vector3(0.07, 1.9, 0.07)), GOLD.darkened(0.2), Vector3(0.06, -0.42, 0.16), Vector3.ZERO, parts["arm_r"])
+	add("venom", ball(0.17), Color(0.66, 1.0, 0.3), Vector3(0.06, 0.6, 0.16), Vector3.ZERO, parts["arm_r"], 1.6)
+
+
+func make_angel() -> void:
+	var white := Color(0.94, 0.95, 1.0)
+	var body := add("body", tube(0.42, 0.24, 1.2), white, Vector3(0, 1.1, 0), Vector3.ZERO, null, 0.15)
+	add("tail", tube(0.05, 0.4, 0.5), white.darkened(0.1), Vector3(0, -0.8, 0), Vector3.ZERO, body, 0.25)
+	add("belt", tube(0.36, 0.34, 0.1), GOLD, Vector3(0, 0.1, 0), Vector3.ZERO, body, 0.6)
+	var head := add("head", ball(0.28, 1.95), Color(1.0, 0.98, 0.94), Vector3(0, 0.88, 0.02), Vector3.ZERO, body, 0.15)
+	add("cowl", ball(0.33, 1.95), Color(1.0, 0.9, 0.6), Vector3(0, 0.06, -0.08), Vector3.ZERO, head, 0.2)
+	add("slit", box(Vector3(0.36, 0.06, 0.04)), Color(1.0, 0.72, 0.2), Vector3(0, 0.0, 0.28), Vector3.ZERO, head, 2.2)
+	for i in 12:
+		var a := i * TAU / 12.0
+		add("halo%d" % i, box(Vector3(0.2, 0.06, 0.08)), Color(1.0, 0.84, 0.3), Vector3(sin(a) * 0.38, 0.52, cos(a) * 0.38), Vector3(0, rad_to_deg(a), 0), head, 2.0)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		limb("arm_" + side[0], Vector3(0.16, 0.56, 0.18), white.darkened(0.06), Vector3(0.36 * side[1], 0.5, 0.04), body)
+		for i in 3:
+			add("feather%s%d" % [side[0], i], box(Vector3(1.05 - i * 0.22, 0.24, 0.07)), Color(1.0, 0.93, 0.68).darkened(i * 0.07), Vector3((0.72 - i * 0.08) * side[1], 0.62 - i * 0.26, -0.26), Vector3(0, 10 * side[1], (30 - i * 20) * side[1]), body, 0.3)
+
+
+func make_mote() -> void:
+	var gold := Color(1.0, 0.92, 0.4)
+	var body := add("body", ball(0.24), Color(1.0, 0.98, 0.8), Vector3(0, 0.76, 0), Vector3.ZERO, null, 1.0)
+	for i in 4:
+		add("ray%d" % i, box(Vector3(0.84 if i < 2 else 0.54, 0.09, 0.09)), gold, Vector3.ZERO, Vector3(0, 0, [0, 90, 45, 135][i]), body, 1.3)
+	for i in 2:
+		add("beam%d" % i, box(Vector3(0.09, 0.09, 0.8)), gold, Vector3.ZERO, Vector3(i * 45.0, 0, 0), body, 1.3)
+
+
+## 빛의 근원: 사람 꼴로 뭉친 빛. 등 뒤의 고리와 빛나는 칼, 두 개의 작은 별
+func make_light() -> void:
+	var pale := Color(1.0, 0.95, 0.8)
+	var body := add("body", tube(0.52, 0.34, 1.5), pale, Vector3(0, 1.5, 0), Vector3.ZERO, null, 0.3)
+	add("skirt", tube(0.86, 0.46, 1.0), Color(0.36, 0.3, 0.62), Vector3(0, -0.72, 0), Vector3.ZERO, body)
+	add("hem", tube(0.9, 0.85, 0.12), GOLD, Vector3(0, -1.2, 0), Vector3.ZERO, body, 0.8)
+	add("veil", box(Vector3(1.3, 2.0, 0.09)), Color(0.28, 0.24, 0.54), Vector3(0, -0.2, -0.56), Vector3(7, 0, 0), body)
+	add("sash", box(Vector3(0.2, 1.5, 0.08)), GOLD, Vector3(0, -0.2, 0.56), Vector3(-9, 0, 0), body, 0.8)
+	add("shoulder", tube(0.7, 0.36, 0.34), GOLD, Vector3(0, 0.66, 0), Vector3.ZERO, body, 0.4)
+	var head := add("head", ball(0.36, 1.95), Color(1.0, 1.0, 0.96), Vector3(0, 1.1, 0.04), Vector3.ZERO, body, 0.7)
+	add("crown", tube(0.36, 0.42, 0.2), GOLD, Vector3(0, 0.26, -0.02), Vector3.ZERO, head, 0.9)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		add("eye_" + side[0], box(Vector3(0.1, 0.12, 0.04)), Color(0.3, 0.24, 0.6), Vector3(0.14 * side[1], -0.02, 0.35), Vector3.ZERO, head)
+		var arm := limb("arm_" + side[0], Vector3(0.24, 0.9, 0.28), pale.darkened(0.06), Vector3(0.62 * side[1], 0.62, 0.02), body)
+		add("cuff_" + side[0], box(Vector3(0.32, 0.16, 0.36)), GOLD, Vector3(0, -0.74, 0), Vector3.ZERO, arm, 0.6)
+	add("sword", box(Vector3(0.14, 0.2, 2.2)), Color(1.0, 1.0, 1.0), Vector3(0, -0.94, 1.1), Vector3.ZERO, parts["arm_r"], 1.6)
+	for i in 18:
+		var a := i * TAU / 18.0
+		add("ring%d" % i, box(Vector3(0.44, 0.13 if i % 3 else 0.34, 0.1)), Color(1.0, 0.84, 0.32), Vector3(sin(a) * 1.35, 0.86 + cos(a) * 1.35, -0.72), Vector3(0, 0, -rad_to_deg(a)), body, 1.6)
+	add("star_l", ball(0.24), Color(0.5, 0.92, 1.0), Vector3(-1.5, 0.9, 0.2), Vector3.ZERO, body, 1.8)
+	add("star_r", ball(0.24), Color(1.0, 0.55, 0.85), Vector3(1.5, 0.9, 0.2), Vector3.ZERO, body, 1.8)
+
+
 ## 적의 공통 동작: idle, run(4), windup, strike
 func pose_foe(action: String, n: int, count: int) -> void:
 	var t := float(n) / count
@@ -473,6 +656,9 @@ func pose_foe(action: String, n: int, count: int) -> void:
 	for item: Array in [["leg_l", legs], ["leg_r", -legs], ["arm_l", arms.x], ["arm_r", arms.y]]:
 		if parts.has(item[0]):
 			parts[item[0]].rotation_degrees.x = item[1]
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		if parts.has("tip_" + side[0]):
+			parts["wing_" + side[0]].rotation_degrees.z = (14.0 + swing * 34.0) * side[1]
 	if parts.has("saw"):
 		parts["saw"].rotation_degrees = Vector3(n * 22.0 + (20.0 if action == "strike" else 0.0), 0, 90)
 	for i in 6:

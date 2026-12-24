@@ -9,8 +9,6 @@ const GLOW := Color(0.35, 0.95, 0.9)
 const BRAZIER_EVERY := 9.0
 const MAX_RIPPLES := 20
 
-static var _noise: ImageTexture
-static var _soft: GradientTexture2D
 var _flames: Array[Dictionary] = []
 var _ripples: Array[MeshInstance3D] = []
 var _clock: float = 0.0
@@ -59,18 +57,6 @@ static func rock() -> StandardMaterial3D:
 	if not _mats.has("rock"):
 		_mats["rock"] = _tiles(Color(0.2, 0.28, 0.3), Color(0.12, 0.19, 0.21), 1, 31, false)
 	return _mats["rock"]
-
-
-static func noise() -> ImageTexture:
-	if _noise == null:
-		var maker := FastNoiseLite.new()
-		maker.seed = 3
-		maker.frequency = 0.035
-		maker.fractal_octaves = 3
-		var image := maker.get_seamless_image(128, 128)
-		image.generate_mipmaps()
-		_noise = ImageTexture.create_from_image(image)
-	return _noise
 
 
 func build() -> void:
@@ -141,20 +127,6 @@ func _liquid(edges: PackedVector4Array, shallow: bool) -> ShaderMaterial:
 	m.set_shader_parameter("noise", noise())
 	m.set_shader_parameter("shallow", 1.0 if shallow else 0.0)
 	return m
-
-
-func _fall(size: Vector2, at: Vector3, turn: float, speed: float, parent: Node3D = null) -> void:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://scripts/look/fall.gdshader")
-	m.set_shader_parameter("noise", noise())
-	m.set_shader_parameter("size", size)
-	m.set_shader_parameter("speed", speed)
-	var quad := QuadMesh.new()
-	quad.size = size
-	var node := Shapes.instance(quad, m, at)
-	node.rotation.y = turn
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(parent if parent != null else self).add_child(node)
 
 
 ## 물길에 선 사람 발밑의 잔물결
@@ -364,44 +336,6 @@ func _cliffs() -> void:
 		number += 1
 
 
-func _mist(at: Vector3, wide: float) -> void:
-	if _soft == null:
-		_soft = GradientTexture2D.new()
-		_soft.fill = GradientTexture2D.FILL_RADIAL
-		_soft.fill_from = Vector2(0.5, 0.5)
-		_soft.fill_to = Vector2(1.0, 0.5)
-		_soft.gradient = Gradient.new()
-		_soft.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-		_soft.width = 32
-		_soft.height = 32
-	if not _mats.has("mist"):
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		m.albedo_texture = _soft
-		m.albedo_color = Color(0.7, 0.92, 0.95, 0.13)
-		_mats["mist"] = m
-	var out := CPUParticles3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(4.0, 2.6)
-	quad.material = _mats["mist"]
-	out.mesh = quad
-	out.amount = 9
-	out.lifetime = 5.0
-	out.preprocess = 5.0
-	out.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	out.emission_box_extents = Vector3(wide * 0.5, 0.2, 0.6)
-	out.direction = Vector3(0, 0.4, 1)
-	out.spread = 30.0
-	out.gravity = Vector3.ZERO
-	out.initial_velocity_min = 0.3
-	out.initial_velocity_max = 0.7
-	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	out.position = at
-	add_child(out)
-
-
 ## 둘레의 바위섬과 기울어진 기둥. 앞쪽은 낮게 두어 싸움을 가리지 않는다
 func _islets() -> void:
 	var made: Array[Vector3] = []
@@ -440,21 +374,4 @@ func _shafts() -> void:
 
 ## 물에서 떠오르는 빛알갱이
 func _motes() -> void:
-	var out := CPUParticles3D.new()
-	var cube := BoxMesh.new()
-	cube.size = Vector3.ONE * 0.07
-	cube.material = light(GLOW, 1.6)
-	out.mesh = cube
-	out.amount = 46
-	out.lifetime = 7.0
-	out.preprocess = 7.0
-	out.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	out.emission_box_extents = Vector3(_floor.half.x + 8.0, 0.1, 4.0)
-	out.direction = Vector3.UP
-	out.spread = 20.0
-	out.gravity = Vector3.ZERO
-	out.initial_velocity_min = 0.2
-	out.initial_velocity_max = 0.6
-	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	out.position = Vector3(0, SEA, -_floor.half.y - 5.0)
-	add_child(out)
+	_sparks(GLOW, 1.6, 46, Vector3(0, SEA, -_floor.half.y - 5.0), Vector3(_floor.half.x + 8.0, 0.1, 4.0), 0.6)

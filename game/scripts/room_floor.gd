@@ -211,14 +211,24 @@ func route(from: Vector3, to: Vector3, inset: float) -> Dictionary:
 	var left := _left(nav, b, inset)
 	var goal := b
 	var least := INF
+	var touched := Vector2.INF
+	var rest := INF
 	for i in left.size():
 		var node: Vector2 = nav["nodes"][i]
 		var step := a.distance_to(node)
 		# 이미 닿은 모퉁이는 지나간 것으로 본다
-		if step < 0.12 or step + left[i] >= least or not _open(a, node, inset):
+		if step < 0.12:
+			if step + left[i] < rest:
+				rest = step + left[i]
+				touched = node
+			continue
+		if step + left[i] >= least or not _open(a, node, inset):
 			continue
 		least = step + left[i]
 		goal = node
+	# 닿은 모퉁이의 다음 길이 아직 가려 있으면 그 모퉁이까지 마저 간다
+	if rest < least - 0.25:
+		return {"goal": _up(touched), "length": rest}
 	return {"goal": _up(goal), "length": least if least < INF else a.distance_to(b)}
 
 

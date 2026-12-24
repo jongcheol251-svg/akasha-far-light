@@ -21,6 +21,14 @@ const LIST := [
 	["crab", "make_crab", [], FOE, 1.0, 1.35, 1.2], ["crab_mid", "make_crab", [], FOE, 1.5, 2.05, 1.8], ["corpse", "make_corpse", [], FOE, 1.0, 0.95, 1.9],
 	["spirit", "make_spirit", [], FOE, 1.0, 0.85, 1.8], ["seeker", "make_seeker", [], FOE, 1.0, 1.0, 2.3], ["seeker_mid", "make_seeker", [], FOE, 1.5, 1.5, 3.4],
 	["serpent_mystic", "make_mystic", [], FOE, 1.0, 2.2, 3.9], ["serpent_head", "make_serpent_head", [], FOE, 1.0, 1.2, 2.5],
+	["navigator", "make_person", [Color(0.82, 0.82, 0.84), Color(0.2, 0.3, 0.5), Color(0.92, 0.75, 0.35), "navigator"], PERSON, 1.0, 0.6, 1.95],
+	["katana", "make_katana", [], FOE, 1.0, 1.5, 1.9], ["katana_mid", "make_katana", [], FOE, 1.5, 2.2, 2.8],
+	["guard", "make_guard", [], FOE, 1.0, 1.3, 2.3], ["guard_mid", "make_guard", [], FOE, 1.5, 1.95, 3.4],
+	["sniper", "make_sniper", [], FOE, 1.0, 1.6, 1.8], ["vampire", "make_vampire", [], FOE, 1.0, 1.05, 2.1], ["vamp_bat", "make_bat", [], FOE, 1.0, 0.95, 1.4],
+	["pack_spear", "make_spear", [], FOE, 1.0, 2.5, 3.0], ["pack_axe", "make_axe", [], FOE, 1.0, 2.5, 3.2],
+	["priest", "make_priest", [], FOE, 1.0, 1.0, 2.6], ["priest_mid", "make_priest", [], FOE, 1.5, 1.5, 3.9],
+	["angel", "make_angel", [], FOE, 1.0, 1.6, 2.8], ["angel_mid", "make_angel", [], FOE, 1.5, 2.4, 4.2],
+	["mote", "make_mote", [], FOE, 1.0, 0.7, 1.4], ["light_source", "make_light", [], FOE, 1.0, 2.6, 4.0],
 	["raider_red", "make_raider", [0], FOE, 1.0, 2.6, 3.2], ["raider_blue", "make_raider", [1], FOE, 1.0, 2.2, 3.4], ["raider_green", "make_raider", [2], FOE, 1.0, 1.9, 3.2],
 ]
 

@@ -3,7 +3,8 @@ extends Node3D
 ## 2.5D 화면의 총괄. Game의 상태를 읽어 겉모습만 바꾸고 규칙은 건드리지 않는다. 화면이 없는 시험에서는 만들지 않는다.
 ## 배경을 만든 지역(SETS)에서만 켜진다. 배경은 StageSet을 이어받아 만든다.
 
-const SETS := {"starfall": preload("res://scripts/look/starfall_set.gd"), "ohsone": preload("res://scripts/look/ohsone_set.gd")}
+const SETS := {"starfall": preload("res://scripts/look/starfall_set.gd"), "ohsone": preload("res://scripts/look/ohsone_set.gd"),
+	"akitsu": preload("res://scripts/look/akitsu_set.gd")}
 const GRID := 16.0
 const MAX_BURSTS := 20
 
@@ -151,7 +152,7 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 		if door:
 			_make_gate(skin)
 		else:
-			var sheet := "sirius" if prop.label.contains("시리우스") else ("bryn" if prop.label == "브린" else ("cook" if prop.label.contains("요리사") else "traveller"))
+			var sheet := "sirius" if prop.label.contains("시리우스") else ("bryn" if prop.label == "브린" else ("cook" if prop.label.contains("요리사") else ("navigator" if prop.label.contains("항해사") else "traveller")))
 			skin.add_child(DotActor.still(sheet))
 		for node: Node3D in plain:
 			node.visible = false
@@ -252,7 +253,9 @@ func _dress_pillars() -> void:
 			var rim := Shapes.instance(ring, _set.rim() if active else StageSet.light(Color.WHITE, 0.9), Vector3(0, round_mesh.height * 0.5, 0))
 			rim.name = "rim"
 			node.add_child(rim)
-		mat.albedo_color = _set.pillar_tint() if active else node.get_meta("color")
+		var tint: Color = _set.pillar_tint() if active else node.get_meta("color")
+		node.set_meta("tint", tint)
+		mat.albedo_color = tint
 		(node.get_node("rim") as Node3D).visible = active
 		mat.uv1_triplanar = active
 		mat.uv1_world_triplanar = active
