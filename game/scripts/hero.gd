@@ -52,6 +52,10 @@ var leap_damage: float = 0.0
 var leap_stops: bool = true
 ## 던지기 전부터 누르고 있던 우클릭은 다시 쓰이지 않는다
 var _guard_spent: bool = false
+## 맞기 직전 신호가 끝나기까지 남은 시간과 전체 시간
+var parry_left: float = 0.0
+var parry_full: float = 1.0
+var _parry_ring: MeshInstance3D
 
 ## 쏘거나 던진 것
 var shots: Array[HeroShot] = []
@@ -164,6 +168,37 @@ func _guard_began() -> void:
 
 func _blocked(_hit: Combat.Hit) -> void:
 	pass
+
+
+## 막기를 짧게 눌러도 이만큼은 자세를 지킨다
+func _guard_least() -> float:
+	return 0.0
+
+
+## 맞기 직전에 누르는 기술이 있으면, 맞기 몇 초 전에 알릴지. 지금 쓸 수 없으면 0
+func parry_lead() -> float:
+	return 0.0
+
+
+## 적의 공격이 left초 뒤에 닿는다: 금빛 고리가 몸으로 조여 오고 작은 소리가 난다
+func parry_cue(left: float) -> void:
+	if parry_left > 0.0:
+		return
+	parry_left = left
+	parry_full = left
+	game.sfx.play("tick_" + id)
+	game.stats["parry_cues"] = int(game.stats.get("parry_cues", 0)) + 1
+
+
+func _tick_parry(delta: float) -> void:
+	parry_left = maxf(parry_left - delta, 0.0)
+	if parry_left > 0.0 and _parry_ring == null:
+		_parry_ring = Shapes.sector(1.0, 360.0, Color(1.0, 0.84, 0.3, 0.95), 0.86)
+		_parry_ring.position.y = 0.06
+		add_child(_parry_ring)
+	if _parry_ring != null:
+		_parry_ring.visible = parry_left > 0.0 and not is_blocking()
+		_parry_ring.scale = Vector3.ONE * lerpf(0.75, 2.5, parry_left / maxf(parry_full, 0.01))
 
 
 ## 매 틱(멈칫하는 동안은 빼고)
@@ -465,6 +500,7 @@ func tick(delta: float) -> void:
 	var input := game.input
 	_read_input(input)
 	tick_flash(delta)
+	_tick_parry(delta)
 	q_fail = maxf(q_fail - delta, 0.0)
 	if dead or consume_hitstop(delta):
 		_update_visual()
@@ -552,7 +588,7 @@ func _tick_state(delta: float, input: PlayerInput) -> void:
 			if _done(Balance.GUARD_WINDUP):
 				_enter(State.GUARD_HOLD)
 		State.GUARD_HOLD:
-			if not input.is_held(&"guard") or _done(_m("guard_max", Balance.GUARD_MAX)):
+			if (not input.is_held(&"guard") and _done(_guard_least())) or _done(_m("guard_max", Balance.GUARD_MAX)):
 				var broken := input.is_held(&"guard")
 				_leave()
 				if broken:
@@ -644,7 +680,7 @@ func _can_start(action: StringName) -> bool:
 		&"guard":
 			return _can_guard(open)
 		&"attack":
-			return _may_attack() and (open or (state == State.GUARD_RECOVER and not game.input.is_held(&"guard")))
+			return _may_attack() and (open or (state in [State.GUARD_RECOVER, State.GUARD_HOLD] and not game.input.is_held(&"guard")))
 	return false
 
 

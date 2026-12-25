@@ -36,6 +36,17 @@ func stop() -> void:
 		_dust.emitting = false
 
 
+func lands_in() -> float:
+	var to := foe.game.hero.position - foe.position
+	var ahead := Vector3(to.x, 0, to.z).dot(foe.attack_dir)
+	var reach := maxf(spec["width"], foe.radius) + foe.game.hero.radius
+	var aside := absf(Vector3(to.x, 0, to.z).cross(foe.attack_dir).y)
+	var run: float = spec["speed"] * (float(spec["active"]) - (foe.attack_time if foe.attack == Enemy.Attack.ACTIVE else 0.0))
+	if _struck and foe.attack == Enemy.Attack.ACTIVE or ahead < 0.0 or aside > reach or ahead > run + reach:
+		return INF
+	return _left() + maxf(ahead - sqrt(reach * reach - aside * aside), 0.0) / float(spec["speed"])
+
+
 func during(delta: float) -> void:
 	var goal: Vector3 = foe.position + foe.attack_dir * float(spec["speed"]) * delta
 	var next := Shapes.clamp_room(goal, foe.radius)

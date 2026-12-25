@@ -26,6 +26,8 @@ func tick(delta: float) -> void:
 	var closest := Geometry3D.get_closest_point_to_segment(goal, before, position)
 	if Shapes.flat_distance(closest, goal) <= game.hero.radius + spec.get("size", 0.25):
 		done = _strike() or done
+	if not done and not spec.get("unblockable", false):
+		warn(spec.get("speed", 10.0), spec.get("size", 0.25))
 	if travelled >= spec.get("range", 14.0) or Arena.outside(position):
 		done = true
 

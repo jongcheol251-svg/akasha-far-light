@@ -343,7 +343,7 @@ func _t_guard() -> void:
 	_send(&"guard", true)
 	await _frames(1)
 	_check(lisha.state == Lisha.State.GUARD_WINDUP, "누르는 즉시 막기 준비")
-	await _secs(0.25)
+	await _secs(0.4)
 	_check(lisha.is_blocking(), "0.04 뒤 막기")
 	_check(near.taunt > 0.0 and far.taunt == 0.0, "반지름 6 도발")
 	_check(_hurt(12.0, lisha.position + Vector3(2, 0, 0)) == "blocked", "정면 막기")
@@ -404,7 +404,7 @@ func _t_guard() -> void:
 	await _just_guard()
 
 
-## 저스트 가드: 누른 뒤 0.2초 안에 막기
+## 저스트 가드: 누른 뒤 0.35초 안에 막기
 func _just_guard() -> void:
 	var lisha := game.lisha
 	var tags: Array[String] = ["melee"]
@@ -416,7 +416,7 @@ func _just_guard() -> void:
 		foe.attack = Enemy.Attack.WINDUP
 		_aim(Vector3(5, 0, 0))
 		_send(&"guard", true)
-		await _secs(0.3 if late else 0.1)
+		await _secs(0.45 if late else 0.25)
 		foe.stagger = 0.0
 		_check(game.combat.apply(lisha, 10.0, "hurt", foe.position, foe, tags) == "blocked", "막음")
 		_near(lisha.over, 6.0 if late else 14.0, "늦으면 보통 막기" if late else "저스트 가드는 보호막 +8", 0.1)
@@ -428,6 +428,30 @@ func _just_guard() -> void:
 		_send(&"guard", false)
 		await _secs(0.15)
 		_near(lisha.guard_cooldown, 0.6 if late else 0.0, "성공하면 바로 다시 막을 수 있음", 0.2)
+	# 짧게 눌렀다 떼도, 등 뒤에서 와도 된다
+	_fresh()
+	game.stats["perfect"] = 0
+	_aim(Vector3(5, 0, 0))
+	await _tap(&"guard")
+	await _secs(0.2)
+	_check(_hurt(10.0, lisha.position + Vector3(-2, 0, 0)) == "blocked" and game.stats["perfect"] == 1, "짧게 누르고 등 뒤에서 맞아도 저스트 가드")
+	_check(lisha.facing.x < -0.9, "막은 쪽으로 돌아섬")
+	await _secs(0.3)
+	_check(lisha.state == Lisha.State.FREE, "막은 뒤에는 떼어 둔 대로 풀림")
+	# 맞기 직전의 신호
+	_fresh()
+	game.stats["parry_cues"] = 0
+	game.stats["perfect"] = 0
+	var robot := game.spawn_enemy("robot", lisha.position + Vector3(1.4, 0, 0))
+	robot.cooldown = 0.0
+	_check(await _until(func() -> bool: return game.stats["parry_cues"] == 1), "내려치기 직전에 신호")
+	_near(Balance.ROBOT["windup"] - robot.attack_time, Lisha.JUST_LEAD, "0.42초 전", 0.05)
+	await _secs(0.2)
+	_send(&"guard", true)
+	await _secs(0.3)
+	_send(&"guard", false)
+	_check(game.stats["perfect"] == 1, "신호를 보고 0.2초 뒤에 눌러도 성공")
+	_check(game.stats["parry_cues"] == 1, "신호는 공격마다 한 번")
 
 
 func _t_shield() -> void:

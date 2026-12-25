@@ -53,6 +53,14 @@ func stop() -> void:
 		ray.visible = false
 
 
+func lands_in() -> float:
+	for dir in _dirs():
+		var end: Vector3 = foe.position + dir * Arena.ray_length(foe.position, dir, spec["length"])
+		if touches(Geometry3D.get_closest_point_to_segment(foe.game.hero.position, foe.position, end), spec["width"]):
+			return _left()
+	return INF
+
+
 func during(delta: float) -> void:
 	_wait -= delta
 	foe.attack_dir = foe.attack_dir.rotated(Vector3.UP, deg_to_rad(spec.get("sweep", 0.0)) * delta)

@@ -185,6 +185,10 @@ func away_point() -> Vector3:
 	return Vector3(pet().global_position.x, 0, pet().global_position.z)
 
 
+func parry_lead() -> float:
+	return timing(CROSS) + 0.06 if q_cooldown <= 0.1 and state in [State.FREE, State.ATTACK, State.THROW_RECOVER, State.GUARD_HOLD] else 0.0
+
+
 ## 엇갈림: 막 자리를 바꾸는 순간 공격이 스치면 정령이 되받아친다
 func receive(hit: Combat.Hit) -> Dictionary:
 	if _leap_age <= timing(CROSS) and not hit.tags.has("status") and not hit.tags.has("zone"):

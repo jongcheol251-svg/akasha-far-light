@@ -66,6 +66,7 @@ func _go() -> void:
 		elif pair[0] == "just":
 			# just=off: 리샤의 자동 플레이가 저스트 가드를 노리지 않는다
 			choices["just_on"] = pair[1] != "off"
+			choices["just_all"] = pair[1] == "all"
 		elif pair[0] in ["pact", "loan"]:
 			choices[pair[0]] = pair[1]
 		else:

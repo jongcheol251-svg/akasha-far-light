@@ -41,6 +41,7 @@ var pace: float = 1.0
 var power: float = 1.0
 ## 공격 예고가 흐르는 빠르기
 var tell: float = 1.0
+var _warned: bool = false
 ## 모험가가 붙인 표시(의혹, 외상, 가시 등): 이름 → {count, time, …}
 var marks: Dictionary = {}
 var _route: Dictionary = {}
@@ -125,6 +126,28 @@ func tick(delta: float) -> void:
 		waited += delta
 	behave(delta)
 	update_telegraph()
+	_warn_parry()
+
+
+## 지금 공격이 몇 초 뒤에 모험가에게 닿는가. 닿지 않으면 INF
+func lands_in() -> float:
+	return INF
+
+
+## 막을 수 있는 공격이 곧 닿으면 저스트 가드의 때를 한 번 알린다
+func _warn_parry() -> void:
+	if attack == Attack.NONE or attack == Attack.RECOVER:
+		_warned = false
+		return
+	if _warned:
+		return
+	var lead := game.hero.parry_lead()
+	if lead <= 0.0:
+		return
+	var left := lands_in() / maxf(pace * (tell if attack == Attack.WINDUP else 1.0), 0.05)
+	if left <= lead:
+		_warned = true
+		game.hero.parry_cue(left)
 
 
 func behave(_delta: float) -> void:

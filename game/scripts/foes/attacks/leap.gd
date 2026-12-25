@@ -51,6 +51,12 @@ func during(_delta: float) -> void:
 			hurt(foe.position)
 
 
+func lands_in() -> float:
+	if not touches(_to, spec["radius"]):
+		return INF
+	return _left() + float(spec["active"]) - (foe.attack_time if foe.attack == Enemy.Attack.ACTIVE else 0.0)
+
+
 func stop() -> void:
 	super.stop()
 	foe.body.position.y = 0.0

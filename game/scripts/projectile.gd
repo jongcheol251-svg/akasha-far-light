@@ -6,6 +6,7 @@ var game: Game
 var direction: Vector3 = Vector3.FORWARD
 var travelled: float = 0.0
 var done: bool = false
+var _warned: bool = false
 
 
 func setup(owner_game: Game, from: Vector3, dir: Vector3) -> void:
@@ -23,6 +24,25 @@ func _look(size: float, color: Color) -> void:
 	Voxel.trail(self, color, clampf(size * 0.5, 0.08, 0.18), 10, 0.25)
 
 
+## 곧 닿을 탄이면 저스트 가드의 때를 한 번 알린다
+func warn(speed: float, size: float) -> void:
+	if _warned:
+		return
+	var hero := game.hero
+	var lead := hero.parry_lead()
+	if lead <= 0.0:
+		return
+	var to := Vector3(hero.position.x - position.x, 0, hero.position.z - position.z)
+	var ahead := to.dot(direction)
+	var reach := hero.radius + size
+	if ahead <= 0.0 or absf(to.cross(direction).y) > reach:
+		return
+	var left := maxf(ahead - reach, 0.0) / maxf(speed, 0.1)
+	if left <= lead:
+		_warned = true
+		hero.parry_cue(left)
+
+
 func tick(delta: float) -> void:
 	var before := position
 	var step: float = Balance.DRONE["shot_speed"] * delta
@@ -36,5 +56,7 @@ func tick(delta: float) -> void:
 		# 방향 판정은 탄이 날아온 쪽 기준
 		if game.combat.apply(lisha, Balance.DRONE["damage"], "hurt", lisha.position - direction, null, tags_list) != "ignored":
 			done = true
+	if not done:
+		warn(Balance.DRONE["shot_speed"], Balance.DRONE["shot_radius"])
 	if travelled >= Balance.DRONE["range"] or Arena.outside(position):
 		done = true

@@ -84,6 +84,14 @@ func _strike() -> void:
 		_struck = true
 
 
+func lands_in() -> float:
+	var lisha := game.hero
+	if attack != Attack.WINDUP or Shapes.flat_distance(position, lisha.position) > Balance.ROBOT["range"] + lisha.radius \
+			or attack_dir.angle_to(Shapes.flat_dir(position, lisha.position, attack_dir)) > deg_to_rad(Balance.ROBOT["angle"] * 0.5):
+		return INF
+	return Balance.ROBOT["windup"] - attack_time
+
+
 func react(hit: Combat.Hit) -> void:
 	if hit.kind != "slash":
 		stagger = Balance.STAGGER

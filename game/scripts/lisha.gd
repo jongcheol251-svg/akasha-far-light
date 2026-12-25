@@ -2,8 +2,10 @@ class_name Lisha
 extends Hero
 ## 리샤: 방패를 던지고 불러들이며 버틴다. 방패 자체는 scripts/shield.gd
 
-## 저스트 가드: 막기를 누르고 이 시간 안에 막으면 성공이다
-const JUST := 0.2
+## 저스트 가드: 막기를 누르고 이 시간 안에 막으면 성공이다. 누르는 순간부터 세고, 바로 떼어도 이 시간 동안은 방패를 들고 있다
+const JUST := 0.35
+## 맞기 이만큼 전에 금빛 고리가 조여 온다. 고리를 보고 눌러도 늦지 않게 JUST보다 조금 길다
+const JUST_LEAD := 0.42
 const JUST_OVER := 8.0
 const JUST_STAGGER := 0.6
 const JUST_STOP := 0.11
@@ -78,6 +80,29 @@ func _guard_command() -> bool:
 	return true
 
 
+## 신호를 보고 누르면 성공할 수 있을 때만 알린다
+func parry_lead() -> float:
+	var ready := game.shield.in_hand() and guard_cooldown <= 0.1 and not state in [State.GUARD_WINDUP, State.GUARD_HOLD, State.HURT, State.DASH, State.LEAP, State.E_WINDUP]
+	return timing(JUST_LEAD) if ready else 0.0
+
+
+## 저스트 가드가 되는 동안에는 방패를 드는 중에도, 어느 쪽에서 온 공격이든 막는다
+func _fresh_guard() -> bool:
+	return not just and guard_age <= timing(JUST) + Balance.EPS and state in [State.GUARD_WINDUP, State.GUARD_HOLD]
+
+
+func is_blocking() -> bool:
+	return super() or _fresh_guard()
+
+
+func _covers(source: Vector3) -> bool:
+	return super(source) or _fresh_guard()
+
+
+func _guard_least() -> float:
+	return 0.0 if just else timing(JUST)
+
+
 func _can_guard(open: bool) -> bool:
 	return super(open) if game.shield.in_hand() else game.shield.can_recall()
 
@@ -99,6 +124,7 @@ func _blocked(hit: Combat.Hit) -> void:
 	if just or guard_age > timing(JUST) + Balance.EPS:
 		return
 	just = true
+	facing = Shapes.flat_dir(position, hit.source, facing)
 	_gain_over(_m("just_over", JUST_OVER))
 	perfect()
 	var foe := hit.attacker as Enemy

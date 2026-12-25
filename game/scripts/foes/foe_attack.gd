@@ -60,6 +60,16 @@ func during(_delta: float) -> void:
 	pass
 
 
+## 몇 초 뒤에 모험가에게 닿는가. 지금 자리에서 닿지 않거나 알 수 없으면 INF
+func lands_in() -> float:
+	return INF
+
+
+## 예고가 끝나기까지
+func _left() -> float:
+	return windup() - foe.attack_time if foe.attack == Enemy.Attack.WINDUP else 0.0
+
+
 func place_marks(_progress: float) -> void:
 	pass
 

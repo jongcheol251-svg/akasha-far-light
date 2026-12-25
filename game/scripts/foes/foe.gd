@@ -186,6 +186,10 @@ func react(hit: Combat.Hit) -> void:
 		cancel_attack(0.5)
 
 
+func lands_in() -> float:
+	return INF if current == null or current.purple() else current.lands_in()
+
+
 func update_telegraph() -> void:
 	if current == null:
 		return

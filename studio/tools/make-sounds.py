@@ -98,13 +98,24 @@ SOUNDS.update({
     "tick_robin": [tone(360, 210, .09, 1.0, 30, "tri", glide=30), noise(3000, 900, .015, .5, 90)],
     "tick_sirius": [bell(2600, .15, .6, 20), bell(3450, .11, .45, 26, at=.035)],
 })
+SOUNDS.update({
+    # 맞기 직전: 칼날이 반짝이는 짧고 높은 소리
+    "tick_lisha": [bell(2637, .16, .9, 18), noise(12000, 6000, .02, .7, 90, floor=3000)],
+    "tick_rubelia": [bell(2093, .14, .8, 20), tone(1050, 1600, .08, .4, 20, "tri")],
+    # 보스 대결 장면: 두 그림이 미끄러져 들어오고, 이름이 쾅 박힌다
+    "versus_in": [noise(500, 7000, .32, 1.2, 3, floor=200, attack=.22), tone(90, 260, .3, .7, 3, "tri", attack=.2)],
+    "versus": [tone(130, 34, .75, 1.9, 5, glide=26), noise(9000, 400, .16, 1.6, 22, floor=120), bell(392, 1.1, .7, 4, at=.01), bell(587, 1.0, .45, 4.5, at=.02), noise(1600, 200, .7, .7, 5, at=.03)],
+    # 출항: 엔진이 데워지고, 떠오르고, 멀리 날아간다
+    "launch_hum": [tone(38, 66, 2.6, 1.3, .35, "tri", attack=1.6), noise(240, 900, 2.6, .9, .3, floor=60, attack=1.8)],
+    "launch_go": [noise(5000, 260, 2.4, 1.6, 1.5, floor=120, attack=.03), tone(210, 44, 2.2, 1.3, 1.7, glide=2.2), tone(520, 1900, .7, .3, 4, "saw", attack=.2, glide=5)],
+})
 # 크기를 정할 기준: 박자 소리는 예전보다 조금 크게, 알림은 작게
-BOOST = {"perfect_": 1.2, "tick_": .42}
+BOOST = {"perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_": .42}
 
 # 예전 소리의 크기: [모양, 길이]
 OLD = {"slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
     "throw": ("sine", .12), "catch": ("sine", .12), "fail": ("square", .08), "effect": ("tri", .05), "perfect": ("sine", .18), "shot_hit": ("square", .03),
-    "gun": ("noise", .04), "bow": ("tri", .07), "zap": ("saw", .12), "swish": ("sine", .1), "bell": ("sine", .25), "reward": ("sine", .25), "break": ("noise", .2)}
+    "gun": ("noise", .04), "bow": ("tri", .07), "zap": ("saw", .12), "swish": ("sine", .1), "versus_in": ("sine", .2), "versus": ("noise_sine", .5), "launch_hum": ("sine", .3), "launch_go": ("noise_sine", .5), "bell": ("sine", .25), "reward": ("sine", .25), "break": ("noise", .2)}
 LEVEL = {"square": .5, "noise": .404, "tri": .577, "saw": .577, "sine": .707, "noise_sine": .483}
 
 

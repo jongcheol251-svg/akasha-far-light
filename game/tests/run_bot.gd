@@ -19,6 +19,8 @@ var hunting: bool = false
 ## 저스트 가드를 노릴 때 막기를 누를 시각. 그때까지는 하던 일을 한다
 var guard_from: float = -1.0
 var just_on: bool = true
+## 신호가 보일 때마다 노린다(가장 많이 쓰는 경우를 재는 용도)
+var just_all: bool = false
 ## 막기를 푸는 때가 실제로 맞는 때보다 얼마나 늦은가
 var spare: float = 0.1
 
@@ -245,8 +247,8 @@ func _respond(from: Vector3, time: float) -> void:
 	var before := guard_until
 	super(from, time)
 	if guard_until > before and game.hero.id == "lisha" and just_on and game.shield.in_hand() and clock >= before \
-			and time - spare > 0.3 and rng.randf() < profile["skill"]:
-		guard_from = clock + time - spare - 0.12 + rng.randfn(0.0, profile["react"] * 0.15)
+			and time - spare > Lisha.JUST_LEAD - 0.05 and (just_all or rng.randf() < profile["skill"]):
+		guard_from = clock + time - spare - 0.18 + rng.randfn(0.0, profile["react"] * 0.15)
 
 
 func _watch_attacks(p: Vector3) -> void:

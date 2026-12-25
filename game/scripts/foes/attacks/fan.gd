@@ -36,6 +36,15 @@ func during(_delta: float) -> void:
 	_strike()
 
 
+func lands_in() -> float:
+	var hero := foe.game.hero
+	if _struck and foe.attack == Enemy.Attack.ACTIVE or not touches(foe.position, spec["range"]):
+		return INF
+	if spec["angle"] < 360.0 and foe.attack_dir.angle_to(Shapes.flat_dir(foe.position, hero.position, foe.attack_dir)) > deg_to_rad(spec["angle"] * 0.5):
+		return INF
+	return _left()
+
+
 func _strike() -> void:
 	if _struck or not touches(foe.position, spec["range"]):
 		return
