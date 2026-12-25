@@ -232,6 +232,8 @@ func _tick_own(delta: float) -> void:
 
 
 func _tick_props(delta: float) -> void:
+	for title: String in _pets:
+		(_pets[title] as Pet).tick(delta)
 	var other: Pet = _pets["pebbles" if spirit == "onyx" else "onyx"]
 	other.visible = other.strike > 0.0
 	var friend := pet()

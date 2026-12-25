@@ -43,9 +43,13 @@ func look(target: Vector3) -> void:
 	facing = Shapes.flat_dir(global_position, target, facing)
 
 
-func _process(delta: float) -> void:
+## 싸움의 시간. 정령의 자리가 규칙에 쓰이므로 화면 갱신이 아니라 모험가가 부른다
+func tick(delta: float) -> void:
 	strike = maxf(strike - delta, 0.0)
 	_moving = maxf(_moving - delta, 0.0)
+
+
+func _process(_delta: float) -> void:
 	_plain.rotation.y = Shapes.yaw(facing)
 	var dots := _dot != null and game.stage != null and game.stage.active
 	_plain.visible = not dots

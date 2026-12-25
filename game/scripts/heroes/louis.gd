@@ -257,6 +257,7 @@ func _tick_own(_delta: float) -> void:
 
 
 func _tick_props(delta: float) -> void:
+	_volt.tick(delta)
 	if volt_out:
 		volt_time -= delta
 		if volt_time <= 0.0 and state != State.LEAP:
