@@ -181,7 +181,6 @@ func enter(room: Dictionary) -> void:
 	_mark_doors()
 	for item: Dictionary in layout["traps"]:
 		game.add_zone(item["at"], TerrainMaker.trap(item))
-	_show_hint(kind)
 	game.event("room_start", {"kind": kind})
 	state.call = maxf(state.call, state.mods.stat("call_start", 0.0))
 	match kind:
@@ -206,7 +205,7 @@ func _pay_toll() -> void:
 	if owned.is_empty():
 		state.toll = false
 		return
-	ui.ask({"title": "통관 절차", "body": "내놓을 유물 하나를 고른다", "options": owned.map(func(e: Dictionary) -> Dictionary:
+	ui.ask({"title": "통관 절차", "body": "다음 지역으로 가려면 유물 하나를 내놓아야 합니다.", "options": owned.map(func(e: Dictionary) -> Dictionary:
 			return {"title": e["data"]["name"], "note": "내놓기", "text": Mods.describe(e["data"], e)}),
 		"on_pick": func(i: int) -> void:
 			state.toll = false
@@ -240,8 +239,12 @@ func _layout(kind: String) -> Dictionary:
 		"cut": data["cuts"][rng.randi_range(0, data["cuts"].size() - 1)], "color": data["color"], "sea": data.get("sea", false), "pillars": [], "traps": [], "patches": []}
 	var half: Vector2 = out["half"]
 	out["start"] = Vector3(0, 0, half.y - 4.0)
-	# 지역의 모양이 있으면 넓은 방. 보스방은 아직 직사각형이다
-	if kind in FIGHTS and kind != "boss" and Rooms.ALL.has(data["id"]):
+	if kind == "boss" and Rooms.BOSSES.has(data["id"]):
+		var shapes: Array = Rooms.BOSSES[data["id"]]
+		var floor := RoomFloor.make(shapes[int(state.map.get("boss", 0)) % shapes.size()], rng.randf() < 0.5)
+		out.merge({"floor": floor, "half": floor.half, "cut": 0.0, "start": floor.start}, true)
+	# 지역의 모양이 있으면 넓은 방
+	elif kind in FIGHTS and Rooms.ALL.has(data["id"]):
 		var shapes: Array = Rooms.ALL[data["id"]]
 		# 판마다 다른 순서로 돌려 써서 같은 모양이 잇달아 나오지 않는다
 		var order := range(shapes.size())
@@ -256,22 +259,20 @@ func _layout(kind: String) -> Dictionary:
 		out.merge({"floor": floor, "half": floor.half, "cut": 0.0, "start": floor.start}, true)
 	if kind in FIGHTS:
 		TerrainMaker.fill(out, data["terrain"], kind == "boss", rng)
-	if out.has("floor"):
-		for item: Array in [["water", (out["floor"] as RoomFloor).shallows], ["gap", (out["floor"] as RoomFloor).rifts]]:
-			for loop: PackedVector2Array in item[1]:
-				var middle := Vector2.ZERO
-				for p in loop:
-					middle += p / loop.size()
-				out["patches"].append({"type": item[0], "at": Vector3(middle.x, 0, middle.y), "poly": loop})
+	lay_channels(out)
 	return out
 
 
-## 지역마다 첫 전투에서 지형을 한 줄로 알려 준다
-func _show_hint(kind: String) -> void:
-	var hints: Array = state.record.get_or_add("hints", [])
-	if kind in FIGHTS and not hints.has(state.region):
-		hints.append(state.region)
-		say(Regions.ALL[state.region]["hint"])
+## 방의 모양에 들어 있는 물길과 갈라진 틈을 지형으로 놓는다
+static func lay_channels(out: Dictionary) -> void:
+	if not out.has("floor"):
+		return
+	for item: Array in [["water", (out["floor"] as RoomFloor).shallows], ["gap", (out["floor"] as RoomFloor).rifts]]:
+		for loop: PackedVector2Array in item[1]:
+			var middle := Vector2.ZERO
+			for p in loop:
+				middle += p / loop.size()
+			out["patches"].append({"type": item[0], "at": Vector3(middle.x, 0, middle.y), "poly": loop})
 
 
 ## 전투 구역에 덧붙는 것. 전투가 끝나면 나타난다
@@ -408,7 +409,7 @@ func try_revive() -> float:
 	if state.revives <= 0:
 		return 0.0
 	state.revives -= 1
-	say("긴급 회수 보류")
+	say("긴급 소생! 다시 일어섰습니다.")
 	return game.lisha.max_hp() * state.mods.stat("revive_ratio", RunRules.REVIVE_HEAL)
 
 
@@ -434,7 +435,7 @@ func _cleared() -> void:
 		var prize: Dictionary = chest["prize"].duplicate()
 		prize["amount"] = ceili(prize["amount"] * ratio)
 		chest = {}
-		say("보급 상자: %s" % Rewards.title(prize))
+		say("보급 상자에서 %s을(를) 얻었습니다." % Rewards.title(prize))
 		give(prize, _open_doors)
 		return
 	game.event("room_end", {"kind": state.room["kind"], "hurt": hurt_here})
@@ -449,7 +450,7 @@ func _cleared() -> void:
 		"sealed":
 			if hurt_here:
 				reward = {"type": "heal", "amount": 1}
-				say("봉쇄 구역: 다쳐서 보상이 사라졌다")
+				say("피해를 받아 봉쇄 구역의 보상이 사라졌습니다.")
 	_check_tunnel()
 	if reward.is_empty():
 		_after_reward()
@@ -495,14 +496,14 @@ func _after_reward() -> void:
 	if extras.get("purge", false):
 		game.add_prop(spots[1], {"label": "유물 분해기", "color": Color(0.8, 0.4, 0.4), "action": _purge, "data": {"role": "purge"}})
 	if extras.get("chest", false):
-		game.add_prop(spots[2], {"label": "시간제 보급 상자", "sub": "열면 전투 시작", "color": Color(0.9, 0.7, 0.2),
+		game.add_prop(spots[2], {"label": "시간제 보급 상자", "sub": "열면 전투가 시작됩니다", "color": Color(0.9, 0.7, 0.2),
 			"action": _open_chest, "data": {"role": "chest"}})
 	if extras.get("link", false):
 		var cost := RunRules.LINK_COST + ceili(state.number / 5.0)
 		if state.mods.has_flag("free_link"):
 			cost = 0
 		var side := _spec("link", state.index, {"cost": cost, "exits": _door_specs()})
-		game.add_prop(spots[3], {"label": "연결 지대", "sub": "체력 %d" % cost, "color": Relics.LINES["far"]["color"],
+		game.add_prop(spots[3], {"label": "연결 지대", "sub": "들어가려면 체력 %d" % cost, "color": Relics.LINES["far"]["color"],
 			"action": _leave.bind(side), "data": {"role": "link"}})
 	if extras.get("sealed", false):
 		var prize := Rewards.draw(state, state.rng, [], true)
@@ -517,14 +518,14 @@ func _after_reward() -> void:
 func _boss_down() -> void:
 	var region := state.region
 	state.record["bosses"].append(region)
-	say("%s 돌파" % Regions.ALL[region]["name"])
+	say("%s을(를) 돌파했습니다" % Regions.ALL[region]["name"])
 	var shards: int = save.data["money"]["shard"]
 	_settle_debt()
 	if state.used.has("early_pact"):
 		state.used.erase("early_pact")
 		Companions.count(save, "bryn", 1)
 	if not state.mods.of_source("pact").is_empty() and Companions.deed(save, state, "bryn"):
-		say("브린의 호감도가 올랐다")
+		say("브린의 호감도가 올랐습니다.")
 	for line: String in BossRewards.grant(save, state, region):
 		say(line)
 	_gained("shard", save.data["money"]["shard"] - shards)
@@ -547,17 +548,17 @@ func _settle_debt() -> void:
 	if state.credits >= state.debt:
 		state.credits -= state.debt
 		Companions.count(save, "sirius", state.debt)
-		say("외상 %d 크레딧을 갚았다" % state.debt)
+		say("외상 %d 크레딧을 갚았습니다." % state.debt)
 		if Companions.deed(save, state, "sirius"):
-			say("시리우스의 호감도가 올랐다")
+			say("시리우스의 호감도가 올랐습니다.")
 	else:
 		var pledge := collateral()
 		if pledge.is_empty():
 			state.credits = 0
-			say("외상을 갚지 못해 크레딧을 모두 냈다")
+			say("외상을 다 갚지 못해 크레딧을 모두 냈습니다.")
 		else:
 			change_mods(func() -> void: state.mods.detach("relic", pledge["id"]))
-			say("외상을 갚지 못해 담보를 내주었다: %s" % pledge["data"]["name"])
+			say("외상을 갚지 못해 '%s'을(를) 담보로 내주었습니다." % pledge["data"]["name"])
 	state.debt = 0
 
 
@@ -641,7 +642,7 @@ func _check_tunnel() -> void:
 	state.tunnels["done"].append(room["tunnel"])
 	if room["tunnel"] == state.tunnels["holder"]:
 		state.tunnels["found"] = true
-		say("항로 좌표를 찾았다. 중앙에서 빛의 근원으로 갈 수 있다")
+		say("항로 좌표를 찾았습니다! 중앙 구역에서 빛의 근원으로 갈 수 있습니다.")
 
 
 func _add_doors(specs: Array) -> void:
@@ -677,9 +678,9 @@ func _dress(door: Prop, spec: Dictionary) -> void:
 		door.label = "통로 %d" % (spec["tunnel"] + 1)
 		door.sub = "중간 보스" if state.tunnels["mids"].has(spec["tunnel"]) else ""
 	if spec.get("skull", false):
-		door.sub = "해골: 강한 적"
+		door.sub = "강한 적이 기다립니다"
 	if kind == "garden":
-		door.sub = "강한 힘과 대가"
+		door.sub = "강한 힘에는 대가가 따릅니다"
 	door.data["icon"] = "skull" if spec.get("skull", false) else kind
 	if spec.get("mystery", false):
 		door.label = MapIcons.NAMES["mystery"]
@@ -689,7 +690,7 @@ func _dress(door: Prop, spec: Dictionary) -> void:
 	if kind in ["fight", "trial", "mid"] and not reward.is_empty():
 		door.alt = _reroll.bind(door)
 		if state.dice > 0:
-			door.sub += ("  " if door.sub != "" else "") + "T 다시 뽑기"
+			door.sub += ("  " if door.sub != "" else "") + "T: 다시 뽑기"
 
 
 func _reroll(door: Prop) -> void:
@@ -729,7 +730,7 @@ func _open_doors() -> void:
 func _leave(next: Dictionary) -> void:
 	if next.get("cost", 0) > 0:
 		if game.lisha.hp <= next["cost"]:
-			say("체력이 모자라다")
+			say("체력이 부족합니다.")
 			return
 		game.lisha.hp -= next["cost"]
 	game.event("room_exit", {"kind": state.room["kind"]})
@@ -769,12 +770,12 @@ func _furnish(kind: String) -> void:
 			_add_fountain(Vector3(-5, 0, 0))
 			_add_merchant(Vector3(0, 0, 0), false)
 			if Works.owned(save, "keepsake_rest"):
-				game.add_prop(Vector3(5, 0, 0), {"label": "물건 교체", "color": Color(0.7, 0.6, 0.9), "action": func() -> void: ui.station("keepsakes"),
+				game.add_prop(Vector3(5, 0, 0), {"label": "소지품 바꾸기", "color": Color(0.7, 0.6, 0.9), "action": func() -> void: ui.station("keepsakes"),
 					"data": {"role": "keepsakes"}})
 		"garden":
 			state.used["garden"] = true
 			save.data["seen"]["bryn"] = true
-			game.add_prop(Vector3.ZERO, {"label": "브린", "sub": "계약은 거절할 수 있다", "shape": "person", "color": Color(0.35, 0.15, 0.45), "data": {"role": "garden"},
+			game.add_prop(Vector3.ZERO, {"label": "브린", "sub": "계약은 거절해도 됩니다", "shape": "person", "color": Color(0.35, 0.15, 0.45), "data": {"role": "garden"},
 				"action": _offer_pact.bind(_roll_pacts(), Companions.level(save, "bryn") >= 2)})
 		"story":
 			var story: Dictionary = Regions.ALL[state.region]["story"]
@@ -792,10 +793,10 @@ func _roll_pacts() -> Array:
 
 
 func _offer_pact(ids: Array, again: bool) -> void:
-	var request := {"title": "브린", "who": "bryn", "mood": "offer", "kind": "pact", "ids": ids, "body": "\"선택은 당신 몫입니다. 댓가도 마찬가지일 뿐\"\n계약은 하나만, 판이 끝날 때까지 이어진다",
+	var request := {"title": "브린", "who": "bryn", "mood": "offer", "kind": "pact", "ids": ids, "body": "\"선택은 당신 몫입니다. 댓가도 마찬가지일 뿐\"\n계약은 하나만 맺을 수 있으며, 탐사가 끝날 때까지 이어집니다.",
 		"options": ids.map(Pacts.card)
-				+ [{"title": "거절한다", "note": "대가 없음", "text": "배웅 선물: 크레딧 %d" % Pacts.FAREWELL["amount"]}],
-		"cancel": "조금 더 생각한다", "on_pick": func(i: int) -> void:
+				+ [{"title": "거절하기", "note": "대가 없음", "text": "브린이 배웅 선물로 %d 크레딧을 줍니다." % Pacts.FAREWELL["amount"]}],
+		"cancel": "조금 더 생각하기", "on_pick": func(i: int) -> void:
 			_remove("garden")
 			if i == ids.size():
 				give(Pacts.FAREWELL, Callable())
@@ -809,14 +810,14 @@ func _offer_pact(ids: Array, again: bool) -> void:
 				if prop.data.get("role", "") == "garden":
 					prop.action = _offer_pact.bind(next, false)
 			_offer_pact(next, false)
-		request["reroll_text"] = "다른 열매를 본다 (1번)"
+		request["reroll_text"] = "다른 열매 보기 (1번)"
 	ui.ask(request)
 
 
 func sign_pact(id: String) -> void:
 	change_mods(func() -> void: state.mods.attach("pact", id), false)
 	var pact := Pacts.find(id)
-	say("계약: %s" % pact["name"])
+	say("계약을 맺었습니다: %s" % pact["name"])
 	if pact.has("now"):
 		give(pact["now"], Callable())
 
@@ -830,7 +831,7 @@ func _tell(story: Dictionary) -> void:
 func _add_fountain(at: Vector3) -> void:
 	game.add_prop(at, {"label": "치료 장치", "color": Color(0.4, 0.95, 0.6), "data": {"role": "fountain"}, "action": func() -> void:
 		game.lisha.heal(game.lisha.max_hp() * state.mods.stat("fountain_heal", RunRules.FOUNTAIN_HEAL))
-		say("체력을 회복했다")
+		say("체력을 회복했습니다.")
 		_remove("fountain")})
 
 
@@ -885,12 +886,12 @@ func price_of(item: Dictionary) -> int:
 func _sell(title: String, stock: Array) -> void:
 	var options: Array = []
 	var lender := title == "시리우스 상점" and can_borrow()
-	var body := "가진 크레딧 %d" % state.credits
+	var body := "가진 크레딧  %d" % state.credits
 	if state.debt > 0:
-		body += "   갚을 외상 %d (%s 보스를 쓰러뜨린 뒤)" % [state.debt, Regions.ALL[state.debt_due]["name"]]
+		body += "     갚을 외상  %d (%s의 보스를 쓰러뜨린 뒤)" % [state.debt, Regions.ALL[state.debt_due]["name"]]
 	for item: Dictionary in stock:
 		var sold: bool = item.get("sold", false)
-		options.append({"title": item["name"], "note": "팔림" if sold else "%d 크레딧" % price_of(item), "text": item.get("desc", ""),
+		options.append({"title": item["name"], "note": "품절" if sold else "%d 크레딧" % price_of(item), "text": Mods.fill(item.get("desc", "")),
 			"enabled": not sold and state.credits >= price_of(item) and _sellable(item["give"])})
 		if lender and not sold and state.credits < price_of(item) and _on_credit(item):
 			options[-1]["note"] = "외상 %d 크레딧" % loan_of(item)
@@ -908,7 +909,7 @@ func _sell(title: String, stock: Array) -> void:
 			state.debt = loan_of(item)
 			state.debt_due = _due_region()
 			state.record.get_or_add("loans", []).append({"debt": state.debt, "from": int(state.record.get("earned", 0)), "held": state.credits})
-			say("시리우스 론: 갚을 크레딧 %d" % state.debt)
+			say("외상으로 샀습니다. 갚을 돈은 %d 크레딧입니다." % state.debt)
 		else:
 			return
 		item["sold"] = true
@@ -961,7 +962,7 @@ func _purge() -> void:
 	var options: Array = []
 	for entry: Dictionary in owned:
 		options.append({"title": entry["data"]["name"], "note": "+%d 크레딧" % RunRules.SELL[entry["data"].get("tier", 1) - 1], "text": Mods.describe(entry["data"], entry)})
-	ui.ask({"title": "유물 분해기", "body": "유물 하나를 크레딧으로 바꾼다", "options": options, "cancel": "그만두기", "on_pick": func(i: int) -> void:
+	ui.ask({"title": "유물 분해기", "body": "유물 하나를 크레딧으로 바꿀 수 있습니다.", "options": options, "cancel": "그만두기", "on_pick": func(i: int) -> void:
 		state.credits += RunRules.SELL[owned[i]["data"].get("tier", 1) - 1]
 		state.mods.detach("relic", owned[i]["id"])
 		_remove("purge")})
@@ -978,7 +979,7 @@ func _open_chest() -> void:
 
 func _setup_trial(lines: Array) -> void:
 	for i in 2:
-		game.add_prop(_center() + Vector3(-3.0 + 6.0 * i, 0, 0), {"label": "%s 유물" % Relics.LINES[lines[i]]["name"], "sub": "고르지 않은 쪽이 방해한다", "shape": "orb",
+		game.add_prop(_center() + Vector3(-3.0 + 6.0 * i, 0, 0), {"label": "%s 유물" % Relics.LINES[lines[i]]["name"], "sub": "고르지 않은 쪽의 힘이 방해합니다", "shape": "orb",
 			"color": Relics.LINES[lines[i]]["color"], "data": {"role": "trial"}, "action": _pick_trial.bind(lines[i], lines[1 - i])})
 
 
@@ -1028,7 +1029,7 @@ func give(reward: Dictionary, done: Callable) -> void:
 			for i in mini(amount, owned.size()):
 				var entry: Dictionary = owned.pop_at(state.rng.randi_range(0, owned.size() - 1))
 				entry["level"] += 1
-				say("%s 레벨 %d" % [entry["data"]["name"], entry["level"]])
+				say("'%s'의 레벨이 %d(으)로 올랐습니다." % [entry["data"]["name"], entry["level"]])
 		"rarity_up":
 			var owned := state.mods.of_source("relic").filter(func(e: Dictionary) -> bool: return e["rarity"] < 2 and e["data"].get("tier", 1) == 1 and e["data"]["line"] != "far")
 			for i in mini(amount, owned.size()):
@@ -1066,7 +1067,7 @@ func give(reward: Dictionary, done: Callable) -> void:
 				game.lisha.hp -= reward["hp"]
 				state.credits += amount
 			else:
-				say("체력이 모자라다")
+				say("체력이 부족합니다.")
 		_:
 			var got := roundi(state.mods.stat(reward["type"] + "_gain", amount))
 			save.gain(reward["type"], got)
@@ -1111,7 +1112,7 @@ func _pick_relic(line: String, boost: bool, done: Callable) -> void:
 		request["reroll"] = func() -> void:
 			state.pick_dice -= 1
 			_pick_relic(line, boost, done)
-		request["reroll_text"] = "다시 뽑기 (%d)" % state.pick_dice
+		request["reroll_text"] = "다시 뽑기 (%d번 남음)" % state.pick_dice
 	ui.ask(request)
 
 
@@ -1136,7 +1137,7 @@ func _pick_level(amount: int, done: Callable) -> void:
 	var owned: Array[Dictionary] = []
 	while owned.size() < _choices() and not pool.is_empty():
 		owned.append(pool.pop_at(state.rng.randi_range(0, pool.size() - 1)))
-	ui.ask({"title": "공명석: 레벨 +%d" % amount, "guard": PICK_GUARD, "options": owned.map(func(e: Dictionary) -> Dictionary:
+	ui.ask({"title": "공명석: 레벨을 %d 올릴 유물을 고르세요" % amount, "guard": PICK_GUARD, "options": owned.map(func(e: Dictionary) -> Dictionary:
 			var next := e.merged({"level": e["level"] + amount}, true)
 			return {"title": e["data"]["name"], "note": "레벨 %d → %d" % [e["level"], next["level"]], "text": Mods.describe(e["data"], next)}),
 		"on_pick": func(i: int) -> void:
@@ -1148,6 +1149,7 @@ func _pick_level(amount: int, done: Callable) -> void:
 # --- 화면 ---
 
 func say(text: String) -> void:
+	text = Words.josa(text)
 	notice = text if notice_time <= 0.0 else notice + "\n" + text
 	notice_time = 3.0
 

@@ -82,7 +82,7 @@ func _button(box: VBoxContainer, text: String, action: Callable) -> Button:
 
 func show_result(won: bool) -> void:
 	var stats := game.stats
-	result_label.text = "%s\n\n전투 시간  %.1f초\n도달 물결  %d/%d\n받은 피해  %d\n막은 피해  %d\nE 사용  %d회" % [
+	result_label.text = "%s\n\n전투 시간  %.1f초\n도달 웨이브  %d/%d\n받은 피해  %d\n막은 피해  %d\nE 사용  %d회" % [
 		"승리" if won else "패배", stats["time"], stats["wave"], Balance.WAVES.size(),
 		roundi(stats["taken"]), roundi(stats["blocked"]), stats["e_used"]]
 	result_panel.visible = true
@@ -120,12 +120,10 @@ func _draw_hud() -> void:
 	if lisha.over > 0.0:
 		var over_rect := Rect2(24, size.y - 76, 300, 18)
 		_bar(over_rect, lisha.over / Balance.OVER_MAX, Color(0.35, 0.8, 1.0))
-		_text(over_rect.get_center() + Vector2(0, 6), "과생명 %d" % ceili(lisha.over), 15)
+		_text(over_rect.get_center() + Vector2(0, 6), "보호막 %d" % ceili(lisha.over), 15)
 	if not lisha.statuses.is_empty():
 		_text(Vector2(174, size.y - 86 if lisha.over > 0.0 else size.y - 62), Status.summary(lisha), 17, Color(0.7, 0.85, 1.0))
 	_draw_slots(size)
-	if game.stage != null and game.stage.theme != "":
-		_text(Vector2(size.x - 130, 26), "F2 %s   F3 카메라 %d도" % ["2.5D" if Look.on else "도형", int(game.camera_rig.pitch)], 14, Color(0.75, 0.78, 0.9))
 	if game.host != null:
 		game.host.draw(self, size)
 		return
@@ -134,7 +132,7 @@ func _draw_hud() -> void:
 	# 물결
 	var waves := game.waves
 	if waves.wave > 0:
-		var title := "물결 %d/%d" % [waves.wave, Balance.WAVES.size()]
+		var title := "웨이브 %d/%d" % [waves.wave, Balance.WAVES.size()]
 		_text(Vector2(size.x * 0.5, 38), title, 26)
 		if waves.banner > 0.0:
 			_text(Vector2(size.x * 0.5, size.y * 0.28), title, 64, Color(1.0, 0.9, 0.4))

@@ -44,12 +44,12 @@ func in_hand() -> bool:
 func state_name() -> String:
 	match state:
 		State.HAND:
-			return "손"
+			return "들고 있음"
 		State.OUT:
-			return "나감"
+			return "날아가는 중"
 		State.HOVER:
-			return "머묾"
-	return "귀환"
+			return "공중에 머무는 중"
+	return "돌아오는 중"
 
 
 func throw_shield(dir: Vector3) -> void:

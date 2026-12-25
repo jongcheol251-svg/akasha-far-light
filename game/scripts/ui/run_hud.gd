@@ -13,7 +13,7 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	var lines: Array[String] = ["크레딧 %d" % state.credits]
 	if state.debt > 0:
 		var pledge := run.collateral()
-		lines.append("%s 보스 뒤 외상 %d" % [Regions.ALL[state.debt_due]["name"], state.debt])
+		lines.append("%s 보스 뒤 갚을 외상 %d" % [Regions.ALL[state.debt_due]["name"], state.debt])
 		if state.credits < state.debt and not pledge.is_empty():
 			lines.append("담보: %s" % pledge["data"]["name"])
 	for pact in state.mods.of_source("pact"):
@@ -21,14 +21,14 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		lines.append("대가: %s" % Pacts.cost_of(pact["id"])["name"])
 		lines.append("계약: %s" % Pacts.gain_of(pact["id"])["name"])
 	if state.revives > 0:
-		lines.append("긴급 회수 보류 %d" % state.revives)
+		lines.append("긴급 소생 %d" % state.revives)
 	if state.dice > 0:
 		lines.append("다시 뽑기 %d" % state.dice)
 	var limit := state.mods.stat("time_limit", 0.0)
 	if limit > 0.0:
 		var left := int(ceilf(maxf(limit - state.region_time, 0.0)))
 		@warning_ignore("integer_division")
-		lines.append("기한 %d:%02d" % [left / 60, left % 60])
+		lines.append("남은 시간 %d:%02d" % [left / 60, left % 60])
 	for i in lines.size():
 		hud._text(Vector2(size.x - 110, size.y - 30 - i * 26), lines[i], 19, Color(1.0, 0.85, 0.45))
 	if run.can_call():
@@ -46,10 +46,10 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		var rect := Rect2(size.x * 0.5 - 260, 44 + row * 34, 520, 18)
 		hud._bar(rect, boss.hp / boss.max_hp, Color(0.45, 0.45, 0.5) if boss.is_warded() else Color(0.9, 0.25, 0.25))
 		var title: String = boss.data["name"] + ("  ×%d" % (boss.bars.size() - boss.bar) if boss.bars.size() - boss.bar > 1 else "")
-		hud._text(rect.get_center() + Vector2(0, 6), title + ("  (무적: 부른 적을 먼저)" if boss.is_warded() else ""), 15)
+		hud._text(rect.get_center() + Vector2(0, 6), title + ("  (불러낸 적을 먼저 쓰러뜨리세요)" if boss.is_warded() else ""), 15)
 		row += 1
 	if not run.chest.is_empty():
-		hud._text(Vector2(size.x * 0.5, 130), "보급 상자 %.1f초" % run.chest["left"], 26, Color(1.0, 0.85, 0.3))
+		hud._text(Vector2(size.x * 0.5, 130), "보급 상자가 닫히기까지 %.1f초" % run.chest["left"], 26, Color(1.0, 0.85, 0.3))
 	if run.notice_time > 0.0:
 		var parts := run.notice.split("\n")
 		for i in parts.size():

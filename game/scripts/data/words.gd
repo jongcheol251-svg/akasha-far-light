@@ -1,0 +1,76 @@
+class_name Words
+extends RefCounted
+## 화면에 보이는 글의 공통 처리: 모험가마다 다른 기술 이름, 받침에 맞는 조사, 용어 풀이.
+## 글의 기준은 studio/design/text-guide.md
+
+## 설명에 나오는 용어. 카드 아래에 작은 글씨로 한 번만 풀어 준다
+const TERMS := {
+	"채무": "1.1초가 지나면 한꺼번에 터지는 피해입니다.",
+	"약화": "적이 주는 피해가 30% 줄어듭니다.",
+	"표적": "치명타를 맞기 쉬워지는 표시입니다. 6초 동안 이어집니다.",
+	"노출": "등 뒤에서 맞으면 더 아픈 상태입니다.",
+	"취기": "4초 동안 피해를 받으며, 5번까지 쌓입니다.",
+	"서리": "쌓일수록 느려집니다. 10번까지 쌓입니다.",
+	"균열": "움직이는 동안 피해를 받습니다.",
+	"감전": "공격하려는 순간 피해를 받습니다.",
+	"칼날 폭풍": "안에 들어온 적을 계속 벱니다.",
+	"막기 반격": "공격을 막아 낸 순간 저절로 나가는 반격입니다.",
+	"보호막": "체력보다 먼저 줄어드는 여분의 체력입니다.",
+	"긴급 소생": "쓰러졌을 때 그 자리에서 다시 일어섭니다.",
+}
+const PAIRS := {"을(를)": ["을", "를"], "이(가)": ["이", "가"], "은(는)": ["은", "는"], "과(와)": ["과", "와"]}
+
+## 지금 조작하는 모험가. 설명에 나오는 기술 이름이 이 사람의 것으로 바뀐다
+static var hero: String = "lisha"
+
+
+## 설명의 빈칸에 들어갈 기술 이름
+static func names() -> Dictionary:
+	return Heroes.ALL[hero]["words"]
+
+
+## 받침에 맞는 조사로 바꾼다: "방패을(를)" → "방패를", "30(으)로" → "30으로"
+static func josa(text: String) -> String:
+	for mark: String in PAIRS:
+		var at := text.find(mark)
+		while at > 0:
+			text = text.substr(0, at) + PAIRS[mark][0 if _final(text, at) > 0 else 1] + text.substr(at + mark.length())
+			at = text.find(mark)
+	var ro := text.find("(으)로")
+	while ro > 0:
+		# 받침이 ㄹ이면 '로'
+		text = text.substr(0, ro) + ("로" if _final(text, ro) in [0, 8] else "으로") + text.substr(ro + 4)
+		ro = text.find("(으)로")
+	return text
+
+
+## at 바로 앞 글자의 받침 번호. 0이면 없음, 8이면 ㄹ
+static func _final(text: String, at: int) -> int:
+	var code := text.unicode_at(at - 1)
+	if code >= 0xAC00 and code <= 0xD7A3:
+		return (code - 0xAC00) % 28
+	# 숫자는 읽는 소리대로: 영 일 이 삼 사 오 육 칠 팔 구
+	if code >= 48 and code <= 57:
+		return [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][code - 48]
+	return 0
+
+
+## 줄이 낱말 가운데에서 끊기지 않게, 붙어 있는 한글 사이에 보이지 않는 이음표(U+2060)를 넣는다
+static func whole(text: String) -> String:
+	var out := ""
+	for i in text.length():
+		out += text[i]
+		if i + 1 < text.length() and text[i] not in [" ", "\n"] and text[i + 1] not in [" ", "\n"]:
+			out += "\u2060"
+	return out
+
+
+## 이 글에 나온 용어의 풀이
+static func notes(text: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for word: String in TERMS:
+		var at := text.find(word)
+		# "서리 계열"은 유물의 갈래 이름이므로 풀지 않는다
+		if at >= 0 and not text.substr(at + word.length()).begins_with(" 계열"):
+			out.append("%s: %s" % [word, TERMS[word]])
+	return out

@@ -3,7 +3,7 @@ extends "res://tests/bot.gd"
 ## 새 적의 공격과 장판, 기둥, 지원 요청, 보상과 문 고르기만 더한다.
 
 const DOOR_VALUE := {"relic": 10.0, "trial": 8.0, "upgrade": 10.0, "life": 8.0, "resonance": 7.0, "swift": 7.0, "credits": 6.0, "heal": 5.0}
-const RARITIES := ["일반", "희귀", "영웅", "전승"]
+const RARITIES := ["일반", "희귀", "영웅", "신화"]
 
 var run: Object
 ## 가시 정원에서 할 일: random, none(들러서 거절), skip(지나침), 또는 계약 이름(비교 시험용. 나오지 않았어도 그 계약을 맺는다)
@@ -369,7 +369,7 @@ func answer(request: Dictionary) -> void:
 		for r in RARITIES.size():
 			if note.contains(RARITIES[r]):
 				score += r
-		if String(options[i].get("text", "")).contains("바뀜"):
+		if String(options[i].get("text", "")).contains("대신합니다"):
 			score -= 1.5
 		if score > top:
 			top = score

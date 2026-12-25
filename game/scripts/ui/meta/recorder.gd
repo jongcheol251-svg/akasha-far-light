@@ -11,8 +11,8 @@ func money_ids() -> Array:
 
 func note_text() -> String:
 	if MetaRules.side_b_open(save):
-		return "줄마다 A와 B 가운데 하나만 켠다"
-	return "B 쪽은 기록 조각을 모두 %d개 모으면 열린다 (지금 %d)" % [RecorderData.SIDE_B_SHARDS, int(save.data["totals"].get("shard", 0))]
+		return "줄마다 A와 B 가운데 하나만 켤 수 있습니다."
+	return "기록 조각을 모두 %d개 모으면 B 쪽도 열립니다. (지금까지 %d개)" % [RecorderData.SIDE_B_SHARDS, int(save.data["totals"].get("shard", 0))]
 
 
 func fill() -> void:
@@ -24,7 +24,7 @@ func fill() -> void:
 				MetaRules.open_rows(save, i)
 				changed()]], DIM)
 	var back := MetaRules.recorder_spent(save)
-	row("모두 지우기", "쓴 기록 조각 %d개를 돌려받는다" % back, [["카드 %d" % RecorderData.RESET_CARDS, back > 0 and save.data["money"]["card"] >= RecorderData.RESET_CARDS,
+	row("모두 초기화", "지금까지 쓴 기록 조각 %d개를 모두 돌려받습니다." % back, [["카드 %d" % RecorderData.RESET_CARDS, back > 0 and save.data["money"]["card"] >= RecorderData.RESET_CARDS,
 		func() -> void:
 			MetaRules.reset_recorder(save)
 			changed()]])

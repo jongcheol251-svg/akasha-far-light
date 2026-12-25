@@ -77,13 +77,25 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 	button.add_child(inner)
 	var dim := Color(0.55, 0.57, 0.62) if button.disabled else Color.WHITE
 	var parts := [[option.get("note", ""), 15, option.get("color", Color(1.0, 0.85, 0.45)) * dim],
-		[option["title"], 22, dim], [option.get("text", ""), 16, Color(0.8, 0.84, 0.9) * dim]]
+		[option["title"], 22, dim], [option.get("text", ""), 16, Color(0.8, 0.84, 0.9) * dim],
+		["\n".join(Words.notes(option.get("text", ""))), 13, Color(0.6, 0.66, 0.78) * dim]]
 	for part: Array in parts:
 		if part[0] == "":
 			continue
-		var label := add_label(part[0], part[1], part[2], inner)
+		var label := add_label(Words.whole(part[0]), part[1], part[2], inner)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 카드의 높이를 글에 맞춘다
+	button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, _height(parts, button.custom_minimum_size.x - 24.0) + 36.0)
+
+
+static func _height(parts: Array, width: float) -> float:
+	var font := shared_theme().default_font
+	var out := 0.0
+	for part: Array in parts:
+		if part[0] != "":
+			out += font.get_multiline_string_size(Words.whole(part[0]), HORIZONTAL_ALIGNMENT_CENTER, width, part[1]).y + 10.0
+	return out
 
 
 func _pick(index: int) -> void:

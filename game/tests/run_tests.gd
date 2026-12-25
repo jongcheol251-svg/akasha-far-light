@@ -1207,7 +1207,7 @@ func _t_end() -> void:
 	_hurt(5000.0, Vector3.ZERO)
 	await _secs(1.2)
 	_check(not game.won and game.hud.result_label.text.begins_with("패배"), "패배 결과창")
-	for word: String in ["전투 시간", "도달 물결", "받은 피해", "막은 피해", "E 사용"]:
+	for word: String in ["전투 시간", "도달 웨이브", "받은 피해", "막은 피해", "E 사용"]:
 		_check(word in game.hud.result_label.text, "결과 항목 " + word)
 	_near(game.stats["taken"], 110.0, "받은 피해(과생명 흡수 10 포함)")
 	game.hud.restart_button.pressed.emit()

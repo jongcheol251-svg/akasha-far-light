@@ -18,7 +18,7 @@ func _go() -> void:
 			soak_range = [int(parts[0]), int(parts[1])]
 			item = "soak"
 		only.append(item)
-	for test: Callable in [_t_relics, _t_offers, _t_soak]:
+	for test: Callable in [_t_words, _t_relics, _t_offers, _t_soak]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1173,6 +1173,20 @@ func _ids(offers: Array) -> Array:
 	return offers.map(func(o: Dictionary) -> String: return o["id"])
 
 
+## 화면의 글: 조사가 맞고, 메모처럼 끊기지 않고, 빈칸이 남지 않는다
+func _t_words() -> void:
+	_check(Words.josa("방패을(를) 드론은(는) 30(으)로 7(으)로 볼트(으)로 검이(가)") == "방패를 드론은 30으로 7로 볼트로 검이", "조사: " + Words.josa("방패을(를) 드론은(는) 30(으)로 7(으)로 볼트(으)로 검이(가)"))
+	_check(Words.notes("서리 계열").is_empty() and Words.notes("채무를 지웁니다.").size() == 1, "용어 풀이")
+	for hero: String in Heroes.ALL:
+		Words.hero = hero
+		for source: String in ["relic", "upgrade", "keepsake", "recorder", "contract", "form", "vending", "item"]:
+			var table := Catalog.table(source)
+			for id: String in table:
+				var text := Mods.describe(table[id], {"level": 1, "data": table[id]})
+				_check(text.ends_with("다.") and not text.contains("{") and not text.contains("(를)") and not text.contains("(으)") and not text.contains("(가)"), "%s의 글 %s: %s" % [hero, id, text])
+	Words.hero = "lisha"
+
+
 func _t_offers() -> void:
 	# 빈 칸 우선
 	for i in 200:
@@ -1268,7 +1282,7 @@ func _t_offers() -> void:
 	Offers.apply(state, far[0])
 	var again := RunState.from_dict(state.to_dict())
 	_check(again.mods.find("relic", far[0]["id"]).get("then") == far[0]["then"], "짝이 저장됨")
-	_check(Offers.card(state, far[1])["text"].contains("그 뒤"), "카드에 축복 설명")
+	_check(Offers.card(state, far[1])["text"].contains("그 뒤로는"), "카드에 축복 설명")
 	# 만난 계열은 4개까지
 	state = _fresh(13, ["storm_attack", "tide_q", "bond_magic", "debt_dash"])
 	_check(Offers.lines(state) == ["storm", "tide", "bond", "debt"], "계열 4개: %s" % str(Offers.lines(state)))

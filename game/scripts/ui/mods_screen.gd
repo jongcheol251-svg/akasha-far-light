@@ -2,7 +2,7 @@ class_name ModsScreen
 extends Screen
 ## 지금 가진 유물과 보정 목록(I)
 
-const GROUPS := {"pact": "브린의 계약", "relic": "유물", "upgrade": "개조 부품", "item": "강화", "vending": "판매기 품목", "keepsake": "물건", "form": "장비 형태",
+const GROUPS := {"pact": "브린의 계약", "relic": "유물", "upgrade": "개조 부품", "item": "생명 유지 장치", "vending": "자동 판매기에서 산 물건", "keepsake": "소지품", "form": "장비 형태",
 	"recorder": "항해 기록기", "contract": "위험 항로 계약"}
 
 
@@ -14,7 +14,7 @@ func build() -> void:
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 18)
 	box.add_child(head)
-	add_label("가진 것", 28, Color(1.0, 0.9, 0.55), head)
+	add_label("가진 유물과 효과", 28, Color(1.0, 0.9, 0.55), head)
 	add_button("지도 (M)", _open_map, head)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
@@ -35,12 +35,12 @@ func build() -> void:
 				text = "[%s] %s 레벨 %d  " % [Offers.RARITY_NAMES[entry["rarity"]], entry["data"]["name"], entry["level"]]
 			text += Mods.describe(entry["data"], entry) if source != "pact" else Pacts.describe(entry["id"]).replace("\n", "   ")
 			if entry["left"] > 0:
-				text += "  (남은 전투 %d)" % entry["left"]
-			var label := add_label(text, 17, Color.WHITE, list)
+				text += "  (전투 %d번 남음)" % entry["left"]
+			var label := add_label(Words.whole(text), 17, Color.WHITE, list)
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if list.get_child_count() == 0:
-		add_label("아직 가진 것이 없다", 18, Color(0.7, 0.72, 0.78), list)
+		add_label("아직 모은 유물이 없습니다.", 18, Color(0.7, 0.72, 0.78), list)
 	add_button("닫기 (I)", close)
 
 

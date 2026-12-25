@@ -29,10 +29,12 @@ func _go() -> void:
 	var only := OS.get_cmdline_user_args()
 	for item: String in Rooms.ALL if only.is_empty() else only:
 		var region := item.get_slice(":", 0)
-		for number in Rooms.ALL[region].size():
+		# 보스방은 일반 방의 번호 뒤에 이어진다(starfall은 6~8, 나머지는 6)
+		var shapes: Array = Rooms.ALL[region] + Rooms.BOSSES[region]
+		for number in shapes.size():
 			if item.contains(":") and not str(number) in item.get_slice(":", 1).split(","):
 				continue
-			var shape: Dictionary = Rooms.ALL[region][number]
+			var shape: Dictionary = shapes[number]
 			for mirror: bool in [false, true]:
 				var floor := RoomFloor.make(shape, mirror)
 				var title := "%s%s" % [shape["name"], " 뒤집음" if mirror else ""]

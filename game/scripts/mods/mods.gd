@@ -191,11 +191,18 @@ static func value(v: Variant, entry: Dictionary) -> float:
 
 
 ## 설명의 {이름}을 show의 값으로 채운다. percent면 백분율, flat이면 FLAT_SCALE을 곱해 보여 준다
+## 설명의 빈칸을 수치와 지금 모험가의 기술 이름으로 채운다
+static func fill(text: String, values: Dictionary = {}) -> String:
+	return Words.josa(text.format(values).format(Words.names()))
+
+
 static func describe(data: Dictionary, entry: Dictionary = {}) -> String:
 	var values := {}
+	var empty := data.has("zero")
 	for key: String in data.get("show", {}):
 		var spec: Variant = data["show"][key]
 		var number := value(spec, entry)
+		empty = empty and is_zero_approx(number)
 		# abs: 낮추는 수치(음수)를 설명에서 크기만 보여 준다
 		if spec is Dictionary and spec.get("abs", false):
 			number = absf(number)
@@ -205,7 +212,8 @@ static func describe(data: Dictionary, entry: Dictionary = {}) -> String:
 			values[key] = "%s%%" % String.num(number * 100.0, 1).trim_suffix(".0")
 		else:
 			values[key] = String.num(number, 1).trim_suffix(".0")
-	return String(data.get("desc", "")).format(values)
+	# 아직 강화하지 않은 장비는 "0% 늘어납니다" 대신 zero를 보여 준다
+	return fill(String(data["zero"] if empty else data.get("desc", "")), values)
 
 
 # --- 사건 ---

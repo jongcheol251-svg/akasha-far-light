@@ -82,3 +82,31 @@ const ALL := {
 			"doors": [Vector2(-20, -8.5), Vector2(-10, -15), Vector2(6, -6)], "center": Vector2(-12, -8.5), "start": Vector2(13, 10)},
 	],
 }
+
+## 보스방의 모양. 순서는 Regions의 bosses와 같다. 적의 공격 범위가 넓으므로 가운데 폭 16은 비워 둔다
+const BOSSES := {
+	"starfall": [
+		{"name": "강습 활주로", "outer": [Vector2(-22, -7), Vector2(-9, -7), Vector2(-6, -11), Vector2(6, -11), Vector2(9, -7), Vector2(22, -7), Vector2(22, 7), Vector2(9, 7), Vector2(6, 11), Vector2(-6, 11), Vector2(-9, 7), Vector2(-22, 7)],
+			"doors": [Vector2(-15.5, -7), Vector2(0, -11), Vector2(15.5, -7)], "center": Vector2(0, -4), "start": Vector2(0, 7)},
+		{"name": "전파탑 옥상", "outer": [Vector2(-9, -14), Vector2(9, -14), Vector2(9, -10), Vector2(18, -10), Vector2(18, 10), Vector2(9, 10), Vector2(9, 14), Vector2(-9, 14), Vector2(-9, 10), Vector2(-18, 10), Vector2(-18, -10), Vector2(-9, -10)],
+			"holes": [[Vector2(-12, -2.5), Vector2(-9.5, -2.5), Vector2(-9.5, 2.5), Vector2(-12, 2.5)], [Vector2(9.5, -2.5), Vector2(12, -2.5), Vector2(12, 2.5), Vector2(9.5, 2.5)]],
+			"doors": [Vector2(-13.5, -10), Vector2(0, -14), Vector2(13.5, -10)], "center": Vector2(0, -5), "start": Vector2(0, 10)},
+		{"name": "정화조 광장", "outer": [Vector2(-17, -12.5), Vector2(-4, -12.5), Vector2(-4, -8.5), Vector2(4, -8.5), Vector2(4, -12.5), Vector2(17, -12.5), Vector2(17, 4.5), Vector2(10, 12.5), Vector2(-10, 12.5), Vector2(-17, 4.5)],
+			"doors": [Vector2(-10.5, -12.5), Vector2(0, -8.5), Vector2(10.5, -12.5)], "center": Vector2(0, -3), "start": Vector2(0, 8.5)},
+	],
+	"ohsone": [
+		{"name": "세계뱀의 신전", "outer": [Vector2(-8, -15), Vector2(8, -15), Vector2(15, -10), Vector2(19, -4), Vector2(19, 5), Vector2(15, 11), Vector2(8, 15), Vector2(-8, 15), Vector2(-15, 11), Vector2(-19, 5), Vector2(-19, -4), Vector2(-15, -10)],
+			"shallows": [[Vector2(-14.5, -6), Vector2(-11, -9), Vector2(-8.5, -8), Vector2(-8, -3), Vector2(-7, 1), Vector2(-8, 5), Vector2(-10, 8.5), Vector2(-13, 7), Vector2(-14.5, 1)], [Vector2(14.5, 1), Vector2(13, 7), Vector2(10, 8.5), Vector2(8, 5), Vector2(7, 1), Vector2(8, -3), Vector2(8.5, -8), Vector2(11, -9), Vector2(14.5, -6)]],
+			"doors": [Vector2(-19, 0), Vector2(0, -15), Vector2(19, 0)], "center": Vector2(0, -5), "start": Vector2(0, 10.5)},
+	],
+	"akitsu": [
+		{"name": "대용광로 투기장", "outer": [Vector2(-17, -12.5), Vector2(17, -12.5), Vector2(20, -9.5), Vector2(20, 9.5), Vector2(17, 12.5), Vector2(-17, 12.5), Vector2(-20, 9.5), Vector2(-20, -9.5)],
+			"holes": [[Vector2(-13, -4), Vector2(-10.5, -4), Vector2(-9.5, -3), Vector2(-9.5, 3), Vector2(-10.5, 4), Vector2(-13, 4), Vector2(-14, 3), Vector2(-14, -3)], [Vector2(10.5, -4), Vector2(13, -4), Vector2(14, -3), Vector2(14, 3), Vector2(13, 4), Vector2(10.5, 4), Vector2(9.5, 3), Vector2(9.5, -3)]],
+			"doors": [Vector2(-10, -12.5), Vector2(0, -12.5), Vector2(10, -12.5)], "center": Vector2(0, -5), "start": Vector2(0, 8.5)},
+	],
+	"outer": [
+		{"name": "빛의 제단", "outer": [Vector2(-9, -15), Vector2(9, -15), Vector2(18, -8), Vector2(18, 8), Vector2(9, 15), Vector2(-9, 15), Vector2(-18, 8), Vector2(-18, -8)],
+			"rifts": [[Vector2(7.3, -6.9), Vector2(9.1, -9.3), Vector2(11.6, -11.1), Vector2(14.1, -13.6), Vector2(15.6, -11.8), Vector2(13, -9.4), Vector2(10.5, -7.7), Vector2(7.9, -6.1)], [Vector2(7.9, 6.1), Vector2(10.7, 7.5), Vector2(12.8, 9.7), Vector2(15.6, 11.7), Vector2(14.1, 13.5), Vector2(11.3, 11.4), Vector2(9.3, 9.1), Vector2(7.3, 6.9)], [Vector2(-7.3, 6.9), Vector2(-9.1, 9.3), Vector2(-11.6, 11.1), Vector2(-14.1, 13.6), Vector2(-15.6, 11.8), Vector2(-13, 9.4), Vector2(-10.5, 7.7), Vector2(-7.9, 6.1)], [Vector2(-7.9, -6.1), Vector2(-10.7, -7.5), Vector2(-12.8, -9.7), Vector2(-15.6, -11.7), Vector2(-14.1, -13.5), Vector2(-11.3, -11.4), Vector2(-9.3, -9.1), Vector2(-7.3, -6.9)]],
+			"doors": [Vector2(-18, 0), Vector2(0, -15), Vector2(18, 0)], "center": Vector2(0, -5), "start": Vector2(0, 10.5)},
+	],
+}

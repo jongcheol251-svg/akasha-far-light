@@ -26,7 +26,8 @@ const DOUBLE_AREA := 600.0
 static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumberGenerator) -> void:
 	var floor: RoomFloor = out.get("floor")
 	var center: Vector3 = floor.center if floor != null else Vector3.ZERO
-	var times := 2 if floor != null and floor.area > DOUBLE_AREA else 1
+	# 보스방은 넓어도 한 벌만 놓는다. 보스의 공격이 이미 바닥을 채운다
+	var times := 2 if floor != null and floor.area > DOUBLE_AREA and not boss else 1
 	var half: Vector2 = out["half"]
 	var cut: float = out["cut"]
 	var start: Vector3 = out["start"]

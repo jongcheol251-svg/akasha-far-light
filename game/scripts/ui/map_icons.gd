@@ -2,11 +2,11 @@ class_name MapIcons
 extends RefCounted
 ## 지도와 문에 함께 쓰는 그림. 도형으로 그린다. r은 그림의 반지름
 
-const NAMES := {"fight": "전투", "skull": "해골: 강한 적", "mid": "중간 보스", "shop": "시리우스 상점", "fountain": "치료 장치",
+const NAMES := {"fight": "전투", "skull": "강한 적", "mid": "중간 보스", "shop": "시리우스 상점", "fountain": "치료 장치",
 	"garden": "가시 정원", "mystery": "알 수 없는 구역", "boss": "보스", "empty": "빈 구역", "hub": "중앙 구역"}
-const ABOUT := {"fight": "이기면 보상을 얻는다", "skull": "적이 강하고 재화 보상이 많다", "mid": "이기면 강화된 유물을 얻는다", "shop": "크레딧으로 물건을 산다",
-	"fountain": "체력을 회복한다", "garden": "브린이 힘과 대가를 권한다", "mystery": "들어가야 안다", "boss": "이기면 다음 지역으로 간다", "empty": "싸움이 없다",
-	"hub": "통로 다섯 개가 만나는 곳"}
+const ABOUT := {"fight": "적을 모두 쓰러뜨리면 보상을 얻습니다.", "skull": "적이 더 강한 대신, 탐사선에 가져갈 보상이 많습니다.", "mid": "쓰러뜨리면 더 좋은 유물을 얻습니다.", "shop": "크레딧으로 물건을 살 수 있습니다.",
+	"fountain": "체력을 회복할 수 있습니다.", "garden": "브린이 대가를 받고 힘을 빌려줍니다.", "mystery": "들어가 봐야 알 수 있습니다.", "boss": "쓰러뜨리면 다음 지역으로 갈 수 있습니다.", "empty": "적이 없는 조용한 구역입니다.",
+	"hub": "다섯 개의 통로가 만나는 곳입니다."}
 
 
 static func draw(on: CanvasItem, kind: String, at: Vector2, r: float, color: Color) -> void:

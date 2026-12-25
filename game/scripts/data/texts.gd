@@ -1,6 +1,6 @@
 class_name Texts
 extends RefCounted
-## 대사. 인물의 소유자가 있으므로 모두 임시이며 확정 대사가 아니다. 화면에도 (임시)로 보인다.
+## 대사. 인물의 소유자가 있으므로 모두 임시이며 확정 대사가 아니다. '(임시)'는 확인받지 않았다는 표시로 자료에만 두고, 화면에서는 Screen.add_label이 뺀다.
 
 const NAMES := {"lisha": "리샤", "boden": "보든", "baekha": "백하", "sirius": "시리우스", "rubelia": "루벨리아", "louis": "루이", "trader": "흑령회 상인", "bryn": "브린",
 	"robin": "로빈", "florain": "플로레인"}
@@ -91,6 +91,12 @@ const JOIN := {
 		"(임시) 이번에는 열매가 없습니다. 조건도 없고요. 보랏빛 하늘을 찾을 때까지… 같이, 가도 되겠습니까."],
 }
 const JOIN_MOODS := {"sirius": ["neutral", "sad", "happy"], "bryn": ["surprised", "sad", "happy"]}
+
+
+## 판이 끝날 때의 도움말. 멈춘 지역의 것을 판마다 하나씩 돌아가며 보여 준다
+static func tip(save: Save, region: int) -> String:
+	var tips: Array = Regions.ALL[region]["tips"]
+	return tips[posmod(int(save.data["stats"]["runs"]) - 1, tips.size())]
 
 
 static func find(who: String, when: String) -> Dictionary:

@@ -934,7 +934,7 @@ func _m_screens() -> void:
 	# 호감도 4: 예약과 미리 맺는 계약
 	app.save.data["deeds"] = {"sirius": 8, "bryn": 8}
 	app.save.gain("part", 10)
-	for item: Array in [["sirius", "다음 판에 쓸 물건", "reserve"], ["bryn", "다음 판의 계약", "early_pact"]]:
+	for item: Array in [["sirius", "다음 탐사에 쓸 물건", "reserve"], ["bryn", "다음 탐사의 계약", "early_pact"]]:
 		app.open_station("talk", {"who": item[0]})
 		await process_frame
 		app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text.begins_with(item[1]))[0].pressed.emit()

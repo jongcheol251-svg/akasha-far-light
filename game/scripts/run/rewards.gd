@@ -5,7 +5,7 @@ extends RefCounted
 
 const NAMES := {"relic": "유물", "swift": "신속 유물", "far": "먼 빛", "resonance": "공명석", "life": "생명 유지 장치", "credits": "크레딧",
 	"upgrade": "개조 부품", "shard": "기록 조각", "part": "부품", "card": "인증 카드", "beans": "원두", "fine_beans": "특급 원두",
-	"antimatter": "반전 물질", "floatstone": "부양석", "trial": "계열 충돌", "heal": "회복"}
+	"antimatter": "반전 물질", "floatstone": "부양석", "trial": "계열의 시험", "heal": "회복"}
 const GOLD_COLOR := Color(1.0, 0.8, 0.35)
 const BLUE_COLOR := Color(0.45, 0.7, 1.0)
 
@@ -92,7 +92,7 @@ static func title(reward: Dictionary) -> String:
 		return ""
 	var type: String = reward["type"]
 	if type == "trial":
-		return "계열 충돌: %s / %s" % [Relics.LINES[reward["lines"][0]]["name"], Relics.LINES[reward["lines"][1]]["name"]]
+		return "계열의 시험: %s · %s" % [Relics.LINES[reward["lines"][0]]["name"], Relics.LINES[reward["lines"][1]]["name"]]
 	var text: String = NAMES.get(type, type)
 	if reward.get("line", "") in Relics.LINES:
 		text = "%s 유물" % Relics.LINES[reward["line"]]["name"]

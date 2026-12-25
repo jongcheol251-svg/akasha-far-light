@@ -45,9 +45,9 @@ func show_title() -> void:
 		{"title": "훈련실", "do": start_training}, {"title": "설정", "do": open_settings}, {"title": "종료", "do": get_tree().quit}]
 	var body := "먼 빛의 항로"
 	if save.locked:
-		body += "\n저장 파일이 더 새로운 버전이라 이번에는 저장하지 않는다"
+		body += "\n더 새로운 버전에서 저장한 기록이라, 이번에는 저장되지 않습니다."
 	elif save.restored:
-		body += "\n저장 파일이 깨져 바로 전 사본으로 되돌렸다"
+		body += "\n저장 파일이 손상되어 바로 전 기록으로 되돌렸습니다."
 	screens.ask({"title": "AKASHA", "title_size": 64, "body": body, "options": options, "focus": 1, "on_pick": func(i: int) -> void: options[i]["do"].call()})
 
 
@@ -55,7 +55,7 @@ func _new_game() -> void:
 	if not save.exists():
 		_wipe_and_go()
 		return
-	screens.ask({"title": "새로 시작", "body": "지금까지의 기록이 처음으로 돌아간다. 계속할까?", "options": [{"title": "새로 시작한다"}], "focus": 1,
+	screens.ask({"title": "새로 시작", "body": "지금까지의 기록이 모두 사라집니다. 정말 처음부터 시작할까요?", "options": [{"title": "새로 시작"}], "focus": 1,
 		"cancel": "돌아가기", "on_cancel": show_title, "on_pick": func(_i: int) -> void: _wipe_and_go()})
 
 
@@ -140,9 +140,10 @@ func _show_result(won: bool) -> void:
 	var relics: PackedStringArray = []
 	for entry in state.mods.of_source("relic"):
 		relics.append(entry["data"]["name"])
-	var body := "%s %d번 구역\n전투 시간 %d분 %02d초   처치 %d\n준 피해 %d   받은 피해 %d\n유물: %s" % [Regions.ALL[state.region]["name"], state.number,
+	var body := "%s, %d번째 구역까지 나아갔습니다.\n\n전투 시간  %d분 %02d초     쓰러뜨린 적  %d명\n입힌 피해  %d     받은 피해  %d\n모은 유물  %s" % [Regions.ALL[state.region]["name"], state.number,
 		minutes, int(record["time"]) % 60, record["kills"], roundi(record["dealt"]), roundi(record["taken"]), ", ".join(relics) if not relics.is_empty() else "없음"]
-	screens.ask({"title": "빛의 근원에 닿았다" if won else "쓰러졌다", "body": body, "options": [{"title": "탐사선으로"}], "guard": 0.8, "on_pick": func(_i: int) -> void: go_ship()})
+	body += "\n\nTIP  " + Texts.tip(save, state.region)
+	screens.ask({"title": "빛의 근원에 도달했습니다" if won else "탐사선으로 긴급 회수되었습니다", "body": body, "options": [{"title": "탐사선으로 돌아가기"}], "guard": 0.8, "on_pick": func(_i: int) -> void: go_ship()})
 
 
 # --- 탐사선의 자리 ---
@@ -157,7 +158,7 @@ func open_station(id: String, info: Dictionary = {}) -> void:
 		screen.set_meta("info", info)
 		screens.open(screen)
 	else:
-		screens.ask({"title": info.get("name", "물건 보관함"), "body": "준비 중", "options": [], "cancel": "닫기"})
+		screens.ask({"title": info.get("name", "소지품 보관함"), "body": "아직 이용할 수 없습니다.", "options": [], "cancel": "닫기"})
 
 
 func _unhandled_input(event: InputEvent) -> void:

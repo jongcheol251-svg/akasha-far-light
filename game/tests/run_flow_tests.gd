@@ -622,7 +622,7 @@ func _t_doors() -> void:
 			_check(room["kind"] == node["kind"] or room["kind"] == "trial" and node["kind"] == "fight", "문과 지도의 종류가 같음")
 			if room["kind"] == "fight":
 				_check(Rewards.is_gold(room["reward"]) != node["blue"], "문과 지도의 보상 색이 같음")
-			_check(not node["mystery"] or door.label == "알 수 없는 구역" and door.sub == "들어가야 안다", "?는 문에서도 가림")
+			_check(not node["mystery"] or door.label == "알 수 없는 구역" and door.sub == "들어가 봐야 알 수 있습니다.", "?는 문에서도 가림")
 		run.set_goal(run.state.map["nodes"].size() - 1)
 		var back := RunState.from_dict(run.state.to_dict())
 		_check(back.map == run.state.map and back.trail == run.state.trail and back.goal == run.state.goal, "지도 저장")

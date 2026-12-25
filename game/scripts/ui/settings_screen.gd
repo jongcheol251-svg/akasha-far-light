@@ -9,16 +9,16 @@ func build() -> void:
 	_slider("효과음", "sfx")
 	_slider("화면 흔들림", "shake")
 	var flash := CheckButton.new()
-	flash.text = "맞을 때 번쩍임"
+	flash.text = "피해를 받을 때 화면 번쩍임"
 	flash.button_pressed = app.save.data["settings"]["flash"]
 	flash.toggled.connect(func(on: bool) -> void: _change("flash", on))
 	box.add_child(flash)
 	var assist := CheckButton.new()
-	assist.text = "도움 모드: 받는 피해 -20% (쓰러질 때마다 -2%p 더, 최대 80%)"
+	assist.text = "도움 모드: 받는 피해가 20% 줄어들고, 쓰러질 때마다 2%씩 더 줄어듭니다. (최대 80%)"
 	assist.button_pressed = app.save.data["settings"]["assist"]
 	assist.toggled.connect(func(on: bool) -> void: _change("assist", on))
 	box.add_child(assist)
-	for item: Array in [["dots", "2.5D 화면 (놀이 중 F2)"], ["low_camera", "낮은 카메라 45도 (2.5D에서만. 놀이 중 F3)"]]:
+	for item: Array in [["dots", "2.5D 도트 화면 (게임 중 F2)"], ["low_camera", "낮은 카메라 (2.5D 화면에서만, 게임 중 F3)"]]:
 		var choice := CheckButton.new()
 		choice.text = item[1]
 		choice.button_pressed = app.save.data["settings"][item[0]]

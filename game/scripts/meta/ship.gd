@@ -6,7 +6,7 @@ extends RoomHost
 const STATIONS := [
 	{"id": "depart", "name": "출발 장치", "at": Vector3(0, 0, -7), "color": Color(0.3, 0.85, 0.8)},
 	{"id": "recorder", "name": "항해 기록기", "at": Vector3(-8, 0, -5), "color": Color(0.5, 0.6, 1.0)},
-	{"id": "keepsakes", "name": "물건 보관함", "at": Vector3(8, 0, -5), "color": Color(0.7, 0.6, 0.9)},
+	{"id": "keepsakes", "name": "소지품 보관함", "at": Vector3(8, 0, -5), "color": Color(0.7, 0.6, 0.9)},
 	{"id": "forms", "name": "장비 형태", "at": Vector3(9, 0, 0), "color": Color(0.9, 0.5, 0.4)},
 	{"id": "contracts", "name": "위험 항로 계약", "at": Vector3(-9, 0, 0), "color": Color(0.9, 0.3, 0.35)},
 	{"id": "works", "name": "탐사선 공사", "at": Vector3(-8, 0, 5), "color": Color(0.8, 0.7, 0.4)},
@@ -38,7 +38,7 @@ func enter() -> void:
 		var who: String = station.get("who", "")
 		if station.get("meet", false) and not app.save.data["seen"].has(who):
 			continue
-		game.add_prop(station["at"], {"label": station["name"] + (" (모험단)" if Companions.joined(app.save, who) else ""), "color": station["color"], "shape": station.get("shape", "box"),
+		game.add_prop(station["at"], {"label": station["name"] + (" · 모험단" if Companions.joined(app.save, who) else ""), "color": station["color"], "shape": station.get("shape", "box"),
 			"data": station, "action": app.open_station.bind(station["id"], station)})
 
 

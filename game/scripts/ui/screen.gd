@@ -73,7 +73,7 @@ static func _style(color: Color, margin: float) -> StyleBoxFlat:
 
 func add_label(text: String, size_value: int = 20, color: Color = Color.WHITE, parent: Container = null) -> Label:
 	var label := Label.new()
-	label.text = text
+	label.text = Words.josa(text.replace("(임시) ", ""))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", size_value)
 	label.add_theme_color_override("font_color", color)

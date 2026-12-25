@@ -3,7 +3,7 @@ extends RefCounted
 ## 유물과 개조의 선택지를 만드는 규칙(boons.md 1~3절).
 ## 선택지: {id, rarity, level, replace(바뀌는 유물 id 또는 ""), then(먼 빛의 축복 id)}
 
-const RARITY_NAMES: Array[String] = ["일반", "희귀", "영웅", "전승"]
+const RARITY_NAMES: Array[String] = ["일반", "희귀", "영웅", "신화"]
 const RARITY_COLORS: Array[Color] = [Color(0.85, 0.87, 0.9), Color(0.4, 0.65, 1.0), Color(0.8, 0.45, 1.0), Color(1.0, 0.55, 0.25)]
 const DUO_COLOR := Color(0.45, 1.0, 0.55)
 const LEGEND_COLOR := Color(1.0, 0.75, 0.2)
@@ -190,7 +190,7 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 	var note := "%s · %s" % [Relics.LINES[data["line"]]["name"], RARITY_NAMES[offer["rarity"]]]
 	var color := RARITY_COLORS[offer["rarity"]]
 	if data.has("line2"):
-		note = "%s + %s · 이중" % [Relics.LINES[data["line"]]["name"], Relics.LINES[data["line2"]]["name"]]
+		note = "%s + %s · 융합" % [Relics.LINES[data["line"]]["name"], Relics.LINES[data["line2"]]["name"]]
 		color = DUO_COLOR
 	elif data.get("tier", 1) >= 3:
 		note = "%s · 전설" % Relics.LINES[data["line"]]["name"]
@@ -200,9 +200,9 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 	var text := Mods.describe(data, offer.merged({"data": data}))
 	if offer.has("then"):
 		var bless: Dictionary = Relics.ALL[offer["then"]]
-		text += "\n그 뒤: " + Mods.describe(bless, offer.merged({"data": bless}, true))
+		text += "\n그 뒤로는 " + Mods.describe(bless, offer.merged({"data": bless}, true))
 	if offer["replace"] != "" and offer["replace"] != offer["id"]:
-		text += "\n%s 유물과 바뀜" % Relics.ALL[offer["replace"]]["name"]
+		text += "\n지금 가진 '%s'을(를) 대신합니다." % Relics.ALL[offer["replace"]]["name"]
 	if offer["level"] > 1:
 		text += "\n레벨 %d" % offer["level"]
 	return {"title": data["name"], "note": note, "text": text, "color": color}

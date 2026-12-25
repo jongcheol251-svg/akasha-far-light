@@ -25,7 +25,9 @@ func _go() -> void:
 		args = ["rules", "purple", "foes", "mids", "bosses"]
 	for item in args:
 		section = item
-		if item.begins_with("soak:"):
+		if item.begins_with("bossrooms:"):
+			await _t_bossrooms(int(item.get_slice(":", 1)) - 1)
+		elif item.begins_with("soak:"):
 			var part := item.get_slice(":", 2) if item.count(":") > 1 else "0-%d" % SOAK_RUNS
 			await _t_soak(int(item.get_slice(":", 1)) - 1, int(part.get_slice("-", 0)), int(part.get_slice("-", 1)))
 		else:
@@ -430,17 +432,34 @@ func _t_bosses() -> void:
 	await _every_attack("serpent_head", false)
 
 
+## 보스마다 자기 방에서 싸운다. 좌우로 뒤집은 방까지
+func _t_bossrooms(region: int) -> void:
+	var data: Dictionary = Regions.ALL[region]
+	for i in data["bosses"].size():
+		for mirror: bool in [false, true]:
+			var floor := RoomFloor.make(Rooms.BOSSES[data["id"]][i], mirror)
+			var layout := {"floor": floor, "half": floor.half, "cut": 0.0, "start": floor.start, "pillars": [], "traps": [], "patches": []}
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 7 + i
+			TerrainMaker.fill(layout, data["terrain"], true, rng)
+			RunDirector.lay_channels(layout)
+			await _boss_fight(data["bosses"][i], layout)
+
+
 ## 스스로 싸우게 두고(리샤는 무적) 조금씩 깎아 쓰러뜨린다. 모든 단계와 공격이 나와야 한다
-func _boss_fight(group: Array) -> void:
+func _boss_fight(group: Array, layout: Dictionary = {}) -> void:
 	var label := "+".join(PackedStringArray(group))
 	var seen := {}
 	var phases := {}
 	var bosses: Array[Boss] = []
 	var support := -1
 	await _lab()
+	if not layout.is_empty():
+		label += " (보스방)"
+		game.load_room(layout)
 	game.fight_rng.seed = 11
 	for i in group.size():
-		bosses.append(game.spawn_enemy(group[i], Vector3(i * 4.0 - 2.0, 0, -5)) as Boss)
+		bosses.append(game.spawn_enemy(group[i], Shapes.clamp_room(Vector3(i * 4.0 - 2.0, 0, -5), 1.2)) as Boss)
 	var expected := {}
 	for boss in bosses:
 		var bars: Array = boss.data.get("bars", [boss.data])

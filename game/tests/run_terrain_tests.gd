@@ -268,7 +268,7 @@ func _t_rooms() -> void:
 					_check(Shapes.flat_distance(trap["at"], start) > 2.0, "시작 자리에 함정 없음")
 				for pillar in Arena.pillars:
 					var at := Vector3(pillar.x, 0, pillar.z)
-					_check(at.length() > pillar.y + 1.2 and Shapes.flat_distance(at, start) > pillar.y + 1.5 and absf(at.x) + pillar.y < Arena.half.x - 1.5, "보상과 시작 자리를 막지 않는 기둥")
+					_check(Shapes.flat_distance(at, Arena.floor.center if Arena.floor != null else Vector3.ZERO) > pillar.y + 1.2 and Shapes.flat_distance(at, start) > pillar.y + 1.5 and absf(at.x) + pillar.y < Arena.half.x - 1.5, "보상과 시작 자리를 막지 않는 기둥")
 					_check(layout["patches"].all(func(p: Dictionary) -> bool: return not game.terrain.inside(p, at, pillar.y)), "기둥과 겹치지 않는 지형")
 				spread[region].append(layout["pillars"].size() * 100 + layout["patches"].size() * 10 + layout["traps"].size())
 				_check((kind != "boss" or Arena.pillars.size() == 2) and (kind != "shop" or layout["patches"].is_empty() and Arena.pillars.is_empty()), "%s의 기둥과 지형" % kind)
