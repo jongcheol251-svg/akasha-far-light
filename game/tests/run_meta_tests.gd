@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_album, _m_voyage, _m_screens]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1126,6 +1126,21 @@ func _m_album() -> void:
 	_check(Album.met(save, foe.kind) == 1, "쓰러뜨리면 셈")
 	game.event("relic", {"id": "storm_attack"})
 	_check(save.data["album"]["relics"].has("storm_attack"), "고른 유물이 남음")
+
+
+# --- 효과음 ---
+
+func _m_sounds() -> void:
+	var save := _fresh()
+	await _room(save)
+	for key: String in Balance.SOUNDS:
+		var made := ResourceLoader.exists(Sfx.FOLDER % key)
+		_check(made != (key in ["cue", "warn", "ring"]), "예고음만 예전 그대로: " + key)
+		_check((game.sfx._streams[key] as AudioStreamWAV).get_length() > 0.02, "소리가 있음: " + key)
+	var before: int = game.sfx._next
+	for i in 10:
+		game.sfx.play("heavy")
+	_check(posmod(game.sfx._next - before, Sfx.VOICES) == 1, "한꺼번에 여럿을 때려도 한 번만")
 
 
 # --- 본편 ---

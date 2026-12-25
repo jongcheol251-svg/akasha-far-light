@@ -1,20 +1,28 @@
 class_name Sfx
 extends Node
-## 코드로 만든 효과음
+## 효과음. assets/sounds에 있으면 그 파일을, 없으면 그 자리에서 만든 소리를 쓴다.
+## 파일은 studio/tools/make-sounds.py가 만든다. 공격 예고는 뜻이 있는 소리라 만들던 그대로 두고 높낮이도 바꾸지 않는다
 
 const RATE := 22050
-const VOICES := 10
+const VOICES := 14
+const FOLDER := "res://assets/sounds/%s.wav"
+## 언제나 똑같이 들려야 하는 소리
+const STEADY := ["cue", "warn", "ring", "perfect", "reward", "bell"]
+## 같은 소리는 이 시간(밀리초) 안에 한 번만 낸다. 여럿을 한꺼번에 때려도 갑자기 커지지 않는다
+const GAP := 35
 
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
 ## 시험용: 이름별 재생 횟수
 var played: Dictionary = {}
+var _last: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	for key: String in Balance.SOUNDS:
-		_streams[key] = _make(Balance.SOUNDS[key])
+		_streams[key] = load(FOLDER % key) if ResourceLoader.exists(FOLDER % key) else _make(Balance.SOUNDS[key])
 	for i in VOICES:
 		var player := AudioStreamPlayer.new()
 		player.volume_db = -12.0
@@ -24,9 +32,14 @@ func _ready() -> void:
 
 func play(key: String) -> void:
 	played[key] = played.get(key, 0) + 1
+	var now := Time.get_ticks_msec()
+	if now - int(_last.get(key, -GAP)) < GAP:
+		return
+	_last[key] = now
 	var player := _players[_next]
 	_next = (_next + 1) % VOICES
 	player.stream = _streams[key]
+	player.pitch_scale = 1.0 if key in STEADY else _rng.randf_range(0.93, 1.07)
 	player.play()
 
 
