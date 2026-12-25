@@ -1579,6 +1579,15 @@ func _m_party() -> void:
 
 # --- 보스와의 대결 장면 ---
 
+func _hold_key(code: Key, on: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = on
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
 func _m_versus() -> void:
 	for region: Dictionary in Regions.ALL:
 		for kinds: Array in region["bosses"]:
@@ -1600,15 +1609,42 @@ func _m_versus() -> void:
 			await process_frame
 		_check(app.game.sfx.played.get("versus", 0) >= 1, "VS가 박히는 소리")
 		if again:
-			_key(KEY_SPACE)
-			for i in 30:
+			# 걷던 키로는 넘어가지 않고, 엔터를 꾹 눌러야 넘어간다
+			for code: Key in [KEY_W, KEY_SPACE, KEY_ENTER]:
+				_hold_key(code, true)
+				for i in 10:
+					await process_frame
+				_hold_key(code, false)
+			_check(intro.clock < intro.total - BossIntro.OUT and intro.hold.held < HoldSkip.HOLD, "걷는 키나 짧게 누른 엔터로는 건너뛰지 않음")
+			_hold_key(KEY_ENTER, true)
+			intro.total = 99.0
+			for i in 120:
+				if app.screens.current == null:
+					break
 				await process_frame
+			_hold_key(KEY_ENTER, false)
 		else:
 			for i in 300:
 				if app.screens.current == null:
 					break
 				await process_frame
 		_check(app.screens.current == null and not app.game.frozen and app.game.phase in [Game.Phase.STARTING, Game.Phase.FIGHT], "장면이 끝나면 싸움 시작" + (" (건너뛰기)" if again else ""))
+	# 함께할 때는 모두의 표가 모여야 한다
+	var ballot := HoldSkip.new(3, 1)
+	var done := [0]
+	ballot.agreed.connect(func() -> void: done[0] += 1)
+	for who: int in [1, 1, 2]:
+		ballot.vote(who)
+	_check(done[0] == 0 and ballot.votes.size() == 2, "두 사람이 눌러도 셋이 모두 누르기 전에는 기다림")
+	ballot.vote(3)
+	ballot.vote(3)
+	_check(done[0] == 1, "모두 누르면 한 번만 건너뜀")
+	ballot.free()
+	# 설정으로 끄면 뜨지 않는다
+	app.save.data["settings"]["skip_vs"] = true
+	app.run.enter(app.run._spec("boss", 14))
+	_check(app.screens.current == null, "설정에서 끄면 대결 장면 없음")
+	app.save.data["settings"]["skip_vs"] = false
 	BossIntro.forced = false
 	app.run.over = true
 	root.remove_child(app)

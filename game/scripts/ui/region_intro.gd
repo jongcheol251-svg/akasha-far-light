@@ -1,7 +1,7 @@
 class_name RegionIntro
 extends Screen
 ## 새 지역에 들어설 때의 돌입 장면: 별빛이 쏟아지는 어둠 속에 지역의 이름이 나타나고, 두 판이 갈라지며 그 지역이 드러난다.
-## 처음 가는 지역은 길게, 다시 가면 짧게. 아무 키나 누르면 넘어간다. 화면이 없는 시험에서는 뜨지 않는다
+## 처음 가는 지역은 길게, 다시 가면 짧게. 엔터를 꾹 누르면 넘어간다. 화면이 없는 시험에서는 뜨지 않는다
 
 const LONG := 3.2
 const SHORT := 1.9
@@ -14,6 +14,7 @@ var note: String = ""
 var clock: float = 0.0
 var total: float = LONG
 var _told: bool = false
+var hold: HoldSkip
 
 
 static func meet(save: Save, state: RunState) -> RegionIntro:
@@ -34,6 +35,7 @@ func build() -> void:
 	_panel.get_parent().visible = false
 	_shade.color = Color(0, 0, 0, 0)
 	modulate.a = 1.0
+	hold = add_hold(skip)
 	if app.game != null:
 		app.game.sfx.play("arrive")
 
@@ -57,9 +59,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or (event is InputEventJoypadButton and event.pressed):
-		skip()
-		get_viewport().set_input_as_handled()
+	hold.hear(event)
 
 
 func _unhandled_input(_event: InputEvent) -> void:

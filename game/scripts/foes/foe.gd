@@ -80,6 +80,7 @@ func begin_attack() -> void:
 func start_attack(which: FoeAttack) -> void:
 	super.begin_attack()
 	current = which
+	current._joined = 0
 	current.begin()
 	if current.purple():
 		game.sfx.play("warn")
@@ -117,6 +118,8 @@ func behave(delta: float) -> void:
 		Attack.ACTIVE:
 			attack_time += delta
 			current.during(delta)
+			if attack == Attack.ACTIVE:
+				current.join_in()
 			# during에서 기절하거나 끊겼을 수 있다
 			if attack == Attack.ACTIVE and attack_time >= current.active() - Balance.EPS:
 				attack = Attack.RECOVER

@@ -1,7 +1,7 @@
 class_name BossIntro
 extends Screen
 ## 지역의 보스를 만나는 순간의 대결 장면: 왼쪽에 모험가, 오른쪽에 보스가 미끄러져 들어오고 가운데에 VS가 박힌다.
-## 처음 만난 보스는 길게, 다시 만나면 짧게 보여 준다. 아무 키나 누르면 바로 넘어간다. 화면이 없는 시험에서는 뜨지 않는다
+## 처음 만난 보스는 길게, 다시 만나면 짧게 보여 준다. 엔터를 꾹 누르면 넘어가고, 설정에서 아예 끌 수도 있다. 화면이 없는 시험에서는 뜨지 않는다
 
 const LONG := 3.4
 const SHORT := 1.9
@@ -27,6 +27,7 @@ var _front: Control
 static var _bounds: Dictionary = {}
 var _face_art: Texture2D
 var _lines: Array[Vector3] = []
+var hold: HoldSkip
 
 
 static func wanted() -> bool:
@@ -56,6 +57,7 @@ func build() -> void:
 	_stage = _layer(_paint, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
 	_foes = _layer(_paint_foes, CanvasItem.TEXTURE_FILTER_NEAREST)
 	_front = _layer(_paint_front, CanvasItem.TEXTURE_FILTER_LINEAR)
+	hold = add_hold(skip)
 	_play("versus_in")
 
 
@@ -97,9 +99,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or (event is InputEventJoypadButton and event.pressed):
-		skip()
-		get_viewport().set_input_as_handled()
+	hold.hear(event)
 
 
 func _unhandled_input(_event: InputEvent) -> void:

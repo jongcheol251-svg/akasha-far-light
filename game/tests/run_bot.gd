@@ -250,8 +250,18 @@ func _avoid_attack(p: Vector3) -> bool:
 		var foe := enemy as Foe
 		var spec: Dictionary = foe.current.spec
 		var id := "purple%d" % foe.get_instance_id()
+		if foe.attack == Enemy.Attack.ACTIVE and spec["type"] == "beam" and spec.get("arms", 1) > 1 and _ready_for("ride%d" % foe.get_instance_id()):
+			# 도는 광선: 알아챘으면 도는 쪽으로 함께 돌며 다음 광선과의 사이를 지킨다
+			var way: float = foe.current.turning()[1]
+			var out := Shapes.flat_dir(foe.position, p, Vector3.RIGHT)
+			_hold(&"guard", false)
+			_hold(&"attack", false)
+			_move((out.rotated(Vector3.UP, PI * 0.5 * way) - out * (0.5 if Shapes.flat_distance(foe.position, p) > 4.0 else 0.0)).normalized())
+			return true
 		if foe.attack != Enemy.Attack.WINDUP:
 			seen.erase(id)
+			if foe.attack != Enemy.Attack.ACTIVE:
+				seen.erase("ride%d" % foe.get_instance_id())
 			continue
 		if not spec.get("unblockable", false) or not _threatens(foe, p) or not _ready_for(id):
 			continue

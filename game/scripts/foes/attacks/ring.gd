@@ -32,6 +32,10 @@ func cue(on: bool) -> void:
 		mark.material_overlay = BRIGHT if on else null
 
 
+func burst() -> void:
+	_emit()
+
+
 func fire() -> void:
 	stop()
 	_fired = 0

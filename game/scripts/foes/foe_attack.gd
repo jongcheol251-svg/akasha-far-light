@@ -1,7 +1,8 @@
 class_name FoeAttack
 extends RefCounted
 ## 공격 하나의 공통. 예고(aim, show_mark) → fire → during(active 동안) → stop
-## 공통 spec: type, start(시작 거리), min, windup, active, recovery, interval, damage, unblockable, then(이어서 할 공격 번호), status
+## 공통 spec: type, start(시작 거리), min, windup, active, recovery, interval, damage, unblockable, then(이어서 할 공격 번호), status,
+## with([[초, 공격 번호], …]): 때리는 동안 그 공격을 예고 없이 함께 낸다. 스스로 예고가 있는 것(유도탄, 폭탄, 고리)만 쓴다
 
 const FOLDER := "res://scripts/foes/attacks/"
 ## 막을 수 없는(보라색) 공격은 보고 피할 시간을 준다: 자료의 예고에 곱하는 수, 실제 예고의 최소 시간,
@@ -60,6 +61,21 @@ func flare() -> void:
 
 func during(_delta: float) -> void:
 	pass
+
+
+## 다른 공격의 도중에 곁들여 나온다
+func burst() -> void:
+	fire()
+
+
+var _joined: int = 0
+
+## with에 적힌 때가 된 공격을 낸다
+func join_in() -> void:
+	var others: Array = spec.get("with", [])
+	while _joined < others.size() and foe.attack_time >= float(others[_joined][0]) - Balance.EPS:
+		_joined += 1
+		foe.attacks[others[_joined - 1][1]].burst()
 
 
 ## 몇 초 뒤에 모험가에게 닿는가. 지금 자리에서 닿지 않거나 알 수 없으면 INF

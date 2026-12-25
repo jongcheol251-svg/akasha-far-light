@@ -22,7 +22,7 @@ func _go() -> void:
 	await process_frame
 	var args := ",".join(OS.get_cmdline_user_args()).split(",", false)
 	if args.is_empty():
-		args = ["rules", "purple", "foes", "mids", "bosses"]
+		args = ["rules", "purple", "source", "foes", "mids", "bosses"]
 	for item in args:
 		section = item
 		if item.begins_with("bossrooms:"):
@@ -101,13 +101,48 @@ func _t_purple() -> void:
 	_check(not two.attacks[1].usable(), "예고가 겹치지 않음")
 
 
+## 빛의 근원: 두 번째 막대는 숨겨져 있다가 열리고, 도는 광선은 반 바퀴 넘게 돌며 다른 공격이 함께 나온다
+func _t_source() -> void:
+	await _lab()
+	var boss := game.spawn_enemy("light_source", Vector3(0, 0, -5)) as Boss
+	for spec in boss.data["attacks"]:
+		for pair: Array in spec.get("with", []):
+			_check(pair[1] < boss.attacks.size() and boss.attacks[pair[1]].spec.get("chained", false), "곁들이는 공격은 홀로 쓰이지 않음")
+	for which: int in [8, 14]:
+		boss.position = Vector3(0, 0, -5)
+		game.projectiles.clear()
+		game.zones.clear()
+		game.lisha.hp = 100.0
+		boss.start_attack(boss.attacks[which])
+		var turned := 0.0
+		var ways := {}
+		var with_it := 0
+		var last := boss.attack_dir
+		for i in 600:
+			_step()
+			game.lisha.hp = 100.0
+			if boss.attack == Enemy.Attack.ACTIVE:
+				var step := last.signed_angle_to(boss.attack_dir, Vector3.UP)
+				turned += absf(step)
+				if absf(step) > 0.001:
+					ways[signf(step)] = true
+			last = boss.attack_dir
+			with_it = maxi(with_it, game.projectiles.size() + game.zones.size())
+			if boss.attack in [Enemy.Attack.RECOVER, Enemy.Attack.NONE]:
+				break
+		_check(rad_to_deg(turned) >= 180.0, "도는 광선 %d: 반 바퀴 이상 (%.0f도)" % [which, rad_to_deg(turned)])
+		_check(ways.size() == (2 if which == 8 else 1), "도는 광선 %d: %s" % [which, "양쪽으로 번갈아" if which == 8 else "한쪽으로"])
+		_check(with_it >= 3, "도는 광선 %d: 다른 공격과 함께 (%d)" % [which, with_it])
+		boss.cancel_attack(9.0)
+
+
 func _purple_case(kind: String, spec: Dictionary, distance: float, pace: float, dodge: bool) -> void:
 	await _lab()
 	var tag := "%s %s 거리 %.0f 속도 %.1f" % [kind, spec["type"], distance, pace]
 	var foe := Foe.new()
 	game.add_child(foe)
 	foe.position = Vector3(0, 0, -distance)
-	foe.setup(game, {"hp": 500.0, "radius": 0.9, "speed": 0.0, "attacks": [spec.merged({"interval": 99.0, "pool": {"radius": 0.1, "time": 0.0, "damage": 0.0}}, true)], "steady": true})
+	foe.setup(game, {"hp": 500.0, "radius": 0.9, "speed": 0.0, "attacks": [spec.merged({"interval": 99.0, "pool": {"radius": 0.1, "time": 0.0, "damage": 0.0}, "with": []}, true)], "steady": true})
 	foe.pace = pace
 	game.enemies.append(foe)
 	game.input.cursor_override = Vector3(0, 0, -distance)
@@ -197,8 +232,9 @@ func _attack_run(kind: String, index: int, mid: bool, guard: bool, dash_at: int)
 		# 이어지는 공격은 따로 시험하므로 여기서는 끊는다
 		foe.current.spec = spec.duplicate()
 		foe.current.spec.erase("then")
+		foe.current.spec.erase("with")
 	var out := {"first": -1, "evaded": true, "marked": false, "done": false, "ally": null}
-	for i in 600:
+	for i in 900:
 		if i == dash_at:
 			game.input.held.erase(&"guard")
 			game.input.pressed[&"dash"] = true
@@ -209,6 +245,8 @@ func _attack_run(kind: String, index: int, mid: bool, guard: bool, dash_at: int)
 			out["marked"] = out["marked"] or foe.current.marks.any(func(m: MeshInstance3D) -> bool: return m.visible)
 		if game.lisha.hp + game.lisha.over < before - 0.01 and out["first"] < 0 and (not guard or game.lisha.hp < 100.0):
 			out["first"] = i
+		if game.lisha.hp < 30.0:
+			game.lisha.hp = 100.0
 		if dash_at >= 0 and i == out.get("expect", -1):
 			break
 		if not is_instance_valid(foe) or foe.dead or (foe.attack == Enemy.Attack.NONE and game.terrain.gimmicks.is_empty() and game.zones.is_empty() and game.rings.is_empty() and game.projectiles.is_empty()):
@@ -489,6 +527,10 @@ func _boss_fight(group: Array, layout: Dictionary = {}) -> void:
 				continue
 			if boss.attack != Enemy.Attack.NONE:
 				seen["%s:%d" % [boss.kind, boss.attacks.find(boss.current)]] = true
+			# 다른 공격에 곁들이기만 하는 것은 그때 나온 것으로 센다
+			if boss.current != null:
+				for i in boss.current._joined:
+					seen["%s:%d" % [boss.kind, boss.current.spec["with"][i][1]]] = true
 			for p in boss.next_phase:
 				phases["%s:%d:%d" % [boss.kind, boss.bar, p + 1]] = true
 			if boss.get("support") != null and boss.get("support") >= 0:

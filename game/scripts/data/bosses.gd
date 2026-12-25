@@ -31,7 +31,7 @@ const ALL := {
 			{"type": "shot", "start": 16.0, "windup": 0.7, "active": 0.6, "recovery": 0.8, "interval": 5.0, "count": 5, "spread": 60.0, "volley": 3, "speed": 9.0, "damage": 8.0}, # 자체
 			{"type": "blink", "start": 5.0, "windup": 0.5, "active": 0.1, "recovery": 0.4, "interval": 6.0, "distance": 7.0}, # 자체
 			# 도는 십자 광선
-			{"type": "beam", "start": 14.0, "windup": 1.0, "active": 2.0, "recovery": 1.4, "interval": 9.0, "length": 16.0, "width": 0.35, "arms": 4, "sweep": 34.0, "again": 0.9, "damage": 14.0, "unblockable": true}], # 자체
+			{"type": "beam", "start": 14.0, "windup": 1.0, "active": 3.0, "recovery": 1.4, "interval": 9.0, "length": 16.0, "width": 0.35, "arms": 4, "sweep": 42.0, "again": 0.9, "damage": 14.0, "unblockable": true}], # 자체
 		"open": [0, 2, 3], "phases": [{"at": 0.75, "summon": {"drone": 2}}, {"at": 0.5, "attacks": [0, 2, 3, 4]}, {"at": 0.25, "summon": {"drone": 3}}]},
 	"raider_green": {"title": "무너진 거리에 뿌리내린 초록 포대", "name": "지즈 강습 기체 · 초록", "hp": 1750.0, "speed": 2.2, "radius": 1.2, "keep": 6.0, "rest": 0.9, "height": 2.0,
 		"color": Color(0.15, 0.6, 0.3), "shape": "cylinder", "tags": ["machine"],
@@ -111,17 +111,29 @@ const ALL := {
 			{"type": "fan", "start": 3.4, "windup": 0.9, "active": 0.15, "recovery": 1.2, "interval": 5.0, "range": 3.8, "angle": 360.0, "damage": 22.0, "unblockable": true}, # 자체
 			{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 3, "spread": 90.0, "homing": 70.0, "speed": 6.0, "range": 18.0, "damage": 12.0}, # 자체
 			{"type": "vanish", "start": 16.0, "windup": 0.5, "active": 0.9, "recovery": 1.0, "interval": 7.0, "radius": 2.2, "damage": 18.0}, # 자체
-			# 4~6: 3연속 베기
-			{"type": "fan", "start": 4.0, "windup": 0.6, "active": 0.15, "recovery": 0.2, "interval": 3.0, "range": 3.8, "angle": 110.0, "damage": 16.0, "then": 5}, # 자체
-			{"type": "fan", "chained": true, "windup": 0.45, "active": 0.15, "recovery": 0.2, "interval": 0.5, "range": 3.8, "angle": 110.0, "damage": 16.0, "then": 6}, # 자체
-			{"type": "fan", "chained": true, "windup": 0.6, "active": 0.15, "recovery": 1.3, "interval": 0.5, "range": 4.2, "angle": 150.0, "damage": 24.0}, # 자체
+# 4~6: 3연속 베기. 2페이즈에서는 벨 때마다 탄이 함께 나간다
+			{"type": "fan", "start": 4.0, "windup": 0.6, "active": 0.15, "recovery": 0.2, "interval": 3.0, "range": 3.8, "angle": 110.0, "damage": 16.0, "then": 5, "with": [[0.0, 10]]}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.45, "active": 0.15, "recovery": 0.2, "interval": 0.5, "range": 3.8, "angle": 110.0, "damage": 16.0, "then": 6, "with": [[0.0, 10]]}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.6, "active": 0.15, "recovery": 1.3, "interval": 0.5, "range": 4.2, "angle": 150.0, "damage": 24.0, "with": [[0.0, 11]]}, # 자체
 			# 기절 폭탄(기절 상태 이상이 없어 큰 폭탄만)
 			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 6.0, "count": 5, "scatter": 5.0, "radius": 1.8, "fuse": 1.0, "damage": 16.0}, # 자체
-			{"type": "beam", "start": 12.0, "windup": 1.0, "active": 2.2, "recovery": 1.4, "interval": 10.0, "length": 18.0, "width": 0.35, "arms": 6, "sweep": 28.0, "again": 0.9, "damage": 20.0, "unblockable": true}, # 자체
-			{"type": "ring", "start": 14.0, "windup": 1.0, "active": 3.6, "count": 3, "recovery": 1.4, "interval": 10.0, "damage": 14.0, "unblockable": true}], # 자체
+			# 8: 도는 빛. 유도탄을 띄워 두고 왼쪽, 오른쪽, 왼쪽으로 번갈아 돈다
+			{"type": "beam", "start": 14.0, "windup": 1.0, "recovery": 1.4, "interval": 12.0, "length": 18.0, "width": 0.35, "arms": 5, "turns": [[44.0, 1.75], [0.0, 0.55], [-44.0, 1.75], [0.0, 0.55], [44.0, 1.75]], "again": 0.9, "damage": 18.0, "unblockable": true, "with": [[0.0, 12]]}, # 자체
+			# 고리 사이로 유도탄이 따라온다
+			{"type": "ring", "start": 14.0, "windup": 1.0, "active": 3.6, "count": 3, "recovery": 1.4, "interval": 11.0, "damage": 14.0, "unblockable": true, "with": [[0.6, 12]]}, # 자체
+			# 10~13: 다른 공격에 곁들이는 것
+			{"type": "shot", "chained": true, "count": 3, "spread": 50.0, "speed": 7.5, "range": 16.0, "damage": 9.0}, # 자체
+			{"type": "shot", "chained": true, "count": 10, "spread": 360.0, "speed": 6.0, "range": 16.0, "damage": 9.0}, # 자체
+			{"type": "shot", "chained": true, "count": 3, "spread": 120.0, "homing": 60.0, "speed": 4.5, "range": 20.0, "damage": 10.0}, # 자체
+			{"type": "bomb", "chained": true, "count": 3, "scatter": 4.0, "radius": 1.6, "fuse": 1.2, "damage": 14.0}, # 자체
+			# 14: 한쪽으로 반 바퀴 넘게 돈다. 도는 동안 폭탄이 떨어진다
+			{"type": "beam", "start": 14.0, "windup": 1.0, "recovery": 1.6, "interval": 14.0, "length": 18.0, "width": 0.35, "arms": 4, "turns": [[44.0, 4.6]], "again": 0.9, "damage": 18.0, "unblockable": true, "with": [[1.0, 13], [2.8, 13]]}, # 자체
+			# 15: 사라졌다가 내리꽂으며 사방으로 탄을 뿌린다
+			{"type": "vanish", "start": 16.0, "windup": 0.45, "active": 0.9, "recovery": 1.0, "interval": 7.0, "radius": 2.4, "damage": 18.0, "with": [[0.9, 11]]}], # 자체
 		"phases": [],
 		"bars": [{"open": [0, 1, 2, 3], "phases": [{"at": 0.7, "summon": {"mote": 4}}, {"at": 0.4, "summon": {"priest": 1, "mote": 3}}]},
-			{"hp": 3600.0, "open": [1, 2, 4, 7, 8, 9], "phases": []}]},
+			# 두 번째 막대는 첫 막대의 공격을 섞어 쓴다. 이름이 바뀔 때까지 있다는 것을 알리지 않는다
+			{"hp": 3600.0, "name": "빛의 근원 · 꺼지지 않는 마음", "open": [1, 4, 7, 8, 15], "phases": [{"at": 0.55, "attacks": [4, 8, 9, 14, 15]}]}]},
 }
 
 

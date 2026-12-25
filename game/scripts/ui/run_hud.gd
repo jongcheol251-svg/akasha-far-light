@@ -59,7 +59,8 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		hud._canvas.draw_rect(rect.grow(3.0), Color(Chart.GOLD, 0.85), false, 1.2)
 		for x: float in [rect.position.x - 3, rect.end.x + 3]:
 			Chart.star(hud._canvas, Vector2(x, rect.get_center().y), 9.0)
-		var title: String = boss.data["name"] + ("  ×%d" % (boss.bars.size() - boss.bar) if boss.bars.size() - boss.bar > 1 else "")
+		# 남은 막대가 더 있다는 것은 미리 알려 주지 않는다
+		var title: String = boss.bars[boss.bar].get("name", boss.data["name"])
 		hud._text(rect.position + Vector2(260, -11), title + ("  (불러낸 적을 먼저 쓰러뜨리세요)" if boss.is_warded() else ""), 19, Chart.TITLE, Chart.serif())
 		row += 1
 	if not run.chest.is_empty():

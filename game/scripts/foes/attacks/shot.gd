@@ -36,6 +36,14 @@ func fire() -> void:
 	_volley()
 
 
+## 곁들여 쏠 때는 모험가 쪽으로 한꺼번에 쏜다
+func burst() -> void:
+	var was := foe.attack_dir
+	foe.attack_dir = Shapes.flat_dir(foe.position, foe.game.hero.position, was)
+	_volley()
+	foe.attack_dir = was
+
+
 func during(_delta: float) -> void:
 	var total: int = spec.get("volley", 1)
 	while _fired < total and foe.attack_time >= spec["active"] * _fired / total:

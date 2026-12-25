@@ -285,7 +285,7 @@ func enter(room: Dictionary) -> void:
 		"boss":
 			var plan := EncounterBuilder.boss(state.region, game.fight_rng, state.map.get("boss", -1))
 			_fight(plan)
-			if BossIntro.wanted():
+			if BossIntro.wanted() and not save.data["settings"]["skip_vs"]:
 				ui.open(BossIntro.meet(save, state.hero, Regions.ALL[state.region]["bosses"][int(state.map.get("boss", 0))]))
 		"trial":
 			_setup_trial(room["reward"]["lines"])
@@ -319,7 +319,7 @@ func _announce(kind: String) -> bool:
 	if kind == "boss" or not FightBanner.wanted():
 		return false
 	var words := _entry_words(kind)
-	if fresh and kind != "rest":
+	if fresh and kind != "rest" and not save.data["settings"]["skip_vs"]:
 		var intro := RegionIntro.meet(save, state)
 		intro.on_close = func() -> void:
 			if not words.is_empty():
