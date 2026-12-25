@@ -341,6 +341,7 @@ func notify(event: String, ctx: Dictionary) -> void:
 			_charge(ctx["dealt"] / RunRules.CALL_DEALT)
 		"relic":
 			var line: String = Relics.ALL[ctx["id"]]["line"]
+			Album.take(save, ctx["id"])
 			state.record["picked"] = int(state.record.get("picked", 0)) + 1
 			var lines: Array = state.record.get_or_add("lines", [])
 			if not lines.has(line) and not Relics.LINES[line].get("special", false):
@@ -351,6 +352,7 @@ func notify(event: String, ctx: Dictionary) -> void:
 			_charge(ctx["dealt"] / RunRules.CALL_TAKEN)
 		"kill":
 			state.record["kills"] += 1
+			Album.defeat(save, (ctx["target"] as Enemy).kind)
 			if ctx.has("hit") and (ctx["hit"] as Combat.Hit).tags.has("trap"):
 				Companions.count(save, "robin", 1)
 			var foe: Enemy = ctx["target"]

@@ -11,6 +11,7 @@ const STATIONS := [
 	{"id": "contracts", "name": "위험 항로 계약", "at": Vector3(-9, 0, 0), "color": Color(0.9, 0.3, 0.35)},
 	{"id": "works", "name": "탐사선 공사", "at": Vector3(-8, 0, 5), "color": Color(0.8, 0.7, 0.4)},
 	{"id": "goals", "name": "목표 목록", "at": Vector3(8, 0, 5), "color": Color(0.6, 0.8, 0.5)},
+	{"id": "album", "name": "탐사 기록", "at": Vector3(-4.6, 0, 6.3), "color": Color(0.55, 0.75, 0.95)},
 	{"id": "talk", "who": "trader", "name": "흑령회 상인", "at": Vector3(4, 0, 3), "color": Color(0.35, 0.25, 0.5), "shape": "person"},
 	{"id": "talk", "who": "boden", "name": "보든", "at": Vector3(-4.5, 0, -2.5), "color": Color(0.75, 0.6, 0.35), "shape": "person"},
 	{"id": "talk", "who": "baekha", "name": "백하", "at": Vector3(4.5, 0, -2.5), "color": Color(0.25, 0.35, 0.65), "shape": "person"},

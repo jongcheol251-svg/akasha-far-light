@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_screens]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_album, _m_screens]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1109,6 +1109,24 @@ func _m_music() -> void:
 	_check(Music.choose(run, game) == ["starfall", false], "싸움이 끝나면 평소로")
 
 
+# --- 탐사 기록 ---
+
+func _m_album() -> void:
+	var kinds: Array = Foes.ALL.keys() + Bosses.ALL.keys()
+	for kind: String in kinds:
+		_check(Album.FOES.has(kind) or Album.BOSSES.has(kind), "기록에 글이 있음: " + kind)
+	_check(kinds.size() == Album.FOES.size() + Album.BOSSES.size(), "없는 적의 글이 없음")
+	var save := _fresh()
+	await _room(save)
+	for kind: String in kinds:
+		_check(game.spawn_enemy(kind, Vector3(3, 0, 3)).kind == kind, "이름이 맞음: " + kind)
+	var foe := _foe()
+	game.combat.apply(foe, 9999.0, "slash", Vector3.ZERO, game.hero, ["attack"])
+	_check(Album.met(save, foe.kind) == 1, "쓰러뜨리면 셈")
+	game.event("relic", {"id": "storm_attack"})
+	_check(save.data["album"]["relics"].has("storm_attack"), "고른 유물이 남음")
+
+
 # --- 화면: 키보드와 마우스 ---
 
 ## 방향키만으로 닿는 단추
@@ -1155,7 +1173,7 @@ func _m_screens() -> void:
 		var missed := screen.buttons.filter(func(b: Button) -> bool: return not b.disabled and not seen.has(b))
 		_check(missed.is_empty(), "%s: 방향키로 모든 단추에 닿음 (못 닿음 %s)" % [title, str(missed.map(func(b: Button) -> String: return b.text))])
 		var locked := screen.buttons.filter(func(b: Button) -> bool: return b.disabled and not seen.has(b))
-		if screen is MetaScreen:
+		if screen is MetaScreen and screen.buttons.size() > 1:
 			var last: Button = screen.buttons[-2]
 			_check(seen.has(last) or not locked.has(last), title + ": 방향키로 목록 끝까지 내려감")
 		# 마우스: 닫기 단추
@@ -1166,7 +1184,7 @@ func _m_screens() -> void:
 		_press(&"pause")
 		await process_frame
 		_check(app.screens.current == null, title + ": Esc로 닫기")
-	_check(opened == Ship.STATIONS.size() - 1 and opened == 15, "화면 15곳: %d" % opened)
+	_check(opened == Ship.STATIONS.size() - 1 and opened == 16, "화면 16곳: %d" % opened)
 
 	# 마우스로 사기, 키보드로 사기
 	app.open_station("recorder")
