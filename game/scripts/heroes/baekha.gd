@@ -119,8 +119,16 @@ func guard_speed() -> float:
 
 
 ## 검이 둘레를 돌며 모든 방향을 막는다
-func _covers(_source: Vector3) -> bool:
-	return true
+func guard_angle() -> float:
+	return 360.0
+
+
+func guard_look() -> Array:
+	return ["baekha", swords()]
+
+
+func guard_turn() -> float:
+	return _spin
 
 
 func _blocked(hit: Combat.Hit) -> void:

@@ -61,6 +61,8 @@ var _parry_ring: MeshInstance3D
 var shots: Array[HeroShot] = []
 
 var _body: Node3D
+## 막기의 모습. 그릴 수 없는 시험에서는 _block_arc의 납작한 부채꼴만 쓴다
+var _guard: GuardLook
 var _block_arc: MeshInstance3D
 var _e_ring: MeshInstance3D
 var _cue_last: float = -1.0
@@ -415,13 +417,12 @@ func setup(owner_game: Game) -> void:
 	add_child(_body)
 	_body.add_child(paint(Shapes.capsule(radius, 1.6, color(), Vector3(0, 0.8, 0))))
 	_body.add_child(Shapes.box(Vector3(0.18, 0.18, 0.45), Color(1.0, 0.9, 0.3), Vector3(0, 1.1, 0.5)))
-	_block_arc = Shapes.sector(1.3, Balance.GUARD_ANGLE, Color(0.4, 0.85, 1.0, 0.6), 0.9)
+	_block_arc = Shapes.sector(1.3, guard_angle(), Color(0.4, 0.85, 1.0, 0.6), 0.9)
 	_block_arc.position.y = 0.6
 	if Look.can_draw():
 		_block_arc.mesh = null
-		var wall := Voxel.steady("wall", [1.3, Balance.GUARD_ANGLE], Color(0.4, 0.85, 1.0))
-		wall.position.y = -0.6
-		_block_arc.add_child(wall)
+		_guard = GuardLook.new()
+		_body.add_child(_guard)
 		_streak = Voxel.trail(self, tone(), 0.16, 26, 0.3)
 		_streak.position.y = 0.7
 		_streak.emission_sphere_radius = 0.4
@@ -951,7 +952,22 @@ func _check_death() -> void:
 ## 막는 자세가 이 방향의 공격을 막는가
 func _covers(source: Vector3) -> bool:
 	var to := Shapes.flat_dir(position, source, facing)
-	return facing.angle_to(to) <= deg_to_rad(_m("guard_angle", Balance.GUARD_ANGLE) * 0.5) + Balance.EPS
+	return facing.angle_to(to) <= deg_to_rad(guard_angle() * 0.5) + Balance.EPS
+
+
+## 막는 넓이(도). 360이면 온몸
+func guard_angle() -> float:
+	return Balance.GUARD_ANGLE
+
+
+## 막기 이펙트의 이름과 가짓수(GuardLook). 정령처럼 상황에 따라 바뀌는 사람은 바꾼다
+func guard_look() -> Array:
+	return [id, 0]
+
+
+## 막기 이펙트가 도는 각도. 둘레를 도는 것이 있는 사람만 쓴다
+func guard_turn() -> float:
+	return 0.0
 
 
 ## 막는 자세로 받을 수 있는 공격인가
@@ -977,6 +993,8 @@ func receive(hit: Combat.Hit) -> Dictionary:
 		var stopped := _block(hit)
 		if not stopped.is_empty():
 			_blocked(hit)
+			if _guard != null:
+				_guard.struck(game.feedback, position, Shapes.flat_dir(position, hit.source, facing))
 			return stopped
 	var dodge := _m("dodge", 0.0)
 	if dodge > 0.0 and game.mods.rng.randf() < dodge:
@@ -1010,6 +1028,12 @@ func _update_visual() -> void:
 	_body.rotation.y = Shapes.yaw(facing)
 	_body.visible = invuln <= 0.0 or flash > 0.0 or int(invuln / Balance.BLINK) % 2 == 0
 	_block_arc.visible = is_blocking()
+	if _guard != null:
+		_guard.up = is_blocking()
+		if _guard.up:
+			var look := guard_look()
+			_guard.shape(look[0], deg_to_rad(guard_angle() * 0.5), look[1])
+			_guard.turn = guard_turn()
 	if _streak != null:
 		_streak.emitting = state in [State.DASH, State.LEAP] and Look.on
 	_e_ring.visible = e_time > 0.0 or state == State.E_WINDUP

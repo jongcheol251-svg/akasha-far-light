@@ -263,7 +263,7 @@ func _draw_names(area: Vector2, shift: float, mine: Color, theirs: Color) -> voi
 	var late := 1.0 - pow(1.0 - clampf((clock - 0.24) / 0.3, 0.0, 1.0), 3.0)
 	var slide := shift + 420.0 * (1.0 - late)
 	var y := area.y - 128.0
-	_plate(Rect2(-slide, y, area.x * 0.43, 86), mine, Heroes.ALL[who]["name"], Heroes.ALL[who]["line"], HORIZONTAL_ALIGNMENT_LEFT)
+	_plate(Rect2(-slide, y, area.x * 0.43, 86), mine, Heroes.ALL[who]["name"], Heroes.ALL[who]["title"], HORIZONTAL_ALIGNMENT_LEFT)
 	var title := " & ".join(kinds.map(func(kind: String) -> String: return Bosses.find(kind)["name"]))
 	_plate(Rect2(area.x * 0.57 + slide, y, area.x * 0.43, 86), theirs, title, Bosses.find(kinds[0]).get("title", ""), HORIZONTAL_ALIGNMENT_RIGHT)
 
@@ -285,7 +285,7 @@ func _plate(area: Rect2, tone: Color, title: String, note: String, side: Horizon
 		size_value -= 2
 	var x := area.position.x + 46.0
 	_front.draw_string(Chart.serif(), Vector2(x, area.position.y + 45), title, side, inner, size_value, Color.WHITE)
-	_front.draw_string(Chart.body(), Vector2(x, area.position.y + 72), note, side, inner, 17, tone.lightened(0.45))
+	_front.draw_string(Chart.serif(), Vector2(x, area.position.y + 73), note, side, inner, 20, tone.lightened(0.45))
 
 
 func _draw_vs(area: Vector2, hit: float, alpha: float) -> void:

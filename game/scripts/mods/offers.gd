@@ -30,7 +30,7 @@ static func lines(state: RunState) -> Array[String]:
 
 static func has_offer(state: RunState, line: String) -> bool:
 	for id: String in Relics.ALL:
-		if Relics.ALL[id]["line"] == line and Relics.ALL[id].get("pickable", true):
+		if Relics.ALL[id]["line"] == line and Relics.ALL[id].get("pickable", true) and fits(state.hero, Relics.ALL[id]):
 			return true
 	return not _owned(state, line).is_empty()
 
@@ -145,7 +145,14 @@ static func _offer(state: RunState, id: String, boost: bool, rng: RandomNumberGe
 	return {"id": id, "rarity": rarity, "level": 1, "replace": ""}
 
 
+## 이 모험가에게 통하는 유물인가. 다른 모험가의 기술에만 듣는 것은 나오지 않는다
+static func fits(hero: String, data: Dictionary) -> bool:
+	return not data.has("heroes") or hero in data["heroes"]
+
+
 static func _allowed(state: RunState, data: Dictionary) -> bool:
+	if not fits(state.hero, data):
+		return false
 	# needs: 유물 id의 묶음들. 묶음마다 하나 이상 있어야 한다
 	for group: Array in data.get("needs", []):
 		if not group.any(func(id: String) -> bool: return not state.mods.find("relic", id).is_empty()):

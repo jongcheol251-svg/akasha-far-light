@@ -17,6 +17,9 @@ var _trail: float = 1.0
 ## 대화창이나 넓은 화면이 떠 있는 동안에는 아무것도 그리지 않는다
 var quiet: bool = false
 var _quits: Array[Button] = []
+## 이번에 그린 기술 칸의 자리 {slot, rect}와 그 위에 뜨는 설명
+var _spots: Array[Dictionary] = []
+var _tip: SkillTip
 
 
 func setup(owner_game: Game) -> void:
@@ -54,6 +57,8 @@ func setup(owner_game: Game) -> void:
 	var quit := _button(pause_box, "타이틀로" if game.on_quit.is_valid() else "종료", game.quit_game)
 	quit.focus_mode = Control.FOCUS_ALL
 	_quits.append(quit)
+	_tip = SkillTip.new()
+	_canvas.add_child(_tip)
 
 
 ## 나가면 타이틀이 아닌 곳으로 갈 때
@@ -93,8 +98,13 @@ func show_result(won: bool) -> void:
 	result_panel.visible = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_canvas.queue_redraw()
+	if quiet or Keys.pad or result_panel.visible:
+		_tip.hide_now()
+		return
+	var busy := game.phase == Game.Phase.FIGHT and not game.enemies.is_empty() and not pause_panel.visible
+	_tip.follow(self, _spots, _canvas.get_local_mouse_position(), busy, delta)
 
 
 ## pos는 글자의 가운데 아래. side가 -1이면 pos에서 오른쪽으로, 1이면 왼쪽으로 쓴다
@@ -119,6 +129,7 @@ func _screen_pos(world: Vector3) -> Vector2:
 
 
 func _draw_hud() -> void:
+	_spots.clear()
 	if quiet:
 		return
 	var size := _canvas.size
@@ -220,6 +231,7 @@ func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 		at.x += sin(game.hero.q_fail * 80.0) * 7.0
 	var r := SLOT * 0.5
 	var center := at + Vector2(r, r)
+	_spots.append({"slot": SkillInfo.KEYS[["좌클릭", "우클릭", "Q", "E", "SPACE", "R"].find(key)], "rect": Rect2(at, Vector2(SLOT, SLOT + 20.0))})
 	# 대기가 끝난 순간 잠깐 빛난다
 	var last: Array = _cooling.get(key, [0.0, 0.0])
 	var glow: float = maxf(float(last[1]) - get_process_delta_time() * 3.0, 0.0)

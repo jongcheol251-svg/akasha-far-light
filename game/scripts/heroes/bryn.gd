@@ -107,6 +107,11 @@ func thorns_of(enemy: Enemy) -> int:
 
 # --- 우클릭: 가시 갑옷 ---
 
+## 덩굴이 온몸을 감싸므로 어느 쪽에서 온 공격이든 막는다
+func guard_angle() -> float:
+	return 360.0
+
+
 func _blocked(hit: Combat.Hit) -> void:
 	var foe := hit.attacker as Enemy
 	if foe == null or foe.dead:
@@ -322,5 +327,5 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  덩굴 낫 (가시를 심습니다)", "우클릭  가시 갑옷 (막은 피해를 돌려줍니다)", "Q  덩굴 걸기 (가벼운 적은 끌어오고 무거운 적에게는 끌려갑니다)",
+	return ["좌클릭  덩굴 낫 (가시를 심습니다)", "우클릭  가시 갑옷 (온몸을 감싸 막고, 막은 피해를 돌려줍니다)", "Q  덩굴 걸기 (가벼운 적은 끌어오고 무거운 적에게는 끌려갑니다)",
 		"E  금단의 열매: 누른 채 좌클릭 힘 / 우클릭 견딤 / Q 활력"]

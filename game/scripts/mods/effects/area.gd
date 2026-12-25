@@ -10,7 +10,7 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		var target := ctx.get("target") as Enemy
 		at = target.position if target != null else ctx.get("pos", at)
 	elif spec.get("at", "") == "shield":
-		if not game.hero.away():
+		if not game.hero.is_out():
 			return
 		at = game.hero.away_point()
 	var facing := game.hero.facing

@@ -13,6 +13,9 @@ const E_DAMAGE := 52.0
 const CROSS := 0.34
 ## 정령의 보살핌(회복, 보호막)은 이만큼 쉬었다가 나온다. 엇갈림에 성공하면 바로 나온다
 const CARE := 15.0
+## 정령 방벽으로 막았을 때: 물은 밀어내고, 대지는 보호막을 더 준다
+const WATER_PUSH := 2.2
+const STONE_OVER := 2.0
 
 var bond: float = 0.0
 ## 지금 나와 있는 정령
@@ -113,12 +116,28 @@ func _any_near(reach: float) -> bool:
 	return not foes_in(position, reach).is_empty()
 
 
-# --- 우클릭: 반격 자세 ---
+# --- 우클릭: 정령 방벽 ---
+
+## 앞에 나온 정령이 벽을 세운다: 오닉스는 물, 페블스는 바위
+func guard_look() -> Array:
+	return [spirit, 0]
+
 
 func _blocked(hit: Combat.Hit) -> void:
 	var reach := 3.2
 	game.feedback.slash(position, facing, 3, reach, 200.0, tone())
-	blast(position, reach, _m("counter_damage", COUNTER), "slash", ["magic"])
+	var struck := blast(position, reach, _m("counter_damage", COUNTER), "slash", ["magic"])
+	if spirit == "onyx":
+		# 물 방벽: 주변의 적을 적시고 밀어낸다
+		for enemy in struck:
+			if enemy.dead:
+				continue
+			Status.soak(enemy)
+			if not enemy.immovable and enemy.armor <= 0.0:
+				enemy.push(Shapes.flat_dir(position, enemy.position, facing), WATER_PUSH)
+	else:
+		# 대지 방벽: 단단해서 보호막이 더 쌓인다
+		_gain_over(STONE_OVER)
 	add_bond(8.0)
 	if has("rubelia_mirror") and hit.attacker is Enemy:
 		_help(1.0)
@@ -268,7 +287,7 @@ func _tick_props(delta: float) -> void:
 func slots() -> Array[Dictionary]:
 	var out := super()
 	out[0]["name"] = "협공"
-	out[1]["name"] = "반격 자세"
+	out[1].merge({"name": "정령 방벽", "sub": "물" if spirit == "onyx" else "바위"}, true)
 	out[2].merge({"name": "정령 교대", "sub": "→ 페블스" if spirit == "onyx" else "→ 오닉스"}, true)
 	out[3]["name"] = "합동 공격"
 	return out
@@ -279,4 +298,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  협공 (마지막 타격을 정령이 돕습니다)", "우클릭  반격 자세 (막으면 되받아칩니다)", "Q  정령과 자리를 바꾸며 교대", "E  두 정령의 합동 공격 (교감이 높을수록 강합니다)"]
+	return ["좌클릭  협공 (마지막 타격을 정령이 돕습니다)", "우클릭  정령 방벽 (정령에 따라 물이나 바위로 막고 되받아칩니다)", "Q  정령과 자리를 바꾸며 교대", "E  두 정령의 합동 공격 (교감이 높을수록 강합니다)"]

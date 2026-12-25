@@ -26,7 +26,10 @@ static var hero: String = "lisha"
 
 ## 설명의 빈칸에 들어갈 기술 이름
 static func names() -> Dictionary:
-	return Heroes.ALL[hero]["words"]
+	var out: Dictionary = Heroes.ALL[hero]["words"].duplicate()
+	# E가 이어지는 모험가에게만 길어진다는 말을 한다
+	out["E연장"] = "지고, 효과가 50% 길어집니다." if Heroes.ALL[hero].get("long_e", false) else "집니다."
+	return out
 
 
 ## 받침에 맞는 조사로 바꾼다: "방패을(를)" → "방패를", "30(으)로" → "30으로"

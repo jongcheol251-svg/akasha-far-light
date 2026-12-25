@@ -15,7 +15,7 @@ const GAINS := {
 		"on": [{"event": "guard", "do": "thorns", "ratio": 3.0}]},
 	"last_grape": {"name": "마지막 한 알", "text": "체력이 절반 아래일 때 모든 피해가 60% 늘어납니다.",
 		"stats": [{"stat": "damage", "add": 0.6, "when": {"hp_below": 0.5}}]},
-	"second_passion": {"name": "두 번째 열정", "text": "{E}의 재사용 대기시간이 60% 짧아지고, 효과가 50% 길어집니다.",
+	"second_passion": {"name": "두 번째 열정", "text": "{E}의 재사용 대기시간이 60% 짧아{E연장}",
 		"stats": [{"stat": "e_cooldown", "mul": 0.4}, {"stat": "e_duration", "mul": 1.5}]},
 }
 const COSTS := {

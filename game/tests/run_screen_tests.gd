@@ -22,6 +22,7 @@ func _go() -> void:
 	await _map()
 	await _banners()
 	await _debug()
+	await _tips()
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder + file)
 	DirAccess.remove_absolute(folder)
@@ -265,6 +266,59 @@ func _banners() -> void:
 	_check(not app.run.state.toll and not app.game.frozen, "내놓으면 이어서 진행")
 	FightBanner.forced = false
 	await _shut()
+
+
+# --- 기술 칸의 설명창 ---
+
+func _tips() -> void:
+	for hero: String in Heroes.ALL:
+		await _open(hero)
+		var hud := app.game.hud
+		var mods := app.game.mods
+		app.game.enemies.clear()
+		await process_frame
+		hud.pause_panel.visible = false
+		_check(hud._spots.size() >= 5, "%s: 기술 칸 %d개" % [hero, hud._spots.size()])
+		for slot: String in SkillInfo.KEYS:
+			var info := SkillInfo.of(app.game.hero, slot)
+			_check(info["name"] != "" and info["say"].length() > 10 and not info["say"].contains("{"), "%s %s: 기술 설명" % [hero, slot])
+		# 기술 칸을 차지하는 유물은 반드시 그 기술에, 다른 기술에는 말할 때만
+		for id: String in Relics.ALL:
+			var data: Dictionary = Relics.ALL[id]
+			if data.has("slot"):
+				var home: String = data["slot"] if data["slot"] != "magic" else "guard"
+				_check(home in SkillInfo.touches(hero, data), "%s: %s" % [hero, data["name"]])
+		# 개조 부품과 장비 형태는 어딘가의 기술에 붙는다
+		for id: String in Upgrades.ALL:
+			if Upgrades.ALL[id]["hero"] == hero:
+				_check(not SkillInfo.touches(hero, Upgrades.ALL[id]).is_empty() or SkillInfo._lifts_all(Upgrades.ALL[id]), "%s: 개조 부품 %s" % [hero, Upgrades.ALL[id]["name"]])
+				mods.attach("upgrade", id)
+		for id: String in ["storm_attack", "storm_q"]:
+			mods.attach("relic", id)
+		var spot: Rect2 = hud._spots[0]["rect"]
+		var tip := hud._tip
+		tip.hide_now()
+		tip.follow(hud, hud._spots, Vector2(5, 5), false, 0.2)
+		_check(not tip.visible, "%s: 칸 밖에서는 뜨지 않음" % hero)
+		for i in 3:
+			tip.follow(hud, hud._spots, spot.get_center(), false, 0.1)
+		var said := _plain("\n".join(tip.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)))
+		_check(tip.visible and said.contains(_plain(Relics.ALL["storm_attack"]["name"])) and not said.contains(_plain(Relics.ALL["storm_q"]["name"])), "%s: 기본 공격에는 기본 공격의 유물만" % hero)
+		_check(said.contains(_plain(Heroes.ALL[hero]["skills"][0][2])) or said.contains(_plain(app.game.hero.slots()[0]["name"])), "%s: 기술 이름" % hero)
+		await process_frame
+		for slot: Dictionary in hud._spots.duplicate():
+			for i in 3:
+				tip.follow(hud, hud._spots, slot["rect"].get_center(), false, 0.1)
+			_check(Rect2(0, 0, 1280, 720).encloses(Rect2(tip.position, tip.size)), "%s %s: 화면 안에 다 들어감 %s" % [hero, slot["slot"], Rect2(tip.position, tip.size)])
+		tip.follow(hud, hud._spots, Vector2(5, 5), false, 0.1)
+		_check(not tip.visible, "%s: 치우면 사라짐" % hero)
+		# 싸우는 중에는 스친 것으로는 뜨지 않는다
+		tip.follow(hud, hud._spots, spot.get_center(), true, 0.0)
+		tip.follow(hud, hud._spots, spot.get_center(), true, 0.2)
+		_check(not tip.visible, "%s: 싸우다 스치면 뜨지 않음" % hero)
+		_check(Heroes.ALL[hero].get("title", "") != "" and Heroes.ALL[hero]["title"] != Heroes.ALL[hero]["line"], "%s: 이명" % hero)
+		await _shut()
+	_check(Heroes.ALL["bryn"]["title"] == "가시화원의 주인", "브린의 이명")
 
 
 # --- 디버그판 ---

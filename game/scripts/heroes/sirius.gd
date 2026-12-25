@@ -127,8 +127,8 @@ func guard_speed() -> float:
 	return 2.8
 
 
-func _covers(_source: Vector3) -> bool:
-	return true
+func guard_angle() -> float:
+	return 360.0
 
 
 ## 막을 수 없는 공격도 버틴다

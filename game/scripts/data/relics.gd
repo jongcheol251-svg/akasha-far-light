@@ -2,6 +2,7 @@ class_name Relics
 extends RefCounted
 ## 유물. 형식은 game/README.md. show의 값이 곧 효과의 값이다("d"처럼 이름으로 가리킨다).
 ## tier 1 칸 유물, 2 보조, 3 전설과 이중. '# 자체'는 자료에 없거나 우리 조작에 맞춰 정한 값.
+## heroes: 이 유물이 통하는 모험가. 없으면 모두에게 나온다. 한 사람의 기술에만 있는 수치(hover_time 등)를 바꾸면 반드시 적는다
 ## 자료가 범위로만 준 등급 값(예: 희귀 1.3~1.5배)은 가운데 값을 썼다  # 자체
 
 const LINES := {
@@ -35,7 +36,7 @@ const ALL := {
 		"desc": "기본 공격에 맞은 적에게서 번개가 튀어, 가까운 적 2명에게 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [10, 12.5, 15, 20], "level": 2, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "attack"}, "do": "chain", "jumps": 2, "range": 4.0, "damage": "d"}]},
-	"storm_q": {"line": "storm", "slot": "q", "tier": 1, "name": "내리꽂는 방패",
+	"storm_q": {"line": "storm", "slot": "q", "tier": 1, "name": "내리꽂는 번개",
 		"desc": "{Q}에 맞은 적에게 낙뢰가 떨어져 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [30, 38, 45, 60], "pom": 0.4, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "area", "at": "target", "radius": 0.8, "size": "bolt_radius", "hit": "d", "tag": "lightning bolt"}]},
@@ -75,7 +76,7 @@ const ALL := {
 		"desc": "낙뢰가 {c}의 확률로 한 번 더 떨어져 {d}의 피해를 줍니다.",
 		"show": {"c": {"rarity": [0.25, 0.3, 0.35, 0.4], "pom": 0.4, "percent": true}, "d": {"base": 30, "flat": true}},
 		"on": [{"event": "effect_hit", "when": {"tag": "bolt"}, "chance": "c", "do": "area", "at": "target", "radius": 0.5, "hit": "d", "tag": "lightning extra"}]},
-	"storm_voltage": {"line": "storm", "tier": 2, "name": "넓은 방전", "needs": [["storm_q", "storm_dash", "storm_call"]],
+	"storm_voltage": {"line": "storm", "tier": 2, "name": "넓은 방전", "needs": [["storm_q"]],
 		"desc": "{Q}에 맞은 적에게 떨어지는 낙뢰의 범위가 {d} 넓어집니다.",
 		"show": {"d": {"rarity": [0.6, 0.72, 0.84, 0.96], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "bolt_radius", "add": "d"}]},
@@ -93,7 +94,7 @@ const ALL := {
 		"show": {"d": {"rarity": [0.3, 0.42, 0.57, 0.72], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "attack"}, "do": "shove"}]},
-	"tide_q": {"line": "tide", "slot": "q", "tier": 1, "name": "해일 던지기",
+	"tide_q": {"line": "tide", "slot": "q", "tier": 1, "name": "해일 싣기",
 		"desc": "{Q}의 피해가 {d} 늘어나고, 맞은 적을 밀쳐 냅니다.",
 		"show": {"d": {"rarity": [0.7, 0.98, 1.33, 1.68], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
@@ -157,7 +158,7 @@ const ALL := {
 		"show": {"d": {"rarity": [0.4, 0.56, 0.76, 0.96], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}],
 		"on": [{"event": "swing", "do": "deflect", "radius": 2.6}]},
-	"bond_q": {"line": "bond", "slot": "q", "tier": 1, "name": "되돌리는 방패",
+	"bond_q": {"line": "bond", "slot": "q", "tier": 1, "name": "되돌리는 기세",
 		"desc": "{Q}의 피해가 {d} 늘어나고, 쓰는 순간 주변의 탄환을 튕겨 냅니다.",
 		"show": {"d": {"rarity": [0.6, 0.84, 1.14, 1.44], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
@@ -220,7 +221,7 @@ const ALL := {
 		"show": {"d": {"rarity": [0.5, 0.7, 0.95, 1.2], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "attack"}, "do": "status", "status": "weak"}]},
-	"mirage_q": {"line": "mirage", "slot": "q", "tier": 1, "name": "아른거리는 방패",
+	"mirage_q": {"line": "mirage", "slot": "q", "tier": 1, "name": "아른거리는 궤적",
 		"desc": "{Q}의 피해가 {d} 늘어나고, 맞은 적을 약화시킵니다.",
 		"show": {"d": {"rarity": [0.8, 1.12, 1.52, 1.92], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
@@ -471,7 +472,7 @@ const ALL := {
 		"desc": "공격을 막아 내면 주변의 모든 적에게 {d}의 피해를 주고 서리를 입힙니다.",
 		"show": {"d": {"rarity": [40, 50, 60, 70], "pom": 0.4, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 1.0, "do": "area", "radius": 3.0, "hit": "d", "status": "chill"}]},
-	"frost_ravenous": {"line": "frost", "tier": 2, "name": "빈손의 냉정",  # 자체
+	"frost_ravenous": {"line": "frost", "tier": 2, "name": "서늘한 여유",  # 자체
 		"desc": "{나감} 모든 피해가 {d} 늘어나고, 받는 피해가 10% 줄어듭니다.",
 		"show": {"d": {"rarity": [0.1, 0.2, 0.3, 0.4], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"shield_out": true}}, {"stat": "damage_taken", "add": -0.1, "when": {"shield_out": true}}]},
@@ -573,7 +574,7 @@ const ALL := {
 		"desc": "탄환을 튕겨 낸 뒤 2초 동안 치명타 확률이 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.2, "percent": true}},
 		"on": [{"event": "deflect", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "crit", "flat": "d"}]}}]},
-	"duo_bond_debt": {"line": "bond", "line2": "debt", "tier": 3, "levels": false, "name": "즉시 정산", "needs": [["bond_attack", "bond_q"], ["debt_attack", "debt_q"]],  # 자체
+	"duo_bond_debt": {"line": "bond", "line2": "debt", "tier": 3, "levels": false, "heroes": ["lisha", "sirius", "bryn", "baekha", "rubelia", "louis", "robin", "florain"], "name": "즉시 정산", "needs": [["bond_attack", "bond_q"], ["debt_attack", "debt_q"]],  # 자체
 		"desc": "튕겨 낸 탄환이나 기본 공격의 마지막 타격에 맞은 적은 채무가 곧바로 터지고, {d}의 피해를 더 받습니다.",
 		"show": {"d": {"base": 40, "flat": true}},
 		"on": [{"event": "deflect", "do": "collect", "bonus": "d"},
@@ -652,12 +653,12 @@ const ALL := {
 		"desc": "피해를 받고 0.3초 안에 대쉬하면 잃은 체력의 {d}를 되찾습니다.",
 		"show": {"d": {"rarity": [0.3, 0.4, 0.5, 0.6], "percent": true}},
 		"on": [{"event": "hurt", "do": "rally", "ratio": "d"}, {"event": "dash_start", "do": "rally", "ratio": "d", "window": 0.3}]},
-	"swift_return": {"line": "swift", "tier": 2, "levels": false, "name": "짧은 체공",  # 자체
+	"swift_return": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha"], "name": "짧은 체공",  # 자체
 		"desc": "던진 방패가 공중에 머무는 시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.3, -0.4, -0.5, -0.6], "percent": true}},
 		"stats": [{"stat": "hover_time", "add": "d"}]},
-	"swift_flight": {"line": "swift", "tier": 2, "levels": false, "name": "바람 탄 방패",  # 자체
-		"desc": "방패를 {d} 더 빠르고 멀리 던집니다.",
+	"swift_flight": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha", "bryn", "baekha", "louis"], "name": "바람 탄 궤적",  # 자체
+		"desc": "{Q}이(가) {d} 더 빠르고 멀리 나갑니다.",
 		"show": {"d": {"rarity": [0.15, 0.2, 0.25, 0.3], "percent": true}},
 		"stats": [{"stat": "throw_speed", "add": "d"}, {"stat": "throw_range", "add": "d"}]},
 	"swift_hustle": {"line": "swift", "tier": 2, "levels": false, "name": "통행 수당",
@@ -676,11 +677,11 @@ const ALL := {
 		"desc": "빨라진 이동 속도의 {d}만큼 모든 피해가 늘어납니다.",
 		"show": {"d": {"rarity": [0.5, 0.75, 1.0, 1.25], "percent": true}},
 		"on": [{"event": "tick", "do": "rush", "ratio": "d"}]},
-	"swift_recall_legend": {"line": "swift", "tier": 3, "levels": false, "name": "자석 손목", "needs": [["swift_throw", "swift_return", "swift_flight"]],  # 자체
+	"swift_recall_legend": {"line": "swift", "tier": 3, "levels": false, "heroes": ["lisha"], "name": "자석 손목", "needs": [["swift_throw", "swift_return", "swift_flight"]],  # 자체
 		"desc": "던진 방패가 공중에 머물지 않고 바로 돌아오며, 다시 던지기까지의 시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "base": -0.3, "percent": true}},
 		"stats": [{"stat": "hover_time", "mul": 0.0}, {"stat": "throw_cooldown", "add": "d"}]},
-	"swift_news_legend": {"line": "swift", "tier": 3, "levels": false, "name": "원거리 압박", "needs": [["swift_return", "swift_flight"]],  # 자체
+	"swift_news_legend": {"line": "swift", "tier": 3, "levels": false, "heroes": ["lisha", "bryn", "baekha", "louis"], "name": "원거리 압박", "needs": [["swift_return", "swift_flight"]],  # 자체
 		"desc": "{나감} 모든 피해가 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.5, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"shield_out": true}}]},

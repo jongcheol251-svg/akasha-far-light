@@ -1180,8 +1180,86 @@ func _ids(offers: Array) -> Array:
 	return offers.map(func(o: Dictionary) -> String: return o["id"])
 
 
+## 스크립트 하나 또는 폴더 하나의 글을 모두 읽는다
+func _source(path: String, skip: Array = []) -> String:
+	if path.ends_with(".gd"):
+		return FileAccess.get_file_as_string(path)
+	var out := ""
+	for file in DirAccess.get_files_at(path):
+		if file.ends_with(".gd") and not file in skip:
+			out += FileAccess.get_file_as_string(path + "/" + file)
+	for folder_name in DirAccess.get_directories_at(path):
+		if not folder_name in skip:
+			out += _source(path + "/" + folder_name, skip)
+	return out
+
+
+## 다른 모험가의 기술에만 듣는 유물이 나오지 않는다: 유물이 바꾸는 수치를 그 모험가가 정말 읽고, 글에 남의 물건이 없다
+func _fits_all() -> void:
+	const COMMON := ["attack", "q", "magic", "dash", "e", "call"]
+	var shared := _source("res://scripts", ["heroes", "lisha.gd", "shield.gd", "extra_shields.gd", "storm_disc.gd", "data"])
+	var own := {}
+	for hero: String in Heroes.ALL:
+		own[hero] = _source(Heroes.ALL[hero]["script"]) + (_source("res://scripts/shield.gd") if hero == "lisha" else "")
+	var sizes: Array = []
+	for data: Dictionary in Relics.ALL.values():
+		for spec: Dictionary in data.get("on", []):
+			sizes.append(spec.get("size", ""))
+	for hero: String in Heroes.ALL:
+		Words.hero = hero
+		var count := 0
+		for id: String in Relics.ALL:
+			var data: Dictionary = Relics.ALL[id]
+			if not Offers.fits(hero, data):
+				continue
+			count += 1
+			for spec: Dictionary in data.get("stats", []):
+				var stat: String = spec["stat"]
+				var known: bool = shared.contains('"%s"' % stat) or own[hero].contains('"%s"' % stat) or stat in sizes
+				for slot: String in COMMON:
+					known = known or stat == slot + "_damage" or stat == slot + "_crit"
+				# 상태 이상과 돈은 이름을 이어 붙여 읽는다(debt + _time, shard + _gain)
+				known = known or Status.DEFS.has(stat.get_slice("_", 0)) or stat in ["credit_gain", "shard_gain", "part_gain"]
+				_check(known, "%s에게 통하지 않는 유물: %s (%s)" % [hero, id, stat])
+				# 머무는 시간이 짧아져서 이로운 것은 돌아오는 방패뿐이다
+				_check(stat != "hover_time" or hero == "lisha", "%s에게 해로운 유물: %s" % [hero, id])
+			var text: String = data["name"] + " " + Mods.describe(data, {"level": 1, "data": data})
+			for foreign: String in ["방패", "볼트", "덩굴", "드론", "어검", "실프", "실피"]:
+				_check(not text.contains(foreign) or str(Heroes.ALL[hero]["words"].values()).contains(foreign), "%s의 카드에 남의 기술: %s" % [hero, text])
+		var state := _fresh(1)
+		state.hero = hero
+		for line: String in Relics.LINES:
+			_check(Offers.has_offer(state, line), "%s: 나올 것이 있는 계열 %s" % [hero, line])
+			for i in 150:
+				var offers := Offers.roll(state, line, false, state.rng)
+				if offers.size() != 3 or not offers.all(func(o: Dictionary) -> bool: return Offers.fits(hero, Relics.ALL[o["id"]])):
+					_check(false, "%s: 맞지 않는 선택지 %s" % [hero, str(_ids(offers))])
+					break
+		print("  %s: 유물 %d / %d" % [hero, count, Relics.ALL.size()])
+	# 신속을 거의 다 가져도 선택지에 맞지 않는 것이 끼지 않는다
+	for hero: String in Heroes.ALL:
+		var state := _fresh(2, ["swift_strike", "swift_throw", "swift_guard", "swift_haste", "swift_sprint", "swift_reflex", "swift_evasion", "swift_rally"])
+		state.hero = hero
+		var seen := {}
+		for i in 400:
+			for id: String in _ids(Offers.roll(state, "swift", false, state.rng)):
+				seen[id] = true
+		_check(seen.has("swift_return") == (hero == "lisha") and seen.has("swift_recall_legend") == (hero == "lisha"), "%s: 방패 유물" % hero)
+		_check(seen.has("swift_flight") == (hero in ["lisha", "bryn", "baekha", "louis"]), "%s: 날아가는 기술의 유물" % hero)
+	Words.hero = "lisha"
+
+
 ## 화면의 글: 조사가 맞고, 메모처럼 끊기지 않고, 빈칸이 남지 않는다
 func _t_words() -> void:
+	_fits_all()
+	for gain: String in Pacts.GAINS:
+		for hero: String in Heroes.ALL:
+			Words.hero = hero
+			var text := Mods.fill(Pacts.GAINS[gain]["text"])
+			_check(text.ends_with("다.") and not text.contains("{"), "%s의 계약 %s: %s" % [hero, gain, text])
+			if gain == "second_passion":
+				_check(text.contains("길어집니다") == (hero in ["lisha", "bryn"]), "E가 이어지는 사람에게만: " + text)
+	Words.hero = "lisha"
 	_check(Words.josa("방패을(를) 드론은(는) 30(으)로 7(으)로 볼트(으)로 검이(가)") == "방패를 드론은 30으로 7로 볼트로 검이", "조사: " + Words.josa("방패을(를) 드론은(는) 30(으)로 7(으)로 볼트(으)로 검이(가)"))
 	_check(Words.notes("서리 계열").is_empty() and Words.notes("채무를 지웁니다.").size() == 1, "용어 풀이")
 	for hero: String in Heroes.ALL:

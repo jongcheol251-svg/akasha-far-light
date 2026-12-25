@@ -138,7 +138,8 @@ func _apply_to_hero(hit: Hit) -> String:
 	if result == "blocked":
 		game.stats["blocked"] += hit.amount
 		var attacker := hit.attacker as Enemy
-		if attacker != null and hit.tags.has("melee") and not attacker.immovable:
+		# 막기 기술이 이미 더 세게 밀어냈으면(물막, 물 방벽, 가시 울타리) 덮어쓰지 않는다
+		if attacker != null and hit.tags.has("melee") and not attacker.immovable and attacker.pushed() < data["push"]:
 			attacker.push(Shapes.flat_dir(lisha.position, attacker.position, lisha.facing), data["push"])
 	else:
 		game.stats["taken"] += outcome["dealt"]

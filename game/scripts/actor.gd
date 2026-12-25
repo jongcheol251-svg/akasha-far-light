@@ -50,6 +50,11 @@ func push(dir: Vector3, distance: float) -> void:
 	knock_time = Balance.KNOCK_TIME
 
 
+## 아직 남은 밀림(m)
+func pushed() -> float:
+	return knock_velocity.length() * maxf(knock_time, 0.0)
+
+
 func tick_knock(delta: float) -> void:
 	if knock_time > Balance.EPS:
 		var step := minf(delta, knock_time)

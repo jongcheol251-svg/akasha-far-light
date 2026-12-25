@@ -46,6 +46,7 @@ func _go() -> void:
 		_data(id)
 		await _fight_all(id)
 		await _own(id)
+		await _walls(id)
 		print("[%s] 끝" % id)
 	print("검사 %d개, 실패 %d개" % [checks, failures])
 	OS.delay_msec(200)
@@ -183,6 +184,11 @@ func _fight_all(id: String) -> void:
 				if changed:
 					break
 			_check(changed, "개조가 싸움을 바꿈: " + up)
+	# Q가 나가 있는 동안 듣는 유물과 Q를 바꾸는 유물은 모험가마다 뜻이 다르므로 정말 통하는지 싸워 본다
+	for relic: String in ["duo_storm_edge", "frost_ravenous", "swift_throw", "swift_flight"]:
+		if Offers.fits(id, Relics.ALL[relic]):
+			var got := await _fight(id, {"source": "relic", "id": relic, "data": Relics.ALL[relic], "options": {}})
+			_check(got["trail"] != plain["trail"], "유물이 싸움을 바꿈: " + relic)
 	for form: String in Heroes.ALL[id]["forms"]:
 		var data: Dictionary = Heroes.FORMS[form]
 		var got := await _fight(id, {"source": "form", "id": form, "data": data, "options": {"level": data["base"] + 4}})
@@ -201,6 +207,71 @@ func _hold(action: StringName, on: bool = true) -> void:
 		game.input.held[action] = true
 	else:
 		game.input.held.erase(action)
+
+
+## 막기: 모습이 저마다 있고, 보이는 만큼 막는다
+func _walls(id: String) -> void:
+	await _open(id)
+	var hero := game.hero
+	var looks: Array = [hero.guard_look()]
+	if id == "rubelia":
+		hero.set("spirit", "pebbles")
+		looks.append(hero.guard_look())
+		hero.set("spirit", "onyx")
+		_check(looks[0][0] != looks[1][0], "정령마다 다른 벽")
+	var view := GuardLook.new()
+	hero.add_child(view)
+	for look: Array in looks:
+		view.shape(look[0], deg_to_rad(hero.guard_angle() * 0.5), look[1])
+		_check(not view._parts.is_empty(), "막기의 모습 %s" % look[0])
+		_check(view.around == (hero.guard_angle() >= 360.0), "온몸을 막으면 온몸을 감쌈")
+	hero.position = Vector3.ZERO
+	game.input.cursor_override = Vector3(0, 0, -5)
+	_hold(&"guard")
+	_step(12)
+	var blocks: Array[bool] = []
+	for from: Vector3 in [Vector3(0, 0, -3), Vector3(0, 0, 3)]:
+		hero.over = 0.0
+		var hp := hero.hp
+		game.combat.apply(hero, 20.0, "hurt", from, null, ["melee"])
+		blocks.append(hp - hero.hp < 19.0)
+		_step(40)
+	_check(blocks[0] and blocks[1] == (id in ["sirius", "bryn", "baekha"]), "앞과 뒤를 막는가: %s" % [blocks])
+	_hold(&"guard", false)
+	_step(60)
+	if id == "robin":
+		hero.position = Vector3.ZERO
+		var near := _dummy(Vector3(0, 0, -1.5))
+		near.stun = 99.0
+		_hold(&"guard")
+		_step(12)
+		game.combat.apply(hero, 20.0, "hurt", near.position, near, ["melee"])
+		_step(30)
+		_check(Shapes.flat_distance(near.position, hero.position) > 3.5, "물막은 때린 적도 멀리 밀어냄: %.1f" % Shapes.flat_distance(near.position, hero.position))
+	if id != "rubelia":
+		return
+	# 물은 적시고 밀어내고, 바위는 보호막을 더 준다
+	var over := {}
+	for spirit: String in ["onyx", "pebbles"]:
+		for enemy in game.enemies:
+			enemy.queue_free()
+		game.enemies.clear()
+		hero.set("spirit", spirit)
+		hero.position = Vector3.ZERO
+		var foe := _dummy(Vector3(0, 0, -1.5))
+		foe.stun = 99.0
+		_hold(&"guard")
+		_step(12)
+		hero.over = 0.0
+		game.combat.apply(hero, 20.0, "hurt", foe.position, foe, ["melee"])
+		over[spirit] = hero.over
+		_step(30)
+		var far := Shapes.flat_distance(foe.position, hero.position)
+		_check(far > 2.4 if spirit == "onyx" else far < 2.4, "%s: 적과의 거리 %.1f" % [spirit, far])
+		_check(foe.hp < 2000.0 and foe.statuses.has("wet") == (spirit == "onyx"), "%s: 되받아치고, 물은 적심 %s" % [spirit, foe.statuses.keys()])
+		_hold(&"guard", false)
+		_step(60)
+	_check(over["pebbles"] > over["onyx"], "바위의 보호막: %s" % over)
 
 
 func _own(id: String) -> void:
