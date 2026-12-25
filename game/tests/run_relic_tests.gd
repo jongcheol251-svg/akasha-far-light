@@ -972,7 +972,11 @@ func _swift() -> void:
 	game.input.held[&"guard"] = true
 	_secs(0.1)
 	game.input.release_all()
-	_step()
+	# 짧게 눌러도 저스트 가드의 시간만큼은 방패를 들고 있다가 내린다
+	for i in 30:
+		if game.lisha.guard_cooldown > 0.0:
+			break
+		_step()
 	_near(game.lisha.guard_cooldown, 0.48, "막기 대기", 0.02)
 	await _arm("swift_haste")
 	_near(_walk(), 7.2, "이동 +20%", 0.05)
