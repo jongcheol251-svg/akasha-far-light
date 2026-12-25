@@ -28,7 +28,7 @@ func during(_delta: float) -> void:
 func _strike() -> void:
 	if _struck or not touches(foe.position, spec["range"]):
 		return
-	var to := Shapes.flat_dir(foe.position, foe.game.lisha.position, foe.attack_dir)
+	var to := Shapes.flat_dir(foe.position, foe.game.hero.position, foe.attack_dir)
 	if spec["angle"] < 360.0 and foe.attack_dir.angle_to(to) > deg_to_rad(spec["angle"] * 0.5):
 		return
 	_struck = hurt(foe.position) != "ignored"

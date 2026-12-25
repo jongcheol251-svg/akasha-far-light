@@ -5,6 +5,11 @@ extends RefCounted
 var game: Game
 
 
+## 누가 걸어 다니는가
+func hero_id() -> String:
+	return "lisha"
+
+
 func tick(_delta: float) -> void:
 	pass
 

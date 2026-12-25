@@ -28,7 +28,7 @@ func melee_full() -> bool:
 
 func tick(delta: float) -> void:
 	gap = maxf(gap - delta, 0.0)
-	if gap > Balance.EPS or game.lisha.dead:
+	if gap > Balance.EPS or game.hero.dead:
 		return
 	var melee_free := count(false) < Balance.MELEE_SLOTS
 	var ranged_free := count(true) < Balance.RANGED_SLOTS

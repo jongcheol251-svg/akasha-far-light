@@ -112,7 +112,7 @@ func _crowded() -> bool:
 func usable() -> bool:
 	if purple() and _crowded():
 		return false
-	var distance := Shapes.flat_distance(foe.position, foe.game.lisha.position)
+	var distance := Shapes.flat_distance(foe.position, foe.game.hero.position)
 	return enabled and ready_in <= 0.0 and not spec.get("chained", false) and distance <= spec.get("start", 3.0) and distance >= spec.get("min", 0.0)
 
 
@@ -157,12 +157,12 @@ func hurt(from: Vector3, kind: String = "melee") -> String:
 	if spec.get("unblockable", false):
 		tags.append("unblockable")
 	var game := foe.game
-	var result := game.combat.apply(game.lisha, spec.get("damage", 10.0), "hurt", from, foe, tags)
+	var result := game.combat.apply(game.hero, spec.get("damage", 10.0), "hurt", from, foe, tags)
 	if result == "hit" and spec.has("status"):
-		Status.add(game, game.lisha, spec["status"]["id"], spec["status"]["power"])
+		Status.add(game, game.hero, spec["status"]["id"], spec["status"]["power"])
 	return result
 
 
 func touches(center: Vector3, radius: float) -> bool:
-	var lisha := foe.game.lisha
+	var lisha := foe.game.hero
 	return Shapes.flat_distance(center, lisha.position) <= radius + lisha.radius

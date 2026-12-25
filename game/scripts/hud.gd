@@ -10,6 +10,11 @@ var restart_button: Button
 var pause_panel: PanelContainer
 var pause_focus: Button
 var _canvas: Control
+var _plate := StyleBoxFlat.new()
+var _pictures: Dictionary = {}
+## 칸마다 [직전 대기, 빛남]
+var _cooling: Dictionary = {}
+var _trail: float = 1.0
 
 
 func setup(owner_game: Game) -> void:
@@ -111,19 +116,10 @@ func _screen_pos(world: Vector3) -> Vector2:
 
 func _draw_hud() -> void:
 	var size := _canvas.size
-	var lisha := game.lisha
 	_draw_world_labels(size)
-	# HP와 과생명
-	var hp_rect := Rect2(24, size.y - 52, 300, 28)
-	_bar(hp_rect, lisha.hp / lisha.max_hp(), Color(0.85, 0.2, 0.2))
-	_text(hp_rect.get_center() + Vector2(0, 7), "HP %d / %d" % [ceili(lisha.hp), int(lisha.max_hp())])
-	if lisha.over > 0.0:
-		var over_rect := Rect2(24, size.y - 76, 300, 18)
-		_bar(over_rect, lisha.over / Balance.OVER_MAX, Color(0.35, 0.8, 1.0))
-		_text(over_rect.get_center() + Vector2(0, 6), "보호막 %d" % ceili(lisha.over), 15)
-	if not lisha.statuses.is_empty():
-		_text(Vector2(174, size.y - 86 if lisha.over > 0.0 else size.y - 62), Status.summary(lisha), 17, Color(0.7, 0.85, 1.0))
+	_draw_body(size)
 	_draw_slots(size)
+	game.hero.draw_extra(self, size)
 	if game.host != null:
 		game.host.draw(self, size)
 		return
@@ -138,49 +134,162 @@ func _draw_hud() -> void:
 			_text(Vector2(size.x * 0.5, size.y * 0.28), title, 64, Color(1.0, 0.9, 0.4))
 
 
+## 둥근 바탕판
+func plate(rect: Rect2, color: Color = Color(0.05, 0.06, 0.11, 0.78), edge: Color = Color(0.55, 0.6, 0.75, 0.35), corner: int = 12) -> void:
+	_plate.bg_color = color
+	_plate.border_color = edge
+	_plate.set_border_width_all(2)
+	_plate.set_corner_radius_all(corner)
+	_canvas.draw_style_box(_plate, rect)
+
+
+## 한 번 읽은 그림은 붙들어 둔다. 놓으면 그리는 도중에 사라진다
+func picture(path: String) -> Texture2D:
+	if not _pictures.has(path):
+		_pictures[path] = load(path) if ResourceLoader.exists(path) else null
+	return _pictures[path]
+
+
+## 왼쪽 아래: 얼굴, 체력, 보호막, 상태 이상
+func _draw_body(size: Vector2) -> void:
+	var hero := game.hero
+	var tone := Portraits.color(hero.id)
+	var face := Rect2(20, size.y - 104, 84, 84)
+	plate(Rect2(14, size.y - 92, 366, 78))
+	plate(face, tone.darkened(0.72), tone, 14)
+	var picture_of := picture(Portraits.FOLDER % [hero.id, "neutral" if hero.hp > hero.max_hp() * 0.3 else "concerned"])
+	if picture_of != null:
+		_canvas.draw_texture_rect_region(picture_of, face.grow(-4.0), Rect2(220, 40, 620, 620), Color(1.0, 0.55, 0.55) if hero.flash > 0.0 and Actor.flash_enabled else Color.WHITE)
+	var bar := Rect2(114, size.y - 58, 256, 26)
+	var ratio := clampf(hero.hp / hero.max_hp(), 0.0, 1.0)
+	# 방금 잃은 만큼이 잠깐 밝게 남는다
+	_trail = maxf(ratio, _trail - get_process_delta_time() * 0.45) if _trail > ratio else ratio
+	plate(bar.grow(3.0), Color(0, 0, 0, 0.75), Color(0.8, 0.82, 0.9, 0.5), 7)
+	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * _trail, bar.size.y)), Color(1.0, 0.85, 0.7, 0.8))
+	var low := ratio < 0.3
+	var red := Color(0.86, 0.2, 0.24) if not low else Color(1.0, 0.25, 0.2).lerp(Color(0.6, 0.05, 0.08), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
+	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), red)
+	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y * 0.4)), Color(1, 1, 1, 0.16))
+	_text(bar.get_center() + Vector2(0, 7), "%d / %d" % [ceili(hero.hp), int(hero.max_hp())], 19)
+	if hero.over > 0.0:
+		var shell := Rect2(114, size.y - 78, 256, 13)
+		plate(shell.grow(2.0), Color(0, 0, 0, 0.7), Color(0.5, 0.85, 1.0, 0.6), 5)
+		_canvas.draw_rect(Rect2(shell.position, Vector2(shell.size.x * clampf(hero.over / maxf(hero._m("max_over", Balance.OVER_MAX), 1.0), 0.0, 1.0), shell.size.y)), Color(0.35, 0.78, 1.0))
+		_text(shell.get_center() + Vector2(0, 5), "보호막 %d" % ceili(hero.over), 13)
+	if not hero.statuses.is_empty():
+		_text(Vector2(242, size.y - 100), Status.summary(hero), 17, Color(0.7, 0.85, 1.0))
+
+
+const SLOT := 66.0
+const SLOT_GAP := 10.0
+
+
+## 가운데 아래: 기술 아이콘과 고유 자원
 func _draw_slots(size: Vector2) -> void:
-	var lisha := game.lisha
-	var out := not game.shield.in_hand()
-	var width := 116.0
-	var left := size.x * 0.5 - (width * 5 + 32) * 0.5
-	var top := size.y - 96
-	var keys: Array[String] = ["좌클릭", "우클릭", "Q", "E", "SPACE"]
-	var names: Array[String] = ["공격", "불러들이기" if out else "막기", "방패로 돌진" if out else "방패 던지기", "무지개 결속", "대쉬"]
-	var cooldowns: Array[float] = [0.0, 0.0 if out else lisha.guard_cooldown, 0.0 if out else lisha.q_cooldown,
-		lisha.e_cooldown, lisha.dash.cooldown]
-	for i in 5:
-		var x := left + i * (width + 8)
-		if i == 2 and lisha.q_fail > 0.0:
-			x += sin(lisha.q_fail * 80.0) * 7.0
-		var rect := Rect2(x, top, width, 76)
-		var bright := out and (i == 1 or i == 2)
-		var active := bright or (i == 1 and lisha.is_blocking()) or (i == 3 and lisha.e_time > 0.0)
-		_canvas.draw_rect(rect, Color(0.36, 0.24, 0.5, 0.95) if bright else Color(0.12, 0.13, 0.18, 0.9))
-		var cooling := cooldowns[i] > 0.0
-		var sub := ""
-		if i == 3 and lisha.e_time > 0.0:
-			sub = "지속 %.1f" % lisha.e_time
-		elif cooling:
-			_canvas.draw_rect(rect, Color(0, 0, 0, 0.65))
-			sub = "%.1f" % cooldowns[i]
-		_canvas.draw_rect(rect, Color(1.0, 0.85, 0.3) if active else Color(0.6, 0.65, 0.75), false, 3.0 if active else 2.0)
-		var mid := rect.get_center().x
-		var color := Color(0.55, 0.55, 0.6) if cooling else Color.WHITE
-		_text(Vector2(mid, top + 26), keys[i], 22, color)
-		_text(Vector2(mid, top + 48), names[i], 17, color)
-		if sub != "":
-			_text(Vector2(mid, top + 70), sub, 18, Color(1.0, 0.9, 0.5))
-	_text(Vector2(size.x * 0.5, top - 8), "방패: " + game.shield.state_name(), 18)
+	var hero := game.hero
+	var list := hero.slots()
+	var wide := (SLOT + SLOT_GAP) * list.size() - SLOT_GAP
+	var left := size.x * 0.5 - wide * 0.5
+	var top := size.y - 106
+	plate(Rect2(left - 14, top - 10, wide + 28, 104))
+	for i in list.size():
+		draw_slot(Vector2(left + i * (SLOT + SLOT_GAP), top), hero.id, list[i])
+	var gauge := hero.gauge()
+	if not gauge.is_empty() and not game.host is Ship:
+		_draw_gauge(Rect2(size.x * 0.5 - 150, top - 34, 300, 14), gauge)
+
+
+## 칸 하나. data는 Hero.slots의 형식
+func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
+	var key: String = data["key"]
+	var left: float = data["left"]
+	if key == "Q" and game.hero.q_fail > 0.0:
+		at.x += sin(game.hero.q_fail * 80.0) * 7.0
+	var rect := Rect2(at, Vector2(SLOT, SLOT))
+	# 대기가 끝난 순간 잠깐 빛난다
+	var last: Array = _cooling.get(key, [0.0, 0.0])
+	var glow: float = maxf(float(last[1]) - get_process_delta_time() * 3.0, 0.0)
+	if last[0] > 0.0 and left <= 0.0:
+		glow = 1.0
+	_cooling[key] = [left, glow]
+	var bright: bool = data.get("bright", false)
+	var active: bool = data.get("active", false)
+	if bright or active:
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		plate(rect.grow(5.0), Color(1.0, 0.8, 0.3, 0.25 + 0.2 * pulse), Color(1.0, 0.86, 0.4, 0.9), 15)
+	var name_of: String = data["icon"]
+	var art := picture("res://assets/icons/%s_%s.svg" % ["common" if name_of in ["dash", "call"] else who, name_of])
+	var dim: bool = left > 0.0 or data.get("off", false)
+	if art != null:
+		_canvas.draw_texture_rect(art, rect, false, Color(0.45, 0.46, 0.52) if dim else Color.WHITE)
+	if left > 0.0:
+		_pie(rect, clampf(left / maxf(data["full"], 0.01), 0.0, 1.0))
+		_text(rect.get_center() + Vector2(0, 9), "%.1f" % left if left < 10.0 else str(ceili(left)), 25, Color(1.0, 0.95, 0.75))
+	if glow > 0.0:
+		plate(rect, Color(1, 1, 1, 0.55 * glow), Color(1, 1, 1, glow), 11)
+	var sub: String = data.get("sub", "")
+	if sub != "":
+		_text(Vector2(rect.get_center().x, at.y + 16), sub, 15, Color(1.0, 0.92, 0.55))
+	# 단추 이름표
+	var wide := maxf(font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12.0, 24.0)
+	var tag := Rect2(rect.get_center().x - wide * 0.5, rect.end.y - 10, wide, 19)
+	plate(tag, Color(0.08, 0.09, 0.15, 0.95), Color(1.0, 0.86, 0.4, 0.9) if bright else Color(0.7, 0.74, 0.85, 0.7), 6)
+	_canvas.draw_string(font, Vector2(tag.position.x + 6.0 + (wide - 12.0 - font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) * 0.5, tag.end.y - 5), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+	_text(Vector2(rect.get_center().x, rect.end.y + 23), data["name"], 13, Color(1.0, 0.92, 0.6) if bright else Color(0.82, 0.85, 0.92))
+
+
+## 남은 대기를 시계처럼 어둡게 덮는다
+func _pie(rect: Rect2, ratio: float) -> void:
+	if ratio <= 0.01:
+		return
+	var center := rect.get_center()
+	var half := rect.size.x * 0.5 - 1.0
+	var points := PackedVector2Array([center])
+	var steps := maxi(int(ratio * 40.0), 2)
+	for i in steps + 1:
+		var a := -TAU * ratio * (1.0 - float(i) / steps)
+		var dir := Vector2(sin(a), -cos(a))
+		points.append(center + dir * half / maxf(absf(dir.x), absf(dir.y)))
+	_canvas.draw_colored_polygon(points, Color(0.02, 0.02, 0.06, 0.62))
+
+
+## 모험가의 고유 자원. pips면 칸으로 나눈다
+func _draw_gauge(rect: Rect2, gauge: Dictionary) -> void:
+	var tone: Color = gauge["color"]
+	var value: float = gauge["value"]
+	var most: float = maxf(gauge["max"], 0.01)
+	plate(rect.grow(3.0), Color(0, 0, 0, 0.7), Color(tone, 0.8), 7)
+	if gauge.get("pips", false):
+		var each := (rect.size.x - 3.0 * (most - 1.0)) / most
+		for i in int(most):
+			var cell := Rect2(rect.position + Vector2(i * (each + 3.0), 0), Vector2(each, rect.size.y))
+			if i < gauge.get("tints", []).size():
+				tone = gauge["tints"][i]
+			_canvas.draw_rect(cell, Color(tone, 0.18))
+			_canvas.draw_rect(Rect2(cell.position, Vector2(each * clampf(value - i, 0.0, 1.0), cell.size.y)), tone)
+	else:
+		_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(value / most, 0.0, 1.0), rect.size.y)), tone)
+		for mark: float in gauge.get("marks", []):
+			_canvas.draw_rect(Rect2(rect.position + Vector2(rect.size.x * mark / most - 1.0, -2), Vector2(2, rect.size.y + 4)), Color(1, 1, 1, 0.8))
+		# 박자를 맞출 밝은 칸
+		if gauge.has("window"):
+			var span: Array = gauge["window"]
+			_canvas.draw_rect(Rect2(rect.position + Vector2(rect.size.x * span[0] / most, -3), Vector2(rect.size.x * (span[1] - span[0]) / most, rect.size.y + 6)), Color(1, 1, 1, 0.55))
+	_text(rect.get_center() + Vector2(0, 5), gauge.get("text", ""), 14)
 
 
 ## 전투 시작 전 왼쪽 위 조작 안내
 func _draw_guide() -> void:
-	var lines: Array[String] = ["W A S D  이동      마우스  바라보기", "좌클릭  공격 (누르고 있으면 연속)",
-		"우클릭  막기 / 방패 불러들이기", "Q  방패 던지기 / 방패로 돌진", "E  무지개 결속",
-		"SPACE  대쉬 (잠시 무적)", "F  상호작용      Esc  일시정지"]
-	_canvas.draw_rect(Rect2(16, 16, 360, lines.size() * 28 + 16), Color(0, 0, 0, 0.6))
+	var lines: Array[String] = ["W A S D  이동      마우스  바라보기"]
+	lines.append_array(game.hero.guide())
+	lines.append_array(["SPACE  대쉬 (잠시 무적)", "F  상호작용      Esc  일시정지"])
+	var wide := 0.0
+	for text in lines:
+		wide = maxf(wide, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
+	plate(Rect2(16, 16, wide + 28, lines.size() * 28 + 16))
 	for i in lines.size():
-		_canvas.draw_string(font, Vector2(28, 44 + i * 28), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19)
+		_canvas.draw_string(font, Vector2(30, 44 + i * 28), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
+
 
 func _draw_world_labels(size: Vector2) -> void:
 	for enemy: Enemy in game.enemies:
@@ -193,12 +302,15 @@ func _draw_world_labels(size: Vector2) -> void:
 			_bar(Rect2(at - Vector2(width * 0.5, 11), Vector2(width, 6)), enemy.armor / enemy.max_armor, Color(1.0, 0.85, 0.3))
 		if not enemy.statuses.is_empty():
 			_text(at + Vector2(0, 20), Status.summary(enemy), 14, Color(0.8, 0.7, 1.0))
+		var mark := game.hero.mark_of(enemy)
+		if mark != "":
+			_text(at - Vector2(0, 14), mark, 18, Portraits.color(game.hero.id).lightened(0.25))
 		if enemy.stun > 0.0:
 			_text(at - Vector2(0, 8), "정지", 16, Color(0.6, 0.9, 1.0))
 	if game.phase == Game.Phase.READY and game.host == null:
 		_text(_screen_pos(Balance.DEVICE_POS + Vector3(0, 1.8, 0)), "F: 전투 시작", 22)
-	if not game.shield.in_hand():
-		edge_arrow(game.shield.position, size, Color(0.9, 0.5, 1.0))
+	if game.hero.away():
+		edge_arrow(game.hero.away_point(), size, Color(0.9, 0.5, 1.0))
 
 
 ## 화면 밖에 있으면 화면 끝에 방향을 표시한다

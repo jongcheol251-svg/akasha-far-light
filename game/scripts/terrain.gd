@@ -286,10 +286,10 @@ func tick(delta: float) -> void:
 
 
 func _tick_lisha(delta: float, on: bool) -> void:
-	var lisha := game.lisha
+	var lisha := game.hero
 	if lisha.dead:
 		return
-	var airborne := lisha.state in [Lisha.State.DASH, Lisha.State.LEAP] or lisha.dash.invuln > Balance.EPS
+	var airborne := lisha.state in [Hero.State.DASH, Hero.State.LEAP] or lisha.dash.invuln > Balance.EPS
 	var over_gap := false
 	var near_gap := false
 	for patch in patches:

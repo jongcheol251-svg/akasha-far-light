@@ -34,8 +34,8 @@ func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker
 	hit.source = source
 	hit.attacker = attacker
 	hit.tags = tags
-	if target == game.lisha:
-		return _apply_to_lisha(hit)
+	if target == game.hero:
+		return _apply_to_hero(hit)
 	return _apply_to_enemy(hit)
 
 
@@ -65,9 +65,13 @@ func _apply_to_enemy(hit: Hit) -> String:
 	_stop(enemy, stop)
 	_stop(hit.attacker, stop)
 	game.feedback.shake(data["shake"], data["shake_time"])
+	var dealt := maxf(before - enemy.hp - enemy.armor - enemy.barrier, 0.0)
+	game.hero.landed_hit(hit, enemy, dealt)
 	if watched:
-		ctx["dealt"] = maxf(before - enemy.hp - enemy.armor - enemy.barrier, 0.0)
-		game.event("effect_hit" if hit.tags.has("effect") else "hit", ctx)
+		ctx["dealt"] = dealt
+		# light: 연사하는 탄. 몇 발에 한 번만 유물을 부른다
+		if not hit.tags.has("light"):
+			game.event("effect_hit" if hit.tags.has("effect") else "hit", ctx)
 		if hit.crit:
 			game.event("crit", ctx)
 		if enemy.dead:
@@ -103,8 +107,8 @@ func _boost(hit: Hit, enemy: Enemy) -> Dictionary:
 	return ctx
 
 
-func _apply_to_lisha(hit: Hit) -> String:
-	var lisha := game.lisha
+func _apply_to_hero(hit: Hit) -> String:
+	var lisha := game.hero
 	var watched := game.is_watched()
 	var ctx := {}
 	if watched:

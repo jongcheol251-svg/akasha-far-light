@@ -37,9 +37,9 @@ static func _check(key: String, want: Variant, ctx: Dictionary) -> bool:
 		"status":
 			return target != null and target.statuses.has(want)
 		"far":
-			return target != null and Shapes.flat_distance(target.position, game.lisha.position) >= want
+			return target != null and Shapes.flat_distance(target.position, game.hero.position) >= want
 		"near":
-			return target != null and Shapes.flat_distance(target.position, game.lisha.position) <= want
+			return target != null and Shapes.flat_distance(target.position, game.hero.position) <= want
 		"status_stacks":
 			return target != null and target.statuses.has(want[0]) and target.statuses[want[0]]["stacks"] >= want[1]
 		"target_in_mist":
@@ -54,7 +54,7 @@ static func _check(key: String, want: Variant, ctx: Dictionary) -> bool:
 			return ctx.get("id", "") == want
 	if game == null:
 		return false
-	var lisha := game.lisha
+	var lisha := game.hero
 	match key:
 		"no_revives":
 			var has: bool = game.host != null and "state" in game.host and game.host.get("state").revives > 0
@@ -76,7 +76,7 @@ static func _check(key: String, want: Variant, ctx: Dictionary) -> bool:
 		"over_min":
 			return lisha.over >= want
 		"shield_out":
-			return (not game.shield.in_hand()) == want
+			return game.hero.is_out() == want
 		"e_active":
 			return (lisha.e_time > 0.0) == want
 		"in_fight":

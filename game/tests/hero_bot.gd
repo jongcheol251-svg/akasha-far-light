@@ -1,0 +1,206 @@
+extends "res://tests/run_bot.gd"
+## 리샤 말고 다른 모험가의 자동 플레이. 실력 수치(bot.gd의 PROFILES)와 피하는 방법은 그대로 두고,
+## 거리와 기술을 쓰는 때만 모험가마다 다르다. 박자는 skill의 확률로 맞춘다
+
+## keep: 지키려는 거리(0이면 붙어서 싸운다), reach: 공격을 누르는 거리
+const STYLE := {
+	"boden": {"keep": 5.5, "reach": 9.0}, "robin": {"keep": 6.0, "reach": 10.5}, "florain": {"keep": 6.5, "reach": 12.0},
+	"sirius": {"keep": 0.0, "reach": 2.8}, "bryn": {"keep": 0.0, "reach": 4.0}, "baekha": {"keep": 0.0, "reach": 3.0},
+	"rubelia": {"keep": 0.0, "reach": 3.0}, "louis": {"keep": 0.0, "reach": 3.6},
+}
+
+var again_at: float = -1.0
+var release_at: float = -1.0
+var cross_at: float = -1.0
+var once: bool = true
+
+
+func _think(p: Vector3) -> void:
+	var hero := game.hero
+	var style: Dictionary = STYLE[hero.id]
+	var target: Enemy = null
+	var close := 0
+	for enemy: Enemy in game.enemies:
+		if not enemy.targetable:
+			continue
+		var gap := Shapes.flat_distance(enemy.position, p)
+		if gap < Balance.E_RADIUS - 0.5:
+			close += 1
+		if target == null or gap < Shapes.flat_distance(target.position, p):
+			target = enemy
+	if target == null:
+		_hold(&"attack", false)
+		_move(Vector3.ZERO)
+		return
+	var distance := Shapes.flat_distance(target.position, p)
+	aim_error = Vector3(rng.randfn(0.0, profile["aim"]), 0, rng.randfn(0.0, profile["aim"]))
+	game.input.cursor_override = target.position + aim_error
+	var use: bool = rng.randf() < profile["skill"]
+	if use and hero.e_cooldown <= 0.0 and hero.e_time <= 0.0 and _wants_e(hero, target, close, distance):
+		_tap(&"skill_e")
+		return
+	if use and _wants_q(hero, target, close, distance):
+		_tap(&"skill_q")
+	_extra(hero, target, distance, use)
+	var keep: float = style["keep"]
+	var seen_now := Arena.cover(p, target.position) < 0
+	if keep > 0.0:
+		if distance < keep - 2.0 and seen_now:
+			_move(_away_from(target.position))
+		elif distance > keep + 1.5 or not seen_now:
+			hunting = Arena.floor != null
+			_move(Shapes.flat_dir(p, target.position, Vector3.ZERO))
+			hunting = false
+		else:
+			_move(Vector3.ZERO)
+	else:
+		hunting = Arena.floor != null
+		_move(Shapes.flat_dir(p, target.position, Vector3.ZERO) if distance > target.radius + 1.8 else Vector3.ZERO)
+		hunting = false
+	_hold(&"attack", distance < target.radius + style["reach"] and seen_now)
+
+
+func _wants_e(hero: Hero, target: Enemy, close: int, distance: float) -> bool:
+	match hero.id:
+		"boden":
+			var total := 0
+			for enemy in hero.foes_in(hero.position, 7.0):
+				total += (hero as Boden).doubts(enemy)
+			return total >= 3 or (close >= 3 and total > 0)
+		"sirius":
+			return hero.gauge()["value"] > 110.0 or (hero.gauge()["value"] > 50.0 and close >= 3)
+		"bryn":
+			return hero.hp > hero.max_hp() * 0.35 and close > 0
+		"baekha":
+			return close >= 2 or target.is_boss or target.elite
+		"rubelia":
+			return (close >= 3 or (target.is_boss and distance < 5.0)) and (hero as Rubelia).bond > 30.0 or (hero.hp < 45.0 and close > 0)
+		"louis":
+			return (hero as Louis).charge > 55.0 and (close >= 2 or target.is_boss)
+		"robin":
+			return (hero as Robin).favor > 35.0 and (close >= 2 or target.is_boss)
+		"florain":
+			return (hero as Florain).bag.size() >= 3 and close > 0
+	return close >= 3 or (target.is_boss and distance < 5.0) or (hero.hp < 45.0 and close > 0)
+
+
+func _wants_q(hero: Hero, target: Enemy, _close: int, distance: float) -> bool:
+	if hero.away():
+		# 다시 누르기: 적 곁에 있을 때
+		return hero.can_again() and Shapes.flat_distance(hero.away_point(), target.position) < 3.0
+	if hero.q_cooldown > 0.0:
+		return false
+	match hero.id:
+		"boden":
+			return distance < 6.0
+		"sirius":
+			return distance > 1.5 and distance < 7.0
+		"rubelia":
+			return distance < 7.0
+		"robin":
+			return distance < 5.0
+		"florain":
+			return not (hero as Florain).herbs.is_empty() and (hero as Florain).bag.size() < 3
+	return distance > 2.0 and distance < 8.0
+
+
+## 모험가마다 다른 것: 박자, 이어 누르기, 재장전
+func _extra(hero: Hero, target: Enemy, _distance: float, use: bool) -> void:
+	match hero.id:
+		"boden":
+			var boden := hero as Boden
+			if boden.ammo < 1.0 and clock >= guard_until and not hero.has("boden_door"):
+				# 재장전. 솜씨가 좋을수록 밝은 칸에서 놓는다
+				var full := boden._reload_time() + 0.1
+				if rng.randf() < profile["skill"]:
+					full = boden._reload_time() * 0.66 + rng.randfn(0.0, profile["react"] * 0.3)
+				guard_at = target.position
+				guard_until = clock + maxf(full, 0.2)
+		"florain":
+			if use and hero.q_cooldown <= 0.0 and not (hero as Florain).herbs.is_empty():
+				game.input.cursor_override = (hero as Florain).herbs[-1]["at"]
+		"baekha":
+			var stain: float = (hero as Baekha).stain
+			if (hero as Baekha).drawn and (stain > 90.0 - 60.0 * profile["react"]) and rng.randf() < 0.35 + profile["skill"]:
+				_tap(&"skill_e")
+
+
+func tick(delta: float) -> void:
+	super(delta)
+	var hero := game.hero
+	match hero.id:
+		"sirius":
+			if (hero as Sirius).claim_time > 0.0:
+				if once and rng.randf() < profile["skill"]:
+					again_at = clock + maxf(rng.randfn(profile["react"], 0.06), 0.08)
+				once = false
+				if again_at > 0.0 and clock >= again_at:
+					again_at = -1.0
+					guard_until = 0.0
+					_hold(&"guard", false)
+					_tap(&"attack")
+			else:
+				once = true
+		"bryn":
+			if hero.state == Hero.State.E_WINDUP and hero.state_time > 0.1:
+				var pick: StringName = [&"attack", &"attack", &"guard", &"skill_q"][rng.randi_range(0, 3)]
+				_tap(&"guard" if _hp_ratio() < 0.5 and rng.randf() < 0.6 else pick)
+		"baekha":
+			var me := hero as Baekha
+			if me.flying != null:
+				once = true
+			elif me.planted != Vector3.INF and once:
+				once = false
+				if rng.randf() < profile["skill"]:
+					again_at = clock + maxf(rng.randfn(profile["react"] * 0.55, 0.05), 0.02)
+			if again_at > 0.0 and clock >= again_at:
+				again_at = -1.0
+				if me.planted != Vector3.INF:
+					_tap(&"skill_q")
+		"louis":
+			if hero.state == Hero.State.ATTACK and hero.attack_step == 3:
+				if once:
+					once = false
+					release_at = clock + 0.25 + rng.randfn(0.0, profile["react"] * 0.25) if rng.randf() < profile["skill"] else -1.0
+				if release_at > 0.0 and clock >= release_at:
+					release_at = -1.0
+					_hold(&"attack", false)
+			else:
+				once = true
+		"robin":
+			var me := hero as Robin
+			if me._since_third < 0.1 and once:
+				once = false
+				if rng.randf() < profile["skill"]:
+					_hold(&"attack", false)
+					next_think = maxf(next_think, clock + 0.5)
+					again_at = clock + 0.33 + rng.randfn(0.0, profile["react"] * 0.25)
+			elif me._since_third > 1.0:
+				once = true
+			if again_at > 0.0 and clock >= again_at:
+				again_at = -1.0
+				_hold(&"attack", true)
+		"florain":
+			if hero.state == Hero.State.E_WINDUP:
+				if once:
+					once = false
+					release_at = clock + (0.7 + rng.randfn(0.0, profile["react"] * 0.3) if rng.randf() < profile["skill"] else 0.05)
+				_hold(&"skill_e", clock < release_at)
+			else:
+				_hold(&"skill_e", false)
+				once = true
+
+
+func _respond(from: Vector3, time: float) -> void:
+	# 루벨리아: 맞기 직전에 정령과 자리를 바꾼다
+	if game.hero.id == "rubelia" and game.hero.q_cooldown <= 0.0 and rng.randf() < profile["skill"] * 0.6:
+		cross_at = clock + maxf(time - 0.22 + rng.randfn(0.0, profile["react"] * 0.3), 0.0)
+		return
+	super(from, time)
+
+
+func _watch_attacks(p: Vector3) -> void:
+	super(p)
+	if cross_at > 0.0 and clock >= cross_at:
+		cross_at = -1.0
+		_tap(&"skill_q")

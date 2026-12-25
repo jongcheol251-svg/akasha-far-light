@@ -3,7 +3,7 @@ extends ModEffect
 
 
 func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
-	var lisha: Lisha = ctx["game"].lisha
+	var lisha: Hero = ctx["game"].hero
 	lisha.heal(num(spec, "amount", entry) + num(spec, "ratio", entry) * lisha.max_hp())
 	if spec.has("upto"):
 		lisha.hp = maxf(lisha.hp, num(spec, "upto", entry) * lisha.max_hp())

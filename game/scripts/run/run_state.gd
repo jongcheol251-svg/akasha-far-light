@@ -6,7 +6,10 @@ const FIELDS: Array[String] = ["hero", "seed_value", "heat", "region", "number",
 	"revives_max", "dice", "pick_dice", "call", "visited", "last_link", "blue_streak", "bag_gold", "bag_blue", "map", "node", "trail", "goal", "tunnels",
 	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds"]
 
-var hero: String = "lisha"
+var hero: String = "lisha":
+	set(value):
+		hero = value
+		mods.scale = Heroes.scaled(value, RunRules.scale)
 var seed_value: int = 0
 var heat: int = 0
 ## 0~3
@@ -66,7 +69,7 @@ var rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
-	mods.scale = RunRules.scale
+	mods.scale = Heroes.scaled(hero, RunRules.scale)
 
 
 func start(new_seed: int) -> void:

@@ -1,15 +1,17 @@
 extends SceneTree
 ## 한 판 전체를 자동으로 여러 번 돌려 판마다 JSON 한 줄을 적는다. sim.gd(훈련실)의 한 판 버전.
-## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1]
+## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1]
 
 const DELTA := 1.0 / 60.0
 const LIMIT := 5400.0
 const ROOM_LIMIT := 400.0
 const BOT := preload("res://tests/run_bot.gd")
+const HERO_BOT := preload("res://tests/hero_bot.gd")
 
 var game: Game
 var tune: Dictionary = {}
 var progress: String = "none"
+var who: String = "lisha"
 var choices: Dictionary = {}
 var taken: Dictionary = {}
 var last_hit: String = ""
@@ -59,6 +61,8 @@ func _go() -> void:
 		var pair := arg.split("=")
 		if pair[0] == "progress":
 			progress = pair[1]
+		elif pair[0] == "hero":
+			who = pair[1]
 		elif pair[0] in ["pact", "loan"]:
 			choices[pair[0]] = pair[1]
 		else:
@@ -76,7 +80,7 @@ func _go() -> void:
 
 func _new_save(path: String) -> Save:
 	if progress == "standard":
-		return MetaRules.standard_progress(path)
+		return MetaRules.standard_progress(path, who)
 	var save := Save.new(path)
 	save.wipe()
 	return save
@@ -104,7 +108,7 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	var meter := Meter.new(game)
 	meter.sim = self
 	game.combat = meter
-	var bot := BOT.new(game, profile, seed_value)
+	var bot: Object = (BOT if who == "lisha" else HERO_BOT).new(game, profile, seed_value)
 	bot.run = run
 	for title: String in choices:
 		bot.set(title, choices[title])
@@ -158,6 +162,9 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 		"regions": regions, "fights": fights, "taken": taken.duplicate(), "killer": "" if game.won else last_hit, "relics": relics,
 		"pact": state.mods.of_source("pact").map(func(e: Dictionary) -> String: return e["id"]), "deeds": state.deeds.duplicate(), "requests": save.data["requests"].duplicate(),
 		"upgrades": state.mods.of_source("upgrade").size(), "actions": bot.actions.duplicate()}
+	if who != "lisha":
+		result["hero"] = who
+		result["perfect"] = game.stats.get("perfect", 0)
 	bot.run = null
 	ui.bot = null
 	game.sfx.stop_all()

@@ -8,5 +8,5 @@ func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> v
 	if target == null or target.dead:
 		return
 	if damage_of(spec, entry) > 0.0:
-		strike(game, target, damage_of(spec, entry), game.lisha.position, "", "wave")
-	shove(game, target, game.lisha.position, num(spec, "push", entry, SHOVE_DISTANCE), spec.get("quiet", false))
+		strike(game, target, damage_of(spec, entry), game.hero.position, "", "wave")
+	shove(game, target, game.hero.position, num(spec, "push", entry, SHOVE_DISTANCE), spec.get("quiet", false))

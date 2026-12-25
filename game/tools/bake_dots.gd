@@ -1,6 +1,6 @@
 extends SceneTree
 ## 임시 인형(tools/doll.gd)을 8방향 도트 그림으로 굽는다. 창이 필요하므로 --headless 없이 실행한다.
-## 실행: Godot --path game --script res://tools/bake_dots.gd   → assets/dots/이름.png와 scripts/look/dot_sheets.gd
+## 실행: Godot --path game --script res://tools/bake_dots.gd [-- 이름의 앞부분]   → assets/dots/이름.png와 scripts/look/dot_sheets.gd
 ## 가로 8칸은 방향(+Z에서 45도씩), 세로는 동작
 
 const PER_METER := 32.0
@@ -11,6 +11,13 @@ const FOE := [["idle", 1], ["run", 4], ["windup", 1], ["strike", 1]]
 ## 이름, 만드는 함수, 인자, 동작, 크기, 옆으로 뻗는 반지름, 키
 const LIST := [
 	["lisha", "make_lisha", [true], LISHA, 1.0, 1.35, 1.9], ["lisha_bare", "make_lisha", [false], LISHA, 1.0, 1.35, 1.9],
+	["hero_boden", "make_hero", ["boden"], LISHA, 1.0, 1.2, 1.95], ["hero_sirius", "make_hero", ["sirius"], LISHA, 1.0, 1.1, 1.9],
+	["hero_bryn", "make_hero", ["bryn"], LISHA, 1.0, 1.7, 2.1], ["hero_baekha", "make_hero", ["baekha"], LISHA, 1.0, 1.4, 2.1],
+	["hero_rubelia", "make_hero", ["rubelia"], LISHA, 1.0, 1.4, 2.1], ["hero_louis", "make_hero", ["louis"], LISHA, 1.0, 1.9, 2.0],
+	["hero_robin", "make_hero", ["robin"], LISHA, 1.0, 1.2, 2.0], ["hero_florain", "make_hero", ["florain"], LISHA, 1.0, 1.35, 2.0],
+	["spirit_onyx", "make_beast", [Color(0.16, 0.36, 0.72), Color(0.45, 0.85, 1.0), "dog"], FOE, 1.0, 0.95, 1.1],
+	["spirit_pebbles", "make_beast", [Color(0.55, 0.4, 0.28), Color(0.95, 0.72, 0.4), "bear"], FOE, 1.0, 1.1, 1.3],
+	["spirit_volt", "make_beast", [Color(0.25, 0.7, 1.0), Color(0.75, 1.0, 1.0), "fox"], FOE, 0.8, 0.85, 1.1],
 	["robot", "make_robot", [], FOE, 1.0, 0.95, 1.5], ["drone", "make_drone", [], FOE, 1.0, 0.95, 1.4], ["pod", "make_pod", [], FOE, 1.0, 1.1, 2.3],
 	["sawbug", "make_sawbug", [], FOE, 1.0, 0.75, 1.4], ["sawbug_mid", "make_sawbug", [], FOE, 1.8, 1.3, 2.4],
 	["turret", "make_turret", [], FOE, 1.0, 1.15, 1.4], ["turret_mid", "make_turret", [], FOE, 1.6, 1.8, 2.1],
@@ -39,6 +46,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var out := "class_name DotSheets\nextends RefCounted\n## tools/bake_dots.gd가 만든 파일. 손으로 고치지 않는다.\n## cell: 한 칸의 픽셀, middle: 그림의 가운데가 발에서 얼마나 위인가(화면 위쪽으로, m), rows: 동작 → [첫 줄, 장면 수]\n\nconst PER_METER := %.1f\nconst ALL := {\n" % PER_METER
+	var only: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
 	for item: Array in LIST:
 		var tall: float = item[6]
 		var wide: float = item[5]
@@ -50,10 +58,11 @@ func _run() -> void:
 		for action: Array in item[3]:
 			rows[action[0]] = [count, action[1]]
 			count += action[1]
-		var image := await _sheet(item, cell, middle, count)
-		image.save_png("res://assets/dots/%s.png" % item[0])
+		if only == "" or String(item[0]).begins_with(only):
+			var image := await _sheet(item, cell, middle, count)
+			image.save_png("res://assets/dots/%s.png" % item[0])
+			print(item[0], " ", cell, " ", image.get_size())
 		out += "\t\"%s\": {\"cell\": Vector2i%s, \"middle\": %.3f, \"rows\": %s},\n" % [item[0], cell, middle * cos(lean), JSON.stringify(rows).replace(":", ": ").replace(",", ", ")]
-		print(item[0], " ", cell, " ", image.get_size())
 	var file := FileAccess.open("res://scripts/look/dot_sheets.gd", FileAccess.WRITE)
 	file.store_string(out + "}\n")
 	file.close()
@@ -95,8 +104,8 @@ func _sheet(item: Array, cell: Vector2i, middle: float, count: int) -> Image:
 			for d in 8:
 				var doll := Doll.new()
 				doll.callv(item[1], item[2])
-				doll.call("pose_lisha" if item[3] == LISHA else ("pose_person" if item[3] == PERSON else "pose_foe"), action[0], n, action[1])
-				doll.scale = Vector3.ONE * float(item[4])
+				doll.call(("pose_hero" if item[1] == "make_hero" else "pose_lisha") if item[3] == LISHA else ("pose_person" if item[3] == PERSON else "pose_foe"), action[0], n, action[1])
+				doll.scale *= float(item[4])
 				doll.rotation.y = d * TAU / 8.0
 				doll.position = cam.basis.x * ((d - 3.5) * cell.x / PER_METER) - cam.basis.y * ((row - (count - 1) * 0.5) * cell.y / PER_METER) - Vector3(0, middle, 0)
 				studio.add_child(doll)

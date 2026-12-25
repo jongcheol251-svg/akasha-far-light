@@ -2,7 +2,7 @@ extends MetaScreen
 
 
 func title_text() -> String:
-	return "장비 형태"
+	return "장비 형태 · %s" % Heroes.ALL[save.data["hero"]]["name"]
 
 
 func money_ids() -> Array:
@@ -12,6 +12,8 @@ func money_ids() -> Array:
 func fill() -> void:
 	for id: String in Heroes.FORMS:
 		var data: Dictionary = Heroes.FORMS[id]
+		if data["hero"] != save.data["hero"]:
+			continue
 		var level := MetaRules.form_level(save, id)
 		var rank := MetaRules.form_rank(save, id)
 		var cost := MetaRules.form_cost(save, id)

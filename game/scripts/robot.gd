@@ -22,11 +22,11 @@ func build() -> void:
 
 func wants_attack() -> bool:
 	return attack == Attack.NONE and cooldown <= 0.0 and stun <= 0.0 and stagger <= 0.0 \
-		and Shapes.flat_distance(position, game.lisha.position) <= Balance.ROBOT["start"] + Balance.EPS
+		and Shapes.flat_distance(position, game.hero.position) <= Balance.ROBOT["start"] + Balance.EPS
 
 
 func behave(delta: float) -> void:
-	var lisha := game.lisha
+	var lisha := game.hero
 	match attack:
 		Attack.NONE:
 			var distance := Shapes.flat_distance(position, lisha.position)
@@ -71,7 +71,7 @@ func behave(delta: float) -> void:
 func _strike() -> void:
 	if _struck:
 		return
-	var lisha := game.lisha
+	var lisha := game.hero
 	var distance := Shapes.flat_distance(position, lisha.position)
 	if distance > Balance.ROBOT["range"] + lisha.radius:
 		return

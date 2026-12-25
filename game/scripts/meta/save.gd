@@ -25,7 +25,7 @@ static func defaults() -> Dictionary:
 	for id: String in CURRENCIES:
 		money[id] = 0
 	return {"version": VERSION, "money": money,
-		"settings": {"volume": 0.8, "music": 0.8, "sfx": 1.0, "shake": 1.0, "flash": true, "assist": false, "dots": true, "low_camera": true},
+		"settings": {"volume": 0.8, "music": 0.8, "sfx": 1.0, "shake": 1.0, "flash": true, "assist": false, "dots": true, "low_camera": true, "easy_timing": false, "open_all": false, "chat": true},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "last": {}},
 		# 목표를 재는 누적값(shard는 지금까지 모은 기록 조각), 도움 모드를 켠 채 쓰러진 수
 		"totals": {}, "assist_deaths": 0,
@@ -33,7 +33,10 @@ static func defaults() -> Dictionary:
 		"recorder": {}, "recorder_side": {}, "recorder_rows": {},
 		# 물건: 이름 → {battles, level}
 		"keepsakes": {}, "keepsake": "",
-		"forms": {"lisha_basic": 1}, "form": "lisha_basic",
+		# 장비 형태의 단계, 지금 쓰는 형태, 다른 모험가가 마지막에 쓰던 형태(모험가 → 형태)
+		"forms": {"lisha_basic": 1}, "form": "lisha_basic", "form_by": {},
+		# 다음에 출발할 모험가, 이야기 구역마다 마지막에 고른 것
+		"hero": "lisha", "choices": {},
 		"contracts": {}, "works": {}, "bonds": {}, "deeds": {}, "crew": {}, "requests": {}, "reserve": "", "early_pact": "", "early_offer": [], "goals": {}, "seen": {},
 		# 받은 보스 첫 보상: "인물:지역:위험도"
 		"boss_first": {},

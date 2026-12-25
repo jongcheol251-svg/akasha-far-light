@@ -24,6 +24,13 @@ func build() -> void:
 		choice.button_pressed = app.save.data["settings"][item[0]]
 		choice.toggled.connect(func(on: bool) -> void: _change(item[0], on))
 		box.add_child(choice)
+	for item: Array in [["easy_timing", "박자 넉넉하게: 알맞은 때에 눌러 덤을 얻는 시간이 1.5배로 길어집니다."], ["chat", "보든의 방송 채팅창 보이기"],
+			["open_all", "의뢰서 없이 모든 모험가로 출발하기"]]:
+		var choice := CheckButton.new()
+		choice.text = item[1]
+		choice.button_pressed = app.save.data["settings"][item[0]]
+		choice.toggled.connect(func(on: bool) -> void: _change(item[0], on))
+		box.add_child(choice)
 	add_button("닫기", close)
 
 

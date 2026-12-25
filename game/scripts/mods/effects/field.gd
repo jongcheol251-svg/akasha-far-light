@@ -8,7 +8,7 @@ const Field := preload("res://scripts/mods/field.gd")
 
 func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
 	var game: Game = ctx["game"]
-	var lisha := game.lisha
+	var lisha := game.hero
 	var kind: String = spec.get("kind", "")
 	var at: Vector3 = lisha.position + lisha.facing * num(spec, "ahead", entry)
 	if spec.get("at", "") == "target":

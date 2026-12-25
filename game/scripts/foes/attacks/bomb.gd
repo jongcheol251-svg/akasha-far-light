@@ -31,4 +31,4 @@ func fire() -> void:
 			# 웅덩이는 막을 수 없으므로 보라 계열
 			pool.merge({"lisha": true, "tags": ["status", "zone"], "color": Color(0.55, 0.25, 0.75)})
 			zone["then"] = pool
-		game.add_zone(Arena.clamp_walls(game.lisha.position + Vector3(sin(turn), 0, cos(turn)) * away, 0.0), zone)
+		game.add_zone(Arena.clamp_walls(game.hero.position + Vector3(sin(turn), 0, cos(turn)) * away, 0.0), zone)

@@ -4,7 +4,7 @@ extends ModEffect
 
 func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
 	var game: Game = ctx["game"]
-	var at := game.lisha.position
+	var at := game.hero.position
 	var radius := num(spec, "radius", entry, 3.0)
 	game.feedback.area(at, radius, color_of(entry, spec))
 	for shot: Projectile in game.projectiles.duplicate():

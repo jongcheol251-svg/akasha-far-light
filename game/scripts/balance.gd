@@ -140,6 +140,8 @@ const FEEDBACK := {
 	"block": {"hitstop": 0.05, "shake": 0.08, "shake_time": 0.10, "push": 0.6, "sound": "block"},
 	"hurt": {"hitstop": 0.08, "shake": 0.20, "shake_time": 0.20, "push": 0.5, "sound": "hurt"},
 	"shock": {"hitstop": 0.12, "shake": 0.35, "shake_time": 0.35, "push": 2.0, "sound": "shock"},
+	# 활과 총. 적을 경직시키지 않는다
+	"shot": {"hitstop": 0.0, "shake": 0.02, "shake_time": 0.05, "push": 0.05, "sound": "shot_hit"},
 	# 유물과 상태 이상의 추가 피해. 경직과 밀림이 없다
 	"effect": {"hitstop": 0.0, "shake": 0.0, "shake_time": 0.0, "push": 0.0, "sound": "effect"},
 }
@@ -152,5 +154,7 @@ const SOUNDS := {
 	"fail": ["square", 90.0, 90.0, 0.08],
 	"warn": ["triangle", 330.0, 247.0, 0.22], "cue": ["triangle", 1320.0, 1320.0, 0.07],
 	"ring": ["sine", 180.0, 420.0, 0.8], "effect": ["triangle", 700.0, 900.0, 0.05],
+	"perfect": ["sine", 1568.0, 2093.0, 0.18], "shot_hit": ["square", 300.0, 240.0, 0.03], "gun": ["noise", 0.0, 0.0, 0.04], "bow": ["triangle", 520.0, 260.0, 0.07],
+	"zap": ["saw", 900.0, 300.0, 0.12], "swish": ["sine", 700.0, 300.0, 0.1], "bell": ["sine", 988.0, 988.0, 0.25],
 	"reward": ["sine", 440.0, 880.0, 0.25], "break": ["noise", 0.0, 0.0, 0.2],
 }

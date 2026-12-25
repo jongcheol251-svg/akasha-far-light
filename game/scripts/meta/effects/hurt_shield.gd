@@ -3,5 +3,5 @@ extends ModEffect
 
 
 func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
-	var lisha := (ctx["game"] as Game).lisha
+	var lisha := (ctx["game"] as Game).hero
 	lisha.invuln = maxf(lisha.invuln, num(spec, "time", entry))

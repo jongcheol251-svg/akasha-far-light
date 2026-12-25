@@ -27,7 +27,10 @@ func _go() -> void:
 	game.set_physics_process(false)
 	# 지역 이름을 주면 그 지역만, 번호를 붙이면 그 모양만: -- ohsone outer:0,3
 	var only := OS.get_cmdline_user_args()
+	# extra는 물 위로 나는 것과 물길의 시험
 	for item: String in Rooms.ALL if only.is_empty() else only:
+		if item == "extra":
+			continue
 		var region := item.get_slice(":", 0)
 		# 보스방은 일반 방의 번호 뒤에 이어진다(starfall은 6~8, 나머지는 6)
 		var shapes: Array = Rooms.ALL[region] + Rooms.BOSSES[region]
@@ -43,7 +46,7 @@ func _go() -> void:
 				_bodies(floor, title)
 			if shape.has("rifts"):
 				_rifts(shape)
-	if only.is_empty() or only.has("ohsone"):
+	if only.is_empty() or only.has("ohsone") or only.has("extra"):
 		_flight()
 		_channels()
 	game.sfx.stop_all()

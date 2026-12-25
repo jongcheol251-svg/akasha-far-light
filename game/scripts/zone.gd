@@ -90,11 +90,11 @@ func _pulse() -> void:
 	var status: Dictionary = spec.get("status", {})
 	var attacker: Variant = spec.get("attacker")
 	var from: Object = attacker if is_instance_valid(attacker) else null
-	if spec.get("lisha", false) and Shapes.flat_distance(position, game.lisha.position) <= radius + game.lisha.radius:
-		if game.combat.apply(game.lisha, damage, "hurt", position, from, tags) != "ignored" and not status.is_empty():
-			Status.add(game, game.lisha, status["id"], status["power"])
+	if spec.get("lisha", false) and Shapes.flat_distance(position, game.hero.position) <= radius + game.hero.radius:
+		if game.combat.apply(game.hero, damage, "hurt", position, from, tags) != "ignored" and not status.is_empty():
+			Status.add(game, game.hero, status["id"], status["power"])
 		if spec.get("wet", false):
-			Status.soak(game.lisha)
+			Status.soak(game.hero)
 	if not spec.get("foes", false):
 		return
 	var hurt := damage

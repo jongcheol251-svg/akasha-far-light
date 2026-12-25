@@ -132,7 +132,7 @@ func _liquid(edges: PackedVector4Array, shallow: bool) -> ShaderMaterial:
 ## 물길에 선 사람 발밑의 잔물결
 func _wade() -> void:
 	var used := 0
-	var people: Array = [game.lisha] + game.enemies
+	var people: Array = [game.hero] + game.enemies
 	for actor: Actor in people:
 		if used >= MAX_RIPPLES or actor.position.y > 0.3 or not is_instance_valid(actor) or (actor is Enemy and (actor as Enemy).dead) or not _floor.is_wet(actor.position):
 			continue

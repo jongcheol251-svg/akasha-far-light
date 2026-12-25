@@ -11,7 +11,7 @@ func build() -> void:
 func begin() -> void:
 	var game := foe.game
 	var turn := game.fight_rng.randf() * TAU
-	_to = Shapes.clamp_room(game.lisha.position + Vector3(sin(turn), 0, cos(turn)) * float(spec.get("distance", 5.0)), foe.radius)
+	_to = Shapes.clamp_room(game.hero.position + Vector3(sin(turn), 0, cos(turn)) * float(spec.get("distance", 5.0)), foe.radius)
 
 
 func place_marks(_progress: float) -> void:

@@ -4,4 +4,4 @@ extends ModEffect
 
 func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
 	ctx["cancel"] = true
-	ctx["game"].feedback.area(ctx["game"].lisha.position, 1.2, color_of(entry, spec))
+	ctx["game"].feedback.area(ctx["game"].hero.position, 1.2, color_of(entry, spec))

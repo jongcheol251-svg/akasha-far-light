@@ -15,7 +15,7 @@ func begin() -> void:
 
 
 func aim() -> void:
-	_to = Shapes.clamp_room(foe.game.lisha.position, foe.radius)
+	_to = Shapes.clamp_room(foe.game.hero.position, foe.radius)
 
 
 func place_marks(progress: float) -> void:

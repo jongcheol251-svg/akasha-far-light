@@ -5,6 +5,7 @@ extends RefCounted
 
 static func new_run(save: Save, seed_value: int) -> RunState:
 	var state := RunState.new()
+	state.hero = save.data["hero"] if save.data["hero"] in MetaRules.heroes(save) else "lisha"
 	state.start(seed_value)
 	var data := save.data
 	# 계약 '정기 점검'은 기록기를 아래 줄부터 끈다
@@ -15,7 +16,7 @@ static func new_run(save: Save, seed_value: int) -> RunState:
 	for id: String in data["recorder"]:
 		if data["recorder"][id] > 0 and RecorderData.ALL.has(id) and is_on(save, id) and RecorderData.ALL[id]["row"] <= rows:
 			state.mods.attach("recorder", id, {"level": data["recorder"][id]})
-	if Heroes.FORMS.has(data["form"]):
+	if Heroes.FORMS.has(data["form"]) and Heroes.FORMS[data["form"]]["hero"] == state.hero:
 		state.mods.attach("form", data["form"], {"level": data["forms"].get(data["form"], 1)})
 	for id: String in data["contracts"]:
 		var level: int = data["contracts"][id]

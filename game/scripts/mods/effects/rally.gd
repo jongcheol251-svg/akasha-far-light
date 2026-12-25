@@ -8,5 +8,5 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		memory["at"] = mods.clock
 		memory["lost"] = float(ctx.get("dealt", 0.0))
 	elif memory.get("lost", 0.0) > 0.0 and mods.clock - memory["at"] <= float(spec.get("window", 0.3)) + Balance.EPS:
-		ctx["game"].lisha.heal(memory["lost"] * num(spec, "ratio", entry))
+		ctx["game"].hero.heal(memory["lost"] * num(spec, "ratio", entry))
 		memory["lost"] = 0.0

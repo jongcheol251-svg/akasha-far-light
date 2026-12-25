@@ -26,6 +26,8 @@ static func add(game: Game, target: Actor, id: String, power: float, stacks: int
 	var def: Dictionary = DEFS[id]
 	if target is Enemy and ((target as Enemy).dead or not (target as Enemy).targetable):
 		return
+	if target is Hero and id in (target as Hero).immune():
+		return
 	if id == "chill" and target.statuses.has("wet"):
 		stacks += 1
 	var mods := game.mods

@@ -3,7 +3,7 @@ extends ModEffect
 
 
 func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
-	var lisha := (ctx["game"] as Game).lisha
+	var lisha := (ctx["game"] as Game).hero
 	var hit: Combat.Hit = ctx["hit"]
 	var from := Shapes.flat_dir(lisha.position, hit.source, lisha.facing)
 	if lisha.facing.angle_to(from) <= PI * 0.5:

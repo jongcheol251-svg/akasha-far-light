@@ -3,6 +3,6 @@ extends ModEffect
 
 
 func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
-	var lisha: Lisha = ctx["game"].lisha
+	var lisha: Hero = ctx["game"].hero
 	lisha.invuln = maxf(lisha.invuln, num(spec, "time", entry, 1.5) * power_of(spec, ctx))
 	ctx["game"].feedback.area(lisha.position, 1.5, color_of(entry, spec))

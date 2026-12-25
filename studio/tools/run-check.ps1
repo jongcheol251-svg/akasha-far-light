@@ -1,8 +1,9 @@
 ﻿# 한 판 전체를 자동 플레이로 여러 번 돌려 재미 기준(훈련실)과 비교한다.
 #   확인:   .\studio\tools\run-check.ps1 [-Runs 40] [-Progress standard|none]
+#   다른 모험가: -Hero boden
 #   바꿔 보기: .\studio\tools\run-check.ps1 -Tune enemy_hp=1.2,enemy_damage=0.9,boss_hp=1,enemy_count=1.3
 # 기준: 승률은 훈련실과 ±7%p, 분당 받은 피해 ±15%, 이긴 판의 전투 시간은 run-spec 8절
-param([int]$Runs=40, [string]$Progress='standard', [string[]]$Tune=@(), [string[]]$Levels=@('beginner','novice','normal','expert'), [int]$First=1, [string]$Keep='')
+param([int]$Runs=40, [string]$Progress='standard', [string[]]$Tune=@(), [string[]]$Levels=@('beginner','novice','normal','expert'), [int]$First=1, [string]$Keep='', [string]$Hero='lisha')
 $ErrorActionPreference='Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture=[Globalization.CultureInfo]::InvariantCulture
 $root=Split-Path (Split-Path $PSScriptRoot); $godot='C:\Users\Laptop\Tools\Godot\Godot_v4.8-stable_win64_console.exe'
@@ -11,7 +12,7 @@ $names=@{beginner='입문';novice='초보';normal='보통';expert='고수'}
 $tmp=if($Keep){$Keep}else{Join-Path $env:TEMP ('run-'+[guid]::NewGuid().ToString('N'))}; $null=New-Item -ItemType Directory -Force $tmp
 $parts=[Math]::Max(1,[int][Math]::Floor(12/$Levels.Count)); $size=[int][Math]::Ceiling($Runs/$parts); $jobs=@()
 foreach($l in $Levels){ foreach($p in 0..($parts-1)){ $f="$tmp\$l$p.jsonl"
-  $q=Start-Process $godot -ArgumentList "--headless --path `"$root\game`" --script res://tests/run_sim.gd -- $l $($First+$p*$size) $size `"$f`" progress=$Progress $($Tune -join ' ')" -PassThru -NoNewWindow -RedirectStandardOutput "$f.out" -RedirectStandardError "$f.err"
+  $q=Start-Process $godot -ArgumentList "--headless --path `"$root\game`" --script res://tests/run_sim.gd -- $l $($First+$p*$size) $size `"$f`" progress=$Progress hero=$Hero $($Tune -join ' ')" -PassThru -NoNewWindow -RedirectStandardOutput "$f.out" -RedirectStandardError "$f.err"
   $null=$q.Handle; try{ $q.PriorityClass="Idle" }catch{}; $jobs+=,@($q,$f,$l) } }
 $all=@{}
 foreach($j in $jobs){ if(-not $j[0].WaitForExit(1800000)){ Stop-Process -Id $j[0].Id -Confirm:$false; "시간 초과: $($j[1])" }

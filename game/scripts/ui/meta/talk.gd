@@ -20,6 +20,8 @@ func build() -> void:
 		17, MetaScreen.DIM)
 	if who in Companions.WHO:
 		_companion(who)
+	elif Companions.REQUESTS.has(who):
+		_request(who)
 	var money := MetaRules.gift_kind(save, who)
 	var text := "선물은 모두 전했습니다" if money == "" else "%s 1개 선물하기" % Save.CURRENCIES[money]
 	var button := add_button(text, _gift.bind(who))
@@ -40,12 +42,7 @@ func _companion(who: String) -> void:
 	if level < Companions.MAX_LEVEL:
 		add_label("다음: %s" % Companions.PERKS[who][level + 1], 17, MetaScreen.DIM)
 		add_label(Companions.DEEDS[who], 15, MetaScreen.DIM)
-	var request: Dictionary = Companions.REQUESTS[who]
-	if Companions.joined(save, who):
-		add_label("모험단에 합류했습니다.", 17, Color(1.0, 0.85, 0.45))
-	else:
-		add_label("의뢰서를 넣으려면: %s %d / %d" % [request["what"], mini(Companions.counted(save, who), request["need"]), request["need"]], 17, Color(1.0, 0.85, 0.45))
-		add_button("모험단 의뢰서 넣기", _story.bind(app, who)).disabled = not Companions.can_request(save, who)
+	_request(who)
 	if level < 4:
 		return
 	if who == "sirius":
@@ -55,6 +52,17 @@ func _companion(who: String) -> void:
 	else:
 		var pact: String = save.data["early_pact"]
 		add_button("미리 맺은 계약: %s (바꾸기)" % Pacts.find(pact)["name"] if pact != "" else "다음 탐사의 계약 미리 맺기", _choose_pact.bind(app))
+
+
+## 의뢰서를 넣을 조건과 단추
+func _request(who: String) -> void:
+	var save := app.save
+	var request: Dictionary = Companions.REQUESTS[who]
+	if Companions.joined(save, who):
+		add_label("모험단에 합류했습니다.", 17, Color(1.0, 0.85, 0.45))
+	else:
+		add_label("의뢰서를 넣으려면: %s %d / %d" % [request["what"], mini(Companions.counted(save, who), request["need"]), request["need"]], 17, Color(1.0, 0.85, 0.45))
+		add_button("모험단 의뢰서 넣기", _story.bind(app, who)).disabled = not Companions.can_request(save, who)
 
 
 ## 아래 함수들은 이 화면이 닫힌 뒤에도 불리므로 static이다. 고른 뒤 그 인물에게 돌아온다

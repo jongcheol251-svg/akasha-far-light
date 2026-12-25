@@ -55,6 +55,9 @@ const VENDING := {
 		"stats": [{"stat": "rare_chance", "flat": 1.0}, {"stat": "epic_chance", "flat": 0.2}]},
 }
 
+## 플로레인이 따지러 오는 음식
+const FOODS := ["food", "snack", "q_jerky", "attack_jerky", "tailwind"]
+
 const ITEMS := {
 	"life": {"name": "생명 유지 장치", "desc": "최대 체력이 {a} 늘어납니다.", "show": {"a": {"stack": 25}}, "stats": [{"stat": "max_hp", "flat": {"stack": 25}}]},
 }

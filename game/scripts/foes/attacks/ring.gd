@@ -21,7 +21,7 @@ func place_marks(progress: float) -> void:
 
 ## 가까이 있으면 고리가 나오기 전에, 멀리 있으면 고리 자신이 닿기 직전에 빛난다
 func cue_lead() -> float:
-	var gap := Shapes.flat_distance(foe.position, foe.game.lisha.position) - foe.game.lisha.radius - Balance.POD["ring_start"]
+	var gap := Shapes.flat_distance(foe.position, foe.game.hero.position) - foe.game.hero.radius - Balance.POD["ring_start"]
 	return maxf(PURPLE_CUE - maxf(gap, 0.0) / float(spec.get("speed", RING_SPEED)), 0.0)
 
 

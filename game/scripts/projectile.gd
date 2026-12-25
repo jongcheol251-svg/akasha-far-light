@@ -20,7 +20,7 @@ func tick(delta: float) -> void:
 	var step: float = Balance.DRONE["shot_speed"] * delta
 	position += direction * step
 	travelled += step
-	var lisha := game.lisha
+	var lisha := game.hero
 	var point := Vector3(lisha.position.x, position.y, lisha.position.z)
 	var closest := Geometry3D.get_closest_point_to_segment(point, before, position)
 	if Shapes.flat_distance(closest, point) <= lisha.radius + Balance.DRONE["shot_radius"]:

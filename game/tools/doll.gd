@@ -192,6 +192,263 @@ func pose_lisha(action: String, n: int, count: int) -> void:
 		parts["leg_" + side].position.y = 0.5 + minf(lift, 0.0) + maxf(lift - 0.1, 0.0)
 
 
+# --- 정령: 오닉스(개), 페블스(곰), 볼트(여우) ---
+
+func make_beast(tone: Color, shine: Color, kind: String) -> void:
+	var big := 1.35 if kind == "bear" else 1.0
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		limb("leg_" + side[0], Vector3(0.13, 0.32, 0.14) * big, tone.darkened(0.2), Vector3(0.14 * side[1], 0.32, 0.2) * big)
+		limb("back_" + side[0], Vector3(0.13, 0.32, 0.14) * big, tone.darkened(0.25), Vector3(0.14 * side[1], 0.32, -0.22) * big)
+	var body := add("body", box(Vector3(0.38, 0.32, 0.72) * big), tone, Vector3(0, 0.46, 0) * big, Vector3.ZERO, null, 0.35)
+	add("belly", box(Vector3(0.24, 0.1, 0.6) * big), shine, Vector3(0, -0.13, 0.04) * big, Vector3.ZERO, body, 0.8)
+	var head := add("head", box(Vector3(0.34, 0.32, 0.32) * big), tone.lightened(0.08), Vector3(0, 0.24, 0.44) * big, Vector3.ZERO, body, 0.35)
+	add("snout", box(Vector3(0.17, 0.14, 0.2) * big), shine.lightened(0.2), Vector3(0, -0.07, 0.22) * big, Vector3.ZERO, head, 0.4)
+	for side: float in [-1.0, 1.0]:
+		add("eye%d" % int(side), box(Vector3(0.06, 0.09, 0.03) * big), Color.WHITE, Vector3(0.1 * side, 0.04, 0.17) * big, Vector3.ZERO, head, 1.5)
+		if kind == "bear":
+			add("ear%d" % int(side), ball(0.1), tone, Vector3(0.18 * side, 0.22, 0), Vector3.ZERO, head)
+			add("rock%d" % int(side), box(Vector3(0.2, 0.2, 0.24)), shine, Vector3(0.2 * side, 0.2, -0.06 * side), Vector3(20, 30, 0), body, 0.2)
+		else:
+			add("ear%d" % int(side), tube(0.08, 0.01, 0.34 if kind == "fox" else 0.2), tone.lightened(0.15), Vector3(0.12 * side, 0.28, -0.02), Vector3(0, 0, -12 * side), head, 0.6)
+	if kind != "bear":
+		add("tail", ball(0.13, 3.6 if kind == "fox" else 2.8), shine, Vector3(0, 0.2, -0.5), Vector3(-52, 0, 0), body, 0.9)
+	if kind == "fox":
+		for i in 3:
+			add("spark%d" % i, box(Vector3(0.05, 0.2, 0.05)), Color(1.0, 1.0, 0.6), Vector3(0.24 * (i - 1), 0.3, -0.1 * i), Vector3(0, 0, 30 * (i - 1)), body, 1.8)
+
+
+# --- 나머지 모험가: 초상화의 색과 옷. 뼈대와 동작은 리샤와 같고 무기에 맞춰 팔만 다르다 ---
+
+## 머리색, 겉옷, 테두리, 눈, 살색, 무기, 몸집, 덧붙이는 것
+const LOOKS := {
+	"boden": [Color(0.4, 0.26, 0.17), Color(0.27, 0.28, 0.3), Color(0.35, 0.7, 1.0), Color(0.2, 0.16, 0.14), Color(0.96, 0.76, 0.62), "gun", Vector2(1.28, 0.98), ["cap", "beard", "headset", "camo", "shield"]],
+	"sirius": [Color(0.9, 0.93, 1.0), Color(0.25, 0.27, 0.36), Color(1.0, 0.6, 0.15), Color(1.0, 0.72, 0.15), SKIN, "fist", Vector2(1.02, 0.94), ["high_collar", "side_hair"]],
+	"bryn": [Color(0.2, 0.2, 0.36), Color(0.36, 0.14, 0.48), Color(0.75, 0.4, 1.0), Color(0.72, 0.42, 0.2), Color(0.98, 0.82, 0.74), "scythe", Vector2(1.08, 1.06), ["thorns", "ears", "robe", "fur"]],
+	"baekha": [Color(1.0, 0.56, 0.16), Color(0.24, 0.2, 0.24), Color(0.3, 0.7, 1.0), Color(0.3, 0.65, 1.0), Color(1.0, 0.6, 0.22), "sword", Vector2(1.0, 1.02), ["fox", "scarf"]],
+	"rubelia": [Color(0.9, 0.16, 0.38), Color(0.24, 0.2, 0.28), Color(0.95, 0.78, 0.45), Color(0.85, 0.15, 0.4), SKIN, "sword", Vector2(0.94, 0.98), ["horns", "hood", "long_hair", "robe", "drake_tail"]],
+	"louis": [Color(0.82, 0.8, 0.86), Color(0.16, 0.28, 0.7), Color(1.0, 0.8, 0.35), Color(0.3, 0.85, 0.25), SKIN, "great", Vector2(0.96, 0.96), ["goggles", "side_hair", "vest"]],
+	"robin": [Color(0.92, 0.74, 0.42), Color(0.56, 0.35, 0.2), Color(0.8, 0.84, 0.88), Color(0.25, 0.5, 0.95), SKIN, "bow", Vector2(1.0, 1.02), ["cowl", "vest", "quiver"]],
+	"florain": [Color(1.0, 0.52, 0.12), Color(0.24, 0.48, 0.2), Color(0.97, 0.93, 0.76), Color(0.3, 0.65, 0.2), SKIN, "longbow", Vector2(0.92, 0.98), ["ears", "braid", "apron", "robe", "long_hair", "quiver", "lid"]],
+}
+
+
+func make_hero(who: String) -> void:
+	var look: Array = LOOKS[who]
+	var hair: Color = look[0]
+	var coat: Color = look[1]
+	var trim: Color = look[2]
+	var skin: Color = look[4]
+	var weapon: String = look[5]
+	var wide: float = look[6].x
+	var more: Array = look[7]
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		limb("leg_" + side[0], Vector3(0.18 * wide, 0.5, 0.2), DARK, Vector3(0.13 * side[1] * wide, 0.5, 0))
+		add("boot_" + side[0], box(Vector3(0.21, 0.2, 0.27)), coat.lightened(0.12), Vector3(0, -0.4, 0.02), Vector3.ZERO, parts["leg_" + side[0]])
+	var body := add("body", tube(0.25 * wide, 0.21 * wide, 0.46), coat, Vector3(0, 0.76, 0))
+	var skirt := 0.44 if "robe" in more else 0.32
+	add("coat", tube(0.36 * wide, 0.23 * wide, skirt), coat.darkened(0.12), Vector3(0, -0.12 - skirt * 0.5, -0.02), Vector3.ZERO, body)
+	add("coat_edge", tube(0.37 * wide, 0.355 * wide, 0.05), trim, Vector3(0, -0.11 - skirt, -0.02), Vector3.ZERO, body, 0.35)
+	add("line", box(Vector3(0.07, 0.42, 0.05)), trim.darkened(0.1), Vector3(0, 0.0, 0.215 * wide), Vector3.ZERO, body, 0.25)
+	var head := add("head", ball(0.28, 1.95), skin, Vector3(0, 0.54, 0.03), Vector3.ZERO, body)
+	add("hair", ball(0.335, 1.95), hair, Vector3(0, 0.07, -0.08), Vector3.ZERO, head)
+	add("bangs", box(Vector3(0.46, 0.13, 0.1)), hair.lightened(0.08), Vector3(0, 0.15, 0.24), Vector3(-14, 0, 0), head)
+	for side: float in [-1.0, 1.0]:
+		add("eye%d" % int(side), box(Vector3(0.075, 0.11, 0.03)), look[3], Vector3(0.115 * side, -0.03, 0.275), Vector3.ZERO, head, 0.3)
+	var tail := add("tail", box(Vector3(0.36, 0.3, 0.12)), hair.darkened(0.1), Vector3(0, -0.12, -0.28), Vector3(10, 0, 0), head)
+	for side: Array in [["r", 1.0], ["l", -1.0]]:
+		var arm := limb("arm_" + side[0], Vector3(0.14, 0.4, 0.16), coat.lightened(0.1), Vector3(0.29 * side[1] * wide, 0.2, 0), body)
+		add("pad_" + side[0], ball(0.15), coat.lightened(0.2), Vector3(0.02 * side[1], 0, 0), Vector3.ZERO, arm)
+		add("glove_" + side[0], box(Vector3(0.14, 0.12, 0.16)), DARK if weapon != "scythe" else skin, Vector3(0, -0.4, 0), Vector3.ZERO, arm)
+	_hero_extras(more, hair, coat, trim, skin, body, head, tail)
+	_hero_weapon(weapon)
+	scale.y = look[6].y
+
+
+func _hero_extras(more: Array, hair: Color, coat: Color, trim: Color, skin: Color, body: Node3D, head: Node3D, tail: Node3D) -> void:
+	var gold := Color(1.0, 0.8, 0.35)
+	for side: float in [-1.0, 1.0]:
+		var n := int(side)
+		if "side_hair" in more or "long_hair" in more:
+			var drop := 0.72 if "long_hair" in more else 0.34
+			add("side%d" % n, box(Vector3(0.11, drop, 0.15)), hair, Vector3(0.27 * side, 0.12 - drop * 0.5, 0.1), Vector3(0, 0, 5 * side), head)
+		if "ears" in more:
+			add("ear%d" % n, box(Vector3(0.24, 0.08, 0.05)), skin, Vector3(0.36 * side, 0.02, -0.02), Vector3(0, 0, 24 * side), head)
+		if "fox" in more:
+			add("ear%d" % n, tube(0.12, 0.02, 0.3), hair, Vector3(0.19 * side, 0.42, -0.04), Vector3(0, 0, -16 * side), head)
+			add("inner%d" % n, tube(0.07, 0.01, 0.2), Color(1.0, 0.86, 0.76), Vector3(0.19 * side, 0.4, 0.04), Vector3(0, 0, -16 * side), head)
+			add("cheek%d" % n, box(Vector3(0.12, 0.12, 0.08)), Color(1.0, 0.95, 0.88), Vector3(0.17 * side, -0.14, 0.19), Vector3.ZERO, head)
+		if "horns" in more:
+			add("horn%d" % n, tube(0.08, 0.06, 0.24), Color(1.0, 0.24, 0.4), Vector3(0.24 * side, 0.36, 0.02), Vector3(0, 0, -42 * side), head, 0.3)
+			add("horn_tip%d" % n, tube(0.06, 0.01, 0.26), Color(1.0, 0.4, 0.5), Vector3(0.33 * side, 0.55, 0.02), Vector3(0, 0, 8 * side), head, 0.3)
+		if "headset" in more:
+			add("phone%d" % n, tube(0.09, 0.09, 0.08), DARK, Vector3(0.31 * side, 0.0, 0), Vector3(0, 0, 90), head)
+		if "goggles" in more:
+			add("goggle%d" % n, tube(0.1, 0.1, 0.08), Color(0.25, 0.5, 1.0), Vector3(0.12 * side, 0.25, 0.24), Vector3(62, 0, 0), head, 0.6)
+		if "fur" in more:
+			add("fur%d" % n, ball(0.21, 1.5), Color(0.4, 0.38, 0.48), Vector3(0.29 * side, 0.22, 0), Vector3.ZERO, body)
+		if "camo" in more:
+			add("patch%d" % n, box(Vector3(0.16, 0.12, 0.05)), Color(0.42, 0.38, 0.24), Vector3(0.14 * side, -0.05 * side, 0.27), Vector3.ZERO, body)
+			add("lamp%d" % n, box(Vector3(0.09, 0.07, 0.05)), trim, Vector3(0.17 * side, 0.1, 0.28), Vector3.ZERO, body, 1.2)
+	if "goggles" in more:
+		add("band", tube(0.33, 0.33, 0.06), Color(0.4, 0.26, 0.16), Vector3(0, 0.22, -0.05), Vector3(-10, 0, 0), head)
+	if "cap" in more:
+		add("cap", ball(0.345, 1.5), Color(0.92, 0.3, 0.14), Vector3(0, 0.17, -0.06), Vector3.ZERO, head)
+		add("peak", box(Vector3(0.4, 0.05, 0.26)), Color(0.8, 0.22, 0.1), Vector3(0, 0.18, 0.34), Vector3(14, 0, 0), head)
+		add("logo", box(Vector3(0.2, 0.09, 0.03)), Color.WHITE, Vector3(0, 0.27, 0.25), Vector3(-24, 0, 0), head, 0.4)
+	if "beard" in more:
+		add("beard", box(Vector3(0.34, 0.14, 0.12)), hair, Vector3(0, -0.2, 0.19), Vector3.ZERO, head)
+	if "high_collar" in more:
+		add("collar", tube(0.24, 0.23, 0.2), coat.darkened(0.25), Vector3(0, 0.3, 0.02), Vector3.ZERO, body)
+		add("collar_line", tube(0.245, 0.245, 0.05), trim, Vector3(0, 0.33, 0.02), Vector3.ZERO, body, 0.8)
+		add("belt", box(Vector3(0.09, 0.46, 0.05)), trim, Vector3(0.02, 0, 0.23), Vector3(0, 0, 40), body, 0.5)
+	if "thorns" in more:
+		for i in 9:
+			var a := i * TAU / 9.0
+			add("thorn%d" % i, box(Vector3(0.05, 0.2, 0.05)), Color(0.3, 0.28, 0.36), Vector3(sin(a) * 0.31, 0.27, cos(a) * 0.31 - 0.05), Vector3(cos(a) * 30.0, 0, -sin(a) * 30.0), head)
+		add("gem", ball(0.07), trim, Vector3(0, 0.27, 0.29), Vector3.ZERO, head, 1.4)
+		add("chest", box(Vector3(0.16, 0.36, 0.05)), skin, Vector3(0, 0.04, 0.22), Vector3.ZERO, body)
+		add("mark", box(Vector3(0.05, 0.3, 0.05)), trim, Vector3(0, 0.02, 0.24), Vector3(0, 0, 20), body, 0.8)
+	if "fox" in more:
+		add("snout", box(Vector3(0.16, 0.12, 0.18)), Color(1.0, 0.95, 0.88), Vector3(0, -0.12, 0.3), Vector3.ZERO, head)
+		add("nose", box(Vector3(0.07, 0.05, 0.04)), DARK, Vector3(0, -0.07, 0.4), Vector3.ZERO, head)
+		var brush := add("brush", ball(0.17, 3.4), hair, Vector3(0, -0.3, -0.42), Vector3(-58, 0, 0), body)
+		add("brush_tip", ball(0.12, 2.4), Color(1.0, 0.95, 0.88), Vector3(0, -0.26, 0), Vector3.ZERO, brush)
+	if "scarf" in more:
+		add("scarf", tube(0.26, 0.2, 0.18), Color(0.16, 0.38, 0.85), Vector3(0, 0.26, 0.02), Vector3.ZERO, body)
+		add("scarf_end", box(Vector3(0.15, 0.46, 0.06)), Color(0.2, 0.45, 0.95), Vector3(-0.1, 0.02, 0.25), Vector3.ZERO, body)
+		add("scarf_back", box(Vector3(0.16, 0.5, 0.06)), Color(0.16, 0.38, 0.85), Vector3(0.05, -0.18, -0.06), Vector3(16, 0, 0), tail)
+	if "long_hair" in more:
+		add("mane", box(Vector3(0.5, 0.62, 0.14)), hair.darkened(0.08), Vector3(0, -0.36, -0.03), Vector3(6, 0, 0), tail)
+	if "hood" in more:
+		add("hood", ball(0.37, 1.9), coat, Vector3(0, 0.1, -0.12), Vector3.ZERO, head)
+		add("hood_edge", box(Vector3(0.5, 0.05, 0.06)), gold, Vector3(0, 0.27, 0.19), Vector3(-20, 0, 0), head, 0.4)
+	if "drake_tail" in more:
+		add("drake", box(Vector3(0.12, 0.12, 0.7)), Color(0.9, 0.2, 0.36), Vector3(0, -0.38, -0.5), Vector3(22, 0, 0), body)
+	if "cowl" in more:
+		add("cowl", ball(0.37, 1.95), coat, Vector3(0, 0.1, -0.13), Vector3.ZERO, head)
+		add("cowl_top", box(Vector3(0.52, 0.07, 0.16)), coat.lightened(0.12), Vector3(0, 0.3, 0.14), Vector3(-24, 0, 0), head)
+		add("cape", box(Vector3(0.5, 0.56, 0.07)), coat.darkened(0.12), Vector3(0, -0.4, -0.02), Vector3(8, 0, 0), tail)
+	if "vest" in more:
+		add("vest", box(Vector3(0.22, 0.34, 0.05)), Color(0.8, 0.82, 0.9), Vector3(0, 0.04, 0.2), Vector3.ZERO, body)
+		add("strap", box(Vector3(0.07, 0.48, 0.05)), Color(0.36, 0.22, 0.14), Vector3(0, 0, 0.23), Vector3(0, 0, 38), body)
+	if "quiver" in more:
+		add("quiver", tube(0.1, 0.12, 0.5), Color(0.42, 0.26, 0.15), Vector3(0.12, 0.06, -0.3), Vector3(0, 0, -24), body)
+		for i in 3:
+			add("feather%d" % i, box(Vector3(0.05, 0.14, 0.05)), Color(1.0, 0.95, 0.85), Vector3(0.18 + i * 0.06, 0.34, -0.3), Vector3(0, 0, -24), body)
+	if "braid" in more:
+		add("braid", box(Vector3(0.13, 0.52, 0.12)), hair.lightened(0.06), Vector3(-0.2, -0.3, 0.2), Vector3(0, 0, 6), head)
+	if "apron" in more:
+		add("apron", box(Vector3(0.34, 0.62, 0.06)), trim, Vector3(0, -0.16, 0.24), Vector3(-10, 0, 0), body)
+
+
+## 무기는 held에 매단다. 팔이 어떻게 돌아도 자세마다 방향을 정한다
+func _hero_weapon(weapon: String) -> void:
+	var bow := weapon in ["bow", "longbow"]
+	var held := add("held", box(Vector3.ONE * 0.02), DARK, Vector3(0, -0.42, 0), Vector3.ZERO, parts["arm_l" if bow else "arm_r"])
+	var pale := Color(0.94, 0.95, 1.0)
+	match weapon:
+		"gun":
+			add("frame", box(Vector3(0.12, 0.18, 0.62)), Color(0.36, 0.38, 0.44), Vector3(0, 0.02, 0.26), Vector3.ZERO, held)
+			add("barrel", box(Vector3(0.07, 0.07, 0.3)), STEEL, Vector3(0, 0.05, 0.66), Vector3.ZERO, held)
+			add("clip", box(Vector3(0.08, 0.26, 0.12)), Color(1.0, 0.75, 0.2), Vector3(0, -0.16, 0.24), Vector3.ZERO, held)
+			var arm: Node3D = parts["arm_l"]
+			add("shield", box(Vector3(0.08, 0.8, 0.56)), Color(0.3, 0.34, 0.42), Vector3(-0.15, -0.26, 0.06), Vector3.ZERO, arm)
+			add("glass", box(Vector3(0.04, 0.18, 0.4)), Color(0.5, 0.85, 1.0), Vector3(-0.19, -0.06, 0.06), Vector3.ZERO, arm, 0.8)
+			add("press", box(Vector3(0.04, 0.12, 0.36)), Color.WHITE, Vector3(-0.19, -0.32, 0.06), Vector3.ZERO, arm, 0.5)
+		"fist":
+			for side: String in ["l", "r"]:
+				var fist := add("fist_" + side, box(Vector3(0.28, 0.3, 0.32)), Color(0.42, 0.45, 0.55), Vector3(0, -0.44, 0), Vector3.ZERO, parts["arm_" + side])
+				add("knuckle_" + side, box(Vector3(0.3, 0.08, 0.34)), Color(1.0, 0.62, 0.15), Vector3(0, -0.12, 0), Vector3.ZERO, fist, 1.0)
+		"scythe":
+			add("pole", tube(0.04, 0.05, 1.5), Color(0.26, 0.4, 0.22), Vector3(0, 0, 0.3), Vector3(90, 0, 0), held)
+			for i in 4:
+				var a := i * 0.42
+				add("hook%d" % i, box(Vector3(0.05, 0.3 - i * 0.05, 0.13 - i * 0.02)), Color(0.72, 0.5, 1.0), Vector3(0, -0.12 - sin(a) * 0.52, 1.02 - (1.0 - cos(a)) * 0.62), Vector3(rad_to_deg(a) + 14.0, 0, 0), held, 0.7)
+			for i in 3:
+				add("grape%d" % i, ball(0.08), Color(0.5, 0.2, 0.75), Vector3(0.06 * (i - 1), 0.08, 0.86 + 0.06 * i), Vector3.ZERO, held, 0.6)
+		"sword":
+			add("blade", box(Vector3(0.05, 0.12, 1.0)), pale, Vector3(0, 0, 0.66), Vector3.ZERO, held, 0.4)
+			add("guard", box(Vector3(0.09, 0.3, 0.08)), Color(1.0, 0.8, 0.35), Vector3(0, 0, 0.14), Vector3.ZERO, held, 0.4)
+		"great":
+			add("blade", box(Vector3(0.1, 0.34, 1.2)), Color(0.72, 0.76, 0.86), Vector3(0, 0, 0.86), Vector3.ZERO, held, 0.15)
+			add("edge", box(Vector3(0.05, 0.4, 1.1)), Color(0.45, 0.85, 1.0), Vector3(0, 0, 0.86), Vector3.ZERO, held, 0.9)
+			add("gear", tube(0.21, 0.21, 0.14), Color(0.95, 0.7, 0.3), Vector3(0, 0, 0.24), Vector3(0, 0, 90), held, 0.3)
+			add("tip", box(Vector3(0.1, 0.18, 0.2)), Color(0.95, 0.7, 0.3), Vector3(0, 0, 1.52), Vector3.ZERO, held, 0.3)
+		"bow", "longbow":
+			var tall := 1.0 if weapon == "bow" else 1.42
+			for side: float in [-1.0, 1.0]:
+				add("limb%d" % int(side), box(Vector3(0.06, tall * 0.42, 0.08)), Color(0.5, 0.28, 0.16) if weapon == "bow" else Color(0.45, 0.62, 0.25), Vector3(0, side * tall * 0.2, 0.05), Vector3(-16 * side, 0, 0), held)
+				add("tipp%d" % int(side), box(Vector3(0.05, tall * 0.16, 0.06)), Color(1.0, 0.85, 0.5), Vector3(0, side * tall * 0.45, -0.07), Vector3(-34 * side, 0, 0), held)
+			add("string", box(Vector3(0.02, tall * 0.98, 0.02)), Color.WHITE, Vector3(0, 0, -0.12), Vector3.ZERO, held, 0.6)
+			add("arrow", box(Vector3(0.04, 0.04, 0.8)), Color(1.0, 0.95, 0.8), Vector3(0, 0, 0.1), Vector3.ZERO, held, 0.8)
+			if weapon == "longbow":
+				add("lid", tube(0.36, 0.36, 0.08), Color(0.75, 0.78, 0.84), Vector3(0, -0.42, 0.14), Vector3(90, 0, 0), parts["arm_r"], 0.2)
+				add("knob", ball(0.08), Color(0.9, 0.4, 0.2), Vector3(0, -0.42, 0.24), Vector3.ZERO, parts["arm_r"])
+
+
+func pose_hero(action: String, n: int, count: int) -> void:
+	pose_lisha(action, n, count)
+	var gun := parts.has("frame")
+	var bow := parts.has("string")
+	var held: Node3D = parts["held"]
+	if parts.has("lid"):
+		parts["lid"].visible = action == "guard"
+		parts["knob"].visible = action == "guard"
+	if parts.has("arrow"):
+		parts["arrow"].visible = action in ["slash_a", "slash_b", "smash", "throw"] and n == 0
+	var right: Node3D = parts["arm_r"]
+	var left: Node3D = parts["arm_l"]
+	var body: Node3D = parts["body"]
+	if gun and action in ["idle", "run", "slash_a", "slash_b", "smash", "throw"]:
+		body.rotation_degrees.y *= 0.2
+		body.rotation_degrees.x *= 0.4
+		right.rotation_degrees = Vector3(-62 + (6.0 if n == 1 else 0.0), -10, 0)
+		held.rotation_degrees = Vector3(62, 0, 0)
+	elif bow:
+		if action in ["slash_a", "slash_b", "smash"]:
+			body.rotation_degrees = Vector3(4, 38, 0)
+			left.rotation_degrees = Vector3(-88, -38, 0)
+			right.rotation_degrees = [Vector3(-84, -20, 40), Vector3(-60, 20, 60), Vector3(-30, 0, 30)][n]
+			parts["leg_l"].rotation_degrees.x = -20
+			parts["leg_r"].rotation_degrees.x = 18
+			held.rotation_degrees = Vector3(88, 0, 0)
+		elif action == "guard":
+			body.rotation_degrees = Vector3(6, -30, 0)
+			right.rotation_degrees = Vector3(-84, 28, 0)
+			held.rotation_degrees = Vector3(20, 0, 0)
+		else:
+			held.rotation_degrees = Vector3(24, 0, 0)
+	elif parts.has("fist_r"):
+		match action:
+			"slash_a":
+				right.rotation_degrees = [Vector3(40, 0, 20), Vector3(-90, 0, 0), Vector3(-80, 0, 0)][n]
+				left.rotation_degrees = Vector3(-50, 0, -10)
+			"slash_b":
+				left.rotation_degrees = [Vector3(40, 0, -20), Vector3(-90, 0, 0), Vector3(-80, 0, 0)][n]
+				right.rotation_degrees = Vector3(-50, 0, 10)
+			"smash":
+				right.rotation_degrees = [Vector3(-170, 0, 0), Vector3(-80, 0, 0), Vector3(-46, 0, 0)][n]
+				left.rotation_degrees = right.rotation_degrees
+			"guard":
+				body.rotation_degrees = Vector3(12, 0, 0)
+				right.rotation_degrees = Vector3(-112, -34, 0)
+				left.rotation_degrees = Vector3(-112, 34, 0)
+			"throw":
+				right.rotation_degrees = [Vector3(-70, 0, 20), Vector3(-90, -10, 0)][n]
+				left.rotation_degrees = [Vector3(-70, 0, -20), Vector3(-90, 10, 0)][n]
+	elif action == "guard":
+		body.rotation_degrees = Vector3(8, 20, 0)
+		right.rotation_degrees = Vector3(-70, -40, 0)
+		held.rotation_degrees = Vector3(20, -78, 0)
+		left.rotation_degrees = Vector3(-60, 30, 0)
+	elif action == "throw":
+		# 왼손을 내뻗어 정령, 덩굴, 떠 있는 검을 보낸다
+		left.rotation_degrees = [Vector3(30, 0, -40), Vector3(-92, 0, 0)][n]
+		right.rotation_degrees = Vector3(20, 0, 14)
+	if parts.has("brush"):
+		parts["brush"].rotation_degrees.y = 14.0 * sin(float(n) / count * TAU)
+
+
 # --- 서 있는 인물(임시) ---
 
 func make_person(hair: Color, coat: Color, trim: Color, extra: String = "") -> void:
@@ -661,6 +918,9 @@ func pose_foe(action: String, n: int, count: int) -> void:
 			parts["wing_" + side[0]].rotation_degrees.z = (14.0 + swing * 34.0) * side[1]
 	if parts.has("saw"):
 		parts["saw"].rotation_degrees = Vector3(n * 22.0 + (20.0 if action == "strike" else 0.0), 0, 90)
+	for side: Array in [["l", -legs], ["r", legs]]:
+		if parts.has("back_" + side[0]):
+			parts["back_" + side[0]].rotation_degrees.x = side[1]
 	for i in 6:
 		if parts.has("foot%d" % i):
 			var side := -1.0 if i < 3 else 1.0

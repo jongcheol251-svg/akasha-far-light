@@ -39,6 +39,10 @@ var is_boss: bool = false
 ## 행동 속도와 주는 피해의 배율
 var pace: float = 1.0
 var power: float = 1.0
+## 공격 예고가 흐르는 빠르기
+var tell: float = 1.0
+## 모험가가 붙인 표시(의혹, 외상, 가시 등): 이름 → {count, time, …}
+var marks: Dictionary = {}
 var _route: Dictionary = {}
 var _route_left: int = 0
 
@@ -79,7 +83,7 @@ func begin_attack() -> void:
 	attack = Attack.WINDUP
 	attack_time = 0.0
 	waited = 0.0
-	attack_dir = Shapes.flat_dir(position, game.lisha.position, attack_dir)
+	attack_dir = Shapes.flat_dir(position, game.hero.position, attack_dir)
 
 
 func cancel_attack(interval: float) -> void:
@@ -113,6 +117,9 @@ func tick(delta: float) -> void:
 		if stagger <= Balance.EPS:
 			stagger = 0.0
 		return
+	# 예고가 느려진 적(보든의 의혹)
+	if attack == Attack.WINDUP:
+		delta *= tell
 	if attack == Attack.NONE:
 		cooldown = maxf(cooldown - delta, 0.0)
 		waited += delta
@@ -155,7 +162,7 @@ func receive(hit: Combat.Hit) -> void:
 		visible = false
 		attack = Attack.NONE
 		return
-	if hit.kind != "effect":
+	if hit.kind != "effect" and hit.kind != "shot":
 		react(hit)
 
 
@@ -170,8 +177,8 @@ func path(direct: Vector3) -> Vector3:
 	_route_left -= 1
 	if _route_left <= 0 or _route.is_empty():
 		_route_left = RoomFloor.REROUTE
-		_route = Arena.floor.route(position, game.lisha.position, radius)
-		_route["direct"] = _route["goal"] == game.lisha.position
+		_route = Arena.floor.route(position, game.hero.position, radius)
+		_route["direct"] = _route["goal"] == game.hero.position
 	return direct if _route["direct"] else Shapes.flat_dir(position, _route["goal"], direct)
 
 
@@ -179,7 +186,7 @@ func walk(dir: Vector3, delta: float) -> void:
 	dir = game.terrain.steer(self, dir)
 	var step := speed * delta
 	# 넓은 방에서 멀리 떨어지면 서두른다
-	if Arena.floor != null and Shapes.flat_distance(position, game.lisha.position) > HURRY_FROM:
+	if Arena.floor != null and Shapes.flat_distance(position, game.hero.position) > HURRY_FROM:
 		step *= HURRY
 	if not statuses.is_empty():
 		step *= Status.factor(self, "speed")

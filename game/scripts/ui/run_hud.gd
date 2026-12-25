@@ -29,13 +29,18 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		var left := int(ceilf(maxf(limit - state.region_time, 0.0)))
 		@warning_ignore("integer_division")
 		lines.append("남은 시간 %d:%02d" % [left / 60, left % 60])
+	var wide := 0.0
+	for text in lines:
+		wide = maxf(wide, hud.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x)
+	hud.plate(Rect2(size.x - wide - 44, size.y - 22 - lines.size() * 25, wide + 28, lines.size() * 25 + 10))
 	for i in lines.size():
-		hud._text(Vector2(size.x - 110, size.y - 30 - i * 26), lines[i], 19, Color(1.0, 0.85, 0.45))
+		hud._canvas.draw_string(hud.font, Vector2(size.x - 30 - hud.font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, size.y - 24 - i * 25), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1.0, 0.85, 0.45))
 	if run.can_call():
-		var left := size.x * 0.5 + 322
+		var at := Vector2(size.x * 0.5 + 220, size.y - 106)
+		hud.plate(Rect2(at - Vector2(14, 10), Vector2(94, 104)))
+		hud.draw_slot(at, "common", {"key": "R", "name": "지원 요청", "icon": "call", "left": 0.0, "full": 1.0, "off": state.call < 1.0, "bright": state.call >= 4.0})
 		for i in 4:
-			hud._bar(Rect2(left + i * 38, size.y - 40, 34, 14), state.call - i, Color(1.0, 0.85, 0.3))
-		hud._text(Vector2(left + 70, size.y - 48), "R  지원 요청", 17, Color.WHITE if state.call >= 1.0 else Color(0.6, 0.6, 0.65))
+			hud._bar(Rect2(at + Vector2(1 + i * 16.5, -5), Vector2(14, 6)), state.call - i, Color(1.0, 0.85, 0.3))
 	var row := 0
 	for enemy: Enemy in run.game.enemies:
 		if enemy.targetable:

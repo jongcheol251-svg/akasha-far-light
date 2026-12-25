@@ -19,7 +19,7 @@ func tick(delta: float) -> void:
 
 
 func behave(delta: float) -> void:
-	var away := Shapes.flat_dir(game.lisha.position, position, attack_dir)
+	var away := Shapes.flat_dir(game.hero.position, position, attack_dir)
 	body.rotation.y = Shapes.yaw(away)
 	var before := position
 	walk(away, delta)

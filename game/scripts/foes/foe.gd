@@ -105,7 +105,7 @@ func behave(delta: float) -> void:
 		Attack.WINDUP:
 			attack_time += delta
 			if attack_time < current.windup() - current.aim_lock():
-				attack_dir = Shapes.flat_dir(position, game.lisha.position, attack_dir)
+				attack_dir = Shapes.flat_dir(position, game.hero.position, attack_dir)
 				current.aim()
 			body.rotation.y = Shapes.yaw(attack_dir)
 			if attack_time >= current.windup() - Balance.EPS:
@@ -134,7 +134,7 @@ func behave(delta: float) -> void:
 
 ## 공격하지 않을 때의 움직임. keep 거리를 지키고 가까우면 옆으로 돈다
 func roam(delta: float) -> void:
-	var lisha := game.lisha
+	var lisha := game.hero
 	var distance := Shapes.flat_distance(position, lisha.position)
 	var to := Shapes.flat_dir(position, lisha.position, attack_dir)
 	if data.has("turn"):

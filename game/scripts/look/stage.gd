@@ -98,10 +98,9 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	var camera := game.camera_rig.camera
-	_follow(game.lisha, game.lisha._body, "lisha", delta, camera)
-	var holding := game.shield.in_hand()
-	game.shield._disc.visible = not holding
-	(_dots[game.lisha.get_instance_id()] as DotActor).use_sheet("lisha" if holding else "lisha_bare")
+	_follow(game.hero, game.hero._body, game.hero.sheet(), delta, camera)
+	game.shield._disc.visible = not game.shield.in_hand()
+	(_dots[game.hero.get_instance_id()] as DotActor).use_sheet(game.hero.sheet())
 	for enemy in game.enemies:
 		var sheet := DotActor.sheet_of(enemy)
 		if sheet != "" and not enemy.dead:
@@ -153,7 +152,8 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 		if door:
 			_make_gate(skin)
 		else:
-			var sheet := "sirius" if prop.label.contains("시리우스") else ("bryn" if prop.label == "브린" else ("cook" if prop.label.contains("요리사") else ("navigator" if prop.label.contains("항해사") else "traveller")))
+			var known: Variant = Texts.NAMES.find_key(prop.label)
+			var sheet := "hero_%s" % known if known != null and DotSheets.ALL.has("hero_%s" % known) and not known in ["sirius", "bryn"] else "lisha" if known == "lisha" else "sirius" if prop.label.contains("시리우스") else ("bryn" if prop.label == "브린" else ("cook" if prop.label.contains("요리사") else ("navigator" if prop.label.contains("항해사") else "traveller")))
 			skin.add_child(DotActor.still(sheet))
 		for node: Node3D in plain:
 			node.visible = false

@@ -55,7 +55,32 @@ const LINES := [
 	{"who": "bryn", "when": "lost_1", "mood": "concerned", "text": "(임시) 화연성에는 바다가 없었습니다. 있었다면 누군가 팔았겠지요. 다음에는 숨을 아끼십시오."},
 	{"who": "bryn", "when": "lost_2", "mood": "offer", "text": "(임시) 대가가 비쌌습니까? 다음에는 거절하셔도 됩니다. 저는 권할 뿐이지요."},
 	{"who": "bryn", "when": "lost_3", "mood": "sad", "text": "(임시) 그 빛은 보랏빛이었습니까? …아닙니다. 잊어 주십시오."},
+	{"who": "robin", "when": "first", "mood": "neutral", "text": "(임시) 무사히 돌아오셨군요. 지형을 쓰는 솜씨가 좋다고 들었습니다. 이번 경로를 여쭤봐도 되겠습니까."},
+	{"who": "robin", "when": "won", "mood": "happy", "text": "(임시) 목적은 모두 이룬 것으로 이해하겠습니다. 훌륭한 결과입니다."},
+	{"who": "robin", "when": "lost_0", "mood": "neutral", "text": "(임시) 옥상은 바람길이 좁습니다. 벽을 등지지 않는 편이 좋겠습니다."},
+	{"who": "robin", "when": "lost_1", "mood": "focused", "text": "(임시) 물에 젖으면 발이 느려집니다. 적도 마찬가지입니다. 먼저 끌어들이십시오."},
+	{"who": "robin", "when": "lost_2", "mood": "focused", "text": "(임시) 쇳물은 누구 편도 아닙니다. 밀어 넣는 쪽이 이깁니다."},
+	{"who": "robin", "when": "lost_3", "mood": "concerned", "text": "(임시) 정령들도 그 빛을 꺼립니다. 접근하는 경로부터 다시 잡겠습니다."},
+	{"who": "florain", "when": "first", "mood": "neutral", "text": "(임시) 살아 왔네. 그런데 그 도시락 뭐야? 그걸 돈 주고 사 먹었어?"},
+	{"who": "florain", "when": "won", "mood": "happy", "text": "(임시) 뭐야, 진짜 이기고 왔네. …나쁘진 않아. 오늘은 내가 차려 줄게."},
+	{"who": "florain", "when": "lost_0", "mood": "huffy", "text": "(임시) 도시에서 쓰러졌어? 풀 한 포기 없는 데라 그래. 이거 먹고 다시 가."},
+	{"who": "florain", "when": "lost_1", "mood": "concerned", "text": "(임시) 바닷물 마셨어? 짜게 먹으면 안 된다니까. 자, 맹물부터."},
+	{"who": "florain", "when": "lost_2", "mood": "huffy", "text": "(임시) 용광로는 화력 조절이 엉망이야. 거기서 버틴 것만 해도 용하네."},
+	{"who": "florain", "when": "lost_3", "mood": "concerned", "text": "(임시) 울상 짓지 마. 식기 전에 먹고, 다시 가면 되잖아."},
 ]
+
+## 직접 다녀온 모험가의 한마디. 리샤는 LINES를 쓴다
+const SELF := {
+	"boden": {"first": ["broadcast_grin", "(임시) 여러분, 제가 직접 다녀왔습니다! 현장 화면, 단독 공개합니다!"], "won": ["happy", "(임시) 끝까지 갔습니다! 구독자 서른일곱 분, 이게 진실입니다!"], "lost": ["surprised", "(임시) 방송 사고입니다! 다음 편에서 바로 이어 가겠습니다, 여러분!"]},
+	"sirius": {"first": ["neutral", "(임시) 귀환했습니다 휴먼. 손상은 허용 범위 안입니다."], "won": ["happy", "(임시) 채권을 전액 회수했습니다. 만족스러운 거래였습니다 휴먼."], "lost": ["neutral", "(임시) 미수금이 남았습니다. 수리를 마치는 대로 다시 방문하겠습니다."]},
+	"bryn": {"first": ["neutral", "(임시) 다녀왔습니다. 밖은 화연성보다 넓더군요. 조금, 어지러웠습니다."], "won": ["happy", "(임시) 좋은 거래였습니다. 이번에는 제가 이익을 본 것 같군요."], "lost": ["concerned", "(임시) 비싸게 배웠군요. 다음에는 값을 깎아 보지요."]},
+	"baekha": {"first": ["neutral", "(임시) 다녀왔습니다. 오랜만에 몸을 풀었군요."], "won": ["sly_smile", "(임시) 훌륭한 상대였습니다. 후후…. 한 번 더 청하고 싶을 만큼요."], "lost": ["concerned", "(임시) 한 수 배웠습니다. 궤도를 조금 고쳐 봐야겠군요."]},
+	"rubelia": {"first": ["gentle_smile", "(임시) 다녀왔어요. 오닉스, 페블스, 너희도 애썼단다."], "won": ["happy", "(임시) 모두의 힘이 맞물린 덕분이에요. 이제 조금 쉬어요."], "lost": ["neutral", "(임시) 괜찮아요. 과정을 바꾸면 결과도 달라질 거예요."]},
+	"louis": {"first": ["curious", "(임시) 다녀왔어요! 볼트, 아까 그 기계 봤지? 뜯어 보고 싶었는데!"], "won": ["happy", "(임시) 해냈어요! 볼트, 우리 꽤 잘 맞았지?"], "lost": ["concerned", "(임시) 톱니 하나가 어긋났어요. 고쳐서 다시 가면 돼요."]},
+	"robin": {"first": ["neutral", "(임시) 복귀했어. 길은 다 외웠으니 다음은 더 빨라."], "won": ["happy", "(임시) 의뢰 완료. 다들 고생했어."], "lost": ["concerned", "(임시) 판단이 늦었어. 다음엔 경로를 바꾸지."]},
+	"florain": {"first": ["neutral", "(임시) 다녀왔어. 밖에는 먹을 만한 게 하나도 없더라."], "won": ["happy", "(임시) 나쁘진 않네. 밥이나 먹자."], "lost": ["huffy", "(임시) 불이 너무 셌어. 다음엔 제대로 익혀 줄 거야."]},
+}
+
 
 ## 선물을 받을 때
 const THANKS := {
@@ -66,10 +91,12 @@ const THANKS := {
 	"louis": "(임시) 와, 원두다! 고마워요! 볼트, 이건 배터리 아니야. 아, 대신 이거 써 보세요!",
 	"bryn": "(임시) 대가는요? …없습니까. 이런 경우에는, 뭐라고 해야 합니까.",
 	"trader": "(임시) 손님이 주시는 건 처음이군요. 덤을 드리지요.",
+	"robin": "(임시) 감사합니다. 이동 중에 마시기 좋겠습니다.",
+	"florain": "(임시) 원두? 흥, 볶는 건 내가 할게. …고마워.",
 }
 
 
-const THANKS_MOODS := {"boden": "happy", "baekha": "happy", "sirius": "surprised", "rubelia": "gentle_smile", "louis": "happy", "bryn": "surprised"}
+const THANKS_MOODS := {"boden": "happy", "baekha": "happy", "sirius": "surprised", "rubelia": "gentle_smile", "louis": "happy", "bryn": "surprised", "robin": "happy", "florain": "happy"}
 
 
 ## 시리우스의 외상 설명. 둘째 쪽의 빈칸은 갚을 비율(%), 셋째 쪽의 빈칸은 갚는 지역
@@ -89,8 +116,27 @@ const JOIN := {
 	"bryn": ["(임시) 의뢰서라. 보통은 제가 내밀고, 상대가 받아먹지요. 순서가 바뀌니 낯설군요.",
 		"(임시) 첫 계약자는 가론이라고 했습니다. 좋은 거래였습니다. 그런데 이름이 아직 잊히지 않습니다. 손해를 본 쪽은 누구였을까요.",
 		"(임시) 이번에는 열매가 없습니다. 조건도 없고요. 보랏빛 하늘을 찾을 때까지… 같이, 가도 되겠습니까."],
+	"boden": ["(임시) 여러분, 지금 제 손에 의뢰서가 도착했습니다! 그런데 공교롭게도, 저도 드릴 서류가 있거든요?",
+		"(임시) 섭외 요청서입니다! 아슬아슬하게 살아남은 그 장면들, 우리 채널에 써도 됩니까? 관찰해 보니 위험할수록 왼발부터 나가시더라고요. 광명회도 모르는 사실입니다!",
+		"(임시) 그럼 서류를 맞바꾸는 겁니다. 좋아요와 구독 누르고 계속 가보죠!"],
+	"baekha": ["(임시) 상처 없이 돌아오시는 날이 늘었더군요. 말보다 자세가 먼저 보이는 분은 드뭅니다.",
+		"(임시) 저는 수배된 몸입니다. 함께 다니면 번거로운 일이 생길지도 모르지요. 그래도 괜찮으시겠습니까.",
+		"(임시) 후후…. 그렇게 쉽게 답하시다니. 좋습니다. 제 검이 닿는 곳까지 모시지요."],
+	"rubelia": ["(임시) 지난번과 다른 길을 고르셨다고 들었어요. 그것도 여러 번이요. 쉬운 일이 아니에요.",
+		"(임시) 어떤 예언에는 제 이름이 적혀 있어요. 하지만 적힌 대로 걷고 싶지는 않아요. 과정이 바뀌면 결과도 바뀌는 법이니까요.",
+		"(임시) 같이 가요. 오닉스, 페블스, 인사하렴. 새 식구란다."],
+	"louis": ["(임시) 그 장비, 개조한 흔적이 열 군데나 있네요! 잠깐만요, 이 이음새는 누가 했어요? 솜씨가 좋은데요!",
+		"(임시) 저도 데려가 주세요. 선각자의 유물은 실험실에서는 볼 수 없거든요. 다치는 사람이 없게, 제가 꼭 먼저 점검할게요.",
+		"(임시) 정말요? 볼트, 들었지? 모든 톱니바퀴는 맞물리는 법이야!"],
+	"robin": ["(임시) 의뢰서는 읽었습니다. 목적은 '먼 빛'의 조사와 전원 귀환. 그렇게 이해하겠습니다.",
+		"(임시) 한 가지만 확인하겠습니다. 길에서 도망친 사람을 만나면, 의뢰보다 그쪽이 먼저입니다. 괜찮으십니까.",
+		"(임시) 조건이 맞네. 그럼 이제 말 놓을게. 출발하지."],
+	"florain": ["(임시) 야. 네가 산 도시락, 간식, 육포, 다 봤어. 그게 음식이야? 그런 걸 먹고 싸운다고?",
+		"(임시) 우리 엄마가 봤으면 기절했어. …됐고, 부엌 어디야. 재료는 내가 구할 테니까 너는 남기지만 마.",
+		"(임시) 착각하지 마. 네가 걱정돼서 가는 거 아니야. 밥이 걱정돼서 가는 거야."],
 }
-const JOIN_MOODS := {"sirius": ["neutral", "sad", "happy"], "bryn": ["surprised", "sad", "happy"]}
+const JOIN_MOODS := {"sirius": ["neutral", "sad", "happy"], "bryn": ["surprised", "sad", "happy"], "boden": ["surprised", "broadcast_grin", "happy"], "baekha": ["neutral", "concerned", "sly_smile"],
+	"rubelia": ["neutral", "concerned", "happy"], "louis": ["surprised", "concerned", "happy"], "robin": ["neutral", "focused", "happy"], "florain": ["angry", "concerned", "huffy"]}
 
 
 ## 판이 끝날 때의 도움말. 멈춘 지역의 것을 판마다 하나씩 돌아가며 보여 준다
@@ -118,11 +164,16 @@ static func situation(stats: Dictionary) -> String:
 	return "won" if last.get("won", false) else "lost_%d" % clampi(int(last.get("region", 0)), 0, 3)
 
 
-static func pick_for(save: Save, who: String) -> String:
+## self_talk: 직접 다녀온 사람의 말
+static func pick_for(save: Save, who: String, self_talk: bool = false) -> String:
+	if self_talk and SELF.has(who):
+		return SELF[who][situation(save.data["stats"]).split("_")[0]][1]
 	return pick(who, situation(save.data["stats"]))
 
 
-static func mood_for(save: Save, who: String) -> String:
+static func mood_for(save: Save, who: String, self_talk: bool = false) -> String:
+	if self_talk and SELF.has(who):
+		return SELF[who][situation(save.data["stats"]).split("_")[0]][0]
 	return find(who, situation(save.data["stats"])).get("mood", "neutral")
 
 

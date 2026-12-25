@@ -14,7 +14,7 @@ func setup(owner_game: Game, from: Vector3, dir: Vector3) -> void:
 
 
 func tick(delta: float) -> void:
-	var goal := Vector3(game.lisha.position.x, position.y, game.lisha.position.z)
+	var goal := Vector3(game.hero.position.x, position.y, game.hero.position.z)
 	if spec.has("homing"):
 		var turn := direction.signed_angle_to(Shapes.flat_dir(position, goal, direction), Vector3.UP)
 		var most := deg_to_rad(spec["homing"]) * delta
@@ -24,7 +24,7 @@ func tick(delta: float) -> void:
 	position += direction * step
 	travelled += step
 	var closest := Geometry3D.get_closest_point_to_segment(goal, before, position)
-	if Shapes.flat_distance(closest, goal) <= game.lisha.radius + spec.get("size", 0.25):
+	if Shapes.flat_distance(closest, goal) <= game.hero.radius + spec.get("size", 0.25):
 		done = _strike() or done
 	if travelled >= spec.get("range", 14.0) or Arena.outside(position):
 		done = true
@@ -36,7 +36,7 @@ func _strike() -> bool:
 		tags.append("unblockable")
 	# 쏜 적이 이미 사라졌을 수 있다
 	var from: Object = owner_attack.foe if is_instance_valid(owner_attack.foe) else null
-	var result := game.combat.apply(game.lisha, spec.get("damage", 8.0), "hurt", game.lisha.position - direction, from, tags)
+	var result := game.combat.apply(game.hero, spec.get("damage", 8.0), "hurt", game.hero.position - direction, from, tags)
 	if result == "hit" and spec.has("status"):
-		Status.add(game, game.lisha, spec["status"]["id"], spec["status"]["power"])
+		Status.add(game, game.hero, spec["status"]["id"], spec["status"]["power"])
 	return result != "ignored"

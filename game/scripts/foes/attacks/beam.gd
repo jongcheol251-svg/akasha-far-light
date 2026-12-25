@@ -37,7 +37,7 @@ func during(delta: float) -> void:
 		return
 	for dir in _dirs():
 		var end: Vector3 = foe.position + dir * Arena.ray_length(foe.position, dir, spec["length"])
-		var closest := Geometry3D.get_closest_point_to_segment(foe.game.lisha.position, foe.position, end)
+		var closest := Geometry3D.get_closest_point_to_segment(foe.game.hero.position, foe.position, end)
 		if touches(closest, spec["width"]):
 			if hurt(foe.position, "projectile") != "ignored":
 				_wait = spec.get("again", 0.6)

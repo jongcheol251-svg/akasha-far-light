@@ -55,7 +55,7 @@ func state_name() -> String:
 func throw_shield(dir: Vector3) -> void:
 	state = State.OUT
 	direction = dir
-	position = Vector3(game.lisha.position.x, 0.8, game.lisha.position.z)
+	position = Vector3(game.hero.position.x, 0.8, game.hero.position.z)
 	_disc.position = Vector3.ZERO
 	_disc.scale = Vector3.ONE
 	travelled = 0.0
@@ -78,11 +78,11 @@ func recall() -> void:
 func catch_shield() -> void:
 	reset()
 	game.sfx.play("catch")
-	game.event("catch", {"pos": game.lisha.position})
+	game.event("catch", {"pos": game.hero.position})
 
 
 func _follow_hand() -> void:
-	var lisha := game.lisha
+	var lisha := game.hero
 	var side := lisha.facing.rotated(Vector3.UP, -PI * 0.5)
 	var offset := lisha.facing * 0.65 if lisha.is_blocking() else side * 0.6
 	position = lisha.position + offset + Vector3(0, 0.9, 0)
@@ -126,7 +126,7 @@ func tick(delta: float) -> void:
 		State.RETURN, State.RECALL:
 			var recalling := state == State.RECALL
 			var speed := Balance.SHIELD_RECALL_SPEED if recalling else Balance.SHIELD_RETURN_SPEED
-			var goal := Vector3(game.lisha.position.x, position.y, game.lisha.position.z)
+			var goal := Vector3(game.hero.position.x, position.y, game.hero.position.z)
 			position = position.move_toward(goal, speed * delta)
 			_damage(from, Balance.SHIELD_RECALL_DAMAGE if recalling else Balance.SHIELD_RETURN_DAMAGE, "recall" if recalling else "return")
 			if Shapes.flat_distance(position, goal) <= Balance.SHIELD_CATCH:

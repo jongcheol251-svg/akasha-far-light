@@ -5,7 +5,7 @@ extends ModEffect
 
 func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
 	var game: Game = ctx["game"]
-	var lisha := game.lisha.position
+	var lisha := game.hero.position
 	var skip: Array = [ctx.get("target")] if spec.get("other", false) else []
 	var count := int(num(spec, "count", entry, 1.0) * power_of(spec, ctx))
 	var done: Array = skip.duplicate()

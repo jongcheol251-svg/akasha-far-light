@@ -112,7 +112,7 @@ func _spawn_group() -> void:
 ## 포드는 리샤가 서 있는 곳으로 떨어진다. 다른 포드와 겹치지 않고, 벽과의 사이에 리샤가 설 틈을 남긴다
 func _pod_point() -> Vector3:
 	var radius: float = Balance.POD["wall_gap"]
-	var point := Shapes.clamp_room(game.lisha.position, radius)
+	var point := Shapes.clamp_room(game.hero.position, radius)
 	for enemy: Enemy in game.enemies:
 		if enemy is Pod and Shapes.flat_distance(point, enemy.position) < Balance.POD["gap"]:
 			var away := Shapes.flat_dir(enemy.position, point, Shapes.flat_dir(enemy.position, Vector3.ZERO, Vector3.BACK))
@@ -125,15 +125,15 @@ func _pod_point() -> Vector3:
 
 func _free_points() -> Array[Vector3]:
 	if Arena.floor != null:
-		var near := Arena.floor.spawn_points(game.lisha.position, Balance.SPAWN_MIN_DISTANCE, RunRules.SPAWN_REACH, rng)
+		var near := Arena.floor.spawn_points(game.hero.position, Balance.SPAWN_MIN_DISTANCE, RunRules.SPAWN_REACH, rng)
 		if not near.is_empty():
 			return near
 	var points: Array[Vector3] = []
 	for point in Arena.spawn_points():
-		if Shapes.flat_distance(point, game.lisha.position) >= Balance.SPAWN_MIN_DISTANCE:
+		if Shapes.flat_distance(point, game.hero.position) >= Balance.SPAWN_MIN_DISTANCE:
 			points.append(point)
 	if points.is_empty():
-		points.append(Shapes.clamp_room(-game.lisha.position, 1.0))
+		points.append(Shapes.clamp_room(-game.hero.position, 1.0))
 	for i in range(points.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var swap := points[i]

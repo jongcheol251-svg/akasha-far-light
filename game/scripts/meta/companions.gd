@@ -1,6 +1,6 @@
 class_name Companions
 extends RefCounted
-## 의뢰서를 넣어 모험단에 합류시키는 인물: 시리우스와 브린. 기획은 studio/design/companions.md
+## 의뢰서를 넣어 모험단에 합류시키는 인물 여덟 명. WHO는 그 가운데 호감도 혜택이 있는 두 사람이다. 기획은 studio/design/companions.md
 ## 의뢰서를 넣을 조건은 인물마다 다르다(REQUESTS). 호감도는 상점과 계약의 혜택만 정한다
 ## 점수 = 선물한 수(bonds) + 한 일(deeds). 2점마다 호감도 1
 
@@ -14,6 +14,12 @@ const PER_RUN := 2
 const REQUESTS := {
 	"sirius": {"need": 1500, "what": "시리우스의 상점에서 쓴 크레딧"},
 	"bryn": {"need": 5, "what": "브린과 맺은 계약"},
+	"boden": {"need": 20, "what": "체력이 30% 아래인 채로 이긴 전투"},
+	"baekha": {"need": 30, "what": "한 번도 다치지 않고 이긴 전투"},
+	"rubelia": {"need": 6, "what": "이야기 구역에서 지난번과 다르게 고른 선택"},
+	"louis": {"need": 10, "what": "장비에 붙인 개조 부품"},
+	"robin": {"need": 40, "what": "함정이나 지형으로 쓰러뜨린 적"},
+	"florain": {"need": 10, "what": "탐사 중에 산 음식"},
 }
 const PERKS := {
 	"sirius": ["상점에서 외상을 쓸 수 있습니다. 가격의 130%를 갚습니다.", "외상으로 갚는 돈이 가격의 120%로 줄어듭니다.", "상점에 상품이 하나 더 나옵니다.", "외상으로 갚는 돈이 가격의 110%로 줄어듭니다.",
@@ -58,6 +64,11 @@ static func count(save: Save, who: String, amount: int) -> void:
 
 static func counted(save: Save, who: String) -> int:
 	return int(save.data["requests"].get(who, 0))
+
+
+## 탐사선에 와 있는가. 로빈과 플로레인은 조건에 드는 일을 한 번이라도 하면 찾아온다
+static func met(save: Save, who: String) -> bool:
+	return save.data["seen"].has(who) or joined(save, who) or (who in ["robin", "florain"] and counted(save, who) > 0)
 
 
 static func can_request(save: Save, who: String) -> bool:

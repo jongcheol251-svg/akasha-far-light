@@ -114,6 +114,27 @@ static func equip_form(save: Save, id: String) -> bool:
 	return true
 
 
+## 지금 출발할 수 있는 모험가. 리샤는 처음부터, 나머지는 의뢰서를 받아 합류한 뒤에
+static func heroes(save: Save) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in Heroes.ALL:
+		if id == "lisha" or Companions.joined(save, id) or save.data["settings"]["open_all"]:
+			out.append(id)
+	return out
+
+
+## 다음에 출발할 모험가를 바꾼다. 장비 형태는 모험가마다 마지막에 쓰던 것으로 돌아온다
+static func pick_hero(save: Save, id: String) -> bool:
+	if not id in heroes(save):
+		return false
+	save.data["form_by"][save.data["hero"]] = save.data["form"]
+	save.data["hero"] = id
+	var first: String = Heroes.ALL[id]["forms"][0]
+	save.data["forms"][first] = maxi(form_level(save, first), int(Heroes.FORMS[first]["base"]))
+	save.data["form"] = save.data["form_by"].get(id, first)
+	return true
+
+
 # --- 계약 ---
 
 ## 첫 승리 뒤에 열린다
@@ -274,7 +295,7 @@ static func finish_run(save: Save, state: RunState, won: bool) -> void:
 
 ## 한 판 승률을 재는 상태: 항해 기록기 비용의 약 40%, 물건 2등급, 형태 3단계, 위험도 0.
 ## 저장하지 않은 Save를 돌려준다. Loadout.new_run(MetaRules.standard_progress(), seed)로 쓴다
-static func standard_progress(path: String = "user://standard.json") -> Save:
+static func standard_progress(path: String = "user://standard.json", hero: String = "lisha") -> Save:
 	var save := Save.new(path)
 	var data := save.data
 	data["stats"] = {"runs": 25, "wins": 0, "deaths": 25, "last": {}}
@@ -287,5 +308,9 @@ static func standard_progress(path: String = "user://standard.json") -> Save:
 	data["keepsake"] = "worn_strap"
 	data["forms"] = {"lisha_basic": int(Heroes.FORMS["lisha_basic"]["base"]) + 3}
 	data["form"] = "lisha_basic"
+	if hero != "lisha":
+		data["settings"]["open_all"] = true
+		pick_hero(save, hero)
+		data["forms"][data["form"]] = int(Heroes.FORMS[data["form"]]["base"]) + 3
 	data["works"] = {"fountain_2": true, "fountain_3": true, "chest_1": true, "keepsake_rest": true}
 	return save

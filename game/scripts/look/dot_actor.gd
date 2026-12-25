@@ -65,6 +65,15 @@ func stand(at: Vector3, camera: Camera3D) -> void:
 	(get_child(0) as Node3D).global_transform = Transform3D(Basis.IDENTITY, at + Vector3(0, 0.75, 0))
 
 
+## 규칙이 정한 자리와 방향에 세운다(정령)
+func place(at: Vector3, yaw: float, action: String, frame: int, camera: Camera3D) -> void:
+	var rows: Array = DotSheets.ALL[_sheet]["rows"][action]
+	_mat.set_shader_parameter("pick", Vector2(posmod(roundi(yaw / (TAU / 8.0)), 8), int(rows[0]) + frame % int(rows[1])))
+	global_basis = camera.global_basis
+	global_position = at + camera.global_basis.y * _middle
+	(get_child(0) as Node3D).global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.6), at + Vector3(0, 0.45, 0))
+
+
 func use_sheet(sheet: String) -> void:
 	if sheet == _sheet:
 		return
@@ -91,7 +100,7 @@ func refresh(delta: float, camera: Camera3D) -> void:
 	# 그리는 속도가 갱신 속도보다 빠르면 움직이지 않은 화면이 끼므로 잠깐 이어서 걷는다
 	_moving = 0.09 if step.length() > 0.002 else maxf(_moving - delta, 0.0)
 	_walk += step.length()
-	var action := _lisha_action() if actor is Lisha else _foe_action()
+	var action := _hero_action() if actor is Hero else _foe_action()
 	var rows: Array = DotSheets.ALL[_sheet]["rows"][action[0]]
 	var frame := clampi(action[1], 0, int(rows[1]) - 1)
 	var turn := posmod(roundi(body.global_rotation.y / (TAU / 8.0)), 8)
@@ -106,27 +115,10 @@ func _loop(count: int, stride: float) -> int:
 	return int(_walk / stride * count) % count
 
 
-func _lisha_action() -> Array:
-	var lisha := actor as Lisha
-	match lisha.state:
-		Lisha.State.ATTACK:
-			var data: Dictionary = Balance.ATTACKS[lisha.attack_step - 1]
-			var frame := 0 if lisha.state_time < data["windup"] else (1 if lisha.state_time < data["windup"] + data["active"] else 2)
-			return [["slash_a", "slash_b", "smash"][lisha.attack_step - 1], frame]
-		Lisha.State.GUARD_WINDUP, Lisha.State.GUARD_HOLD:
-			return ["guard", 0]
-		Lisha.State.THROW_WINDUP:
-			return ["throw", 0]
-		Lisha.State.THROW_RECOVER:
-			return ["throw", 1]
-		Lisha.State.LEAP:
-			return ["leap", 0]
-		Lisha.State.DASH:
-			return ["dash", 0]
-		Lisha.State.HURT:
-			return ["hurt", 0]
-		Lisha.State.E_WINDUP:
-			return ["burst", 0]
+func _hero_action() -> Array:
+	var action := (actor as Hero).pose()
+	if not action.is_empty():
+		return action
 	if _moving > 0.0:
 		return ["run", _loop(6, 2.6)]
 	return ["idle", int(Time.get_ticks_msec() / 550.0) % 2]

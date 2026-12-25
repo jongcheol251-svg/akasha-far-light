@@ -120,7 +120,7 @@ func tick(delta: float, game: Game) -> void:
 	if not over.is_empty():
 		_expire(over)
 	if _events.has("tick"):
-		emit("tick", {"game": game, "delta": delta, "pos": game.lisha.position})
+		emit("tick", {"game": game, "delta": delta, "pos": game.hero.position})
 
 
 # --- 수치 ---

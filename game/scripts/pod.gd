@@ -82,7 +82,7 @@ func _impact() -> void:
 	targetable = true
 	call_timer = Balance.POD["call_first"]
 	ring_timer = Balance.POD["ring_first"]
-	var lisha := game.lisha
+	var lisha := game.hero
 	game.feedback.shake(0.25, 0.25)
 	if Shapes.flat_distance(position, lisha.position) <= Balance.POD["blast"] + lisha.radius:
 		var tags_list: Array[String] = ["unblockable"]
@@ -109,7 +109,7 @@ func _tick_call(delta: float) -> void:
 		return
 	calling = Balance.POD["call_warn"]
 	call_timer = Balance.POD["call_interval"] - Balance.POD["call_warn"]
-	var toward := Shapes.flat_dir(position, game.lisha.position, Vector3.BACK)
+	var toward := Shapes.flat_dir(position, game.hero.position, Vector3.BACK)
 	call_point = Shapes.clamp_room(position + toward * Balance.POD["call_offset"], Balance.ROBOT["radius"])
 
 

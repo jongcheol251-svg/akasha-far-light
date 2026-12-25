@@ -4,4 +4,4 @@ extends ModEffect
 
 func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
 	if ctx["currency"] == spec["currency"]:
-		(ctx["game"] as Game).lisha.heal(num(spec, "ratio", entry) * ctx["amount"])
+		(ctx["game"] as Game).hero.heal(num(spec, "ratio", entry) * ctx["amount"])

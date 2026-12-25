@@ -5,15 +5,15 @@ extends ModEffect
 
 func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
 	var game: Game = ctx["game"]
-	var at: Vector3 = game.lisha.position
+	var at: Vector3 = game.hero.position
 	if spec.get("at", "") == "target":
 		var target := ctx.get("target") as Enemy
 		at = target.position if target != null else ctx.get("pos", at)
 	elif spec.get("at", "") == "shield":
-		if game.shield.in_hand():
+		if not game.hero.away():
 			return
-		at = Vector3(game.shield.position.x, 0, game.shield.position.z)
-	var facing := game.lisha.facing
+		at = game.hero.away_point()
+	var facing := game.hero.facing
 	var radius := num(spec, "radius", entry, 3.0)
 	if spec.has("size"):
 		radius = mods.stat(spec["size"], radius)
@@ -32,4 +32,4 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		if spec.has("status"):
 			Status.add(game, enemy, spec["status"], flat(spec, "power", entry), int(num(spec, "stacks", entry, 1.0)))
 		if spec.has("push"):
-			shove(game, enemy, game.lisha.position if at == game.lisha.position else at, num(spec, "push", entry))
+			shove(game, enemy, game.hero.position if at == game.hero.position else at, num(spec, "push", entry))

@@ -7,4 +7,4 @@ func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> v
 		entry["memory"].erase("used")
 	elif ctx["revive"] <= 0.0 and not entry["memory"].has("used"):
 		entry["memory"]["used"] = true
-		ctx["revive"] = (ctx["game"] as Game).lisha.max_hp() * num(spec, "ratio", entry)
+		ctx["revive"] = (ctx["game"] as Game).hero.max_hp() * num(spec, "ratio", entry)

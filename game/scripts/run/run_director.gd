@@ -152,6 +152,10 @@ func _spec(kind: String, index: int, more: Dictionary = {}) -> Dictionary:
 	return out
 
 
+func hero_id() -> String:
+	return state.hero
+
+
 func enter(room: Dictionary) -> void:
 	_locate(room)
 	state.room = room
@@ -168,9 +172,9 @@ func enter(room: Dictionary) -> void:
 	chest = {}
 	trial_line = ""
 	hurt_here = false
-	game.lisha.hp = state.hp
-	game.lisha.over = state.over
-	game.lisha.e_cooldown = state.e_cooldown
+	game.hero.hp = state.hp
+	game.hero.over = state.over
+	game.hero.e_cooldown = state.e_cooldown
 	MetaRules.attach_ship_mods(save, state)
 	var kind: String = room["kind"]
 	var layout := _layout(kind)
@@ -215,13 +219,13 @@ func _pay_toll() -> void:
 ## 계약 '빠듯한 기한': 지역 제한 시간을 넘기면 1초마다 피해
 func _tick_deadline(delta: float) -> void:
 	var limit := state.mods.stat("time_limit", 0.0)
-	if limit <= 0.0 or game.lisha.dead:
+	if limit <= 0.0 or game.hero.dead:
 		return
 	var before := state.region_time
 	state.region_time += delta
 	if state.region_time > limit and floorf(state.region_time) > floorf(before):
 		var tags: Array[String] = ["status"]
-		game.combat.apply(game.lisha, 5.0, "hurt", game.lisha.position, null, tags)
+		game.combat.apply(game.hero, 5.0, "hurt", game.hero.position, null, tags)
 
 
 func _scale(room: Dictionary) -> float:
@@ -318,7 +322,7 @@ func tick(delta: float) -> void:
 		if trial_line != "":
 			_tick_trial(delta)
 		game.waves.tick(delta)
-		if game.waves.is_cleared() and not game.lisha.dead:
+		if game.waves.is_cleared() and not game.hero.dead:
 			_cleared()
 	if game.input.was_pressed(&"support"):
 		_support()
@@ -341,6 +345,8 @@ func notify(event: String, ctx: Dictionary) -> void:
 			_charge(ctx["dealt"] / RunRules.CALL_TAKEN)
 		"kill":
 			state.record["kills"] += 1
+			if (ctx["hit"] as Combat.Hit).tags.has("trap"):
+				Companions.count(save, "robin", 1)
 			var foe: Enemy = ctx["target"]
 			_pay_for(foe)
 			if foe.is_boss and not game.enemies.any(func(e: Enemy) -> bool: return e.is_boss and not e.dead):
@@ -393,16 +399,16 @@ func _charge(amount: float) -> void:
 
 ## R: 게이지가 가득이면 모두, 아니면 1칸을 쓴다
 func _support() -> void:
-	if _call_relic().is_empty() or state.call < 1.0 - Balance.EPS or game.lisha.dead:
+	if _call_relic().is_empty() or state.call < 1.0 - Balance.EPS or game.hero.dead:
 		return
 	var charge := 4 if state.call >= RunRules.CALL_MAX - Balance.EPS else 1
 	state.call = maxf(state.call - charge, 0.0)
 	game.feedback.shake(0.2, 0.2)
-	game.event("call", {"charge": charge, "pos": game.lisha.position})
+	game.event("call", {"charge": charge, "pos": game.hero.position})
 
 
 func try_revive() -> float:
-	var ctx := {"revive": 0.0, "pos": game.lisha.position}
+	var ctx := {"revive": 0.0, "pos": game.hero.position}
 	game.event("death", ctx)
 	if ctx["revive"] > 0.0:
 		return ctx["revive"]
@@ -410,7 +416,7 @@ func try_revive() -> float:
 		return 0.0
 	state.revives -= 1
 	say("긴급 소생! 다시 일어섰습니다.")
-	return game.lisha.max_hp() * state.mods.stat("revive_ratio", RunRules.REVIVE_HEAL)
+	return game.hero.max_hp() * state.mods.stat("revive_ratio", RunRules.REVIVE_HEAL)
 
 
 func _cleared() -> void:
@@ -425,8 +431,12 @@ func _cleared() -> void:
 	for zone in game.zones:
 		zone.queue_free()
 	game.zones.clear()
-	var lisha := game.lisha
-	lisha.heal(state.mods.stat("room_heal", 0.0))
+	var hero := game.hero
+	if hero.hp < hero.max_hp() * 0.3:
+		Companions.count(save, "boden", 1)
+	if not hurt_here:
+		Companions.count(save, "baekha", 1)
+	hero.heal(state.mods.stat("room_heal", 0.0))
 	state.mods.encounter_done()
 	if chest.is_empty():
 		MetaRules.encounter(save, state)
@@ -531,7 +541,7 @@ func _boss_down() -> void:
 	_gained("shard", save.data["money"]["shard"] - shards)
 	state.credits += int(state.credits * state.mods.stat("region_interest", 0.0))
 	if region == 3:
-		state.hp = game.lisha.hp
+		state.hp = game.hero.hp
 		game._finish(true)
 		return
 	_open_doors()
@@ -729,14 +739,14 @@ func _open_doors() -> void:
 
 func _leave(next: Dictionary) -> void:
 	if next.get("cost", 0) > 0:
-		if game.lisha.hp <= next["cost"]:
+		if game.hero.hp <= next["cost"]:
 			say("체력이 부족합니다.")
 			return
-		game.lisha.hp -= next["cost"]
+		game.hero.hp -= next["cost"]
 	game.event("room_exit", {"kind": state.room["kind"]})
-	state.hp = game.lisha.hp
-	state.over = game.lisha.over
-	state.e_cooldown = game.lisha.e_cooldown
+	state.hp = game.hero.hp
+	state.over = game.hero.over
+	state.e_cooldown = game.hero.e_cooldown
 	state.visited += 1
 	if next["kind"] == "link":
 		state.last_link = state.visited
@@ -825,12 +835,16 @@ func sign_pact(id: String) -> void:
 func _tell(story: Dictionary) -> void:
 	ui.ask({"title": story["who"], "guard": PICK_GUARD, "body": story["text"], "options": story["choices"], "on_pick": func(i: int) -> void:
 		_remove("story")
+		var before: int = save.data["choices"].get(story["who"], i)
+		save.data["choices"][story["who"]] = i
+		if before != i:
+			Companions.count(save, "rubelia", 1)
 		give(story["choices"][i]["give"], Callable())})
 
 
 func _add_fountain(at: Vector3) -> void:
 	game.add_prop(at, {"label": "치료 장치", "color": Color(0.4, 0.95, 0.6), "data": {"role": "fountain"}, "action": func() -> void:
-		game.lisha.heal(game.lisha.max_hp() * state.mods.stat("fountain_heal", RunRules.FOUNTAIN_HEAL))
+		game.hero.heal(game.hero.max_hp() * state.mods.stat("fountain_heal", RunRules.FOUNTAIN_HEAL))
 		say("체력을 회복했습니다.")
 		_remove("fountain")})
 
@@ -913,6 +927,8 @@ func _sell(title: String, stock: Array) -> void:
 		else:
 			return
 		item["sold"] = true
+		if item["id"] in Shop.FOODS:
+			Companions.count(save, "florain", 1)
 		give(item["give"], func() -> void: _sell(title, stock))}
 	if lender:
 		request["reroll"] = _explain_loan.bind(_sell.bind(title, stock))
@@ -996,7 +1012,7 @@ func _tick_trial(delta: float) -> void:
 	trial_wait -= delta
 	if trial_wait <= 0.0:
 		trial_wait += RunRules.TRIAL_GAP
-		game.add_zone(game.lisha.position, {"radius": 1.8, "damage": RunRules.TRIAL_DAMAGE, "delay": 1.0, "lisha": true, "color": Relics.LINES[trial_line]["color"]})
+		game.add_zone(game.hero.position, {"radius": 1.8, "damage": RunRules.TRIAL_DAMAGE, "delay": 1.0, "lisha": true, "color": Relics.LINES[trial_line]["color"]})
 
 
 # --- 보상 주기 ---
@@ -1021,6 +1037,7 @@ func give(reward: Dictionary, done: Callable) -> void:
 				var left := Offers.upgrades(state, state.rng)
 				if not left.is_empty():
 					state.mods.attach("upgrade", left[0])
+					Companions.count(save, "louis", 1)
 		"resonance":
 			if not reward.get("random", false):
 				_pick_level(amount, done)
@@ -1040,7 +1057,7 @@ func give(reward: Dictionary, done: Callable) -> void:
 		"credits":
 			state.credits += roundi(state.mods.stat("credit_gain", amount))
 		"heal":
-			game.lisha.heal(float(reward.get("ratio", 0.0)) * game.lisha.max_hp() + float(reward.get("amount", 0)))
+			game.hero.heal(float(reward.get("ratio", 0.0)) * game.hero.max_hp() + float(reward.get("amount", 0)))
 		"mod":
 			var id: String = reward["id"]
 			change_mods(func() -> void:
@@ -1063,8 +1080,8 @@ func give(reward: Dictionary, done: Callable) -> void:
 		"call":
 			state.call = minf(state.call + amount, RunRules.CALL_MAX)
 		"blood":
-			if game.lisha.hp > reward["hp"]:
-				game.lisha.hp -= reward["hp"]
+			if game.hero.hp > reward["hp"]:
+				game.hero.hp -= reward["hp"]
 				state.credits += amount
 			else:
 				say("체력이 부족합니다.")
@@ -1079,7 +1096,7 @@ func give(reward: Dictionary, done: Callable) -> void:
 ## 영구 재화를 얻었다
 func _gained(currency: String, amount: int) -> void:
 	if amount > 0:
-		game.event("gain", {"currency": currency, "amount": amount, "pos": game.lisha.position})
+		game.event("gain", {"currency": currency, "amount": amount, "pos": game.hero.position})
 
 
 ## 선택지 수. 계약 '결재 절차'가 줄인다
@@ -1089,12 +1106,12 @@ func _choices() -> int:
 
 ## 최대 체력이 오르면 오른 만큼 회복하고, 줄면 맞춰 줄인다
 func change_mods(change: Callable, heal: bool = true) -> void:
-	var before := game.lisha.max_hp()
+	var before := game.hero.max_hp()
 	change.call()
-	var after := game.lisha.max_hp()
+	var after := game.hero.max_hp()
 	if heal and after > before:
-		game.lisha.hp += after - before
-	game.lisha.hp = minf(game.lisha.hp, after)
+		game.hero.hp += after - before
+	game.hero.hp = minf(game.hero.hp, after)
 
 
 func _pick_relic(line: String, boost: bool, done: Callable) -> void:
@@ -1124,6 +1141,7 @@ func _pick_upgrade(done: Callable) -> void:
 	ui.ask({"title": "개조 부품", "guard": PICK_GUARD, "options": ids.map(func(id: String) -> Dictionary:
 			return {"title": Upgrades.ALL[id]["name"], "note": "개조", "text": Mods.describe(Upgrades.ALL[id])}),
 		"on_pick": func(i: int) -> void:
+			Companions.count(save, "louis", 1)
 			change_mods(func() -> void: state.mods.attach("upgrade", ids[i]))
 			if done.is_valid():
 				done.call()})

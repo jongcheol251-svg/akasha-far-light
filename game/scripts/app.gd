@@ -31,6 +31,8 @@ func apply_settings() -> void:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(item[0]), linear_to_db(maxf(settings[item[1]], 0.0001)))
 	Feedback.shake_scale = settings["shake"]
 	Actor.flash_enabled = settings["flash"]
+	Hero.timing_scale = 1.5 if settings["easy_timing"] else 1.0
+	Boden.chat_on = settings["chat"]
 	Look.on = settings["dots"]
 	Look.pitch = 45.0 if settings["low_camera"] else Balance.CAMERA_PITCH
 	if game != null and game.stage != null:
@@ -149,7 +151,8 @@ func _show_result(won: bool) -> void:
 # --- 탐사선의 자리 ---
 
 func open_station(id: String, info: Dictionary = {}) -> void:
-	if id == "depart":
+	# 함께 갈 사람이 리샤뿐이면 곧바로 떠난다
+	if id == "depart" and MetaRules.heroes(save).size() < 2:
 		start_run()
 		return
 	var path := STATION_FOLDER + id + ".gd"

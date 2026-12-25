@@ -19,7 +19,12 @@ var waves: Waves
 var camera_rig: CameraRig
 var feedback: Feedback
 var sfx: Sfx
-var lisha: Lisha
+## 지금 조작하는 모험가
+var hero: Hero
+## 자동 플레이와 예전 시험이 쓰는 이름. hero와 같다
+var lisha: Hero:
+	get:
+		return hero
 var shield: Shield
 var hud: Hud
 var enemies: Array[Enemy] = []
@@ -65,12 +70,15 @@ func _ready() -> void:
 	add_child(feedback)
 	sfx = Sfx.new()
 	add_child(sfx)
-	lisha = Lisha.new()
-	add_child(lisha)
+	hero = Heroes.make(host.hero_id() if host != null else "lisha")
+	Words.hero = hero.id
+	add_child(hero)
 	shield = Shield.new()
 	add_child(shield)
-	lisha.setup(self)
+	hero.setup(self)
 	shield.setup(self)
+	# 방패는 리샤만 쓴다
+	shield.visible = hero is Lisha
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
@@ -163,11 +171,11 @@ func load_room(layout: Dictionary) -> void:
 	_build_room(layout)
 	phase = Phase.READY
 	phase_time = 0.0
-	lisha.enter(Shapes.clamp_room(layout.get("start", Balance.LISHA_START), lisha.radius))
+	hero.enter(Shapes.clamp_room(layout.get("start", Balance.LISHA_START), hero.radius))
 	shield.reset()
 	if stage != null:
 		stage.open_room()
-	camera_rig.reset(lisha.position)
+	camera_rig.reset(hero.position)
 
 
 func add_prop(at: Vector3, spec: Dictionary) -> Prop:
@@ -217,9 +225,9 @@ func restart() -> void:
 	phase = Phase.READY
 	phase_time = 0.0
 	won = false
-	lisha.reset()
+	hero.reset()
 	shield.reset()
-	camera_rig.reset(lisha.position)
+	camera_rig.reset(hero.position)
 	hud.result_panel.visible = false
 	set_paused(false)
 
@@ -277,9 +285,9 @@ func _tick(delta: float) -> void:
 		return
 	if phase == Phase.ENDING:
 		phase_time -= delta
-		lisha.tick_flash(delta)
+		hero.tick_flash(delta)
 		feedback.tick(delta)
-		camera_rig.tick(delta, lisha.position)
+		camera_rig.tick(delta, hero.position)
 		if phase_time <= Balance.EPS:
 			phase = Phase.RESULT
 			input.release_all()
@@ -291,8 +299,10 @@ func _tick(delta: float) -> void:
 	if phase == Phase.READY and host == null:
 		_tick_device()
 	mods.tick(delta, self)
-	lisha.tick(delta)
-	shield.tick(delta)
+	hero.tick(delta)
+	if hero is Lisha:
+		shield.tick(delta)
+	hero.tick_things(delta)
 	for enemy: Enemy in enemies.duplicate():
 		enemy.tick(delta)
 	_separate_enemies()
@@ -314,17 +324,17 @@ func _tick(delta: float) -> void:
 			zone.queue_free()
 	terrain.tick(delta)
 	if is_watched():
-		Status.tick(lisha, delta, self)
+		Status.tick(hero, delta, self)
 		for enemy: Enemy in enemies.duplicate():
 			Status.tick(enemy, delta, self)
 	_prune()
 	_tick_phase(delta)
 	feedback.tick(delta)
-	camera_rig.tick(delta, lisha.position)
+	camera_rig.tick(delta, hero.position)
 
 
 func _tick_device() -> void:
-	if input.was_pressed(&"interact") and Shapes.flat_distance(lisha.position, Balance.DEVICE_POS) <= Balance.DEVICE_RANGE + Balance.EPS:
+	if input.was_pressed(&"interact") and Shapes.flat_distance(hero.position, Balance.DEVICE_POS) <= Balance.DEVICE_RANGE + Balance.EPS:
 		phase = Phase.STARTING
 		phase_time = Balance.START_DELAY
 
@@ -333,7 +343,7 @@ func _tick_props() -> void:
 	focus_prop = null
 	var best := INF
 	for prop in props:
-		var distance := Shapes.flat_distance(prop.position, lisha.position)
+		var distance := Shapes.flat_distance(prop.position, hero.position)
 		if prop.enabled and distance <= prop.reach and distance < best:
 			best = distance
 			focus_prop = prop
@@ -349,7 +359,7 @@ func _tick_phase(delta: float) -> void:
 	if host != null:
 		host.tick(delta)
 		stats["wave"] = waves.wave
-		if lisha.dead:
+		if hero.dead:
 			_finish(false)
 		else:
 			_tick_props()
@@ -358,7 +368,7 @@ func _tick_phase(delta: float) -> void:
 		phase_time -= delta
 		if phase_time <= Balance.EPS:
 			phase = Phase.FIGHT
-			lisha.ready_for_fight()
+			hero.ready_for_fight()
 			stats["e_used"] = 0
 			waves.start_wave(1)
 	elif phase == Phase.FIGHT:
@@ -368,7 +378,7 @@ func _tick_phase(delta: float) -> void:
 	# 같은 틱에 둘 다면 승리
 	if phase == Phase.FIGHT and waves.is_cleared():
 		_finish(true)
-	elif lisha.dead:
+	elif hero.dead:
 		_finish(false)
 
 
@@ -432,7 +442,7 @@ func add_ring(center: Vector3) -> ShockRing:
 
 func taunt(radius: float, time: float) -> void:
 	for enemy in enemies:
-		if Shapes.flat_distance(enemy.position, lisha.position) <= radius + enemy.radius:
+		if Shapes.flat_distance(enemy.position, hero.position) <= radius + enemy.radius:
 			enemy.taunt = time
 
 

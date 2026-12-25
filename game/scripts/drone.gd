@@ -30,11 +30,11 @@ func bar_height() -> float:
 
 func wants_attack() -> bool:
 	return attack == Attack.NONE and cooldown <= 0.0 and stun <= 0.0 and stagger <= 0.0 \
-		and Shapes.flat_distance(position, game.lisha.position) <= Balance.DRONE["range"]
+		and Shapes.flat_distance(position, game.hero.position) <= Balance.DRONE["range"]
 
 
 func behave(delta: float) -> void:
-	var lisha := game.lisha
+	var lisha := game.hero
 	match attack:
 		Attack.NONE:
 			var keep: float = Balance.DRONE["taunt_keep"] if taunt > 0.0 else Balance.DRONE["keep"]

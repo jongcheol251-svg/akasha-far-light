@@ -19,6 +19,8 @@ const STATIONS := [
 	{"id": "talk", "who": "louis", "name": "루이", "at": Vector3(2.2, 0, -0.5), "color": Color(0.5, 0.7, 0.9), "shape": "person"},
 	# meet: 한 판에서 만난 뒤에 나타난다
 	{"id": "talk", "who": "bryn", "name": "브린", "at": Vector3(-6.4, 0, 0.4), "color": Color(0.35, 0.15, 0.45), "shape": "person", "meet": true},
+	{"id": "talk", "who": "robin", "name": "로빈", "at": Vector3(6.4, 0, 0.4), "color": Color(0.35, 0.5, 0.25), "shape": "person", "meet": true},
+	{"id": "talk", "who": "florain", "name": "플로레인", "at": Vector3(0, 0, 6.6), "color": Color(0.9, 0.55, 0.2), "shape": "person", "meet": true},
 ]
 
 var app: App
@@ -31,32 +33,42 @@ func _init(owner_app: App) -> void:
 	app = owner_app
 
 
+func hero_id() -> String:
+	var id: String = app.save.data["hero"]
+	return id if id in MetaRules.heroes(app.save) else "lisha"
+
+
 func enter() -> void:
-	game.lisha.hp = game.lisha.max_hp()
+	game.hero.hp = game.hero.max_hp()
 	game.load_room({"half": Vector2(12, 9), "color": Color(0.17, 0.2, 0.24), "start": Vector3(0, 0, 4)})
 	for station: Dictionary in STATIONS:
 		var who: String = station.get("who", "")
-		if station.get("meet", false) and not app.save.data["seen"].has(who):
+		if station.get("meet", false) and not Companions.met(app.save, who):
 			continue
+		# 지금 조작하는 사람의 자리에는 리샤가 서 있다
+		if who == hero_id():
+			station = station.merged({"who": "lisha", "name": "리샤", "color": Color(0.8, 0.1, 0.12)}, true)
+			who = "lisha"
 		game.add_prop(station["at"], {"label": station["name"] + (" · 모험단" if Companions.joined(app.save, who) else ""), "color": station["color"], "shape": station.get("shape", "box"),
 			"data": station, "action": app.open_station.bind(station["id"], station)})
 
 
-## 돌아온 리샤의 한마디: 화면 위의 얇은 창과 얼굴
+## 돌아온 모험가의 한마디: 화면 위의 얇은 창과 얼굴
 func _draw_greeting(hud: Hud, size: Vector2) -> void:
-	var line := Texts.pick_for(app.save, "lisha")
+	var who := hero_id()
+	var line := Texts.pick_for(app.save, who, true)
 	var width := hud.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	var rect := Rect2(size.x * 0.5 - (width + 124.0) * 0.5, 42, width + 124.0, 66)
 	hud._canvas.draw_rect(rect, Color(0.05, 0.06, 0.13, 0.92))
-	hud._canvas.draw_rect(rect, Portraits.color("lisha").lerp(Color(0.5, 0.52, 0.6), 0.35), false, 2.0)
-	var mood := Texts.mood_for(app.save, "lisha")
+	hud._canvas.draw_rect(rect, Portraits.color(who).lerp(Color(0.5, 0.52, 0.6), 0.35), false, 2.0)
+	var mood := Texts.mood_for(app.save, who, true)
 	if mood != _face_mood:
 		_face_mood = mood
-		_face = Portraits.face("lisha", mood)
+		_face = Portraits.face(who, mood)
 	if _face != null:
 		# 머리만 잘라 창 위로 조금 솟게 그린다
 		hud._canvas.draw_texture_rect_region(_face, Rect2(rect.position + Vector2(8, -16), Vector2(81, 81)), Rect2(220, 40, 620, 620))
-	hud._canvas.draw_string(hud.font, rect.position + Vector2(104, 25), Texts.NAMES["lisha"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Portraits.color("lisha"))
+	hud._canvas.draw_string(hud.font, rect.position + Vector2(104, 25), Texts.NAMES[who], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Portraits.color(who))
 	hud._canvas.draw_string(hud.font, rect.position + Vector2(104, 50), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.96, 1.0))
 
 
