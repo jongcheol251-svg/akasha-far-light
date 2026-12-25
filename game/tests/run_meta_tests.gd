@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_home, _m_party, _m_versus]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1170,7 +1170,7 @@ func _m_voyage() -> void:
 	save = app.save
 	app.come_home()
 	await process_frame
-	_check(app.screens.current is ChoiceScreen and app.screens.current.buttons.size() == 2, "처음 탐사선에 오면 1편")
+	_check(app.screens.current is ChoiceScreen and app.screens.current.buttons.size() == 2, "처음 항구에 서면 1편")
 	_check(await _turn(app) == Voyage.pages(save, 0).size() and Voyage.seen(save) == 1, "끝까지 보면 다음 편으로")
 	app.come_home()
 	await process_frame
@@ -1251,9 +1251,10 @@ func _m_screens() -> void:
 	app.go_ship()
 	await process_frame
 	var opened := 0
-	for station: Dictionary in Ship.STATIONS:
-		if station["id"] == "depart":
-			continue
+	var spots: Array = (Ship.STATIONS + Harbor.STATIONS).filter(func(spot: Dictionary) -> bool: return not spot["id"] in ["depart", "leave", "board", "training"])
+	for person: Dictionary in Home.PEOPLE.slice(1):
+		spots.append({"id": "talk", "who": person["who"], "name": person["name"]})
+	for station: Dictionary in spots:
 		app.open_station(station["id"], station)
 		await process_frame
 		await process_frame
@@ -1279,7 +1280,7 @@ func _m_screens() -> void:
 		_press(&"pause")
 		await process_frame
 		_check(app.screens.current == null, title + ": Esc로 닫기")
-	_check(opened == Ship.STATIONS.size() - 1 and opened == 16, "화면 16곳: %d" % opened)
+	_check(opened == spots.size() and opened == 17, "화면 17곳: %d" % opened)
 
 	# 마우스로 사기, 키보드로 사기
 	app.open_station("recorder")
@@ -1389,4 +1390,182 @@ func _m_screens() -> void:
 	app.queue_free()
 	Feedback.shake_scale = 1.0
 	Actor.flash_enabled = true
+	await process_frame
+
+
+# --- 항구와 탐사선, 출항 ---
+
+func _m_home() -> void:
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "home.json"
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	# 모든 자리와 사람에게 걸어서 닿는다
+	for home: Home in [Harbor.new(app), Ship.new(app)]:
+		var floor := RoomFloor.make(home.shape())
+		_check(floor.contains(floor.start, 0.5), home.title() + ": 시작 자리가 바닥 위")
+		var spots: Array = home.stations().map(func(spot: Dictionary) -> Array: return [spot["name"], spot["at"], spot.get("reach", 2.2)])
+		for person: Dictionary in Home.PEOPLE:
+			if person.has(home.side()):
+				spots.append([person["name"], person[home.side()], 2.2])
+		for spot: Array in spots:
+			var near := false
+			for i in 16:
+				var at: Vector3 = spot[1] + Vector3(cos(i * TAU / 16.0), 0, sin(i * TAU / 16.0)) * (float(spot[2]) - 0.3)
+				near = near or floor.contains(at, 0.5)
+			_check(near, "%s: %s 앞에 설 수 있음" % [home.title(), spot[0]])
+		for a in spots.size():
+			for b in a:
+				_check(Shapes.flat_distance(spots[a][1], spots[b][1]) > 1.5, "%s: %s과 %s이 겹치지 않음" % [home.title(), spots[a][0], spots[b][0]])
+	for i in Works.ALL.size():
+		var at := Ship.work_spot(i)
+		_check(Ship.BLOCKS.any(func(b: Array) -> bool: return absf(at.x - b[0]) <= b[2] * 0.5 and absf(at.z - b[1]) <= b[3] * 0.5), "공사 %d번의 자리가 벽 쪽 단 위" % i)
+	_check(Works.ALL.size() == 20, "공사 스무 가지와 자리 스무 곳")
+
+	# 새로 시작하면 항구, 다녀오면 탐사선
+	app.come_home()
+	await process_frame
+	app.screens.close()
+	_check(app.game.host is Harbor, "처음에는 항구")
+	_check(Texts.pick_for(app.save, "robin") == Texts.HELLO["robin"][1], "떠나기 전에는 첫 만남의 말")
+	app.save.data["voyage"]["seen"] = 10
+	app.save.data["stats"]["runs"] = 1
+	app.come_home()
+	await process_frame
+	_check(app.game.host is Ship and Texts.pick_for(app.save, "robin") != Texts.HELLO["robin"][1], "다녀온 뒤에는 탐사선, 말도 바뀜")
+
+	# 합류하면 항구에서 탐사선으로
+	app.go_harbor()
+	var there := func() -> Array: return app.game.props.map(func(p: Prop) -> String: return p.data.get("who", "")).filter(func(who: String) -> bool: return who != "")
+	_check("louis" in there.call() and not "lisha" in there.call(), "합류 전의 루이는 항구에")
+	app.save.data["crew"]["louis"] = true
+	for i in 45:
+		await physics_frame
+	_check(not "louis" in there.call() and (app.game.host as Home)._note.contains("루이"), "합류하면 항구를 떠나고 알려 줌")
+	app.open_station("board", {})
+	await process_frame
+	_check(app.game.host is Ship and there.call() == ["louis"], "합류한 사람은 탐사선에")
+	MetaRules.pick_hero(app.save, "louis")
+	app.go_ship()
+	_check(there.call() == ["lisha"], "다른 사람을 조작하면 그 사람은 빠지고 리샤가 배에")
+	app.go_harbor()
+	_check(not "louis" in there.call() and not "lisha" in there.call(), "조작하는 사람은 항구에도 없음")
+	MetaRules.pick_hero(app.save, "lisha")
+
+	# 훈련장은 항구로 돌아온다
+	app.open_station("training", {})
+	await process_frame
+	_check(app.game.host == null, "항구의 훈련장")
+	app.game.quit_game()
+	await process_frame
+	_check(app.game != null and app.game.host is Harbor, "훈련장에서 나가면 항구로")
+
+	# 출항: 장면이 끝나면 첫 지역, 아무 키나 누르면 바로
+	for skip: bool in [false, true]:
+		app.go_ship()
+		Launch.forced = true
+		app.depart()
+		var scene: Launch = app.game.get_children().filter(func(n: Node) -> bool: return n is Launch)[0]
+		_check(app.run == null and app.game.frozen, "배가 뜨는 동안에는 아직 떠나지 않음")
+		var high: float = scene.craft.position.y
+		for i in 10:
+			await process_frame
+		scene.clock = 3.4
+		await process_frame
+		_check(scene.craft.position.y > high + 5.0 and scene.craft.folded > 0.9, "배가 떠오르고 다리를 접음")
+		if skip:
+			_key(KEY_SPACE)
+			await process_frame
+		else:
+			for i in 400:
+				if app.run != null:
+					break
+				await process_frame
+		_check(app.run != null and app.run.state.region == 0, "출항 뒤 첫 지역" + (" (건너뛰기)" if skip else ""))
+		Launch.forced = false
+		app.run.over = true
+	app.go_ship()
+	app.depart()
+	_check(app.run != null, "화면이 없으면 곧바로 떠남")
+	root.remove_child(app)
+	app.queue_free()
+	await process_frame
+
+
+# --- 파티와 입력 주고받기 ---
+
+func _m_party() -> void:
+	var party := Party.new()
+	_check(party.join(1, "나", "lisha") and not party.can_start(), "혼자서는 함께 떠날 수 없음")
+	_check(party.join(2, "  아주 긴 이름을 가진 손님입니다 ", "lisha"), "두 번째 사람")
+	_check(party.members[1]["hero"] != "lisha" and (party.members[1]["name"] as String).length() <= Party.NAME_LENGTH, "모험가는 겹치지 않고 이름은 짧게")
+	_check(not party.join(2, "또", "boden"), "같은 사람은 한 번만")
+	_check(party.join(3, "셋", "robin") and party.join(4, "넷", "bryn") and not party.join(5, "다섯", "louis"), "네 명까지")
+	_check(not party.pick(3, "bryn") and party.pick(3, "sirius"), "남이 고른 모험가는 고를 수 없음")
+	for id in [1, 2, 3, 4]:
+		_check(not party.can_start(), "모두 준비해야 출발")
+		party.set_ready(id, true)
+	_check(party.can_start() and party.is_host(1), "네 명 모두 준비")
+	party.pick(3, "robin")
+	_check(not party.can_start(), "모험가를 바꾸면 준비가 풀림")
+	var copy := Party.from_dict(party.to_dict())
+	_check(copy != null and copy.to_dict() == party.to_dict(), "보내고 받아도 같음")
+	var bad := party.to_dict()
+	bad["members"][1]["hero"] = bad["members"][0]["hero"]
+	_check(Party.from_dict(bad) == null and Party.from_dict({"members": [{"id": "1"}]}) == null and Party.from_dict(3) == null, "모양이 틀린 자료는 받지 않음")
+	party.leave(1)
+	_check(party.members.size() == 3 and party.is_host(2), "방장이 나가면 다음 사람이 방장")
+	for size: int in [2, 3, 4]:
+		_check(Party.SCALE[size]["hp"] > Party.SCALE[size - 1]["hp"], "사람이 늘면 적의 체력도")
+
+	var from := PlayerInput.new()
+	from.held = {&"move_up": true, &"guard": true}
+	from.pressed = {&"dash": true}
+	from.stick = Vector2(0.5, -1.0)
+	from.cursor = Vector3(3.25, 0, -7.5)
+	var to := PlayerInput.new()
+	_check(to.unpack(from.pack()) and to.held == from.held and to.pressed == from.pressed and to.cursor == from.cursor and to.stick.distance_to(from.stick) < 0.01, "입력을 보내고 받아도 같음")
+	_check(not to.unpack(PackedByteArray([1, 2, 3])), "길이가 다른 입력은 받지 않음")
+	var wrong := from.pack()
+	wrong.encode_float(6, NAN)
+	_check(not to.unpack(wrong), "숫자가 아닌 자리는 받지 않음")
+
+
+# --- 보스와의 대결 장면 ---
+
+func _m_versus() -> void:
+	for region: Dictionary in Regions.ALL:
+		for kinds: Array in region["bosses"]:
+			_check(Bosses.find(kinds[0]).get("title", "") != "" and DotSheets.ALL.has(kinds[0]), "%s: 소개 글과 그림" % kinds[0])
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "versus.json"
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	app.start_run(4)
+	app.run.enter(app.run._spec("boss", 14))
+	_check(not app.screens.current is BossIntro, "화면이 없으면 뜨지 않음")
+	BossIntro.forced = true
+	for again: bool in [false, true]:
+		app.run.enter(app.run._spec("boss", 14))
+		var intro := app.screens.current as BossIntro
+		_check(intro != null and app.game.frozen and intro.total == (BossIntro.SHORT if again else BossIntro.LONG), "다시 만나면 짧게" if again else "처음 만난 보스는 길게, 싸움은 멈춤")
+		for i in 40:
+			await process_frame
+		_check(app.game.sfx.played.get("versus", 0) >= 1, "VS가 박히는 소리")
+		if again:
+			_key(KEY_SPACE)
+			for i in 30:
+				await process_frame
+		else:
+			for i in 300:
+				if app.screens.current == null:
+					break
+				await process_frame
+		_check(app.screens.current == null and not app.game.frozen and app.game.phase in [Game.Phase.STARTING, Game.Phase.FIGHT], "장면이 끝나면 싸움 시작" + (" (건너뛰기)" if again else ""))
+	BossIntro.forced = false
+	app.run.over = true
+	root.remove_child(app)
+	app.queue_free()
 	await process_frame

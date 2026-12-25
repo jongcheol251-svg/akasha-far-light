@@ -16,6 +16,7 @@ var _cooling: Dictionary = {}
 var _trail: float = 1.0
 ## 대화창이나 넓은 화면이 떠 있는 동안에는 아무것도 그리지 않는다
 var quiet: bool = false
+var _quits: Array[Button] = []
 
 
 func setup(owner_game: Game) -> void:
@@ -35,7 +36,7 @@ func setup(owner_game: Game) -> void:
 	box.add_child(result_label)
 	restart_button = _button(box, "다시 시작", game.restart)
 	if game.on_quit.is_valid():
-		_button(box, "타이틀로", game.quit_game)
+		_quits.append(_button(box, "타이틀로", game.quit_game))
 	pause_panel = _panel()
 	var pause_box := pause_panel.get_child(0) as VBoxContainer
 	var title := Label.new()
@@ -50,7 +51,15 @@ func setup(owner_game: Game) -> void:
 	if game.on_menu.is_valid():
 		for item: Array in [["지난 대화", "log"], ["설정", "settings"]]:
 			_button(pause_box, item[0], game.on_menu.bind(item[1])).focus_mode = Control.FOCUS_ALL
-	_button(pause_box, "타이틀로" if game.on_quit.is_valid() else "종료", game.quit_game).focus_mode = Control.FOCUS_ALL
+	var quit := _button(pause_box, "타이틀로" if game.on_quit.is_valid() else "종료", game.quit_game)
+	quit.focus_mode = Control.FOCUS_ALL
+	_quits.append(quit)
+
+
+## 나가면 타이틀이 아닌 곳으로 갈 때
+func name_quit(text: String) -> void:
+	for button in _quits:
+		button.text = text
 
 
 func _panel() -> PanelContainer:
@@ -199,7 +208,7 @@ func _draw_slots(size: Vector2) -> void:
 	for i in list.size():
 		draw_slot(Vector2(left + i * (SLOT + SLOT_GAP), top), hero.id, list[i])
 	var gauge := hero.gauge()
-	if not gauge.is_empty() and not game.host is Ship:
+	if not gauge.is_empty() and not game.host is Home:
 		_draw_gauge(Rect2(size.x * 0.5 - 150, top - 34, 300, 7), gauge)
 
 

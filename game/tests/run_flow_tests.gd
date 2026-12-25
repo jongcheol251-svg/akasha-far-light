@@ -1194,10 +1194,19 @@ func _t_app() -> void:
 	_check(app.game == null and app.screens.current != null, "훈련실에서 타이틀로")
 	_key(KEY_ENTER)
 	await process_frame
-	_check(app.game != null and app.game.host is Ship, "Enter로 새로 시작 → 탐사선")
+	_check(app.game != null and app.game.host is Harbor, "Enter로 새로 시작 → 본부의 항구")
+	_check(app.game.props.size() == Harbor.STATIONS.size() + 8, "합류하지 않은 여덟 명은 모두 항구에")
+	# 선착장에서 F: 탐사선으로. 먼저 첫 이야기를 닫는다
+	app.screens.close()
+	await process_frame
+	app.game.lisha.position = Harbor.STATIONS[0]["at"] + Vector3(0, 0, 1.0)
+	_press(&"interact")
+	await physics_frame
+	await physics_frame
+	_check(app.game.host is Ship, "선착장에서 F → 탐사선")
 	var ship := app.game
-	_check(ship.props.size() == Ship.STATIONS.size() - 3, "탐사선의 자리(아직 만나지 못한 브린, 로빈, 플로레인은 없음)")
-	# 화면이 없는 자리는 준비 중. 화면이 생기면 그 화면이 열린다
+	_check(ship.props.size() == Ship.STATIONS.size(), "합류한 사람이 없으면 탐사선에는 장치만")
+	_check(ship.focus_prop == null, "올라타자마자 다시 내리지 않음")
 	var station := ship.props[4]
 	ship.lisha.position = station.position + Vector3(1.5, 0, 0)
 	_press(&"interact")
@@ -1211,7 +1220,7 @@ func _t_app() -> void:
 	_press(&"pause")
 	await process_frame
 	_check(app.screens.current == null and not ship.frozen and not ship.paused, "Esc는 화면만 닫음")
-	ship.lisha.position = ship.props[0].position + Vector3(0, 0, 1.5)
+	ship.lisha.position = ship.props[0].position + Vector3(0, 0, 1.6)
 	_press(&"interact")
 	await physics_frame
 	await physics_frame

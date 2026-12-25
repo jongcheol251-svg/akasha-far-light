@@ -100,7 +100,7 @@ func _redraw() -> void:
 func _start() -> void:
 	MetaRules.pick_hero(app.save, chosen)
 	app.save.write()
-	app.start_run()
+	app.depart()
 
 
 func _swap() -> void:

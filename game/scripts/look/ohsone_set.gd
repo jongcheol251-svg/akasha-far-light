@@ -117,18 +117,6 @@ func _water() -> void:
 		add_child(node)
 
 
-func _liquid(edges: PackedVector4Array, shallow: bool) -> ShaderMaterial:
-	var count := edges.size()
-	edges.resize(64)
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://scripts/look/sea.gdshader")
-	m.set_shader_parameter("edges", edges)
-	m.set_shader_parameter("count", mini(count, 64))
-	m.set_shader_parameter("noise", noise())
-	m.set_shader_parameter("shallow", 1.0 if shallow else 0.0)
-	return m
-
-
 ## 물길에 선 사람 발밑의 잔물결
 func _wade() -> void:
 	var used := 0

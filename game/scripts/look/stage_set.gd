@@ -8,6 +8,7 @@ static var _noise: ImageTexture
 static var _soft: GradientTexture2D
 var game: Game
 var _floor: RoomFloor
+var _piles: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -33,6 +34,11 @@ func build() -> void:
 
 func night() -> Environment:
 	return dusk(Color.BLACK, Color.WHITE, Color.BLACK)
+
+
+## 장치의 겉모습. 없으면 원래 상자를 빛나게만 한다
+func dress(_prop: Prop) -> Node3D:
+	return null
 
 
 ## 해(달)의 방향, 색, 세기
@@ -103,6 +109,41 @@ func _box(size: Vector3, at: Vector3, m: Material, turn: float = 0.0, parent: No
 	node.rotation.y = turn
 	(parent if parent != null else self).add_child(node)
 	return node
+
+
+## 재질마다 모아 두었다가 _flush에서 한꺼번에 그리는 상자. 나무와 건물처럼 많은 것에 쓴다
+func _pile(size: Vector3, at: Vector3, m: Material, turn: float = 0.0, lean: float = 0.0) -> void:
+	if not _piles.has(m):
+		_piles[m] = [] as Array[Transform3D]
+	(_piles[m] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean) * Basis.from_scale(size), at))
+
+
+func _flush(parent: Node3D = null) -> void:
+	for m: Material in _piles:
+		(parent if parent != null else self).add_child(RoomView._many(_piles[m], m))
+	_piles.clear()
+
+
+## 테두리 모양의 얇은 바닥
+func _sheet(points: Array, height: float, m: Material, parent: Node3D = null) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = Terrain._sheet(RoomFloor._loop(points, false))
+	node.position.y = height
+	node.material_override = m
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(parent if parent != null else self).add_child(node)
+
+
+func _liquid(edges: PackedVector4Array, shallow: bool) -> ShaderMaterial:
+	var count := edges.size()
+	edges.resize(64)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/look/sea.gdshader")
+	m.set_shader_parameter("edges", edges)
+	m.set_shader_parameter("count", mini(count, 64))
+	m.set_shader_parameter("noise", noise())
+	m.set_shader_parameter("shallow", 1.0 if shallow else 0.0)
+	return m
 
 
 func _lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
@@ -280,6 +321,40 @@ static func _tiles(base: Color, seam: Color, cells: int, seed_value: int, stagge
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE * 0.25
+	return m
+
+
+## 칠한 철판: 이음새가 옅고 도트의 얼룩이 있다
+static func painted(color: Color, seed_value: int) -> StandardMaterial3D:
+	var key := "paint%s" % color
+	if not _mats.has(key):
+		_mats[key] = _tiles(color, color.darkened(0.3), 2, seed_value, false)
+	return _mats[key]
+
+
+## 풀밭과 모래: 세 가지 색이 얼룩진 도트. 8m마다 되풀이된다
+static func _soil(a: Color, b: Color, c: Color, seed_value: int) -> StandardMaterial3D:
+	var maker := FastNoiseLite.new()
+	maker.seed = seed_value
+	maker.frequency = 0.03
+	maker.fractal_octaves = 4
+	var spots := maker.get_seamless_image(256, 256)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var color := Image.create_empty(256, 256, false, Image.FORMAT_RGB8)
+	for y in 256:
+		for x in 256:
+			var v := spots.get_pixel(x, y).r + rng.randf_range(-0.06, 0.06)
+			color.set_pixel(x, y, a if v < 0.42 else (b if v < 0.6 else c))
+	color.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(color)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
+	m.roughness = 0.9
+	m.metallic_specular = 0.1
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / 8.0
 	return m
 
 

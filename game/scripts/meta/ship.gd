@@ -1,57 +1,75 @@
 class_name Ship
-extends RoomHost
-## 탐사선: 걸어 다니는 방. 자리마다 같은 이름의 화면(scripts/ui/meta/이름.gd)을 연다. 없으면 '준비 중'으로 보인다.
+extends Home
+## 탐사선의 안: 앞에서부터 함교, 장비실(왼쪽)과 휴게실(오른쪽), 기관실. 강화한 것이 방 안에 실제로 쌓인다(look/ship_set.gd)
 
-## 새 자리는 여기에 한 줄 더한다. who가 있으면 화면에 인물 이름을 넘긴다
+## 새 자리는 여기에 한 줄 더한다
 const STATIONS := [
-	{"id": "depart", "name": "출발 장치", "at": Vector3(0, 0, -7), "color": Color(0.3, 0.85, 0.8)},
-	{"id": "recorder", "name": "항해 기록기", "at": Vector3(-8, 0, -5), "color": Color(0.5, 0.6, 1.0)},
-	{"id": "keepsakes", "name": "소지품 보관함", "at": Vector3(8, 0, -5), "color": Color(0.7, 0.6, 0.9)},
-	{"id": "forms", "name": "장비 형태", "at": Vector3(9, 0, 0), "color": Color(0.9, 0.5, 0.4)},
-	{"id": "contracts", "name": "위험 항로 계약", "at": Vector3(-9, 0, 0), "color": Color(0.9, 0.3, 0.35)},
-	{"id": "works", "name": "탐사선 공사", "at": Vector3(-8, 0, 5), "color": Color(0.8, 0.7, 0.4)},
-	{"id": "goals", "name": "목표 목록", "at": Vector3(8, 0, 5), "color": Color(0.6, 0.8, 0.5)},
-	{"id": "album", "name": "탐사 기록", "at": Vector3(-4.6, 0, 6.3), "color": Color(0.55, 0.75, 0.95)},
-	{"id": "talk", "who": "trader", "name": "흑령회 상인", "at": Vector3(4, 0, 3), "color": Color(0.35, 0.25, 0.5), "shape": "person"},
-	{"id": "talk", "who": "boden", "name": "보든", "at": Vector3(-4.5, 0, -2.5), "color": Color(0.75, 0.6, 0.35), "shape": "person"},
-	{"id": "talk", "who": "baekha", "name": "백하", "at": Vector3(4.5, 0, -2.5), "color": Color(0.25, 0.35, 0.65), "shape": "person"},
-	{"id": "talk", "who": "sirius", "name": "시리우스", "at": Vector3(-4.5, 0, 3), "color": Color(0.85, 0.85, 0.9), "shape": "person"},
-	{"id": "talk", "who": "rubelia", "name": "루벨리아", "at": Vector3(-2.2, 0, -0.5), "color": Color(0.8, 0.3, 0.3), "shape": "person"},
-	{"id": "talk", "who": "louis", "name": "루이", "at": Vector3(2.2, 0, -0.5), "color": Color(0.5, 0.7, 0.9), "shape": "person"},
-	# meet: 한 판에서 만난 뒤에 나타난다
-	{"id": "talk", "who": "bryn", "name": "브린", "at": Vector3(-6.4, 0, 0.4), "color": Color(0.35, 0.15, 0.45), "shape": "person", "meet": true},
-	{"id": "talk", "who": "robin", "name": "로빈", "at": Vector3(6.4, 0, 0.4), "color": Color(0.35, 0.5, 0.25), "shape": "person", "meet": true},
-	{"id": "talk", "who": "florain", "name": "플로레인", "at": Vector3(0, 0, 6.6), "color": Color(0.9, 0.55, 0.2), "shape": "person", "meet": true},
+	{"id": "depart", "name": "출발 장치", "at": Vector3(0, 0, -13.7), "reach": 2.6, "color": Color(0.3, 0.85, 0.8), "spot": "함교"},
+	{"id": "recorder", "name": "항해 기록기", "at": Vector3(-5.6, 0, -10.2), "color": Color(0.5, 0.6, 1.0), "spot": "함교"},
+	{"id": "contracts", "name": "위험 항로 계약", "at": Vector3(5.8, 0, -10.6), "color": Color(0.9, 0.3, 0.35), "spot": "함교"},
+	{"id": "forms", "name": "장비 형태", "at": Vector3(-9.6, 0, -3.2), "color": Color(0.9, 0.5, 0.4), "spot": "장비실"},
+	{"id": "keepsakes", "name": "소지품 보관함", "at": Vector3(7.2, 0, -3.3), "color": Color(0.7, 0.6, 0.9), "spot": "휴게실"},
+	{"id": "album", "name": "탐사 기록", "at": Vector3(13.0, 0, -3.3), "color": Color(0.55, 0.75, 0.95), "spot": "휴게실"},
+	{"id": "goals", "name": "목표 목록", "at": Vector3(15.6, 0, -0.6), "color": Color(0.6, 0.8, 0.5), "spot": "휴게실"},
+	{"id": "works", "name": "탐사선 공사", "at": Vector3(-3.6, 0, 10.4), "color": Color(0.8, 0.7, 0.4), "spot": "기관실"},
+	{"id": "leave", "name": "항구로 내리기", "at": Vector3(0, 0, 13.9), "color": Color(0.95, 0.75, 0.4), "spot": "출입구"},
 ]
+const FROM_HARBOR := Vector3(0, 0, 11.4)
+## 장치와 가구. 기관실의 벽 쪽 여섯 줄에는 공사한 것이 놓인다(WORK_SPOTS)
+const BLOCKS := [[0, -14.5, 3.4, 1.2], [-5.6, -10.9, 1.8, 1.4], [5.8, -11.2, 2.2, 0.9], [-9.8, -4.4, 8.6, 0.9], [-7.0, 4.3, 3.2, 0.9], [-13.9, -1.0, 0.9, 0.9], [7.2, -4.4, 4.2, 0.9], [13.2, -4.4, 5.0, 0.9],
+	[16.4, 0.0, 0.8, 5.0], [10.4, 0.4, 2.8, 1.4], [6.2, 4.4, 2.2, 0.8], [9.7, 4.4, 3.6, 0.8], [14.4, 4.4, 3.4, 0.8], [0, 9.6, 2.4, 2.4],
+	[-6.0, 7.1, 5.6, 0.9], [6.0, 7.1, 5.6, 0.9], [-10.35, 10.9, 0.9, 4.0], [10.35, 10.9, 0.9, 4.0], [-6.2, 14.3, 5.0, 0.9], [6.2, 14.3, 5.0, 0.9]]
 
-var app: App
 ## 그리는 동안 그림을 붙들어 둔다. 놓으면 흰 네모로 나온다
 var _face: Texture2D = null
 var _face_mood := ""
 
 
-func _init(owner_app: App) -> void:
-	app = owner_app
+func title() -> String:
+	return "탐사선"
 
 
-func hero_id() -> String:
-	var id: String = app.save.data["hero"]
-	return id if id in MetaRules.heroes(app.save) else "lisha"
+func side() -> String:
+	return "ship"
 
 
-func enter() -> void:
-	game.hero.hp = game.hero.max_hp()
-	game.load_room({"half": Vector2(12, 9), "color": Color(0.17, 0.2, 0.24), "start": Vector3(0, 0, 4)})
-	for station: Dictionary in STATIONS:
-		var who: String = station.get("who", "")
-		if station.get("meet", false) and not Companions.met(app.save, who):
-			continue
-		# 지금 조작하는 사람의 자리에는 리샤가 서 있다
-		if who == hero_id():
-			station = station.merged({"who": "lisha", "name": "리샤", "color": Color(0.8, 0.1, 0.12)}, true)
-			who = "lisha"
-		game.add_prop(station["at"], {"label": station["name"] + (" · 모험단" if Companions.joined(app.save, who) else ""), "color": station["color"], "shape": station.get("shape", "box"),
-			"data": station, "action": app.open_station.bind(station["id"], station)})
+func goal() -> String:
+	return "depart"
+
+
+func stations() -> Array:
+	return STATIONS
+
+
+func shape() -> Dictionary:
+	return {"outer": [Vector2(-4, -16), Vector2(4, -16), Vector2(8, -12), Vector2(8, -7), Vector2(3, -7), Vector2(3, -2.5), Vector2(4.5, -2.5), Vector2(4.5, -5), Vector2(17, -5), Vector2(17, 5),
+			Vector2(4.5, 5), Vector2(4.5, 1.5), Vector2(3, 1.5), Vector2(3, 6.5), Vector2(9, 6.5), Vector2(11, 8.5), Vector2(11, 13), Vector2(9, 15), Vector2(-9, 15), Vector2(-11, 13), Vector2(-11, 8.5),
+			Vector2(-9, 6.5), Vector2(-3, 6.5), Vector2(-3, 1.5), Vector2(-4.5, 1.5), Vector2(-4.5, 5), Vector2(-15, 5), Vector2(-15, -5), Vector2(-4.5, -5), Vector2(-4.5, -2.5), Vector2(-3, -2.5),
+			Vector2(-3, -7), Vector2(-8, -7), Vector2(-8, -12)],
+		"holes": holes_of(BLOCKS), "doors": [Vector2(0, -7)], "center": Vector2(0, 0), "start": Vector2(0, 2)}
+
+
+## 공사 하나가 놓이는 자리. Works.ALL의 순서대로 스무 곳
+static func work_spot(index: int) -> Vector3:
+	if index < 8:
+		return Vector3([-8.2, -6.8, -5.4, -4.0, 4.0, 5.4, 6.8, 8.2][index], 0, 7.1)
+	if index < 14:
+		return Vector3(-10.35 if index < 11 else 10.35, 0, [9.5, 10.9, 12.3][(index - 8) % 3])
+	return Vector3([-8.0, -6.2, -4.4, 4.4, 6.2, 8.0][index - 14], 0, 14.3)
+
+
+func _greets() -> bool:
+	return app.save.data["stats"]["runs"] > 0
+
+
+func top_margin() -> float:
+	return 124.0 if _greets() else 46.0
+
+
+func draw(hud: Hud, size: Vector2) -> void:
+	super(hud, size)
+	if _greets():
+		_draw_greeting(hud, size)
 
 
 ## 돌아온 모험가의 한마디: 화면 위의 얇은 창과 얼굴
@@ -73,24 +91,3 @@ func _draw_greeting(hud: Hud, size: Vector2) -> void:
 		hud._canvas.draw_texture_rect_region(_face, Rect2(rect.position + Vector2(8, -16), Vector2(81, 81)), Rect2(220, 40, 620, 620))
 	hud._canvas.draw_string(Chart.serif(), rect.position + Vector2(104, 25), Texts.NAMES[who], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Portraits.color(who))
 	hud._canvas.draw_string(hud.font, rect.position + Vector2(104, 50), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.96, 1.0))
-
-
-func draw(hud: Hud, size: Vector2) -> void:
-	var greets: bool = app.save.data["stats"]["runs"] > 0
-	for prop in game.props:
-		var at := hud._screen_pos(prop.position + Vector3(0, 2.2, 0))
-		var depart: bool = prop.data.get("id", "") == "depart"
-		if depart:
-			# 출발 장치는 화면 밖에 있어도 위쪽 끝에 이름이 보인다
-			at.y = maxf(at.y, 136.0 if greets else 66.0)
-		elif at.y < (124.0 if greets else 46.0) or at.y > size.y - 160.0:
-			continue
-		var on := game.focus_prop == prop
-		hud._text(at, ("F  " if on else "") + ("▲ " if depart and not on else "") + prop.label, 20 if on or depart else 17, Color(1.0, 0.9, 0.4) if on else (Color(0.6, 1.0, 0.95) if depart else Color.WHITE))
-	hud._text(Vector2(size.x * 0.5, 30), "탐사선", 23, Chart.TITLE, Chart.serif())
-	if greets:
-		_draw_greeting(hud, size)
-	var parts: PackedStringArray = []
-	for id: String in Save.CURRENCIES:
-		parts.append("%s %d" % [Save.CURRENCIES[id], app.save.data["money"][id]])
-	hud._text(Vector2(size.x * 0.5, size.y - 140), "   ".join(parts), 16, Chart.TITLE)

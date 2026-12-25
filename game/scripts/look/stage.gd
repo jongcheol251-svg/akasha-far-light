@@ -5,7 +5,7 @@ extends Node3D
 
 const SETS := {"starfall": preload("res://scripts/look/starfall_set.gd"), "ohsone": preload("res://scripts/look/ohsone_set.gd"),
 	"akitsu": preload("res://scripts/look/akitsu_set.gd"), "outer": preload("res://scripts/look/outer_set.gd"),
-	"ship": preload("res://scripts/look/ship_set.gd")}
+	"ship": preload("res://scripts/look/ship_set.gd"), "harbor": preload("res://scripts/look/harbor_set.gd")}
 const GRID := 16.0
 const MAX_BURSTS := 20
 ## 상태 이상의 조각: 색, 솟는 빠르기, 중력
@@ -47,8 +47,8 @@ func open_room() -> void:
 	if game.host is RunDirector:
 		var id: String = Regions.ALL[(game.host as RunDirector).state.region]["id"]
 		theme = id if SETS.has(id) else ""
-	elif game.host is Ship:
-		theme = "ship"
+	elif game.host is Home:
+		theme = (game.host as Home).side()
 	apply()
 
 
@@ -179,7 +179,8 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 	if not prop.has_meta("skin"):
 		var plain := prop.get_children()
 		var person := plain.size() == 1 and plain[0] is MeshInstance3D and (plain[0] as MeshInstance3D).mesh is CapsuleMesh
-		var console := theme == "ship" and not door and not person
+		var made: Node3D = null if door or person else _set.dress(prop)
+		var console := made != null
 		if not door and not person and not console:
 			_shine(prop, 0.45)
 			return
@@ -188,11 +189,11 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 		if door:
 			_make_gate(skin)
 		elif console:
-			skin.add_child(ShipSet.console(prop.color, prop.data.get("id", "") == "depart"))
+			skin.add_child(made)
 		else:
 			# "보든 · 모험단"처럼 뒤에 붙은 말은 뺀다
 			var known: Variant = Texts.NAMES.find_key(prop.label.get_slice(" · ", 0))
-			var sheet := "hero_%s" % known if known != null and DotSheets.ALL.has("hero_%s" % known) and not known in ["sirius", "bryn"] else "lisha" if known == "lisha" else "sirius" if prop.label.contains("시리우스") else ("bryn" if prop.label == "브린" else ("cook" if prop.label.contains("요리사") else ("navigator" if prop.label.contains("항해사") else "traveller")))
+			var sheet := "hero_%s" % known if known != null and DotSheets.ALL.has("hero_%s" % known) and not known in ["sirius", "bryn"] else "lisha" if known == "lisha" else "sirius" if prop.label.contains("시리우스") else ("bryn" if known == "bryn" else ("cook" if prop.label.contains("요리사") else ("navigator" if prop.label.contains("항해사") else "traveller")))
 			skin.add_child(DotActor.still(sheet))
 		for node: Node3D in plain:
 			node.visible = false

@@ -7,6 +7,10 @@ uniform int count = 0;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 // 1이면 얕은 물: 바닥의 자갈이 비친다
 uniform float shallow = 0.0;
+// 바다의 빛깔: 깊은 곳, 물가, 깊은 곳에 흐르는 옅은 빛
+uniform vec3 deep_tone = vec3(0.004, 0.04, 0.07);
+uniform vec3 shore_tone = vec3(0.015, 0.2, 0.23);
+uniform vec3 swirl_tone = vec3(0.05, 0.045, 0.17);
 varying vec3 world;
 
 float shore(vec2 p) {
@@ -51,10 +55,10 @@ void fragment() {
 		SPECULAR = 0.3;
 	} else {
 		float near = exp(-d * 0.6);
-		vec3 color = mix(vec3(0.004, 0.04, 0.07), vec3(0.015, 0.2, 0.23), near);
+		vec3 color = mix(deep_tone, shore_tone, near);
 		// 정화된 바다의 특이한 발색: 깊은 곳에 옅은 보랏빛이 흐른다
 		float swirl = smoothstep(0.55, 0.75, texture(noise, q * 0.021 + t * 0.004).r);
-		color = mix(color, vec3(0.05, 0.045, 0.17), swirl * (1.0 - near) * 0.5);
+		color = mix(color, swirl_tone, swirl * (1.0 - near) * 0.5);
 		float foam = step(d + wobble * 0.7, 0.3) + step(abs(d + wobble - 0.95 - 0.25 * sin(t * 0.7)), 0.06) * 0.6;
 		ALBEDO = mix(color, vec3(0.7, 0.92, 0.92), clamp(foam, 0.0, 1.0) * 0.85);
 		EMISSION = web * mix(vec3(0.01, 0.07, 0.09), vec3(0.03, 0.2, 0.2), near) + color * 0.2;

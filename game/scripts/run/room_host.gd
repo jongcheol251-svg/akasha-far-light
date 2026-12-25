@@ -1,6 +1,6 @@
 class_name RoomHost
 extends RefCounted
-## 전투 한 칸(Game)을 빌려 쓰는 진행자의 공통. 한 판은 RunDirector, 탐사선은 Ship
+## 전투 한 칸(Game)을 빌려 쓰는 진행자의 공통. 한 판은 RunDirector, 항구와 탐사선은 Home
 
 var game: Game
 

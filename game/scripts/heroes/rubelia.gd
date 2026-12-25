@@ -260,7 +260,7 @@ func _tick_props(delta: float) -> void:
 	if friend.strike <= 0.0 and state != State.LEAP:
 		friend.go(Shapes.clamp_room(goal, 0.5), 11.0, delta)
 	_ring.global_position = Vector3(friend.global_position.x, 0.04, friend.global_position.z)
-	_ring.visible = q_cooldown <= 0.0 and not (game.host is Ship)
+	_ring.visible = q_cooldown <= 0.0 and not (game.host is Home)
 
 
 # --- 화면 ---

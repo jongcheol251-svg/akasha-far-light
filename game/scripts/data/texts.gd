@@ -145,6 +145,24 @@ const JOIN_MOODS := {"sirius": ["neutral", "sad", "happy"], "bryn": ["surprised"
 	"rubelia": ["neutral", "concerned", "happy"], "louis": ["surprised", "concerned", "happy"], "robin": ["neutral", "focused", "happy"], "florain": ["angry", "concerned", "huffy"]}
 
 
+## 아직 한 번도 탐사를 떠나지 않았을 때, 본부의 항구에서 하는 말: [표정, 말]
+const HELLO := {
+	"trader": ["neutral", "(임시) 먼 길을 앞둔 손님이시군요. 돌아오신 뒤에도 이 자리에 있겠습니다."],
+	"boden": ["broadcast_grin", "(임시) 여러분, 여기는 동맹 본부입니다! 저 배가 하필 오늘 뜬다? 우연일 리가 없죠. 보십쇼!"],
+	"baekha": ["neutral", "(임시) 배에 실을 짐을 살피던 참입니다. 저 추진기, 출력이 제법이더군요. 어디까지 가실 생각입니까."],
+	"sirius": ["sales_pitch", "(임시) 시리우스 론 임시 출장소입니다. 출항 전 상담은 무료입니다 휴먼. 상환 계획만 준비하십시오."],
+	"rubelia": ["gentle_smile", "(임시) 앞서 떠난 탐사대의 기록을 찾고 있어요. 도움이 될 만한 것을 추려 둘게요."],
+	"louis": ["curious", "(임시) 탐사선 점검은 끝났어요! 엔진 소리 들어 볼래요? 볼트가 제일 좋아하는 소리예요."],
+	"bryn": ["offer", "(임시) 온실이 비어 있기에 잠시 빌렸습니다. 열매가 익거든 하나 드리지요. 받으실지는 당신이 정하시고요."],
+	"robin": ["neutral", "(임시) 숲의 정령들이 배가 뜨는 쪽을 자꾸 봅니다. 떠나시기 전에 바람의 방향은 확인해 두십시오."],
+	"florain": ["huffy", "(임시) 뭘 봐. 빈속으로 배 타려고? 앉아. 금방 돼."],
+}
+
+
+static func _new_here(save: Save, who: String, self_talk: bool) -> bool:
+	return not self_talk and int(save.data["stats"].get("runs", 0)) == 0 and HELLO.has(who)
+
+
 ## 판이 끝날 때의 도움말. 멈춘 지역의 것을 판마다 하나씩 돌아가며 보여 준다
 static func tip(save: Save, region: int) -> String:
 	var tips: Array = Regions.ALL[region]["tips"]
@@ -172,12 +190,16 @@ static func situation(stats: Dictionary) -> String:
 
 ## self_talk: 직접 다녀온 사람의 말
 static func pick_for(save: Save, who: String, self_talk: bool = false) -> String:
+	if _new_here(save, who, self_talk):
+		return HELLO[who][1]
 	if self_talk and SELF.has(who):
 		return SELF[who][situation(save.data["stats"]).split("_")[0]][1]
 	return pick(who, situation(save.data["stats"]))
 
 
 static func mood_for(save: Save, who: String, self_talk: bool = false) -> String:
+	if _new_here(save, who, self_talk):
+		return HELLO[who][0]
 	if self_talk and SELF.has(who):
 		return SELF[who][situation(save.data["stats"]).split("_")[0]][0]
 	return find(who, situation(save.data["stats"])).get("mood", "neutral")

@@ -1,6 +1,6 @@
 class_name App
 extends Node
-## 앱의 시작 장면. 타이틀, 탐사선, 한 판, 훈련실을 오간다. 전투 한 칸(Game)은 갈 때마다 새로 만든다.
+## 앱의 시작 장면. 타이틀, 항구, 탐사선, 한 판, 훈련실을 오간다. 전투 한 칸(Game)은 갈 때마다 새로 만든다.
 
 const STATION_FOLDER := "res://scripts/ui/meta/"
 
@@ -149,20 +149,53 @@ func _pad_changed(_id: int, connected: bool) -> void:
 		game.set_paused(true)
 
 
-func start_training() -> void:
+## from_harbor: 항구의 훈련장에서 들어왔으면 나갈 때 항구로 돌아간다
+func start_training(from_harbor: bool = false) -> void:
 	_open_game(null)
+	if from_harbor:
+		game.on_quit = go_harbor.bind(Harbor.FROM_TRAINING)
+		game.hud.name_quit("항구로")
 
 
-func go_ship() -> void:
-	var ship := Ship.new(self)
-	_open_game(ship)
+func go_ship(at: Variant = null) -> void:
+	_go(Ship.new(self), at)
+
+
+func go_harbor(at: Variant = null) -> void:
+	_go(Harbor.new(self), at)
+
+
+func _go(home: Home, at: Variant) -> void:
+	_open_game(home)
 	save.write()
-	ship.enter()
+	home.enter(at)
+	_fade_in()
 
 
-## 탐사선에 돌아온다. 본편의 다음 편을 볼 때가 되었으면 한 편을 보여 준다
+## 장소를 옮길 때 어두운 화면에서 밝아진다
+func _fade_in() -> void:
+	if not Look.can_draw():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	var cover := ColorRect.new()
+	cover.color = Color(0.01, 0.015, 0.05)
+	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(cover)
+	game.add_child(layer)
+	var tween := layer.create_tween()
+	tween.tween_interval(0.08)
+	tween.tween_property(cover, "color:a", 0.0, 0.4)
+	tween.tween_callback(layer.queue_free)
+
+
+## 처음 시작하면 본부의 항구에서, 탐사를 다녀온 뒤에는 탐사선에서. 본편의 다음 편을 볼 때가 되었으면 한 편을 보여 준다
 func come_home() -> void:
-	go_ship()
+	if int(save.data["stats"]["runs"]) == 0:
+		go_harbor()
+	else:
+		go_ship()
 	if not Voyage.ready(save):
 		return
 	var index := Voyage.seen(save)
@@ -171,6 +204,17 @@ func come_home() -> void:
 		save.write()
 		if Voyage.ended(save):
 			screens.open(CreditsScreen.new()))
+
+
+## 탐사를 떠난다. 선착장의 배가 떠오르는 장면이 끝나면 첫 지역이다
+func depart() -> void:
+	if not Launch.wanted():
+		start_run()
+		return
+	go_harbor(Harbor.FROM_SHIP)
+	var scene := Launch.new()
+	scene.app = self
+	game.add_child(scene)
 
 
 func start_run(seed_value: int = 0) -> void:
@@ -199,13 +243,24 @@ func _show_result(won: bool) -> void:
 	screens.ask({"title": "빛의 근원에 도달했습니다" if won else "탐사선으로 긴급 회수되었습니다", "body": body, "options": [{"title": "탐사선으로 돌아가기"}], "guard": 0.8, "on_pick": func(_i: int) -> void: come_home()})
 
 
-# --- 탐사선의 자리 ---
+# --- 항구와 탐사선의 자리 ---
 
 func open_station(id: String, info: Dictionary = {}) -> void:
-	# 함께 갈 사람이 리샤뿐이면 곧바로 떠난다
-	if id == "depart" and MetaRules.heroes(save).size() < 2:
-		start_run()
-		return
+	match id:
+		"board":
+			go_ship(Ship.FROM_HARBOR)
+			return
+		"leave":
+			go_harbor(Harbor.FROM_SHIP)
+			return
+		"training":
+			start_training(true)
+			return
+		"depart":
+			# 함께 갈 사람이 리샤뿐이면 곧바로 떠난다
+			if MetaRules.heroes(save).size() < 2:
+				depart()
+				return
 	var path := STATION_FOLDER + id + ".gd"
 	if ResourceLoader.exists(path):
 		var screen: Screen = (load(path) as GDScript).new()
