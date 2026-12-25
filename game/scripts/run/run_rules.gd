@@ -8,7 +8,7 @@ const SPAWN_REACH := 11.0
 
 ## 재미 기준(훈련실)에 맞춘 한 판의 배율. studio/tools/run-check.ps1로 다시 잰다
 ## 규칙 시험은 이 값을 비우고 돌린다
-static var scale := {"enemy_hp": 1.4, "boss_hp": 1.7, "enemy_damage": 0.77}
+static var scale := {"enemy_hp": 1.82, "boss_hp": 1.32, "enemy_damage": 0.96}
 
 # 보상 가방 [자체]
 const GOLD_BAG := {"relic": 6, "swift": 1, "resonance": 2, "life": 1, "credits": 2, "upgrade": 1}

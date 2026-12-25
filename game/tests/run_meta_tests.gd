@@ -1125,6 +1125,25 @@ func _m_music() -> void:
 	_check(Music.choose(run, game) == ["boss", true], "보스")
 	game.waves.plan = [[]]
 	_check(Music.choose(run, game) == ["starfall", false], "싸움이 끝나면 평소로")
+	# 구역을 옮기면 곡이 바뀌고, 지역과 보스마다 다른 곡이 있다
+	var played := {}
+	var kept := [run.state.region, run.state.visited]
+	for region in 4:
+		run.state.region = region
+		game.waves.plan = [[], []]
+		run.state.room["kind"] = "boss"
+		played[Music.choose(run, game)[0]] = true
+		run.state.room["kind"] = "fight"
+		var last := ""
+		for step in 6:
+			run.state.visited = step
+			var title: String = Music.choose(run, game)[0]
+			_check(title != last and Music.stream_of(title) != null, "다음 구역은 다른 곡: %d %s" % [region, title])
+			last = title
+			played[title] = true
+	_check(played.size() == 15, "곡의 수: %s" % str(played.keys()))
+	run.state.region = kept[0]
+	run.state.visited = kept[1]
 
 
 # --- 탐사 기록 ---

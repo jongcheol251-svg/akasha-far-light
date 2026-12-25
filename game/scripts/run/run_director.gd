@@ -578,6 +578,13 @@ func notify(event: String, ctx: Dictionary) -> void:
 						enemy.visible = false
 
 
+## 처음 보는 정예의 특성은 한 번 알려 준다
+func meet_affix(id: String) -> void:
+	if not save.data["seen"].has("affix_" + id):
+		save.data["seen"]["affix_" + id] = true
+		say("정예의 특성 '%s': %s" % [Affixes.ALL[id]["name"], Affixes.ALL[id]["say"]])
+
+
 ## 쓰러뜨린 적이 크레딧을 준다. 불러낸 적은 끝없이 나올 수 있으므로 주지 않는다
 func _pay_for(foe: Enemy) -> void:
 	if foe.caller != null:

@@ -615,6 +615,7 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 			enemy.make_elite()
 			if host is RunDirector:
 				enemy.affix = Affix.new(enemy, Affixes.roll((host as RunDirector).state.region, fight_rng))
+				(host as RunDirector).meet_affix(enemy.affix.id)
 		event_world("spawn", {"target": enemy, "pos": pos})
 	return enemy
 

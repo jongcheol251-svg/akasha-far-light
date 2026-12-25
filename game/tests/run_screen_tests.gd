@@ -222,6 +222,11 @@ func _banners() -> void:
 		_check(_banner() == null if item[1] == "" else _banner() != null and _banner().title == item[1] and _banner().covered, "%s 띠" % item[0])
 		if _banner() != null:
 			_banner().free()
+	# 보상마다 모형이 있다(없으면 보석 하나로 대신하므로 알아채기 어렵다)
+	var model := Trinket.new()
+	for kind: String in Relics.LINES.keys() + Rewards.NAMES.keys().filter(func(k: String) -> bool: return not k in ["relic", "trial"]):
+		_check(model.has_method("_" + kind), "모형이 없는 보상: " + kind)
+	model.free()
 	# 적이 나타나기 전에 화면이 다 열린다
 	_check(FightBanner.OPEN < 0.6, "적의 등장 표시 1초 안에 판이 걷힘")
 	for kind: String in ["fight", "boss"]:
@@ -234,7 +239,7 @@ func _banners() -> void:
 		app.game.enemies.clear()
 		app.run._cleared()
 		var banner := _banner()
-		_check(banner.ending and banner.title == ("보스 격파" if kind == "boss" else "전투 종료") and banner.note.contains("전투 시간") and banner.note.contains("한 번도 맞지 않음"), "%s: 끝을 알리는 띠" % kind)
+		_check(banner.ending and banner.title == ("보스 격파" if kind == "boss" else "완벽한 전투!") and banner.note.contains("전투 시간") and banner.note.contains("한 번도 맞지 않음"), "%s: 끝을 알리는 띠" % kind)
 		_check(Engine.time_scale < 0.5, "%s: 마지막 순간은 느리게" % kind)
 		for i in 90:
 			await process_frame

@@ -50,6 +50,8 @@
 ## 적과 보스
 - `Foes.ALL`에 넣고 `cost`와 `regions`를 적으면 편성에 나온다: `hp, radius, speed, keep(거리), rest, color, shape(box/sphere/cylinder/capsule), height, ranged, light(약한 공격에도 경직), steady(경직 없음), immovable, front(정면 피해 배율), tags, from(지역 안 순번), max(물결마다), mid(중간 보스의 추가 공격), attacks`. tags의 `machine`은 E에 정지한다.
 - 공격 공통: `type, start(시작 거리), min, windup, active, recovery, interval, damage, unblockable, then(이어질 공격 번호), chained(then으로만 씀), status`. 종류별 값은 `foes/attacks/`의 각 파일 첫머리. 새 파일을 두면 파일 이름이 곧 `type`이다.
+- 정예(`+`)의 특성은 `data/affixes.gd`(지역별 목록)와 `scripts/affix.gd`(하는 일). 한 판의 정예마다 하나씩 붙고 체력 막대 위에 이름이 뜬다.
+- 거대한 보스는 `foes/leviathan.gd`처럼 `Boss`를 잇고 몸을 직접 만든다. 화면은 `camera_rig.ask`로 넓힌다.
 - 더 쓸 수 있는 키: `parts`(겉모습 도형), `turn`(초당 도는 각도), `strafe`(옆으로 빨리 돎), `open_recovery`(공격 뒤 빈틈에는 정면 방어가 풀림). 공격 종류: `blink`, `shelter`, `explode`, `vanish`.
 - 특별한 행동은 `"script": "res://scripts/foes/이름.gd"`(Foe나 Boss를 이음). 얇은 보호막은 `enemy.barrier`.
 - 이름 끝의 `+`는 정예, `*`는 중간 보스(HP 6배, 크기 1.5배).
@@ -78,8 +80,15 @@
 ## 지형
 - 배치는 `run/terrain_maker.gd`가 무작위로 정한다(지역별 재료는 `regions.gd`의 `terrain`). 웅덩이의 `shift`와 함정의 `roam`은 전투 중에 자리를 옮긴다.
 - `scripts/terrain.gd`: 기둥, 물, 쇳물, 틈의 규칙과 수치. `scripts/run/terrain_maker.gd`: 구역마다 배치. 지역별 목록은 `data/regions.gd`의 `terrain`(기둥 수, 무작위로 고르는 묶음 `sets`, 보스방).
+- 움직이는 장치(밀물, 운반대, 중력 우물)는 `scripts/gimmicks/<type>.gd`. 배치는 `layout["gimmicks"]`, 전투 중에 더할 때는 `terrain.add_gimmick`.
 - 피해 분류(tags): `trap`(모든 지형), `fire`(화염구와 쇳물. 젖으면 절반), `fall`(추락), `lightning`(젖은 적에게 +30%). 기둥이 충격파를 막으면 사건 `cover`가 난다.
 - 시험: `tests/run_terrain_tests.gd`
+
+## 겉모습의 모형과 장식
+- 보상과 장치의 모형은 `look/trinket.gd`. prop의 `data.model`이 유물 계열이나 보상 종류의 이름이면 그 모형이 뜬다(`_이름` 함수). 새 보상을 만들면 여기에 하나 더한다.
+- 벽을 따라 놓는 장식과 바닥 무늬는 `look/clutter.gd`. 몸이 닿지 않는 자리(벽에서 0.34m)에만 두어 규칙을 바꾸지 않는다.
+- 회복은 `hero.heal`을 거치면 십자 조각이 저절로 뜬다.
+- 전투를 이긴 방식(`_feat`: 완벽, 아슬아슬)의 보상은 `RunRules`의 `PERFECT_*`, `CLOSE_*`.
 
 ## 갈림길 지도
 - `scripts/run/run_map.gd`: 지도 만들기와 규칙. 방 수는 `data/regions.gd`의 `widths`, 평균 횟수는 RunRules의 `MAP_*`.

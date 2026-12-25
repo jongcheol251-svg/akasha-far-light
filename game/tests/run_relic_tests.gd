@@ -180,7 +180,7 @@ func _t_relics() -> void:
 			key = "slot"
 		count[key] += 1
 		_check(not Mods.describe(data, {"level": 1, "data": data}).contains("{"), "설명에 빈칸: " + id)
-	_check(count == {"slot": 40, "support": 64, "legend": 8, "duo": 28, "swift": 16, "curse": 10, "bless": 12} and lines.size() == 28, "개수: %s, 이중 짝 %d" % [count, lines.size()])
+	_check(count == {"slot": 40, "support": 66, "legend": 8, "duo": 28, "swift": 16, "curse": 10, "bless": 12} and lines.size() == 28, "개수: %s, 이중 짝 %d" % [count, lines.size()])
 	var own := Upgrades.ALL.keys().filter(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == "lisha")
 	_check(own.size() == 12, "개조 12개")
 	print("  유물 %d (%s), 개조 %d" % [Relics.ALL.size(), count, Upgrades.ALL.size()])
@@ -605,10 +605,11 @@ func _edge() -> void:
 		game.event("room_end", {"kind": "fight", "hurt": hurt})
 	_near(_hit(_foe(3), 10.0), 10.4, "다치지 않은 전투 2번에 +4%")
 	await _arm("debt_harvest", [], 3)
+	var fallen := _foe(9)
 	for i in 160:
 		if i == 10:
 			_near(_hit(_foe(3), 10.0), 10.2, "10명에 +2%")
-		game.event("kill", {"target": null, "tags": [], "pos": Vector3.ZERO})
+		game.event("kill", {"target": fallen, "tags": [], "pos": Vector3.ZERO})
 	_near(_hit(_foe(3), 10.0), 13.0, "15번까지만 쌓임")
 	game.event("room_start", {"kind": "fight"})
 	_near(_hit(_foe(3), 10.0), 13.0, "새 구역에서는 세지 않음")
@@ -1236,6 +1237,11 @@ func _fits_all() -> void:
 				# 머무는 시간을 말하는 유물은 방패의 것뿐이다
 				_check(stat != "hover_time" or hero == "lisha", "%s에게 해로운 유물: %s" % [hero, id])
 			var text: String = data["name"] + " " + Mods.describe(data, {"level": 1, "data": data})
+			_check(ResourceLoader.exists(Offers.icon(hero, data)), "%s: 그림이 없는 유물 %s" % [hero, id])
+			# 레벨을 올릴 수 있는 유물은 올릴 때마다 카드의 숫자가 달라진다
+			if hero == "lisha" and data.get("levels", true):
+				for level in range(1, 4):
+					_check(Mods.describe(data, {"level": level, "data": data}) != Mods.describe(data, {"level": level + 1, "data": data}), "레벨을 올려도 글이 같은 유물: %s %d" % [id, level])
 			for foreign: String in ["방패", "볼트", "덩굴", "드론", "어검", "실프", "실피"]:
 				_check(not text.contains(foreign) or str(Heroes.ALL[hero]["words"].values()).contains(foreign), "%s의 카드에 남의 기술: %s" % [hero, text])
 		var state := _fresh(1)

@@ -87,3 +87,5 @@ func fall() -> void:
 			for i in 2:
 				var piece := game.spawn_enemy("mote", Shapes.clamp_room(foe.position + Vector3(1.2 if i == 0 else -1.2, 0, 0), 0.4))
 				piece.cooldown = 0.8
+				# 불러낸 적처럼 크레딧을 주지 않는다
+				piece.caller = piece
