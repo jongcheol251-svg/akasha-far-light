@@ -298,6 +298,19 @@ func _n_app() -> void:
 	PartyScreen.board = "아무 말"
 	_press(app, "복사한 초대 코드로 들어가기")
 	_check(app.link.problem != "" and screen._note.text == app.link.problem, "코드가 없으면 까닭을 알림")
+	# 닉네임을 치는 동안 숫자나 이동 키가 단추를 누르거나 창을 닫지 않는다
+	screen._title.text = ""
+	screen._title.grab_focus()
+	screen._title.edit()
+	for letter: String in ["2", "w", "f"]:
+		for down: bool in [true, false]:
+			var key := InputEventKey.new()
+			key.keycode = OS.find_keycode_from_string(letter.to_upper())
+			key.physical_keycode = key.keycode
+			key.unicode = letter.unicode_at(0) if down else 0
+			key.pressed = down
+			root.push_input(key)
+	_check(screen._title.text == "2wf" and app.screens.current == screen and app.link.mode == Link.Mode.OFF, "닉네임 칸에 글자가 들어감: %s" % screen._title.text)
 	screen._title.text = "별지기"
 	_press(app, "방 만들기")
 	_check(await _until(4.0, func() -> bool: return app.link.mode == Link.Mode.OPEN), "방이 열림")
@@ -305,12 +318,13 @@ func _n_app() -> void:
 	_press(app, "초대 코드 복사")
 	_check(Invite.read(PartyScreen.board).get("kind") == Invite.Kind.ROOM, "초대 코드가 복사됨")
 	var guest := _link()
-	_check(guest.join_room(_outside(PartyScreen.board), "나그네", "bryn"), "친구가 코드로 들어옴")
+	_check(guest.join_room(_outside(PartyScreen.board), "별지기", "bryn"), "친구가 코드로 들어옴")
 	await _until(4.0, func() -> bool: return guest.code != "")
 	PartyScreen.board = _outside(guest.code)
 	_press(app, "복사한 답장 코드 넣기")
 	guest.here("harbor", Vector3(2, 0, 3), 0.0)
 	_check(await _until(6.0, func() -> bool: return guest.mode == Link.Mode.IN), "이어짐")
+	_check(guest.party.find(guest.me)["name"] == "별지기 2" and app.link.party.members[0]["name"] == "별지기", "닉네임이 같으면 숫자를 붙임")
 	_check("bryn" in _people(app), "모집소를 연 동안 항구는 그대로")
 	var home := app.game.host as Home
 	_check(await _until(2.0, func() -> bool: return home.mates.shown.has(guest.me)), "화면을 열어 두어도 친구가 보임")

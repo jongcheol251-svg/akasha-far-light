@@ -72,12 +72,12 @@ func _say(quiet: String = "") -> void:
 func _build_start() -> void:
 	add_label("친구와 초대 코드를 주고받아 항구와 탐사선에 함께 모입니다. (%d명까지)\n함께 싸우는 탐사는 준비하고 있습니다. 지금은 서로 만나는 것까지 할 수 있습니다." % Party.MOST, 18, Chart.SOFT)
 	var line := _line()
-	add_label("내 이름", 19, Chart.TEXT, line)
+	add_label("닉네임", 20, Chart.TITLE, line)
 	_title = LineEdit.new()
 	_title.text = app.save.data["settings"]["name"]
-	_title.placeholder_text = "친구에게 보일 이름"
+	_title.placeholder_text = "원하는 닉네임을 적어 주세요"
 	_title.max_length = Party.NAME_LENGTH
-	_title.custom_minimum_size = Vector2(280, 40)
+	_title.custom_minimum_size = Vector2(320, 40)
 	_title.add_theme_font_size_override("font_size", 19)
 	var edge := StyleBoxFlat.new()
 	edge.bg_color = Color(0.02, 0.03, 0.1)
@@ -86,7 +86,8 @@ func _build_start() -> void:
 	edge.set_content_margin_all(8)
 	_title.add_theme_stylebox_override("normal", edge)
 	line.add_child(_title)
-	add_label("초대 코드에는 지금 쓰는 인터넷 주소가 들어 있습니다. 함께할 친구에게만 보내 주세요.\n주소를 알아내려고 Google과 Cloudflare의 주소 확인 서버에 물어봅니다. 이름이나 게임 기록은 보내지 않습니다.", 15, Color(1.0, 0.85, 0.5))
+	add_label("방을 만들 때도, 친구의 방에 들어갈 때도 이 닉네임으로 보입니다. (%d글자까지)" % Party.NAME_LENGTH, 15, Chart.SOFT)
+	add_label("초대 코드에는 지금 쓰는 인터넷 주소가 들어 있습니다. 함께할 친구에게만 보내 주세요.\n주소를 알아내려고 Google과 Cloudflare의 주소 확인 서버에 물어봅니다. 닉네임이나 게임 기록은 보내지 않습니다.", 15, Color(1.0, 0.85, 0.5))
 	_say()
 	var doing := _line()
 	add_button("방 만들기", _open, doing)

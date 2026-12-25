@@ -526,7 +526,7 @@ func _welcome(peer: ENetPacketPeer, value: Variant) -> void:
 	else:
 		id = _next
 		_next += 1
-		party.join(id, clean(value["name"]), value["hero"])
+		party.join(id, _unused(clean(value["name"])), value["hero"])
 	peer.set_timeout(32, 4000, 10000)
 	_guests[id] = peer
 	_tokens[id] = value["token"]
@@ -535,6 +535,16 @@ func _welcome(peer: ENetPacketPeer, value: Variant) -> void:
 	_say(peer, ["in", id])
 	told.emit("%s 님이 들어왔습니다." % party.find(id)["name"])
 	_share()
+
+
+## 같은 닉네임이 있으면 뒤에 숫자를 붙여 알아볼 수 있게 한다
+func _unused(title: String) -> String:
+	var out := title
+	var number := 2
+	while party.members.any(func(member: Dictionary) -> bool: return member["name"] == out):
+		out = "%s %d" % [title.left(Party.NAME_LENGTH - 2).strip_edges(), number]
+		number += 1
+	return out
 
 
 func _share() -> void:
