@@ -17,6 +17,8 @@ var _next: int = 0
 ## 시험용: 이름별 재생 횟수
 var played: Dictionary = {}
 var _last: Dictionary = {}
+## 박자를 맞춘 소리가 난 때. 배경 음악이 이때 잠깐 물러난다
+var punched: int = -1000
 var _rng := RandomNumberGenerator.new()
 
 
@@ -39,8 +41,16 @@ func play(key: String) -> void:
 	var player := _players[_next]
 	_next = (_next + 1) % VOICES
 	player.stream = _streams[key]
-	player.pitch_scale = 1.0 if key in STEADY else _rng.randf_range(0.93, 1.07)
+	player.pitch_scale = 1.0 if key in STEADY or key.begins_with("perfect_") or key.begins_with("tick_") else _rng.randf_range(0.93, 1.07)
+	player.volume_db = -8.0 if key.begins_with("perfect_") else -12.0
 	player.play()
+	if key.begins_with("perfect_"):
+		punched = now
+
+
+## 방금(0.05초 안) 난 소리인가
+func fresh(key: String) -> bool:
+	return Time.get_ticks_msec() - int(_last.get(key, -1000)) < 50
 
 
 func stop_all() -> void:

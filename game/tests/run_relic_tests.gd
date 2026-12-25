@@ -80,7 +80,8 @@ func _guard(attacker: Enemy = null) -> void:
 	game.lisha.invuln = 0.0
 	game.combat.apply(game.lisha, 5.0, "hurt", Vector3(0, 0, 5), attacker)
 	game.input.release_all()
-	_secs(0.1)
+	# 저스트 가드의 짧은 멈춤이 끝나고 막기가 풀릴 때까지
+	_secs(0.25)
 
 
 ## 앞 4m에 머무는 방패로 돌진한다

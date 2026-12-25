@@ -131,6 +131,7 @@ func _flame(at: Vector3, good: bool) -> void:
 ## 정령의 박자
 func _watch_beat(delta: float) -> void:
 	_since_third += delta
+	_cue(_since_third, beat_window()[0])
 	if game.input.was_pressed(&"attack") and not _on_beat:
 		var span := beat_window()
 		if _since_third >= span[0] and _since_third <= span[1]:

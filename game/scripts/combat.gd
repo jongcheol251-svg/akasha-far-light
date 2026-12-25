@@ -147,7 +147,9 @@ func _apply_to_hero(hit: Hit) -> String:
 	_stop(lisha, data["hitstop"])
 	_stop(hit.attacker, data["hitstop"])
 	game.feedback.shake(data["shake"], data["shake_time"])
-	game.sfx.play(data["sound"])
+	# 박자를 맞춘 순간에는 그 소리만 또렷하게 들린다
+	if result != "blocked" or not game.sfx.fresh("perfect_" + lisha.id):
+		game.sfx.play(data["sound"])
 	if watched:
 		game.event("guard" if result == "blocked" else "hurt", ctx)
 	return result

@@ -955,7 +955,7 @@ func _m_lesson() -> void:
 	var save := _fresh()
 	await _room(save)
 	var lesson := run.lesson
-	_check(lesson != null and lesson.steps.size() == 8, "처음 하는 사람: 여덟 단계 %d" % lesson.steps.size())
+	_check(lesson != null and lesson.steps.size() == 9, "처음 하는 사람: 아홉 단계 %d" % lesson.steps.size())
 	# 싸움이 끝난 구역에서는 보상 안내가 먼저
 	var clear := func(on: bool) -> void:
 		game.waves.plan = [[]] if on else [[], []]

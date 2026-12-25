@@ -59,6 +59,7 @@ var shots: Array[HeroShot] = []
 var _body: Node3D
 var _block_arc: MeshInstance3D
 var _e_ring: MeshInstance3D
+var _cue_last: float = -1.0
 ## 대쉬하고 뛰어들 때 뒤에 남는 조각
 var _streak: CPUParticles3D
 
@@ -324,6 +325,13 @@ func timing(seconds: float) -> float:
 	return seconds * timing_scale
 
 
+## 알맞은 때가 열리는 순간 한 번 작은 소리를 낸다. now는 매 틱 커지는 값, start는 열리는 때
+func _cue(now: float, start: float) -> void:
+	if now >= start and _cue_last < start and now - _cue_last < 0.2:
+		game.sfx.play("tick_" + id)
+	_cue_last = now
+
+
 ## 보정이 적용된 수치. 보정이 없으면 base 그대로
 func _m(stat: String, base: float) -> float:
 	return game.mods.stat(stat, base)
@@ -337,10 +345,12 @@ func heal(amount: float) -> void:
 	hp = clampf(hp + _m("heal", amount), 0.0, max_hp())
 
 
-## 박자를 맞췄다: 흰 섬광과 맑은 소리(누구나 같다)
+## 박자를 맞췄다: 흰 섬광과 맑은 끝소리는 누구나 같고, 앞의 때리는 소리는 모험가마다 다르다
 func perfect() -> void:
-	game.sfx.play("perfect")
+	game.sfx.play("perfect_" + id)
 	game.feedback.area(position, 1.6, Color(1, 1, 1, 0.8))
+	game.feedback.flash(position + facing * 0.8, tone())
+	game.feedback.shake(0.12, 0.12)
 	start_flash(Color.WHITE, 0.1)
 	game.event("perfect", {"pos": position})
 	game.stats["perfect"] = int(game.stats.get("perfect", 0)) + 1

@@ -70,6 +70,37 @@ SOUNDS = {
     "reward": [bell(784, .45, .6, 7), bell(988, .45, .6, 7, at=.08), bell(1175, .6, .7, 6, at=.16), bell(1568, .7, .5, 5, at=.25)],
     "break": [noise(7000, 800, .28, 1.0, 13), bell(1700, .12, .3, 30, at=.02), bell(2250, .12, .25, 32, at=.06), bell(1350, .14, .25, 28, at=.11), tone(140, 60, .14, .8, 22)],
 }
+# 박자를 맞춘 소리: 모험가마다 다른 '때리는 소리' 뒤에 누구나 같은 맑은 끝소리가 따른다
+END = [bell(1568, .42, .34, 9), bell(2349, .4, .26, 10, at=.055)]
+SOUNDS.update({
+    # 챙! 방패가 칼을 튕겨 낸다
+    "perfect_lisha": [noise(15000, 6000, .025, 1.7, 90, floor=3000), tone(190, 52, .17, 1.5, 20, glide=45), bell(1180, .5, .75, 8), bell(1772, .55, .5, 7), bell(2640, .6, .3, 6, at=.012), tone(700, 1500, .16, .22, 9, "tri", at=.04)] + END,
+    # 철컥! 탄창이 물리고 슬레이트가 닫힌다
+    "perfect_boden": [noise(9000, 3000, .02, 1.2, 80, floor=900), bell(640, .07, .6, 50), noise(7000, 1200, .05, 1.6, 55, at=.05, floor=400), tone(230, 80, .09, 1.4, 34, at=.05, glide=40), bell(1450, .12, .45, 32, at=.052)] + END,
+    # 쾅, 짤랑: 도장을 찍고 동전이 쏟아진다
+    "perfect_sirius": [tone(150, 42, .22, 1.8, 15, glide=35), noise(3500, 300, .1, 1.1, 30), bell(3250, .14, .4, 24, at=.045), bell(3900, .13, .36, 26, at=.08), bell(2950, .15, .36, 22, at=.12), bell(4300, .12, .3, 28, at=.155)] + END,
+    # 촥! 덩굴이 채고 심장이 뛴다
+    "perfect_bryn": [noise(2500, 9000, .045, 1.1, 14, floor=900, attack=.006), noise(13000, 2500, .04, 1.7, 65, at=.03, floor=1300), tone(110, 46, .2, 1.6, 14, at=.035, glide=26), tone(260, 820, .17, .5, 9, at=.06)] + END,
+    # 스릉, 착! 검이 손에 붙는다
+    "perfect_baekha": [noise(6000, 12000, .06, .9, 8, floor=3800, attack=.008), bell(3100, .1, .28, 22), noise(6000, 900, .05, 1.6, 55, at=.045, floor=300), tone(320, 95, .09, 1.4, 34, at=.045, glide=45), bell(2093, .5, .45, 8, at=.05)] + END,
+    # 휙, 콱! 몸이 스쳐 지나가고 정령이 문다
+    "perfect_rubelia": [noise(1500, 7000, .06, 1.1, 8, floor=500, attack=.01), tone(420, 1050, .1, .55, 14, "tri"), noise(5000, 700, .06, 1.5, 42, at=.05), tone(260, 68, .13, 1.5, 24, at=.05, glide=35), bell(1046, .4, .35, 10, at=.055)] + END,
+    # 철컹, 파직! 톱니가 물리고 번개가 튄다
+    "perfect_louis": [noise(7000, 900, .05, 1.5, 50, floor=350), bell(430, .16, .9, 24), tone(170, 50, .15, 1.5, 22, glide=36), bell(1240, .1, .4, 34, at=.018), tone(1900, 380, .15, .4, 15, "saw", at=.05, glide=20), noise(12000, 3500, .15, .8, 17, at=.05, floor=2000)] + END,
+    # 톡, 팅! 시위가 박자에 맞아 울린다
+    "perfect_robin": [noise(6000, 1500, .025, 1.3, 75, floor=500), tone(880, 560, .06, 1.2, 46, "tri", glide=40), tone(200, 85, .1, 1.1, 28, glide=30), tone(784, 780, .34, .5, 9, "tri", at=.01), tone(1175, 1170, .34, .4, 9, "tri", at=.045), noise(2500, 8000, .12, .5, 14, at=.02, floor=1200, attack=.02)] + END,
+    # 치익, 땅! 김이 솟고 뚜껑이 울린다
+    "perfect_florain": [noise(12000, 2500, .03, 1.4, 60, floor=900), tone(210, 80, .1, 1.3, 28, glide=34), noise(10000, 6000, .34, .75, 8, floor=2600, attack=.004), bell(1318, .6, .65, 6, at=.012), tone(430, 940, .06, .6, 30, at=.03)] + END,
+    # 알맞은 때가 열렸다고 알리는 작은 소리
+    "tick_boden": [noise(9000, 4000, .015, 1.0, 90, floor=1500), tone(1900, 1500, .04, .7, 60)],
+    "tick_louis": [bell(1500, .06, .8, 55), noise(8000, 3000, .012, .8, 90, floor=1500)],
+    "tick_florain": [noise(4500, 10000, .12, .9, 10, floor=2600, attack=.02)],
+    "tick_robin": [tone(360, 210, .09, 1.0, 30, "tri", glide=30), noise(3000, 900, .015, .5, 90)],
+    "tick_sirius": [bell(2600, .15, .6, 20), bell(3450, .11, .45, 26, at=.035)],
+})
+# 크기를 정할 기준: 박자 소리는 예전보다 조금 크게, 알림은 작게
+BOOST = {"perfect_": 1.2, "tick_": .42}
+
 # 예전 소리의 크기: [모양, 길이]
 OLD = {"slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
     "throw": ("sine", .12), "catch": ("sine", .12), "fail": ("square", .08), "effect": ("tri", .05), "perfect": ("sine", .18), "shot_hit": ("square", .03),
@@ -96,7 +127,8 @@ if __name__ == "__main__":
         for at, v in layers:
             for i, x in enumerate(v):
                 mix[int(at * RATE) + i] += x
-        want = old_level(*OLD[name])
+        boost = next((v for k, v in BOOST.items() if name.startswith(k)), 1.0)
+        want = old_level(*OLD.get(name, ("sine", .18 if name.startswith("perfect_") else .06))) * boost
         gain = want / loudest(mix + [0.0] * int(.05 * RATE))
         gain = min(gain, 1.35 / max(map(abs, mix)))
         data = [math.tanh(v * gain * 1.05) for v in mix]
@@ -105,4 +137,4 @@ if __name__ == "__main__":
             f.setsampwidth(2)
             f.setframerate(RATE)
             f.writeframes(array.array("h", [int(v * 32000) for v in data]).tobytes())
-        print("%-9s %.2f초  크기 %.3f (예전 %.3f)  최대 %.2f" % (name, size / RATE, loudest(data + [0.0] * int(.05 * RATE)), want, max(map(abs, data))))
+        print("%-16s %.2f초  크기 %.3f (예전 %.3f)  최대 %.2f" % (name, size / RATE, loudest(data + [0.0] * int(.05 * RATE)), want, max(map(abs, data))))

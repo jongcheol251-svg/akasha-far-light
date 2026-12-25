@@ -141,7 +141,7 @@ func _neighbour(at: Vector3, wide: float, color: Color, number: int) -> void:
 	var top: float = [0.9, 2.1, 0.3, 1.5][number % 4]
 	var deep := 5.0
 	var z := at.z - 2.6 - deep * 0.5
-	_box(Vector3(wide - 0.7, 16.0, deep), Vector3(at.x, top - 8.0, z), tiles("brick"))
+	_box(Vector3(wide - 0.7, 16.0, deep), Vector3(at.x, top - 8.0, z), MetalWall.material())
 	_box(Vector3(wide - 0.4, 0.3, deep + 0.3), Vector3(at.x, top + 0.05, z), tiles("metal"))
 	match number % 3:
 		0:
@@ -158,7 +158,7 @@ func _neighbour(at: Vector3, wide: float, color: Color, number: int) -> void:
 			for i in 3:
 				_box(Vector3(1.2, 0.8, 1.0), Vector3(at.x - wide * 0.3 + i * 1.6, top + 0.55, z - 0.8), tiles("metal"))
 		2:
-			_box(Vector3(2.4, 1.7, 2.0), Vector3(at.x + wide * 0.2, top + 1.0, z - 0.6), tiles("brick"))
+			_box(Vector3(2.4, 1.7, 2.0), Vector3(at.x + wide * 0.2, top + 1.0, z - 0.6), MetalWall.material())
 	# 간판은 문의 이름을 가리지 않게 건물 벽의 옆쪽에 단다
 	var face := z + deep * 0.5 + 0.12
 	var tall := number % 2 == 0
@@ -253,7 +253,7 @@ func night() -> Environment:
 
 
 func gate(open: bool) -> Material:
-	return light(Color(0.95, 0.62, 0.26), 0.7) if open else tiles("brick")
+	return light(Color(0.95, 0.62, 0.26), 0.7) if open else MetalWall.material()
 
 
 func frame() -> StandardMaterial3D:

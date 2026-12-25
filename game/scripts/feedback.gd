@@ -120,6 +120,16 @@ func muzzle(at: Vector3, dir: Vector3, tone: Color) -> void:
 		_voxel("muzzle", [_count % 3], tone, at, Shapes.yaw(dir), 0.16)
 
 
+## 박자를 맞춘 순간: 앞에서 사방으로 튀는 흰빛과 그 인물의 색
+func flash(at: Vector3, tone: Color) -> void:
+	if not Voxel.ready():
+		return
+	for i in 3:
+		_voxel("spark", [i], Color.WHITE if i == 0 else tone, at + Vector3(0, 0.9, 0), TAU * i / 3.0, 0.26)
+	_voxel("burst_ring", [1.5], tone, at + Vector3(0, 0.9, 0), 0.0, 0.3)
+	_flare(at, tone.lerp(Color.WHITE, 0.5), 3.0, 4.0)
+
+
 func puff(at: Vector3, size: float, tone: Color) -> void:
 	if Voxel.ready():
 		_voxel("puff", [snappedf(size, 0.2)], tone, at, 0.0, 0.42)

@@ -157,4 +157,7 @@ const SOUNDS := {
 	"perfect": ["sine", 1568.0, 2093.0, 0.18], "shot_hit": ["square", 300.0, 240.0, 0.03], "gun": ["noise", 0.0, 0.0, 0.04], "bow": ["triangle", 520.0, 260.0, 0.07],
 	"zap": ["saw", 900.0, 300.0, 0.12], "swish": ["sine", 700.0, 300.0, 0.1], "bell": ["sine", 988.0, 988.0, 0.25],
 	"reward": ["sine", 440.0, 880.0, 0.25], "break": ["noise", 0.0, 0.0, 0.2],
+	# 박자를 맞춘 소리와 알맞은 때를 알리는 소리. 파일이 없을 때만 쓴다
+	"perfect_lisha": ["sine", 1568.0, 2093.0, 0.18], "perfect_boden": ["sine", 1568.0, 2093.0, 0.18], "perfect_sirius": ["sine", 1568.0, 2093.0, 0.18], "perfect_bryn": ["sine", 1568.0, 2093.0, 0.18], "perfect_baekha": ["sine", 1568.0, 2093.0, 0.18], "perfect_rubelia": ["sine", 1568.0, 2093.0, 0.18], "perfect_louis": ["sine", 1568.0, 2093.0, 0.18], "perfect_robin": ["sine", 1568.0, 2093.0, 0.18], "perfect_florain": ["sine", 1568.0, 2093.0, 0.18],
+	"tick_boden": ["triangle", 1200.0, 1200.0, 0.04], "tick_louis": ["triangle", 1200.0, 1200.0, 0.04], "tick_florain": ["triangle", 1200.0, 1200.0, 0.04], "tick_robin": ["triangle", 1200.0, 1200.0, 0.04], "tick_sirius": ["triangle", 1200.0, 1200.0, 0.04],
 }

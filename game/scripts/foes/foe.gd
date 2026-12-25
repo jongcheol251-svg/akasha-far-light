@@ -112,7 +112,7 @@ func behave(delta: float) -> void:
 				attack = Attack.ACTIVE
 				attack_time = 0.0
 				current.fire()
-				if Voxel.ready():
+				if Voxel.ready() and attack == Attack.ACTIVE:
 					current.flare()
 		Attack.ACTIVE:
 			attack_time += delta

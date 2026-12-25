@@ -343,7 +343,7 @@ func _t_guard() -> void:
 	_send(&"guard", true)
 	await _frames(1)
 	_check(lisha.state == Lisha.State.GUARD_WINDUP, "누르는 즉시 막기 준비")
-	await _secs(0.1)
+	await _secs(0.25)
 	_check(lisha.is_blocking(), "0.04 뒤 막기")
 	_check(near.taunt > 0.0 and far.taunt == 0.0, "반지름 6 도발")
 	_check(_hurt(12.0, lisha.position + Vector3(2, 0, 0)) == "blocked", "정면 막기")
@@ -401,6 +401,33 @@ func _t_guard() -> void:
 	_send(&"guard", true)
 	await _secs(1.0)
 	_near(lisha.over, 25.0, "막는 중에는 감소 없음", 0.3)
+	await _just_guard()
+
+
+## 저스트 가드: 누른 뒤 0.2초 안에 막기
+func _just_guard() -> void:
+	var lisha := game.lisha
+	var tags: Array[String] = ["melee"]
+	for late: bool in [false, true]:
+		_fresh()
+		game.stats["perfect"] = 0
+		var foe := _dummy(lisha.position + Vector3(1.5, 0, 0))
+		foe.stun = 0.0
+		foe.attack = Enemy.Attack.WINDUP
+		_aim(Vector3(5, 0, 0))
+		_send(&"guard", true)
+		await _secs(0.3 if late else 0.1)
+		foe.stagger = 0.0
+		_check(game.combat.apply(lisha, 10.0, "hurt", foe.position, foe, tags) == "blocked", "막음")
+		_near(lisha.over, 6.0 if late else 14.0, "늦으면 보통 막기" if late else "저스트 가드는 보호막 +8", 0.1)
+		_check((game.stats["perfect"] == 1) != late and (foe.stagger >= 0.6) != late, "늦으면 비틀거리지 않음" if late else "때린 적이 비틀거림")
+		if not late:
+			_check(foe.attack == Enemy.Attack.NONE, "공격이 끊김")
+			_hurt(10.0, lisha.position + Vector3(2, 0, 0))
+			_near(lisha.over, 20.0, "한 번 누를 때 덤은 한 번", 0.1)
+		_send(&"guard", false)
+		await _secs(0.15)
+		_near(lisha.guard_cooldown, 0.6 if late else 0.0, "성공하면 바로 다시 막을 수 있음", 0.2)
 
 
 func _t_shield() -> void:

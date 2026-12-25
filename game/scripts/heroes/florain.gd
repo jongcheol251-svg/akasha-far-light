@@ -260,6 +260,7 @@ func _most() -> String:
 
 
 func _tick_own(delta: float) -> void:
+	_cue(state_time if state == State.E_WINDUP else 0.0, steam_window()[0])
 	out_time = maxf(out_time - delta, 0.0)
 	_dish_time = maxf(_dish_time - delta, 0.0)
 	_pick(2.2 if state == State.LEAP else _m("pick_reach", 0.9))

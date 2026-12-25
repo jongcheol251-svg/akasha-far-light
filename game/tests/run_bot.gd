@@ -16,6 +16,11 @@ var slide: float = 0.0
 var slide_until: float = 0.0
 var stuck: float = 0.0
 var hunting: bool = false
+## 저스트 가드를 노릴 때 막기를 누를 시각. 그때까지는 하던 일을 한다
+var guard_from: float = -1.0
+var just_on: bool = true
+## 막기를 푸는 때가 실제로 맞는 때보다 얼마나 늦은가
+var spare: float = 0.1
 
 
 func _hp_ratio() -> float:
@@ -231,6 +236,19 @@ func _avoid_attack(p: Vector3) -> bool:
 	return false
 
 
+func _guards_now() -> bool:
+	return clock >= guard_from
+
+
+## 실력(skill)만큼의 확률로 막기를 늦춰 맞기 직전에 누른다. 반응이 느릴수록 때가 어긋나 놓치기도 한다
+func _respond(from: Vector3, time: float) -> void:
+	var before := guard_until
+	super(from, time)
+	if guard_until > before and game.hero.id == "lisha" and just_on and game.shield.in_hand() and clock >= before \
+			and time - spare > 0.3 and rng.randf() < profile["skill"]:
+		guard_from = clock + time - spare - 0.12 + rng.randfn(0.0, profile["react"] * 0.15)
+
+
 func _watch_attacks(p: Vector3) -> void:
 	super(p)
 	for enemy: Enemy in game.enemies:
@@ -242,7 +260,9 @@ func _watch_attacks(p: Vector3) -> void:
 		if foe.attack != Enemy.Attack.WINDUP:
 			seen.erase(id)
 		elif not spec.get("unblockable", false) and _threatens(foe, p) and _ready_for(id):
-			_respond(foe.position, foe.current.windup() - foe.attack_time + spec.get("active", 0.1) + 0.1)
+			spare = spec.get("active", 0.1) + 0.1
+			_respond(foe.position, foe.current.windup() - foe.attack_time + spare)
+			spare = 0.1
 			seen[id] = INF
 
 

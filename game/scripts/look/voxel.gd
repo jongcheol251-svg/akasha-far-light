@@ -189,6 +189,14 @@ func _build_spark(_variety: int) -> void:
 			_put(way * U * (k + 1), U * (1.0 - 0.1 * k), 1.25 - 0.12 * k, way * (0.45 + 0.12 * k), 0.0, 1.0 - 0.08 * k)
 
 
+## 공중에 서서 퍼지는 둥근 고리(박자를 맞춘 순간). 카메라를 보게 기울어 있다
+func _build_burst_ring(radius: float) -> void:
+	for i in 40:
+		var turn := TAU * i / 40.0
+		var way := Vector3(cos(turn), sin(turn) * 0.72, -sin(turn) * 0.7)
+		_put(way * radius * 0.2, 0.11, 1.3 if i % 2 else 0.95, way * radius * 0.8, 0.0, 0.8 + 0.2 * (i % 3) / 2.0)
+
+
 ## 총구와 활시위의 섬광. +Z로 뿜는다
 func _build_muzzle(_variety: int) -> void:
 	const U := 0.08

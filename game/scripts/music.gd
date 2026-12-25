@@ -10,11 +10,15 @@ const QUIET := -60.0
 const SWAP := 1.4
 const RISE := 0.9
 const CALM := 2.6
+const DIP := 7.0
+const DIP_TIME := 350.0
 
 var app: App
 var _players: Array[AudioStreamPlayer] = []
 var _title: String = ""
 var _heat: float = 0.0
+## 박자를 맞춘 소리가 또렷하도록 잠깐 줄인 크기(dB)
+var _dip: float = 0.0
 
 
 func _ready() -> void:
@@ -39,6 +43,8 @@ static func choose(run: RunDirector, game: Game) -> Array:
 func _process(delta: float) -> void:
 	if not Look.can_draw():
 		return
+	for player in _players:
+		player.volume_db += _dip
 	var want := choose(app.run, app.game)
 	if want[0] != _title:
 		_start(want[0])
@@ -50,6 +56,10 @@ func _process(delta: float) -> void:
 		old.volume_db = move_toward(old.volume_db, QUIET, delta * (LOUD - QUIET) / SWAP)
 		if old.volume_db <= QUIET:
 			old.stop()
+	var since := float(Time.get_ticks_msec() - app.game.sfx.punched) if app.game != null else INF
+	_dip = DIP * clampf(1.0 - since / DIP_TIME, 0.0, 1.0)
+	for player in _players:
+		player.volume_db -= _dip
 	if now.stream is AudioStreamSynchronized:
 		now.stream.set_sync_stream_volume(0, linear_to_db(maxf(cos(_heat * PI * 0.5), 0.001)))
 		now.stream.set_sync_stream_volume(1, linear_to_db(maxf(sin(_heat * PI * 0.5), 0.001)))

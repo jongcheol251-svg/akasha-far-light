@@ -2,7 +2,16 @@ class_name Lisha
 extends Hero
 ## 리샤: 방패를 던지고 불러들이며 버틴다. 방패 자체는 scripts/shield.gd
 
+## 저스트 가드: 막기를 누르고 이 시간 안에 막으면 성공이다
+const JUST := 0.2
+const JUST_OVER := 8.0
+const JUST_STAGGER := 0.6
+const JUST_STOP := 0.11
+
 var taunt_cooldown: float = 0.0
+## 막기를 누른 뒤 흐른 시간. 한 번 누를 때 성공은 한 번이다
+var guard_age: float = 9.0
+var just: bool = false
 
 
 func sheet() -> String:
@@ -23,6 +32,8 @@ func away_point() -> Vector3:
 
 func _reset_own() -> void:
 	taunt_cooldown = 0.0
+	guard_age = 9.0
+	just = false
 
 
 func ready_for_fight() -> void:
@@ -36,6 +47,7 @@ func _ignores(action: StringName) -> bool:
 
 func _tick_timers(delta: float) -> void:
 	taunt_cooldown = maxf(taunt_cooldown - delta, 0.0)
+	guard_age += delta
 	super(delta)
 
 
@@ -75,9 +87,34 @@ func _holds_guard() -> bool:
 
 
 func _guard_began() -> void:
+	guard_age = 0.0
+	just = false
 	if taunt_cooldown <= Balance.EPS:
 		taunt_cooldown = Balance.TAUNT_COOLDOWN
 		game.taunt(_m("taunt_radius", Balance.TAUNT_RADIUS), Balance.TAUNT_TIME)
+
+
+## 저스트 가드: 보호막을 더 얻고, 근접 공격한 적은 공격이 끊겨 비틀거린다. 보스와 방어구가 남은 적은 버틴다
+func _blocked(hit: Combat.Hit) -> void:
+	if just or guard_age > timing(JUST) + Balance.EPS:
+		return
+	just = true
+	_gain_over(_m("just_over", JUST_OVER))
+	perfect()
+	var foe := hit.attacker as Enemy
+	if foe != null and not foe.dead and hit.tags.has("melee"):
+		foe.hitstop = maxf(foe.hitstop, JUST_STOP)
+		if not foe.immovable and foe.armor <= 0.0:
+			foe.cancel_attack(JUST_STAGGER)
+			foe.stagger = maxf(foe.stagger, JUST_STAGGER)
+	hitstop = maxf(hitstop, JUST_STOP)
+
+
+## 성공한 막기는 쉬지 않고 바로 다시 쓸 수 있다
+func _leave() -> void:
+	super()
+	if just and (state == State.GUARD_WINDUP or state == State.GUARD_HOLD):
+		guard_cooldown = 0.0
 
 
 # --- E 무지개 결속 ---

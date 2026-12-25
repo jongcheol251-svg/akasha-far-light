@@ -77,7 +77,7 @@ func tick(delta: float) -> void:
 	if _avoid_unblockable(p):
 		return
 	_watch_attacks(p)
-	if clock < guard_until:
+	if clock < guard_until and _guards_now():
 		game.input.cursor_override = guard_at
 		_hold(&"attack", false)
 		_move(Vector3.ZERO)
@@ -137,6 +137,11 @@ func _watch_attacks(p: Vector3) -> void:
 			seen["shot%d" % shot.get_instance_id()] = INF
 	if lisha.dead:
 		seen.clear()
+
+
+## 막기를 미루는 자동 플레이(run_bot.gd)용
+func _guards_now() -> bool:
+	return true
 
 
 func _respond(from: Vector3, time: float) -> void:

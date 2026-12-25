@@ -78,7 +78,9 @@ func gear_window() -> Array:
 
 func _watch_gear() -> void:
 	var held := game.input.is_held(&"attack")
-	if state == State.ATTACK and attack_step == 3 and state_time < attacks()[2]["windup"] and not _meshed:
+	var winding: bool = state == State.ATTACK and attack_step == 3 and state_time < attacks()[2]["windup"] and not _meshed
+	_cue(state_time if winding else 0.0, gear_window()[0])
+	if winding:
 		if _was_held and not held and not _tried:
 			_tried = true
 			var span := gear_window()

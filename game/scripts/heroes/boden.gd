@@ -378,6 +378,7 @@ func _tick_own(delta: float) -> void:
 		heat = maxf(heat - 4.0 * delta * _m("heat_gain", 1.0), 0.0)
 		lines.say("idle")
 	_tick_reload(delta)
+	_cue(reload if state == State.GUARD_HOLD else 0.0, cut_window()[0])
 	if has("boden_peek") and is_blocking() and ammo >= 1.0 and game.input.is_held(&"attack"):
 		_again_left -= delta
 		if _again_left <= 0.0:

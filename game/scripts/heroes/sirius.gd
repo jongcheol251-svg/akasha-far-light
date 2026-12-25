@@ -151,6 +151,7 @@ func _block(hit: Combat.Hit) -> Dictionary:
 
 func _blocked(hit: Combat.Hit) -> void:
 	claim_time = timing(CLAIM)
+	game.sfx.play("tick_sirius")
 	claim_amount = hit.amount
 	claim_from = hit.attacker as Enemy
 	if has("sirius_fine"):

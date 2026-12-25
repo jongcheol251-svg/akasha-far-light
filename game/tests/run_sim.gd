@@ -63,6 +63,9 @@ func _go() -> void:
 			progress = pair[1]
 		elif pair[0] == "hero":
 			who = pair[1]
+		elif pair[0] == "just":
+			# just=off: 리샤의 자동 플레이가 저스트 가드를 노리지 않는다
+			choices["just_on"] = pair[1] != "off"
 		elif pair[0] in ["pact", "loan"]:
 			choices[pair[0]] = pair[1]
 		else:
@@ -127,6 +130,9 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	var before := {"time": 0.0, "taken": 0.0, "rooms": 0}
 	var region := 0
 	var fights: Array = []
+	# 방이 바뀌면 횟수가 0으로 돌아갈 수 있어 늘어난 만큼 더한다
+	var perfect := 0
+	var counted := 0
 	while not run.over and problem == "":
 		var record: Dictionary = state.record
 		if game.phase == Game.Phase.FIGHT:
@@ -142,6 +148,9 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 				problem = "길이 없음: %s" % state.room["kind"]
 		game._physics_process(DELTA)
 		ticks += 1
+		var hits := int(game.stats.get("perfect", 0))
+		perfect += maxi(hits - (counted if hits >= counted else 0), 0)
+		counted = hits
 		var ratio: float = game.lisha.hp / maxf(game.lisha.max_hp(), 1.0)
 		lowest = minf(lowest, ratio)
 		if game.phase == Game.Phase.FIGHT and ratio < 0.3:
@@ -164,9 +173,9 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 		"regions": regions, "fights": fights, "taken": taken.duplicate(), "killer": "" if game.won else last_hit, "relics": relics,
 		"pact": state.mods.of_source("pact").map(func(e: Dictionary) -> String: return e["id"]), "deeds": state.deeds.duplicate(), "requests": save.data["requests"].duplicate(),
 		"upgrades": state.mods.of_source("upgrade").size(), "actions": bot.actions.duplicate()}
+	result["perfect"] = perfect
 	if who != "lisha":
 		result["hero"] = who
-		result["perfect"] = game.stats.get("perfect", 0)
 	bot.run = null
 	ui.bot = null
 	game.sfx.stop_all()
