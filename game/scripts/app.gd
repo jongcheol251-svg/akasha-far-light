@@ -5,6 +5,9 @@ extends Node
 const STATION_FOLDER := "res://scripts/ui/meta/"
 
 var save_path: String = "user://save.json"
+## 이 파일이 실행 파일 옆에 있으면 디버그판: 모든 모험가가 합류해 있고, 저장을 따로 쓴다
+const DEBUG_MARK := "AKASHA-debug.txt"
+const DEBUG_SAVE := "user://debug_save.json"
 var save: Save
 var game: Game = null
 var run: RunDirector = null
@@ -12,6 +15,8 @@ var screens: Screens
 
 
 func _ready() -> void:
+	if debug_marked():
+		use_debug()
 	save = Save.new(save_path)
 	save.read()
 	# 처음 켠 컴퓨터가 내장 그래픽이면 가벼운 화면으로 시작한다. 설정에서 바꿀 수 있다
@@ -49,6 +54,17 @@ func apply_settings() -> void:
 		game.stage.apply()
 
 
+# --- 디버그판 ---
+
+static func debug_marked() -> bool:
+	return OS.get_cmdline_user_args().has("--unlock") or FileAccess.file_exists(OS.get_executable_path().get_base_dir().path_join(DEBUG_MARK))
+
+
+func use_debug() -> void:
+	Companions.all_joined = true
+	save_path = DEBUG_SAVE
+
+
 # --- 타이틀 ---
 
 func show_title() -> void:
@@ -56,6 +72,8 @@ func show_title() -> void:
 	var options := [{"title": "새로 시작", "do": _new_game}, {"title": "이어하기", "do": resume, "enabled": save.exists()},
 		{"title": "훈련실", "do": start_training}, {"title": "설정", "do": open_settings}, {"title": "만든 사람들", "do": _open_credits}, {"title": "종료", "do": get_tree().quit}]
 	var body := "먼 빛의 항로"
+	if Companions.all_joined:
+		body += "\n디버그판: 모든 모험가가 합류해 있습니다."
 	if save.locked:
 		body += "\n더 새로운 버전에서 저장한 기록이라, 이번에는 저장되지 않습니다."
 	elif save.restored:

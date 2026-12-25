@@ -58,9 +58,10 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	if not run.chest.is_empty():
 		hud._text(Vector2(size.x * 0.5, 130), "보급 상자가 닫히기까지 %.1f초" % run.chest["left"], 26, Color(1.0, 0.85, 0.3))
 	if run.notice_time > 0.0:
+		var down := FightBanner.shift(run.game)
 		var parts := run.notice.split("\n")
 		for i in parts.size():
-			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + i * 34), parts[i], 27, Chart.TITLE, Chart.serif())
+			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + down + i * 34), parts[i], 27, Chart.TITLE, Chart.serif())
 
 
 ## 왼쪽 위: 지역 이름과 지나온 구역. 지역의 층마다 별 하나, 마지막 붉은 별이 보스다

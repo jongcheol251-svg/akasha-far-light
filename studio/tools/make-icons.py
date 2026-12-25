@@ -212,6 +212,8 @@ ICONS = {
     "line_venom": ("common", [at(drop("#e2a6ff"), 64, 62, 1.6), circle(54, 76, 8, W)]),
     "line_frost": ("common", [line("M64 12 V116 M19 38 L109 90 M109 38 L19 90", W, 12), circle(64, 64, 14, "#a8e6ff")]),
     "line_swift": ("common", [path("M20 24 L58 64 L20 104 L38 64 Z", "#ffcf7a"), path("M58 24 L112 64 L58 104 L78 64 Z")]),
+    # 개조 부품 카드: 톱니바퀴
+    "line_part": ("common", [at(gear(50, 8, W, "#0e2433"), 64, 64), circle(64, 64, 9, "#ffd27a")]),
     "line_far": ("common", [path("M64 6 L76 52 L122 64 L76 76 L64 122 L52 76 L6 64 L52 52 Z")]),
     "florain_e": ("florain", [at(pot(W, "#cf8a2a"), 64, 76, 1.15), line("M44 58 C36 46 52 38 44 24 M64 56 C56 44 72 34 64 18 M84 58 C76 46 92 38 84 24", c("florain"), 6)]),
 }

@@ -172,7 +172,7 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 	button.add_child(inner)
 	var dim := Color(0.58, 0.58, 0.66) if button.disabled else Color.WHITE
 	if relic:
-		inner.add_child(Chart.Emblem.new(option["title"], option["line"], option.get("icon", ""), option["kind"]))
+		inner.add_child(Chart.Emblem.new(option["title"], option["line"], option.get("icon", ""), option.get("kind", "part")))
 	var parts := _parts(option)
 	for part: Array in parts:
 		var label := add_label(Words.whole(part[0]), part[1], part[2] * dim, inner)

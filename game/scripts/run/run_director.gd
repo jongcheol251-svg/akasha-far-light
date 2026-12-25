@@ -28,6 +28,11 @@ var trial_wait: float = 0.0
 var trial_line: String = ""
 var hurt_here: bool = false
 var over: bool = false
+## 돌입 장면을 보여 준 지역
+var _shown_region: int = -1
+## 이번 전투가 시작된 때의 전투 시간
+var _fight_from: float = 0.0
+var _fight_hurt: bool = false
 ## 처음 하는 사람과 처음 쓰는 모험가의 조작 안내
 var lesson: Lesson = null
 
@@ -207,8 +212,58 @@ func enter(room: Dictionary) -> void:
 		_:
 			_furnish(kind)
 			_open_doors()
-	if state.toll:
+	if not _announce(kind) and state.toll:
 		_pay_toll()
+
+
+## 새 지역이면 돌입 장면, 전투 구역이면 돌입 띠. 보스는 대결 장면이 맡는다.
+## 돌입 장면을 띄웠으면 true. 그때는 통관 절차도 장면이 끝난 뒤에 한다
+func _announce(kind: String) -> bool:
+	var fresh := _shown_region != state.region
+	_shown_region = state.region
+	if kind == "boss" or not FightBanner.wanted():
+		return false
+	var words := _entry_words(kind)
+	if fresh and kind != "rest":
+		var intro := RegionIntro.meet(save, state)
+		intro.on_close = func() -> void:
+			if not words.is_empty():
+				FightBanner.enter(game, words, _entry_tone(kind), false)
+			if state.toll:
+				_pay_toll()
+		ui.open(intro)
+		return true
+	if not words.is_empty():
+		FightBanner.enter(game, words, _entry_tone(kind), true)
+	return false
+
+
+## 돌입 띠의 [큰 글, 작은 글]. 바로 싸우지 않는 구역은 빈 배열
+func _entry_words(kind: String) -> Array:
+	match kind:
+		"fight":
+			return ["돌입", "강한 적이 섞여 있습니다" if state.room.get("skull", false) else "%d번 구역" % state.number]
+		"mid":
+			return ["강적 출현", "쓰러뜨리면 더 좋은 유물을 얻습니다"]
+		"sealed":
+			return ["봉쇄 구역 돌입", "한 번도 맞지 않아야 보상을 얻습니다"]
+	return []
+
+
+func _entry_tone(kind: String) -> Color:
+	return Color(1.0, 0.48, 0.42) if kind in ["mid", "sealed"] or state.room.get("skull", false) else RegionIntro.TONES[state.region]
+
+
+## '전투 종료' 띠의 [큰 글, 작은 글]
+func _clear_words() -> Array:
+	var time := float(state.record["time"]) - _fight_from
+	@warning_ignore("integer_division")
+	var spent := "전투 시간 %d:%02d" % [int(time) / 60, int(time) % 60]
+	if not _fight_hurt:
+		spent += "  ·  한 번도 맞지 않음"
+	if state.room["kind"] == "boss" and chest.is_empty():
+		return ["보스 격파", "%s  ·  %s" % [boss_name() if state.region != 3 else "빛의 근원", spent]]
+	return ["전투 종료", spent]
 
 
 ## 계약 '통관 절차': 유물 하나를 내놓는다
@@ -312,6 +367,8 @@ func _roll_extras(kind: String) -> Dictionary:
 
 func _fight(plan: Array) -> void:
 	game.phase = Game.Phase.FIGHT
+	_fight_from = state.record["time"]
+	_fight_hurt = false
 	game.waves.begin(plan, RunRules.WAVE_BREAK, game.fight_rng.randi())
 
 
@@ -352,6 +409,7 @@ func notify(event: String, ctx: Dictionary) -> void:
 				lines.append(line)
 		"hurt":
 			hurt_here = true
+			_fight_hurt = true
 			state.record["taken"] += ctx["dealt"]
 			_charge(ctx["dealt"] / RunRules.CALL_TAKEN)
 		"kill":
@@ -433,6 +491,7 @@ func try_revive() -> float:
 
 func _cleared() -> void:
 	game.phase = Game.Phase.READY
+	FightBanner.clear(game, _clear_words(), state.room["kind"] == "boss" and chest.is_empty())
 	game.waves.reset()
 	for shot in game.projectiles:
 		shot.queue_free()
@@ -478,7 +537,9 @@ func _cleared() -> void:
 		_after_reward()
 		return
 	pending_reward = reward
-	game.sfx.play("reward")
+	# 화면이 있으면 '전투 종료' 소리가 보상 소리를 대신한다
+	if not FightBanner.wanted():
+		game.sfx.play("reward")
 	game.add_prop(_center(), {"label": Rewards.title(reward), "color": Rewards.color(reward), "shape": "orb", "data": {"role": "reward"},
 		"action": _take_reward})
 
@@ -1023,6 +1084,7 @@ func _open_chest() -> void:
 	chest = {"left": RunRules.CHEST_TIME, "prize": RunRules.CHEST_REWARDS[game.fight_rng.randi_range(0, RunRules.CHEST_REWARDS.size() - 1)].duplicate()}
 	chest["prize"]["amount"] = state.mods.stat("chest_reward", chest["prize"]["amount"])
 	_fight(EncounterBuilder.build(state.region, state.index, 0.6, 0, game.fight_rng))
+	FightBanner.enter(game, ["적 출현", "빨리 이길수록 상자에 많이 남습니다"], Color(1.0, 0.8, 0.4), false)
 
 
 func _setup_trial(lines: Array) -> void:
@@ -1036,7 +1098,8 @@ func _pick_trial(line: String, other: String) -> void:
 	give({"type": "relic", "line": line}, func() -> void:
 		trial_line = other
 		trial_wait = RunRules.TRIAL_GAP
-		_fight(EncounterBuilder.build(state.region, state.index, _scale(state.room), 0, game.fight_rng)))
+		_fight(EncounterBuilder.build(state.region, state.index, _scale(state.room), 0, game.fight_rng))
+		FightBanner.enter(game, ["시험 시작", "%s의 힘이 방해합니다" % Relics.LINES[other]["name"]], Relics.LINES[other]["color"], false))
 
 
 ## 버린 계열이 리샤가 선 자리를 때린다
@@ -1177,7 +1240,7 @@ func _pick_upgrade(done: Callable) -> void:
 		give({"type": "credits"}, done)
 		return
 	ui.ask({"title": "개조 부품", "guard": PICK_GUARD, "options": ids.map(func(id: String) -> Dictionary:
-			return {"title": Upgrades.ALL[id]["name"], "note": "개조", "line": Portraits.color("louis"), "text": Mods.describe(Upgrades.ALL[id])}),
+			return {"title": Upgrades.ALL[id]["name"], "note": "개조", "line": Portraits.color("louis"), "kind": "part", "text": Mods.describe(Upgrades.ALL[id])}),
 		"on_pick": func(i: int) -> void:
 			Companions.count(save, "louis", 1)
 			change_mods(func() -> void: state.mods.attach("upgrade", ids[i]))

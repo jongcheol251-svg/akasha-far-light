@@ -43,8 +43,12 @@ static func level(save: Save, who: String) -> int:
 	return points(save, who) / POINTS
 
 
+## 디버그판: 모두 합류한 것으로 친다. 저장에는 남기지 않는다
+static var all_joined: bool = false
+
+
 static func joined(save: Save, who: String) -> bool:
-	return save.data["crew"].get(who, false)
+	return all_joined or save.data["crew"].get(who, false)
 
 
 ## 한 일로 점수를 준다. 이번 판의 한도를 넘거나 이미 가득하면 false

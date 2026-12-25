@@ -29,7 +29,7 @@ func _initialize() -> void:
 		var title := file.get_basename()
 		var glyph := _glyph(FileAccess.get_file_as_string(from.path_join(file)), 6.2 if title.begins_with("line_") else 12.6)
 		if title.begins_with("line_"):
-			var line: Color = Relics.LINES[title.trim_prefix("line_")]["color"]
+			var line: Color = Relics.LINES.get(title.trim_prefix("line_"), {"color": Portraits.color("louis")})["color"]
 			_save(_glyph(FileAccess.get_file_as_string(from.path_join(file)), 11.5), "glyph/" + title)
 			_save(_over(_disc(line.darkened(0.35), line.darkened(0.75), 8.5, false), glyph), title)
 			_save(_disc(line.darkened(0.28).lerp(Color(0.2, 0.15, 0.4), 0.15), line.darkened(0.8).lerp(Color(0.08, 0.05, 0.2), 0.4), 16.0, true), "disc/" + title.trim_prefix("line_"))

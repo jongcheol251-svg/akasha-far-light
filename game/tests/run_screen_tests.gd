@@ -1,0 +1,298 @@
+extends SceneTree
+## 실제 화면을 열어 보는 시험: 보상 카드에 글과 그림이 빠짐없이 나오는가, 지도 굴리기, 돌입과 전투 종료 연출.
+## 다른 시험은 고르는 화면을 흉내만 내므로(FakeUi) 카드가 비어 있어도 알지 못한다. 그 틈을 여기서 막는다.
+## 실행: Godot --headless --fixed-fps 60 --path game --script res://tests/run_screen_tests.gd
+
+var folder := "user://test_screens_%d/" % OS.get_process_id()
+var checks: int = 0
+var failures: int = 0
+var app: App
+
+
+func _initialize() -> void:
+	_go()
+
+
+func _go() -> void:
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root.content_scale_size = Vector2i(1280, 720)
+	DirAccess.make_dir_recursive_absolute(folder)
+	await process_frame
+	await _cards()
+	await _map()
+	await _banners()
+	await _debug()
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder + file)
+	DirAccess.remove_absolute(folder)
+	print("검사 %d개, 실패 %d개" % [checks, failures])
+	OS.delay_msec(200)
+	await process_frame
+	quit(1 if failures > 0 else 0)
+
+
+func _check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("실패 %s" % what)
+
+
+func _open(hero: String = "lisha") -> void:
+	app = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "%s.json" % hero
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	app.save.data["crew"][hero] = true
+	app.save.data["hero"] = hero
+	app.start_run(4)
+	app.screens.close()
+
+
+func _shut() -> void:
+	app.run.over = true
+	app.game.sfx.stop_all()
+	root.remove_child(app)
+	app.queue_free()
+	await process_frame
+
+
+# --- 보상 카드 ---
+
+func _cards() -> void:
+	for hero: String in Heroes.ALL:
+		await _open(hero)
+		_check(app.run.state.hero == hero, "%s(으)로 시작" % hero)
+		_give(hero, {"type": "upgrade"}, "개조 부품")
+		for line: String in Relics.LINES:
+			_give(hero, {"type": "relic", "line": line}, "%s 유물" % Relics.LINES[line]["name"])
+		_give(hero, {"type": "resonance", "amount": 1}, "공명석")
+		for kind: String in ["shop", "fountain", "garden", "story", "link", "hub", "rest"]:
+			app.run.enter(app.run._spec(kind, 3))
+			for prop: Prop in app.game.props.duplicate():
+				if is_instance_valid(prop) and prop.enabled and prop.action.is_valid() and prop.data.get("role", "") != "door":
+					prop.use()
+					if app.screens.current is ChoiceScreen:
+						_look("%s %s %s" % [hero, kind, prop.label])
+					app.screens.close()
+		await _shut()
+
+
+func _give(hero: String, reward: Dictionary, title: String) -> void:
+	app.run.give(reward, Callable())
+	var screen := app.screens.current as ChoiceScreen
+	if screen == null:
+		_check(reward.get("line", "") != "" and Relics.LINES[reward["line"]].get("special", false), "%s: %s 고르는 화면이 열림" % [hero, title])
+		return
+	_look("%s %s" % [hero, title])
+	screen._pick(0)
+	app.screens.close()
+
+
+## 카드마다 제목과 설명이 있고, 아이콘 파일이 있다
+func _look(what: String) -> void:
+	var screen := app.screens.current as ChoiceScreen
+	var options: Array = screen.request["options"]
+	var said := screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	said.append_array(screen.buttons.map(func(b: Button) -> String: return b.text))
+	var all := _plain("\n".join(said))
+	for option: Dictionary in options:
+		_check(option["title"] != "" and all.contains(_plain(Keys.say(Words.josa(option["title"])))), "%s: '%s' 카드의 글" % [what, option["title"]])
+		if option.has("line"):
+			_check(option.get("text", "") != "", "%s: '%s' 카드의 설명" % [what, option["title"]])
+			_check(option.has("kind"), "%s: '%s' 카드의 계열" % [what, option["title"]])
+			for path: String in ["disc/%s" % option.get("kind", ""), "glyph/line_%s" % option.get("kind", ""), "line_%s" % option.get("kind", "")]:
+				_check(ResourceLoader.exists("res://assets/icons/%s.png" % path), "%s: 그림 %s" % [what, path])
+			_check(option.get("icon", "") == "" or ResourceLoader.exists(option["icon"]), "%s: 그림 %s" % [what, option.get("icon", "")])
+
+
+## 띄어쓰기와 줄바꿈을 막는 보이지 않는 글자를 뺀다
+func _plain(text: String) -> String:
+	return text.replace("\u2060", "").replace(" ", "")
+
+
+# --- 지도 ---
+
+func _map() -> void:
+	await _open()
+	app.screens.open(MapScreen.new())
+	await process_frame
+	await process_frame
+	var view := (app.screens.current as MapScreen).view
+	var nodes: Array = app.run.state.map["nodes"]
+	_check(view.length() > view.size.y * 2.0, "지도가 창보다 두 배 넘게 길다")
+	var near := INF
+	for a: Dictionary in nodes:
+		for b: Dictionary in nodes:
+			if a["id"] < b["id"]:
+				near = minf(near, view.place(a).distance_to(view.place(b)))
+	_check(near > MapView.PLACE * 3.0, "가장 가까운 두 방 사이 %.0f" % near)
+	_check(Rect2(Vector2.ZERO, view.size).has_point(view.place(nodes[0])), "열면 지금 있는 방이 보임")
+	_check(not Rect2(Vector2.ZERO, view.size).has_point(view.place(nodes[-1])), "보스는 굴려야 보임")
+	var start := view.scroll
+	_wheel(view, MOUSE_BUTTON_WHEEL_UP)
+	for i in 30:
+		await process_frame
+	_check(view.scroll < start - 50.0, "휠로 위로")
+	view.move(-99999.0)
+	for i in 60:
+		await process_frame
+	_check(Rect2(Vector2.ZERO, view.size).has_point(view.place(nodes[-1])) and view.scroll < 1.0, "끝까지 올리면 보스가 보임")
+	# 끌면 움직이기만 하고 고르지 않는다. 가만히 누르면 고른다
+	var spot := view.place(nodes[-1])
+	_mouse(view, spot, true)
+	var drag := InputEventMouseMotion.new()
+	drag.position = spot - Vector2(0, 40)
+	drag.relative = Vector2(0, -40)
+	view._gui_input(drag)
+	_mouse(view, spot - Vector2(0, 40), false)
+	_check(view.scroll > 30.0 and app.run.state.goal == -1, "끌어서 움직이기")
+	spot = view.place(nodes[-1])
+	_mouse(view, spot, true)
+	_mouse(view, spot, false)
+	_check(app.run.state.goal == nodes.size() - 1, "눌러서 목적지 정하기")
+	# 오른쪽의 작은 지도
+	_mouse(view, Vector2(view.size.x - 8.0, view.size.y - 12.0), true)
+	_mouse(view, Vector2(view.size.x - 8.0, view.size.y - 12.0), false)
+	_check(view.aim > view.length() * 0.4, "작은 지도를 눌러 아래로")
+	Input.action_press(&"move_up")
+	for i in 20:
+		await process_frame
+	Input.action_release(&"move_up")
+	_check(view.aim < view._limit() - 50.0, "키로 위로")
+	app.screens.close()
+	app.run._open_region(3)
+	app.run.enter(app.run._spec("hub", 1))
+	app.screens.open(MapScreen.new())
+	for i in 5:
+		await process_frame
+	_check((app.screens.current as MapScreen).view.scroll == 0.0, "외우주 지도는 한 화면")
+	app.screens.close()
+	await _shut()
+
+
+func _wheel(view: MapView, which: MouseButton) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = which
+	event.pressed = true
+	event.factor = 1.0
+	view._gui_input(event)
+
+
+func _mouse(view: MapView, at: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = at
+	view._gui_input(event)
+
+
+# --- 돌입과 전투 종료 ---
+
+func _banner() -> FightBanner:
+	return app.game.hud.get_node_or_null("FightBanner") as FightBanner
+
+
+func _until_open() -> void:
+	for i in 400:
+		if app.screens.current == null:
+			return
+		await process_frame
+
+
+func _banners() -> void:
+	await _open()
+	_check(_banner() == null, "화면이 없으면 뜨지 않음")
+	FightBanner.forced = true
+	app.run._shown_region = -1
+	app.run.enter(app.run.state.room)
+	var intro := app.screens.current as RegionIntro
+	_check(intro != null and app.game.frozen and intro.total == RegionIntro.LONG, "처음 가는 지역은 길게, 싸움은 멈춤")
+	await _until_open()
+	_check(app.screens.current == null and not app.game.frozen and _banner() != null and _banner().title == "돌입", "장면이 끝나면 돌입 띠")
+	_check(app.game.sfx.played.get("arrive", 0) == 1 and app.game.sfx.played.get("dive", 0) >= 1, "도착과 돌입 소리")
+	for i in 150:
+		await process_frame
+	_check(_banner() == null, "띠는 저절로 사라짐")
+	for item: Array in [["fight", "돌입"], ["mid", "강적 출현"], ["sealed", "봉쇄 구역 돌입"], ["shop", ""], ["rest", ""]]:
+		app.run.enter(app.run._spec(item[0], 6))
+		_check(app.screens.current == null, "%s: 같은 지역에서는 돌입 장면이 없음" % item[0])
+		_check(_banner() == null if item[1] == "" else _banner() != null and _banner().title == item[1] and _banner().covered, "%s 띠" % item[0])
+		if _banner() != null:
+			_banner().free()
+	# 적이 나타나기 전에 화면이 다 열린다
+	_check(FightBanner.OPEN < 0.6, "적의 등장 표시 1초 안에 판이 걷힘")
+	for kind: String in ["fight", "boss"]:
+		app.run.enter(app.run._spec(kind, 6, {"reward": {"type": "credits"}}))
+		app.screens.close()
+		for i in 5:
+			await physics_frame
+		for enemy in app.game.enemies:
+			enemy.queue_free()
+		app.game.enemies.clear()
+		app.run._cleared()
+		var banner := _banner()
+		_check(banner.ending and banner.title == ("보스 격파" if kind == "boss" else "전투 종료") and banner.note.contains("전투 시간") and banner.note.contains("한 번도 맞지 않음"), "%s: 끝을 알리는 띠" % kind)
+		_check(Engine.time_scale < 0.5, "%s: 마지막 순간은 느리게" % kind)
+		for i in 90:
+			await process_frame
+		_check(Engine.time_scale == 1.0, "%s: 원래 빠르기로 돌아옴" % kind)
+	# 느려진 동안 나가도 빠르기가 돌아온다
+	app.run._cleared()
+	_check(Engine.time_scale < 0.5, "다시 느려짐")
+	_banner().free()
+	_check(Engine.time_scale == 1.0, "도중에 사라져도 원래 빠르기")
+	Feedback.shake_scale = 0.0
+	app.run._cleared()
+	_check(Engine.time_scale == 1.0 and _banner() != null, "화면 흔들림을 끄면 느려지지 않음")
+	Feedback.shake_scale = 1.0
+	# 통관 절차는 돌입 장면이 끝난 뒤에
+	app.run.state.mods.attach("relic", Relics.ALL.keys()[0])
+	app.run.state.toll = true
+	app.run._open_region(1)
+	app.run.enter(app.run._spec("empty", 1, {"node": 0}))
+	_check(app.screens.current is RegionIntro, "새 지역의 돌입 장면")
+	(app.screens.current as RegionIntro).clock = 1.0
+	(app.screens.current as RegionIntro).skip()
+	for i in 90:
+		if app.screens.current is ChoiceScreen:
+			break
+		await process_frame
+	_check(app.screens.current is ChoiceScreen, "장면 뒤에 통관 절차")
+	app.screens.current._pick(0)
+	app.screens.close()
+	_check(not app.run.state.toll and not app.game.frozen, "내놓으면 이어서 진행")
+	FightBanner.forced = false
+	await _shut()
+
+
+# --- 디버그판 ---
+
+func _debug() -> void:
+	_check(not App.debug_marked() and not Companions.all_joined, "평소에는 디버그판이 아님")
+	app = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.use_debug()
+	_check(app.save_path == App.DEBUG_SAVE and app.save_path != "user://save.json", "저장을 따로 씀")
+	app.save_path = folder + "debug.json"
+	root.add_child(app)
+	await process_frame
+	_check(app.screens.current.request["body"].contains("디버그판"), "타이틀에 디버그판이라고 알림")
+	app.save.wipe()
+	_check(MetaRules.heroes(app.save).size() == Heroes.ALL.size() and Heroes.ALL.size() == 9, "아홉 명 모두 출발 가능")
+	app.come_home()
+	await process_frame
+	app.screens.close()
+	_check(app.game.props.size() == Harbor.STATIONS.size(), "항구에 남은 사람이 없음")
+	app.go_ship()
+	await process_frame
+	app.screens.close()
+	_check(app.game.props.size() == Ship.STATIONS.size() + 8, "여덟 명이 탐사선에 있음 (%d)" % app.game.props.size())
+	for id: String in Heroes.ALL:
+		_check(MetaRules.pick_hero(app.save, id), "%s 고르기" % id)
+		app.start_run(7)
+		_check(app.run.state.hero == id and app.game.hero != null, "%s(으)로 출발" % id)
+		app.screens.close()
+	_check(app.save.data["crew"].is_empty(), "저장에는 합류한 것으로 남기지 않음")
+	await _shut()
+	Companions.all_joined = false

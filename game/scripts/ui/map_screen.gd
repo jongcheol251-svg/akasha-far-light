@@ -22,7 +22,7 @@ func build() -> void:
 	box.add_child(body)
 	view = MapView.new()
 	view.run = run
-	view.custom_minimum_size = Vector2(620, 560)
+	view.custom_minimum_size = Vector2(700, 580)
 	view.hovered.connect(_describe)
 	view.picked.connect(_pick)
 	body.add_child(view)
@@ -53,7 +53,7 @@ func _tell(id: int) -> void:
 		return
 	if id < 0:
 		_title.text = "항로 지도"
-		_about.text = "구역에 마우스를 올리면 설명을 볼 수 있습니다. 구역을 누르면 목적지로 정해지고, 그쪽으로 가는 문에 ▶ 표시가 나타납니다."
+		_about.text = "구역에 마우스를 올리면 설명을 볼 수 있습니다. 구역을 누르면 목적지로 정해지고, 그쪽으로 가는 문에 ▶ 표시가 나타납니다. 지도는 휠이나 위아래 키로 움직일 수 있고, 잡고 끌어도 됩니다."
 		return
 	var node: Dictionary = state.map["nodes"][id]
 	var icon := RunMap.icon(node)
@@ -92,6 +92,9 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"relic_list"):
 		get_viewport().set_input_as_handled()
 		_open_mods()
+	elif [&"ui_up", &"ui_down", &"move_up", &"move_down"].any(func(action: StringName) -> bool: return event.is_action(action)):
+		# 지도를 굴리는 키. 움직이는 일은 MapView가 한다
+		get_viewport().set_input_as_handled()
 
 
 ## 그림의 뜻
