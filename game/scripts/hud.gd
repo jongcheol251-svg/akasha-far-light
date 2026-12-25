@@ -51,6 +51,9 @@ func setup(owner_game: Game) -> void:
 	pause_box.add_child(title)
 	pause_focus = _button(pause_box, "계속", game.set_paused.bind(false))
 	pause_focus.focus_mode = Control.FOCUS_ALL
+	if game.on_menu.is_valid():
+		for item: Array in [["지난 대화", "log"], ["설정", "settings"]]:
+			_button(pause_box, item[0], game.on_menu.bind(item[1])).focus_mode = Control.FOCUS_ALL
 	_button(pause_box, "타이틀로" if game.on_quit.is_valid() else "종료", game.quit_game).focus_mode = Control.FOCUS_ALL
 
 
@@ -98,6 +101,7 @@ func _process(_delta: float) -> void:
 
 
 func _text(pos: Vector2, text: String, size: int = 20, color: Color = Color.WHITE) -> void:
+	text = Keys.say(text)
 	# pos는 글자의 가운데 아래
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var at := pos - Vector2(width * 0.5, 0)
@@ -231,6 +235,7 @@ func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 	if sub != "":
 		_text(Vector2(rect.get_center().x, at.y + 16), sub, 15, Color(1.0, 0.92, 0.55))
 	# 단추 이름표
+	key = Keys.say(key)
 	var wide := maxf(font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12.0, 24.0)
 	var tag := Rect2(rect.get_center().x - wide * 0.5, rect.end.y - 10, wide, 19)
 	plate(tag, Color(0.08, 0.09, 0.15, 0.95), Color(1.0, 0.86, 0.4, 0.9) if bright else Color(0.7, 0.74, 0.85, 0.7), 6)
@@ -284,9 +289,11 @@ func _draw_gauge(rect: Rect2, gauge: Dictionary) -> void:
 
 ## 전투 시작 전 왼쪽 위 조작 안내
 func _draw_guide() -> void:
-	var lines: Array[String] = ["W A S D  이동      마우스  바라보기"]
+	var move := "왼쪽 스틱  이동      오른쪽 스틱  바라보기" if Keys.pad else "%s %s %s %s  이동      마우스  바라보기" % ["move_up", "move_left", "move_down", "move_right"].map(func(a: String) -> String: return Keys.label(a))
+	var lines: Array[String] = [move]
 	lines.append_array(game.hero.guide())
-	lines.append_array(["SPACE  대쉬 (잠시 무적)", "F  상호작용      Esc  일시정지"])
+	lines.append_array(["SPACE  대쉬 (잠시 무적)", "F  상호작용      %s  일시정지" % Keys.label("pause")])
+	lines.assign(lines.map(Keys.say))
 	var wide := 0.0
 	for text in lines:
 		wide = maxf(wide, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)

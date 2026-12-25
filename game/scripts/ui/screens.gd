@@ -6,6 +6,9 @@ extends CanvasLayer
 
 var app: App
 var current: Screen = null
+## 게임을 켠 뒤에 들은 말. 지난 대화 화면이 보여 준다
+var spoken: Array[Dictionary] = []
+const SPOKEN_MAX := 80
 
 
 func _init() -> void:
@@ -33,6 +36,14 @@ func open(screen: Screen) -> void:
 	screen.focus_first()
 	if app.game != null:
 		app.game.set_frozen(true)
+
+
+func hear(who: String, title: String, text: String) -> void:
+	if not spoken.is_empty() and spoken[-1]["text"] == text:
+		return
+	spoken.append({"who": who, "title": title, "text": text})
+	if spoken.size() > SPOKEN_MAX:
+		spoken.pop_front()
 
 
 func close() -> void:

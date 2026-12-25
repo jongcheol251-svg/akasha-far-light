@@ -73,7 +73,7 @@ static func _style(color: Color, margin: float) -> StyleBoxFlat:
 
 func add_label(text: String, size_value: int = 20, color: Color = Color.WHITE, parent: Container = null) -> Label:
 	var label := Label.new()
-	label.text = Words.josa(text.replace("(임시) ", ""))
+	label.text = Keys.say(Words.josa(text.replace("(임시) ", "")))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", size_value)
 	label.add_theme_color_override("font_color", color)
@@ -83,7 +83,7 @@ func add_label(text: String, size_value: int = 20, color: Color = Color.WHITE, p
 
 func add_button(text: String, action: Callable, parent: Container = null) -> Button:
 	var button := Button.new()
-	button.text = text
+	button.text = Keys.say(text)
 	button.pressed.connect(action)
 	(parent if parent != null else box).add_child(button)
 	buttons.append(button)
@@ -123,6 +123,7 @@ func speak(who: String, mood: String, title: String, text: String) -> void:
 			_face.offset_top = -TALK_BOTTOM - 2.0 - FACE_SIZE
 			_face.offset_bottom = -TALK_BOTTOM - 2.0
 		_face.texture = face
+	screens.hear(who, title, text)
 	add_label(title, 26, tint).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var label := add_label(text, 21, Color(0.95, 0.96, 1.0))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -148,12 +149,12 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if guard > 0.0 and (event is InputEventKey or event is InputEventMouseButton):
+	if guard > 0.0 and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"pause") and can_cancel:
+	if (event.is_action_pressed(&"pause") or (event is InputEventJoypadButton and event.is_action_pressed(&"ui_cancel"))) and can_cancel:
 		get_viewport().set_input_as_handled()
 		close()
 	elif event is InputEventKey and event.pressed and not event.echo:

@@ -43,6 +43,8 @@ var fight_rng := RandomNumberGenerator.new()
 var frozen: bool = false
 ## 있으면 '종료' 단추가 게임을 끄는 대신 부른다
 var on_quit: Callable = Callable()
+## 일시정지 창에서 다른 화면을 여는 함수("log" 또는 "settings"). 앱이 넣는다
+var on_menu: Callable = Callable()
 var room_root: Node3D
 var terrain: Terrain
 ## 2.5D 화면. 화면이 없는 시험에서는 비어 있다
@@ -274,7 +276,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if input.cursor_override != null:
 		input.cursor = input.cursor_override
+	elif Keys.pad:
+		input.read_pad()
+		input.cursor = input.pad_cursor(hero.position, hero.facing, enemies)
 	else:
+		input.stick = Vector2.ZERO
 		input.cursor = camera_rig.floor_point(get_viewport().get_mouse_position())
 	_tick(delta)
 	input.end_tick()

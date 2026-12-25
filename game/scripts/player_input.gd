@@ -11,6 +11,14 @@ var pressed: Dictionary = {}
 var cursor: Vector3 = Vector3.ZERO
 ## 시험용: Vector3를 넣으면 마우스 대신 사용
 var cursor_override: Variant = null
+## 게임패드의 두 스틱. 매 틱 read_pad가 읽는다
+var stick: Vector2 = Vector2.ZERO
+var aim: Vector2 = Vector2.ZERO
+const DEAD := 0.3
+## 조준을 도와줄 거리와 각도(도): 오른쪽 스틱을 밀 때와 밀지 않을 때
+const PAD_REACH := 11.0
+const PAD_NARROW := 16.0
+const PAD_WIDE := 60.0
 
 
 func handle(event: InputEvent) -> void:
@@ -18,6 +26,9 @@ func handle(event: InputEvent) -> void:
 		if not event.is_action(action):
 			continue
 		if event.is_action_pressed(action):
+			# 방아쇠는 눌린 채로도 신호가 이어지므로 처음 한 번만 센다
+			if event is InputEventJoypadMotion and held.has(action):
+				continue
 			held[action] = true
 			pressed[action] = true
 		elif event.is_action_released(action):
@@ -34,9 +45,37 @@ func was_pressed(action: StringName) -> bool:
 
 ## 누르고 있는 이동 방향(화면 기준, 길이 1 또는 0)
 func move_dir() -> Vector3:
+	if stick.length() > DEAD:
+		return Vector3(stick.x, 0, stick.y).normalized()
 	var x := int(is_held(&"move_right")) - int(is_held(&"move_left"))
 	var z := int(is_held(&"move_down")) - int(is_held(&"move_up"))
 	return Vector3(x, 0, z).normalized()
+
+
+func read_pad() -> void:
+	stick = Vector2.ZERO
+	aim = Vector2.ZERO
+	for id in Input.get_connected_joypads():
+		var left := Vector2(Input.get_joy_axis(id, JOY_AXIS_LEFT_X), Input.get_joy_axis(id, JOY_AXIS_LEFT_Y))
+		var right := Vector2(Input.get_joy_axis(id, JOY_AXIS_RIGHT_X), Input.get_joy_axis(id, JOY_AXIS_RIGHT_Y))
+		stick = left if left.length() > stick.length() else stick
+		aim = right if right.length() > aim.length() else aim
+
+
+## 게임패드의 겨눈 자리. 오른쪽 스틱, 걷는 쪽, 보던 쪽 순으로 방향을 정하고 그쪽의 가까운 적에게 붙인다
+func pad_cursor(from: Vector3, facing: Vector3, foes: Array[Enemy]) -> Vector3:
+	var pushed := aim.length() > DEAD
+	var dir := Vector3(aim.x, 0, aim.y).normalized() if pushed else (move_dir() if move_dir() != Vector3.ZERO else facing)
+	var limit := cos(deg_to_rad(PAD_NARROW if pushed else PAD_WIDE))
+	var best := INF
+	var out := from + dir * (2.0 + 5.0 * aim.length() if pushed else 5.0)
+	for enemy in foes:
+		var away := Shapes.flat_distance(from, enemy.position)
+		if not enemy.targetable or enemy.dead or away > PAD_REACH or away >= best or Shapes.flat_dir(from, enemy.position, dir).dot(dir) < limit:
+			continue
+		best = away
+		out = Vector3(enemy.position.x, 0, enemy.position.z)
+	return out
 
 
 func end_tick() -> void:

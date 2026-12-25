@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_screens]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_screens]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -825,6 +825,127 @@ func _m_assist() -> void:
 	save.data["settings"]["assist"] = false
 	run.enter(run._spec("shop", 7))
 	_check(run.state.mods.of_source("assist").is_empty(), "끄면 떨어짐")
+
+
+# --- 조작 바꾸기, 게임패드, 지난 대화 ---
+
+func _joy(button: JoyButton, down: bool = true) -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = down
+	return event
+
+
+func _axis(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = value
+	return event
+
+
+func _m_input() -> void:
+	Keys.pad = false
+	Keys.apply({})
+	_check(Keys.say("Q를 누른 채 좌클릭, F  상호작용") == "Q를 누른 채 좌클릭, F  상호작용", "처음 배치면 글이 그대로")
+	for item: Array in Keys.LIST:
+		_check(Keys.label(item[0], false) == item[2], "처음 키 이름: %s = %s" % [item[1], Keys.label(item[0], false)])
+	# 바꾸기, 맞바꾸기, 저장된 모양 그대로 되살리기
+	var saved := {}
+	_check(Keys.assign(saved, "skill_q", ["key", KEY_C]) == "", "빈 키로 바꾸기")
+	_check(Keys.say("Q를 누르면, (Q)로 던집니다. FQ와 Q2는 그대로") == "C를 누르면, (C)로 던집니다. FQ와 Q2는 그대로", "글도 바뀜: " + Keys.say("Q를 누르면, (Q)로 던집니다. FQ와 Q2는 그대로"))
+	_check(Keys.assign(saved, "skill_e", ["mouse", 1]) == "attack" and Keys.now("attack") == ["key", int(KEY_E)], "쓰던 키는 서로 맞바꿈")
+	_check(Keys.say("E를 누른 채 좌클릭으로") == "좌클릭을 누른 채 E로", "맞바꾼 글과 조사: " + Keys.say("E를 누른 채 좌클릭으로"))
+	var copy: Dictionary = JSON.parse_string(JSON.stringify(saved))
+	Keys.apply({})
+	Keys.apply(copy)
+	_check(Keys.label("skill_q", false) == "C" and Keys.label("skill_e", false) == "좌클릭", "저장했다가 읽어도 같음")
+	var press := InputEventKey.new()
+	press.physical_keycode = KEY_C
+	press.pressed = true
+	var input := PlayerInput.new()
+	input.handle(press)
+	_check(input.was_pressed(&"skill_q"), "바꾼 키가 눌림")
+	for code: Key in Keys.TAKEN:
+		press.physical_keycode = code
+		_check(Keys.read(press).is_empty(), "쓸 수 없는 키: " + OS.get_keycode_string(code))
+	Keys.apply({})
+	_check(Keys.say("Q") == "Q" and Keys.label("attack") == "좌클릭", "되돌리기")
+	# 게임패드
+	Keys.use_pad(true)
+	_check(Keys.say("좌클릭을 누르세요. F로 줍기") == "RT를 누르세요. X로 줍기", "게임패드의 단추 이름: " + Keys.say("좌클릭을 누르세요. F로 줍기"))
+	input = PlayerInput.new()
+	for value: float in [0.7, 0.9, 1.0]:
+		input.handle(_axis(JOY_AXIS_TRIGGER_RIGHT, value))
+	_check(input.was_pressed(&"attack") and input.is_held(&"attack"), "방아쇠로 공격")
+	input.end_tick()
+	input.handle(_axis(JOY_AXIS_TRIGGER_RIGHT, 0.95))
+	_check(not input.was_pressed(&"attack") and input.is_held(&"attack"), "누르고 있는 방아쇠는 다시 세지 않음")
+	input.handle(_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0))
+	_check(not input.is_held(&"attack"), "방아쇠를 놓음")
+	for action: String in Keys.PAD:
+		if Keys.PAD[action][0] == "b" and action in PlayerInput.ACTIONS.map(func(a: StringName) -> String: return a):
+			input.handle(_joy(Keys.PAD[action][1]))
+			_check(input.was_pressed(action), "게임패드 단추: " + action)
+			input.handle(_joy(Keys.PAD[action][1], false))
+	input.stick = Vector2(0.6, -0.6)
+	_near(input.move_dir().length(), 1.0, "스틱으로 이동")
+	await _room(_fresh())
+	var foe := _foe(Vector3(0.6, 0, 5))
+	var foes: Array[Enemy] = [foe]
+	input.stick = Vector2.ZERO
+	_check(input.pad_cursor(Vector3.ZERO, Vector3(0, 0, 1), foes) == Vector3(0.6, 0, 5), "바라보는 쪽의 적을 겨눔")
+	input.aim = Vector2(1, 0)
+	_check(input.pad_cursor(Vector3.ZERO, Vector3(0, 0, 1), foes).x > 5.0, "오른쪽 스틱이 우선")
+	input.aim = Vector2(0.05, 1)
+	_check(input.pad_cursor(Vector3.ZERO, Vector3(1, 0, 0), foes) == Vector3(0.6, 0, 5), "오른쪽 스틱도 가까운 적에 붙음")
+	Keys.use_pad(false)
+	# 화면: 조작 바꾸기, 지난 대화
+	await _drop()
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "input.json"
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	app.go_ship()
+	await process_frame
+	app.open_station("talk", {"who": "boden"})
+	await process_frame
+	app.screens.close()
+	_press(&"pause")
+	await process_frame
+	_check(app.game.paused, "일시정지")
+	app.game.on_menu.call("log")
+	await process_frame
+	_check(app.screens.current is LogScreen and app.screens.spoken.size() == 1, "지난 대화가 남음")
+	_press(&"pause")
+	await process_frame
+	_check(app.screens.current == null and app.game.paused, "닫으면 일시정지 창으로")
+	app.game.on_menu.call("settings")
+	await process_frame
+	app.screens.current._open_keys()
+	await process_frame
+	var screen := app.screens.current as KeysScreen
+	_check(_reachable(screen).size() >= screen.buttons.size(), "방향키로 모든 칸에 닿음")
+	screen._wait("dash")
+	_key(KEY_V)
+	await process_frame
+	_check(app.save.data["settings"]["keys"].get("dash", []) == ["key", int(KEY_V)] and Keys.label("dash", false) == "V", "화면에서 바꾸기")
+	screen._wait("dash")
+	_key(KEY_ESCAPE)
+	await process_frame
+	_check(app.screens.current == screen and Keys.label("dash", false) == "V", "ESC는 바꾸기만 그만둠")
+	screen.close()
+	await process_frame
+	_check(app.screens.current is SettingsScreen, "닫으면 설정으로")
+	app.screens.current.close()
+	await process_frame
+	_check(app.screens.current == null and app.game.paused, "설정을 닫으면 일시정지 창으로")
+	var disk := Save.new(app.save_path)
+	disk.read()
+	_check(disk.data["settings"]["keys"].has("dash"), "바꾼 키를 저장")
+	Keys.apply({})
+	app.queue_free()
+	await process_frame
 
 
 # --- 화면: 키보드와 마우스 ---

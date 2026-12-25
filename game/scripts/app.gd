@@ -18,6 +18,7 @@ func _ready() -> void:
 	screens = Screens.new()
 	screens.app = self
 	add_child(screens)
+	Input.joy_connection_changed.connect(_pad_changed)
 	show_title()
 
 
@@ -33,6 +34,7 @@ func apply_settings() -> void:
 	Actor.flash_enabled = settings["flash"]
 	Hero.timing_scale = 1.5 if settings["easy_timing"] else 1.0
 	Boden.chat_on = settings["chat"]
+	Keys.apply(settings["keys"])
 	Look.on = settings["dots"]
 	Look.pitch = 45.0 if settings["low_camera"] else Balance.CAMERA_PITCH
 	if game != null and game.stage != null:
@@ -73,9 +75,9 @@ func resume() -> void:
 		go_ship()
 
 
-func open_settings() -> void:
+func open_settings(back: Callable = show_title) -> void:
 	var screen := SettingsScreen.new()
-	screen.on_close = show_title
+	screen.on_close = back
 	screens.open(screen)
 
 
@@ -102,6 +104,7 @@ func _open_game(host: RoomHost) -> void:
 	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	game.host = host
 	game.on_quit = show_title
+	game.on_menu = _open_from_pause
 	if host is RunDirector:
 		(host as RunDirector).attach_to(game)
 	elif host != null:
@@ -109,6 +112,32 @@ func _open_game(host: RoomHost) -> void:
 	add_child(game)
 	for player in game.sfx.get_children():
 		(player as AudioStreamPlayer).bus = &"SFX"
+
+
+## 일시정지 창에서 여는 화면. 닫으면 다시 일시정지 창이다
+func _open_from_pause(what: String) -> void:
+	var back := func() -> void: game.hud.pause_focus.grab_focus()
+	if what == "settings":
+		open_settings(back)
+	else:
+		var screen := LogScreen.new()
+		screen.on_close = back
+		screens.open(screen)
+
+
+## 마지막에 만진 것이 게임패드인지 키보드인지에 따라 화면의 키 이름이 바뀐다
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		Keys.use_pad(true)
+	elif event is InputEventKey or event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 3.0):
+		Keys.use_pad(false)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if Keys.pad else Input.MOUSE_MODE_VISIBLE
+
+
+func _pad_changed(_id: int, connected: bool) -> void:
+	# 게임패드가 빠지면 싸움을 멈춘다
+	if not connected and Keys.pad and game != null and not game.paused and not game.frozen and game.phase in [Game.Phase.STARTING, Game.Phase.FIGHT]:
+		game.set_paused(true)
 
 
 func start_training() -> void:

@@ -31,6 +31,7 @@ func build() -> void:
 		choice.button_pressed = app.save.data["settings"][item[0]]
 		choice.toggled.connect(func(on: bool) -> void: _change(item[0], on))
 		box.add_child(choice)
+	add_button("조작 바꾸기", _open_keys)
 	add_button("닫기", close)
 
 
@@ -50,6 +51,16 @@ func _slider(title: String, key: String) -> void:
 func _change(key: String, value: Variant) -> void:
 	app.save.data["settings"][key] = value
 	app.apply_settings()
+
+
+func _open_keys() -> void:
+	app.save.write()
+	var screen := KeysScreen.new()
+	var back := on_close
+	# 이 화면은 곧 사라지므로 앱을 따로 붙들어 둔다
+	var to := app
+	screen.on_close = func() -> void: to.open_settings(back)
+	screens.open(screen)
 
 
 func close() -> void:
