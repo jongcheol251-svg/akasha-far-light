@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><style>*{margin:0;box-sizing:border-box}body{background:#14161f;color:#fff;font-family:"Noto Sans KR";padding:20px;width:1400px}h1{font-size:28px;margin-bottom:12px}.g{display:grid;grid-template-columns:1fr 1fr;gap:14px}figure{position:relative}img{width:100%;display:block;border-radius:4px}figcaption{font-size:17px;font-weight:700;margin:2px 0 6px}</style><h1></h1><div class="g"></div><script>
+const q=new URLSearchParams(location.search),m=q.get('m');const N={A:'A  항해 계기판',B:'B  별자리 항해도',C:'C  인물의 색',D:'D  고요한 창'},K={talk:'대화',choice:'선택지',fight:'전투',relic:'유물 고르기',title:'제목 화면'};
+const f=(s,t)=>document.querySelector('.g').insertAdjacentHTML('beforeend',`<figure><figcaption>${t}</figcaption><img src="${s}"></figure>`);
+if(N[m]){document.querySelector('h1').textContent='시안 '+N[m];for(const k in K)f(`../shots/${m}_${k}.png`,K[k])}
+else{document.querySelector('h1').textContent=K[m];if(m!='choice')f(`../now/${m}.png`,'지금');for(const k in N)f(`../shots/${k}_${m}.png`,N[k])}
+</script>

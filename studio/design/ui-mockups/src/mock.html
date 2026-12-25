@@ -1,0 +1,181 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>UI 시안</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;height:720px;overflow:hidden;background:#000;color:#f2f4fb;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;position:relative}
+.bg{position:absolute;inset:0;background-size:cover}
+.abs,.abs2{position:absolute}
+.serif{font-family:"Noto Serif KR",serif}
+svg{display:block}
+.k{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 6px;font-size:12px;line-height:18px;margin-right:5px;font-weight:600}
+.hint{font-size:13px;color:#aab3cc;display:flex;gap:18px}
+.foe{position:absolute;height:5px;background:#0008;border:1px solid #0009}
+
+/* A 항해 계기판 */
+.A{--c:#62e6df;--a:#ffb454;--p:#0a1222ee}
+.A .cut{clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.A .frame{background:var(--c);padding:1.5px}
+.A .frame>.in{background:linear-gradient(180deg,#0d1a2df5,#080f1df5);height:100%}
+.A .mono{letter-spacing:.14em;font-size:12px;color:var(--c);font-weight:600}
+/* B 별자리 항해도 */
+.B{--g:#e0c07c;--n:#0b1230}
+.B .plate{background:linear-gradient(180deg,#141d48f2,#0a1030f7);border:1px solid var(--g);box-shadow:inset 0 0 0 4px #0b1230,inset 0 0 0 5px #e0c07c66,0 8px 30px #0008}
+.B .gold{color:var(--g)}
+/* C 인물의 색 */
+.C{--h:#4f7bff}
+.C .sk{transform:skewX(-10deg)}
+.C .un{transform:skewX(10deg)}
+.C b{font-weight:900}
+/* D 고요한 창 */
+.D .win{background:#07080ddd;border:1px solid #d8d4c8aa;box-shadow:inset 0 0 0 3px #07080d,inset 0 0 0 4px #d8d4c833;border-radius:3px}
+.D{color:#f3efe6}
+</style><body></body>
+<script>
+const q=new URLSearchParams(location.search),S=q.get('s')||'A',N=q.get('n')||'talk';
+const B=document.body;B.className=S;
+const P=(w,m)=>`../../../../game/assets/portraits/${w}/${m}.png`,I=n=>`../../../../game/assets/icons/${n}.svg`;
+const put=(html)=>B.insertAdjacentHTML('beforeend',html);
+const bg=(f,css='')=>put(`<div class="bg" style="background-image:url(${f}.png);${css}"></div>`);
+const star=(x,y,r,c='#e0c07c',o=1)=>`<path d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}" fill="${c}" opacity="${o}"/>`;
+const SK=[['lisha_attack','좌클릭','검격'],['lisha_guard','우클릭','막기'],['lisha_q','Q','방패 던지기',2.8],['lisha_e','E','무지개 결속',23],['common_dash','SPACE','대쉬']];
+const LINE='알아냈어요! 저 빛은 별이 아니라 연결 지대예요.<br>우리 세계와 반전 세계가 맞닿은 곳이요.';
+const ASK='자금이 부족합니까?<br>시리우스 론을 이용해 보십시오 휴먼.';
+const PICKS=['조건을 듣는다','다음에 하겠다'];
+const RELIC=[['방전 방벽','희귀','막기 반격','막기 반격이 앞쪽에 번개를 일으켜 31.5의 피해를 줍니다.','#6fa8ff','lisha_guard'],['튀는 불꽃','일반','기본 공격','기본 공격에 맞은 적에게서 번개가 튀어, 가까운 적 2명에게 4.5의 피해를 줍니다.','#cfd6e6','lisha_attack'],['섬광 착지','일반','대쉬','대쉬가 끝난 자리에 번개가 쳐 4.5의 피해를 줍니다.','#cfd6e6','common_dash']];
+const MENU=['이어하기','새로 시작','훈련실','설정','만든 사람들','종료'];
+const bolt=(s,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M14 1 4 14h6l-2 9L20 9h-7z" fill="${c}"/></svg>`;
+
+const far=(x=72,y=34)=>{ // 제목 화면의 배경: 탐사선 너머의 먼 빛
+ bg('bg_ship','filter:brightness(.42) saturate(1.1) blur(3px);transform:scale(1.05)');
+ put(`<div class="bg" style="background:radial-gradient(circle at ${x}% ${y}%,#fff 0,#ffe9b8 2.2%,#ffcf7a66 6%,#7a8cff33 22%,transparent 46%),linear-gradient(180deg,#060a1ecc,#060a1e33 55%,#060a1eee)"></div>`)};
+
+const T={
+A:{
+ talk(ask){bg('bg_ship','filter:brightness(.6)');
+  const w=ask?'sirius':'louis',m=ask?'sales_pitch':'surprised',c=ask?'#ffb454':'#62b8ff';B.style.setProperty('--c',c);
+  put(`<div class="abs frame cut" style="left:70px;top:496px;width:1140px;height:186px"><div class="in cut"></div></div>
+  <div class="abs" style="left:70px;top:496px;width:330px;height:186px;background:linear-gradient(90deg,${c}33,transparent)"></div>
+  <img class="abs" src="${P(w,m)}" style="left:84px;top:372px;width:308px;height:308px;object-fit:cover;object-position:top">
+  <div class="abs cut" style="left:412px;top:478px;background:${c};color:#07101f;padding:5px 30px 6px 24px;font-weight:800;font-size:21px">${ask?'시리우스':'루이'}</div>
+  <div class="abs mono" style="left:${ask?560:528}px;top:506px">${ask?'시리우스 론 대표':'마법공학 연구자'}</div>
+  <div class="abs" style="left:424px;top:542px;width:740px;font-size:23px;line-height:1.6;font-weight:500">${ask?ASK:LINE}</div>
+  <svg class="abs" style="left:1040px;top:506px" width="130" height="18">${Array.from({length:26},(_,i)=>`<rect x="${i*5}" y="${9-(2+Math.abs(Math.sin(i*1.7)*7))}" width="2.5" height="${2*(2+Math.abs(Math.sin(i*1.7)*7))}" fill="${c}" opacity=".75"/>`).join('')}</svg>
+  <div class="abs hint" style="right:100px;top:650px"><span><i class="k" style="font-style:normal">SPACE</i>다음</span><span><i class="k" style="font-style:normal">TAB</i>기록</span><span><i class="k" style="font-style:normal">ESC</i>건너뛰기</span></div>`);
+  if(ask)PICKS.forEach((t,i)=>put(`<div class="abs frame cut" style="right:70px;top:${352+i*62}px;width:400px;height:50px;background:${i?'#ffffff44':c}"><div class="in cut" style="display:flex;align-items:center;padding:0 24px;font-size:19px;font-weight:600;${i?'color:#cfd6e6':`background:${c};color:#07101f;`}"><span style="width:26px">${i?'':'▶'}</span>${t}<span style="margin-left:auto;opacity:.7;font-size:13px">${i+1}</span></div></div>`))},
+ fight(){bg('bg_fight3');
+  put(`<div class="abs" style="left:28px;top:22px"><div class="mono">STARFALL CITY</div><div style="font-size:21px;font-weight:700;margin-top:1px;text-shadow:0 2px 4px #000">스타폴 시티</div>
+  <svg width="260" height="22" style="margin-top:4px"><path d="M7 11H250" stroke="#62e6df66" stroke-width="2"/>${[0,1,2,3,4,5,6,7,8].map(i=>i==8?`<path d="M${7+i*30} 2l8 9-8 9-8-9z" fill="#ff5d6c"/>`:`<circle cx="${7+i*30}" cy="11" r="${i==2?6:4}" fill="${i<2?'#62e6df':i==2?'#fff':'#16233b'}" stroke="#62e6df" stroke-width="1.5"/>`).join('')}</svg></div>
+  <div class="abs frame cut" style="right:28px;top:24px;width:120px;height:38px"><div class="in cut" style="display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:18px"><span style="width:11px;height:11px;background:#ffb454;transform:rotate(45deg)"></span>125</div></div>
+  <div class="abs frame cut" style="left:28px;top:610px;width:86px;height:86px;background:#ff5d6c"><div class="in cut" style="background:url(${P('lisha','neutral')}) 50% 12%/190%,#1a1230;height:100%"></div></div>
+  <div class="abs" style="left:126px;top:628px;display:flex;gap:3px">${Array.from({length:4},(_,i)=>`<div style="width:22px;height:7px;transform:skewX(-20deg);background:${i<3?'#62b8ff':'#ffffff22'}"></div>`).join('')}<span style="font-size:13px;margin:-6px 0 0 8px;color:#9fd2ff;font-weight:700">보호막 15</span></div>
+  <div class="abs" style="left:122px;top:643px;display:flex;gap:3px;padding:3px;background:#060c18cc;transform:skewX(-20deg)">${Array.from({length:10},(_,i)=>`<div style="width:23px;height:17px;background:${i<7?'linear-gradient(#ff7b86,#e2304a)':'#ffffff1c'}"></div>`).join('')}</div>
+  <div class="abs" style="left:124px;top:669px;font-size:20px;font-weight:800;text-shadow:0 2px 3px #000">68<span style="font-size:14px;color:#aab3cc"> / 100</span></div>
+  <div class="abs" style="left:438px;top:616px;display:flex;gap:10px">${SK.map((s,i)=>`<div style="width:72px;text-align:center"><div class="frame cut" style="height:66px;width:66px;margin:0 auto;background:${s[3]?'#51607c':i==1?'#ffb454':'#62e6df'}"><div class="in cut" style="position:relative;padding:7px"><img src="${I(s[0])}" style="width:100%;height:100%;${s[3]?'filter:grayscale(1) brightness(.45)':''}">${s[3]?`<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800">${s[3]}</div><div style="position:absolute;left:0;bottom:0;height:4px;width:${i==2?45:20}%;background:#62e6df"></div>`:''}</div></div><div style="font-size:12px;font-weight:700;margin-top:3px;text-shadow:0 1px 3px #000">${s[1]}</div></div>`).join('')}</div>`)},
+ relic(){bg('bg_fight3','filter:brightness(.4) blur(2px)');
+  put(`<div class="abs" style="left:0;right:0;top:74px;text-align:center"><div class="mono" style="color:#ffe35e">RELIC · 3개 가운데 1개</div><div style="font-size:33px;font-weight:800;margin-top:4px;display:flex;justify-content:center;align-items:center;gap:10px">${bolt(28,'#ffe35e')}번개 유물</div></div>`);
+  RELIC.forEach((r,i)=>put(`<div class="abs frame cut" style="left:${184+i*312}px;top:${i?178:166}px;width:288px;height:${i?368:392}px;background:${i?'#ffffff3a':'#ffe35e'}"><div class="in cut" style="padding:24px 24px;position:relative">
+   <div style="position:absolute;left:0;top:0;right:0;height:120px;background:linear-gradient(180deg,#ffe35e${i?'18':'3a'},transparent)"></div>
+   <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span style="color:${r[4]}">◆ ${r[1]}</span><span style="color:#aab3cc">${r[2]}</span></div>
+   <div style="width:92px;height:92px;margin:22px auto 16px;position:relative"><svg width="92" height="92" class="abs"><path d="M46 3 85 24V68L46 89 7 68V24z" fill="#111b30" stroke="#ffe35e" stroke-width="2"/></svg><img src="${I(r[5])}" class="abs" style="left:20px;top:20px;width:52px"></div>
+   <div style="text-align:center;font-size:23px;font-weight:800">${r[0]}</div><div style="font-size:16px;line-height:1.6;color:#d5dbea;margin-top:12px;word-break:keep-all">${r[3]}</div>
+   ${i?'':'<div class="abs" style="left:24px;bottom:16px;right:24px;border-top:1px solid #ffe35e66;padding-top:9px;font-size:13px;color:#ffe35e;font-weight:700"><i class="k" style="font-style:normal">SPACE</i>이 유물을 고릅니다</div>'}</div></div>`));
+  put(`<div class="abs hint" style="left:0;right:0;justify-content:center;top:602px"><span><i class="k" style="font-style:normal">1 2 3</i>바로 고르기</span><span><i class="k" style="font-style:normal">I</i>가진 유물</span></div>`)},
+ title(){far();put(`<div class="abs" style="left:96px;top:120px"><div class="mono" style="font-size:14px">탐사 일지 · 외우주</div><div style="font-size:92px;font-weight:900;letter-spacing:.06em;line-height:1.1">AKASHA</div><div style="font-size:25px;font-weight:500;letter-spacing:.3em;color:#bfe9ff">먼 빛의 항로</div></div>`);
+  MENU.forEach((t,i)=>put(`<div class="abs ${i?'':'frame'} cut" style="left:96px;top:${362+i*46}px;width:320px;height:40px"><div class="${i?'':'in'} cut" style="height:100%;display:flex;align-items:center;padding:0 22px;font-size:19px;font-weight:${i?500:700};color:${i?'#c5cfe4':'#07101f'};${i?'':'background:#62e6df'}">${i?'':'<span style="margin-right:12px">▶</span>'}${t}</div></div>`));
+  put(`<svg class="abs" style="left:780px;top:100px" width="300" height="300" fill="none" stroke="#62e6df" opacity=".7"><circle cx="142" cy="145" r="90" stroke-dasharray="4 8"/><circle cx="142" cy="145" r="124" opacity=".5"/><path d="M142 6v26M142 258v26M3 145h26M255 145h26"/></svg><div class="abs mono" style="left:1040px;top:180px">먼 빛<br><span style="color:#fff">거리 측정 불가</span></div>`)}
+},
+B:{
+ orn:(w,h)=>`<svg class="abs" style="left:-9px;top:-9px;pointer-events:none" width="${w+18}" height="${h+18}">${[[9,9],[w+9,9],[9,h+9],[w+9,h+9]].map(p=>star(p[0],p[1],9)).join('')}</svg>`,
+ talk(ask){bg('bg_ship','filter:brightness(.55) saturate(.9)');const w=ask?'sirius':'louis',m=ask?'sales_pitch':'surprised';
+  put(`<div class="bg" style="background:linear-gradient(180deg,transparent 45%,#070b22dd)"></div>
+  <svg class="abs" style="left:40px;top:330px" width="380" height="380" fill="none" stroke="#e0c07c"><circle cx="190" cy="190" r="168" opacity=".55"/><circle cx="190" cy="190" r="178" stroke-dasharray="2 9" opacity=".8"/>${star(190,12,9)}${star(18,150,6)}${star(350,250,6)}</svg>
+  <div class="abs plate" style="left:330px;top:516px;width:868px;height:156px">${this.orn(868,156)}</div>
+  <img class="abs" src="${P(w,m)}" style="left:56px;top:346px;width:340px;height:340px;object-fit:cover;object-position:top;-webkit-mask-image:linear-gradient(#000 88%,transparent)">
+  <div class="abs plate serif" style="left:392px;top:492px;padding:6px 26px 8px;font-size:21px;font-weight:700;color:#ffe9bd">${ask?'시리우스':'루이'}<span style="font-size:13px;color:#b9b4d6;margin-left:12px;font-weight:500">${ask?'시리우스 론 대표':'마법공학 연구자'}</span></div>
+  <div class="abs" style="left:420px;top:552px;width:740px;font-size:22px;line-height:1.65">${ask?ASK:LINE}</div>
+  <svg class="abs" style="left:1158px;top:638px" width="24" height="24">${star(12,12,11)}</svg>
+  <div class="abs hint" style="right:84px;top:684px;color:#c9c2dc"><span>SPACE 다음</span><span>TAB 기록</span><span>ESC 건너뛰기</span></div>`);
+  if(ask)PICKS.forEach((t,i)=>put(`<div class="abs serif" style="left:740px;top:${372+i*56}px;width:430px;height:46px;display:flex;align-items:center;padding-left:52px;font-size:20px;font-weight:600;color:${i?'#cfc8e2':'#fff'};background:linear-gradient(90deg,${i?'#0b1230cc':'#e0c07c55'},#0b123066 80%,transparent);border-top:1px solid ${i?'#e0c07c33':'#e0c07c'};border-bottom:1px solid ${i?'#e0c07c33':'#e0c07c'}"><svg class="abs" style="left:14px" width="26" height="26">${star(13,13,i?5:12,'#e0c07c',i?.6:1)}</svg>${t}</div>`))},
+ fight(){bg('bg_fight3');const pts=[[34,34],[78,22],[122,38],[168,26],[212,40],[256,24],[300,36]];
+  put(`<div class="abs" style="left:20px;top:14px;width:360px;height:96px;background:radial-gradient(ellipse at 25% 40%,#0a1030cc,transparent 70%)"></div>
+  <div class="abs serif" style="left:30px;top:18px;font-size:20px;font-weight:700;color:#ffe9bd;text-shadow:0 2px 4px #000">스타폴 시티</div>
+  <svg class="abs" style="left:8px;top:44px" width="340" height="60"><polyline points="${pts.map(p=>p.join()).join(' ')}" fill="none" stroke="#e0c07c" stroke-width="1.3" opacity=".7"/>${pts.map((p,i)=>i==2?`<circle cx="${p[0]}" cy="${p[1]}" r="11" fill="none" stroke="#fff"/>`+star(p[0],p[1],10,'#fff'):i==6?star(p[0],p[1],11,'#ff6b7a'):`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${i<2?'#e0c07c':'#141d48'}" stroke="#e0c07c" stroke-width="1.4"/>`).join('')}</svg>
+  <div class="abs" style="right:30px;top:22px;font-size:19px;font-weight:700;color:#ffe9bd;text-shadow:0 2px 4px #000;display:flex;align-items:center;gap:8px"><svg width="22" height="22">${star(11,11,10)}</svg>125</div>
+  <div class="abs" style="left:112px;top:626px;width:318px;height:62px;background:linear-gradient(90deg,#0a1030ee 70%,transparent)"></div>
+  <svg class="abs" style="left:22px;top:596px" width="116" height="116"><circle cx="58" cy="58" r="50" fill="#0b1230"/></svg>
+  <div class="abs" style="left:34px;top:608px;width:92px;height:92px;border-radius:50%;background:url(${P('lisha','neutral')}) 50% 12%/185%"></div>
+  <svg class="abs" style="left:22px;top:596px" width="116" height="116" fill="none"><circle cx="58" cy="58" r="49" stroke="#e0c07c" stroke-width="2"/><circle cx="58" cy="58" r="54" stroke="#62b8ff" stroke-width="4" stroke-dasharray="130 400" transform="rotate(-90 58 58)"/>${star(58,4,7)}</svg>
+  <div class="abs" style="left:146px;top:654px;width:262px;height:14px;border-radius:8px;background:#05081c;border:1px solid #e0c07c"><div style="width:68%;height:100%;border-radius:7px;background:linear-gradient(#ff8c8c,#d32f4b)"></div></div>
+  <div class="abs" style="left:146px;top:628px;font-size:20px;font-weight:800">68<span style="font-size:13px;color:#b9b4d6"> / 100</span><span style="font-size:13px;color:#8fd0ff;margin-left:14px">보호막 15</span></div>
+  <svg class="abs" style="left:440px;top:640px" width="400" height="20"><path d="M20 10H380" stroke="#e0c07c" opacity=".6"/></svg>
+  ${SK.map((s,i)=>`<div class="abs" style="left:${440+i*80}px;top:612px;width:74px;text-align:center"><div style="width:68px;height:68px;margin:auto;border-radius:50%;border:2px solid ${s[3]?'#6d6a86':'#e0c07c'};background:radial-gradient(#1b2559,#0a1030);position:relative;${i==1?'box-shadow:0 0 14px #ffe9bd':''}"><img src="${I(s[0])}" style="width:44px;height:44px;margin-top:10px;border-radius:50%;${s[3]?'filter:grayscale(1) brightness(.45)':''}">${s[3]?`<div class="abs" style="inset:0;border-radius:50%;background:conic-gradient(transparent ${i==2?160:70}deg,#05081caa 0);display:grid;place-items:center;font-weight:800;font-size:21px">${s[3]}</div>`:''}</div><div style="font-size:12px;font-weight:700;margin-top:4px;text-shadow:0 1px 3px #000;color:#ffe9bd">${s[1]}</div></div>`).join('')}`)},
+ relic(){bg('bg_fight3','filter:brightness(.38) blur(2px)');
+  put(`<div class="abs serif" style="left:0;right:0;top:62px;text-align:center;font-size:34px;font-weight:700;color:#ffe9bd">번개 유물</div><svg class="abs" style="left:440px;top:112px" width="400" height="24"><path d="M0 12H170M230 12H400" stroke="#e0c07c"/>${star(200,12,11)}${star(172,12,4)}${star(228,12,4)}</svg>`);
+  const con=[[[30,70],[70,30],[112,62],[158,26],[186,80]],[[24,40],[74,66],[108,24],[150,58],[192,34]],[[30,28],[64,74],[110,50],[146,82],[188,40]]];
+  RELIC.forEach((r,i)=>put(`<div class="abs plate" style="left:${216+i*292}px;top:${i?172:156}px;width:264px;height:${i?396:420}px;${i?'border-color:#e0c07c66':'box-shadow:inset 0 0 0 4px #0b1230,inset 0 0 0 5px #e0c07c,0 0 36px #ffe35e66'}">${i?'':this.orn(264,420)}
+   <svg class="abs" style="left:24px;top:28px" width="216" height="104"><polyline points="${con[i].map(p=>p.join()).join(' ')}" fill="none" stroke="#ffe35e" opacity=".6"/>${con[i].map((p,j)=>star(p[0],p[1],j==2?9:6,'#ffe35e',i?.7:1)).join('')}</svg>
+   <div class="abs" style="left:92px;top:104px;width:80px;height:80px;border-radius:50%;border:1.5px solid #e0c07c;background:#0b1230;display:grid;place-items:center"><img src="${I(r[5])}" width="50"></div>
+   <div class="abs serif" style="left:0;right:0;top:196px;text-align:center;font-size:23px;font-weight:700">${r[0]}</div>
+   <div class="abs" style="left:0;right:0;top:232px;text-align:center;font-size:13px;color:${r[4]};font-weight:700">${r[1]} <span style="color:#b9b4d6;font-weight:500">· ${r[2]}</span></div>
+   <div class="abs" style="left:26px;right:26px;top:264px;font-size:16px;line-height:1.62;color:#e3e0f0;word-break:keep-all">${r[3]}</div></div>`));
+  put(`<div class="abs hint" style="left:0;right:0;justify-content:center;top:614px;color:#c9c2dc"><span>SPACE 고르기</span><span>1 2 3 바로 고르기</span><span>I 가진 유물</span></div>`)},
+ title(){far();put(`<svg class="abs" style="left:0;top:0" width="1280" height="720" fill="none" stroke="#e0c07c"><circle cx="922" cy="245" r="130" opacity=".6"/><circle cx="922" cy="245" r="210" opacity=".35" stroke-dasharray="2 10"/><circle cx="922" cy="245" r="320" opacity=".25"/><circle cx="922" cy="245" r="470" opacity=".15"/><polyline points="120,640 330,560 480,600 640,470 760,430 922,245" stroke-width="1.4" opacity=".8"/>${[[120,640],[330,560],[480,600],[640,470],[760,430]].map(p=>star(p[0],p[1],9)).join('')}${star(922,245,34,'#fff')}</svg>
+  <div class="abs serif" style="left:98px;top:92px;font-size:94px;font-weight:600;letter-spacing:.12em;color:#ffe9bd;line-height:1.15">AKASHA</div><div class="abs serif" style="left:106px;top:206px;font-size:25px;letter-spacing:.42em;color:#dcd6ee">먼 빛의 항로</div>`);
+  MENU.forEach((t,i)=>put(`<div class="abs serif" style="left:106px;top:${290+i*42}px;width:300px;height:36px;line-height:34px;padding-left:36px;font-size:${i?19:21}px;font-weight:${i?500:700};color:${i?'#cfc8e2':'#ffe9bd'};${i?'':'background:linear-gradient(90deg,#e0c07c44,transparent);border-bottom:1px solid #e0c07c88'}">${i?'':`<svg class="abs" style="left:6px;top:6px" width="24" height="24">${star(12,12,10)}</svg>`}${t}</div>`))}
+},
+C:{
+ talk(ask){bg('bg_ship','filter:brightness(.62)');const w=ask?'sirius':'louis',m=ask?'sales_pitch':'surprised',c=ask?'#ff9a2e':'#3f74ff';
+  put(`<div class="abs" style="left:-60px;top:330px;width:460px;height:420px;background:${c};clip-path:polygon(0 30%,78% 0,100% 100%,0 100%)"></div><div class="abs" style="left:-60px;top:350px;width:430px;height:400px;background:#0c0e18;clip-path:polygon(0 34%,74% 0,96% 100%,0 100%)"></div>
+  <img class="abs" src="${P(w,m)}" style="left:0;top:322px;width:400px;height:400px;filter:drop-shadow(7px 0 0 ${c}) drop-shadow(0 0 1px #fff)">
+  <div class="abs" style="left:366px;top:520px;width:860px;height:160px;background:#fff;clip-path:polygon(2.5% 6%,100% 0,97.5% 100%,0 94%)"></div>
+  <div class="abs" style="left:372px;top:526px;width:848px;height:148px;background:#0c0e18;clip-path:polygon(2.5% 6%,100% 0,97.5% 100%,0 94%)"></div>
+  <div class="abs" style="left:398px;top:494px;background:${c};color:${ask?'#0c0e18':'#fff'};padding:3px 30px 6px;font-weight:900;font-size:25px;transform:rotate(-3deg) skewX(-10deg);box-shadow:5px 5px 0 #0c0e18">${ask?'시리우스':'루이'}</div>
+  <div class="abs" style="left:430px;top:558px;width:740px;font-size:23px;line-height:1.6;font-weight:600">${ask?ASK:LINE}</div>
+  <div class="abs" style="left:1168px;top:626px;width:26px;height:22px;background:${c};clip-path:polygon(0 0,100% 50%,0 100%)"></div>
+  <div class="abs hint" style="right:44px;top:690px;color:#fff;font-weight:700"><span>TAB 기록</span><span>ESC 건너뛰기</span></div>`);
+  if(ask)PICKS.forEach((t,i)=>put(`<div class="abs sk" style="right:${70+i*22}px;top:${368+i*62}px;width:400px;height:52px;background:${i?'#0c0e18':'#fff'};color:${i?'#cfd3e0':'#0c0e18'};border-left:10px solid ${c};display:flex;align-items:center;padding-left:26px;font-size:21px;font-weight:800;box-shadow:6px 6px 0 #0006"><span class="un">${t}</span></div>`))},
+ fight(){bg('bg_fight3');const r='#f0304f';
+  put(`<div class="abs sk" style="left:-20px;top:20px;background:#0c0e18e6;border-right:8px solid ${r};padding:7px 26px 8px 46px"><div class="un" style="font-size:20px;font-weight:900">스타폴 시티 <span style="font-size:14px;color:#ffb8c2;margin-left:6px">3 / 9</span></div></div>
+  <div class="abs sk" style="right:-14px;top:20px;background:#ffd34d;color:#17130a;padding:5px 40px 6px 22px;font-size:20px;font-weight:900"><span class="un" style="display:block">125</span></div>
+  <div class="abs" style="left:-20px;top:590px;width:200px;height:160px;background:${r};clip-path:polygon(0 0,72% 14%,100% 100%,0 100%)"></div>
+  <img class="abs" src="${P('lisha','determined')}" style="left:-26px;top:562px;width:196px;height:196px;object-fit:cover;object-position:50% 0;filter:drop-shadow(4px 0 0 #0c0e18)">
+  <div class="abs sk" style="left:172px;top:660px;width:290px;height:26px;background:#0c0e18;padding:4px"><div style="height:100%;width:68%;background:linear-gradient(90deg,#ff5871,${r})"></div></div>
+  <div class="abs sk" style="left:170px;top:690px;width:200px;height:9px;background:#0c0e18"><div style="width:60%;height:100%;background:#59c1ff"></div></div>
+  <div class="abs" style="left:182px;top:602px;font-size:38px;font-weight:900;font-style:italic;text-shadow:3px 3px 0 #0c0e18">68<span style="font-size:17px;color:#ffc3cc"> /100</span></div>
+  ${SK.map((s,i)=>`<div class="abs" style="left:${820+i*88}px;top:${i==3?596:612}px;width:84px;text-align:center"><div class="sk" style="width:${i==3?80:70}px;height:${i==3?80:66}px;margin:auto;background:${s[3]?'#1a1d2a':i==1?'#ffd34d':r};border:3px solid #0c0e18;box-shadow:0 0 0 2px ${s[3]?'#777':'#fff'};display:grid;place-items:center;overflow:hidden;position:relative"><img class="un" src="${I(s[0])}" style="width:78%;${s[3]?'filter:grayscale(1) brightness(.5)':''}">${s[3]?`<b class="un abs" style="font-size:26px;font-style:italic">${s[3]}</b>`:''}</div><div style="font-size:12px;font-weight:900;margin-top:5px;text-shadow:0 0 4px #000,0 1px 2px #000">${s[1]}</div></div>`).join('')}`)},
+ relic(){bg('bg_fight3','filter:brightness(.4) saturate(.6)');
+  put(`<div class="abs" style="left:0;top:0;width:480px;height:720px;background:#ffd34d;clip-path:polygon(0 0,82% 0,52% 100%,0 100%)"></div><div class="abs" style="left:0;top:0;width:470px;height:720px;background:#0c0e18;clip-path:polygon(0 0,78% 0,48% 100%,0 100%)"></div>
+  <div class="abs" style="left:52px;top:76px;transform:rotate(-6deg);font-size:62px;font-weight:900;line-height:1.05;font-style:italic">번개<br><span style="color:#ffd34d">유물</span></div><div class="abs" style="left:54px;top:250px">${bolt(150,'#ffd34d22')}</div><div class="abs" style="left:52px;top:236px;font-size:16px;font-weight:700;color:#cfd3e0">하나를 고르세요</div>`);
+  RELIC.forEach((r,i)=>{const h=i?120:188,t=[92,304,448][i];put(`<div class="abs sk" style="left:${430-[0,38,64][i]}px;top:${t}px;width:${i?690:760}px;height:${h}px;background:${i?'#151826f2':'#fff'};color:${i?'#fff':'#0c0e18'};border-left:14px solid ${i?'#5a6078':'#ffd34d'};${i?'':'box-shadow:10px 10px 0 #ffd34d'}"><div class="un" style="display:flex;align-items:center;gap:26px;height:100%;padding:0 44px 0 40px"><img src="${I(r[5])}" style="width:${i?66:108}px"><div><div style="font-size:13px;font-weight:800;color:${i?'#aab3cc':'#2f63d8'}">${r[1]} · ${r[2]}</div><div style="font-size:${i?22:31}px;font-weight:900">${r[0]}</div><div style="font-size:${i?15:18}px;font-weight:600;line-height:1.5;margin-top:4px;word-break:keep-all">${r[3]}</div></div></div></div>`)});
+  put(`<div class="abs hint" style="right:60px;top:640px;color:#fff;font-weight:700"><span>SPACE 고르기</span><span>1 2 3 바로 고르기</span><span>I 가진 유물</span></div>`)},
+ title(){far();const who=[['louis','#3f74ff'],['rubelia','#c2185b'],['baekha','#ff8a1f'],['lisha','#f0304f'],['sirius','#ffb02e']];
+  who.forEach((w,i)=>put(`<div class="abs" style="left:${470+i*158}px;top:0;width:220px;height:720px;clip-path:polygon(32% 0,100% 0,68% 100%,0 100%);background:${w[1]}"><img src="${P(w[0],'neutral')}" style="position:absolute;left:-190px;top:120px;width:600px"><div class="abs" style="inset:0;background:linear-gradient(180deg,#0c0e1800 60%,#0c0e18cc)"></div></div>`));
+  put(`<div class="abs" style="left:0;top:0;width:640px;height:720px;background:#0c0e18;clip-path:polygon(0 0,92% 0,68% 100%,0 100%)"></div><div class="abs" style="left:66px;top:84px;font-size:96px;font-weight:900;font-style:italic;letter-spacing:-.01em;line-height:1">AKASHA</div><div class="abs sk" style="left:72px;top:190px;background:#f0304f;padding:4px 22px 6px;font-size:23px;font-weight:900">먼 빛의 항로</div>`);
+  MENU.forEach((t,i)=>put(`<div class="abs sk" style="left:${78-i*3}px;top:${292+i*50}px;height:42px;line-height:38px;padding:0 ${i?18:44}px 0 18px;font-size:${i?21:25}px;font-weight:900;${i?'color:#cfd3e0':'background:#fff;color:#0c0e18'}">${t}</div>`))}
+},
+D:{
+ talk(ask){bg('bg_ship','filter:brightness(.8)');put('<div class="bg" style="background:linear-gradient(180deg,#0004,transparent 30%,transparent 55%,#000a)"></div>');const w=ask?'sirius':'louis',m=ask?'sales_pitch':'surprised';
+  put(`<div class="abs win" style="left:200px;top:528px;width:880px;height:150px"></div>
+  <div class="abs win" style="left:200px;top:528px;width:150px;height:150px;overflow:hidden"><img src="${P(w,m)}" style="position:absolute;left:-30px;top:-4px;width:212px"></div>
+  <div class="abs serif" style="left:376px;top:544px;font-size:18px;font-weight:700;color:#f0cf8a">${ask?'시리우스':'루이'}</div>
+  <div class="abs serif" style="left:376px;top:576px;width:680px;font-size:21px;line-height:1.7;font-weight:500">${ask?ASK:LINE}</div>
+  <div class="abs" style="left:1046px;top:650px;width:0;height:0;border:7px solid transparent;border-top:9px solid #f3efe6"></div>
+  <div class="abs hint" style="right:200px;top:688px;color:#d8d4c8"><span>TAB 기록</span><span>ESC 건너뛰기</span></div>`);
+  if(ask)put(`<div class="abs win serif" style="left:820px;top:410px;width:260px;padding:14px 10px;font-size:19px;font-weight:600">${PICKS.map((t,i)=>`<div style="padding:5px 14px;${i?'color:#bdb8ac':'background:linear-gradient(90deg,#f0cf8a40,transparent)'}">${i?'<span style="display:inline-block;width:24px"></span>':'<span style="display:inline-block;width:24px;color:#f0cf8a">❯</span>'}${t}</div>`).join('')}</div>`)},
+ fight(){bg('bg_fight3');
+  put(`<div class="abs serif" style="left:0;right:0;top:18px;text-align:center;font-size:18px;font-weight:600;text-shadow:0 2px 5px #000,0 0 3px #000">스타폴 시티<span style="color:#d8d4c8;font-size:14px"> · 세 번째 구역</span></div>
+  <div class="abs win" style="left:26px;top:634px;width:288px;height:62px"></div>
+  <div class="abs serif" style="left:44px;top:640px;font-size:16px;font-weight:700">리샤</div><div class="abs" style="left:180px;width:118px;text-align:right;top:640px;font-size:16px;font-weight:700">68 <span style="color:#bdb8ac;font-size:13px">/ 100</span></div>
+  <div class="abs" style="left:44px;top:669px;width:252px;height:9px;background:#000;border:1px solid #d8d4c866"><div style="width:68%;height:100%;background:linear-gradient(#9be08b,#3f9e4b)"></div></div><div class="abs" style="left:44px;top:682px;width:252px;height:5px;background:#000"><div style="width:38%;height:100%;background:#6fc0ff"></div></div>
+  ${SK.map((s,i)=>`<div class="abs win" style="left:${902+i*66}px;top:624px;width:58px;height:58px;padding:7px;text-align:center"><img src="${I(s[0])}" style="width:42px;height:42px;${s[3]?'filter:grayscale(1) brightness(.45)':''}">${s[3]?`<div class="abs serif" style="inset:0;display:grid;place-items:center;font-size:20px;font-weight:700">${s[3]}</div>`:''}</div><div class="abs" style="left:${896+i*66}px;top:686px;width:70px;text-align:center;font-size:12px;font-weight:600;text-shadow:0 1px 3px #000,0 0 3px #000">${s[1]}</div>`).join('')}
+  <div class="abs serif" style="right:30px;top:20px;font-size:17px;font-weight:700;text-shadow:0 2px 5px #000,0 0 3px #000">125 <span style="font-size:13px;color:#f0cf8a">크레딧</span></div>`)},
+ relic(){bg('bg_fight3','filter:brightness(.55) blur(5px);transform:scale(1.03)');
+  put(`<div class="abs" style="left:330px;top:0;width:620px;height:720px;background:#07080dd9;border-left:1px solid #d8d4c855;border-right:1px solid #d8d4c855"></div>
+  <div class="abs serif" style="left:374px;top:70px;font-size:27px;font-weight:700">번개 유물</div><div class="abs" style="left:374px;top:116px;width:532px;height:1px;background:linear-gradient(90deg,#f0cf8a,transparent)"></div>`);
+  RELIC.forEach((r,i)=>put(`<div class="abs serif" style="left:354px;top:${136+i*66}px;width:572px;height:58px;display:flex;align-items:center;gap:16px;padding:0 20px;${i?'color:#cfcabd':'background:linear-gradient(90deg,#f0cf8a3d,#f0cf8a08);border-top:1px solid #f0cf8a99;border-bottom:1px solid #f0cf8a99'}"><img src="${I(r[5])}" width="38"><span style="font-size:20px;font-weight:700">${r[0]}</span><span style="margin-left:auto;font-size:14px;color:${r[4]}">${r[1]}</span></div>`));
+  put(`<div class="abs win" style="left:374px;top:366px;width:532px;height:190px"></div><div class="abs" style="left:400px;top:388px;width:480px"><div style="font-size:14px;color:#f0cf8a;font-weight:700">막기 반격 · 희귀</div><div class="serif" style="font-size:19px;line-height:1.7;margin-top:8px;word-break:keep-all">${RELIC[0][3]}</div><div style="font-size:14px;color:#bdb8ac;margin-top:12px">막기 반격: 공격을 막아 낸 순간 저절로 나가는 반격입니다.</div></div>
+  <div class="abs hint" style="left:374px;top:586px;color:#d8d4c8"><span>SPACE 고르기</span><span>1 2 3 바로 고르기</span><span>I 가진 유물</span></div>`)},
+ title(){far(50,9);put(`<div class="abs serif" style="left:0;right:0;top:138px;text-align:center;font-size:84px;font-weight:500;letter-spacing:.22em;text-indent:.22em;text-shadow:0 4px 24px #000">AKASHA</div><div class="abs serif" style="left:0;right:0;top:252px;text-align:center;font-size:21px;letter-spacing:.5em;text-indent:.5em;color:#e9dfc6">먼 빛의 항로</div>
+  <div class="abs win serif" style="left:510px;top:360px;width:260px;padding:16px 0">${MENU.map((t,i)=>`<div style="text-align:center;padding:6px;font-size:18px;font-weight:600;${i?'color:#bdb8ac':'background:linear-gradient(90deg,transparent,#f0cf8a4d,transparent);color:#fff'}">${t}</div>`).join('')}</div>`)}
+}};
+const style=T[S];if(N=='talk')style.talk(false);else if(N=='choice')style.talk(true);else style[N]();
+</script></html>
