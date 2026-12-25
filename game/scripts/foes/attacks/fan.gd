@@ -2,6 +2,7 @@ extends FoeAttack
 ## 앞쪽 부채꼴. range, angle(360이면 회전 베기)
 
 var _struck: bool = false
+var _side: int = 1
 
 
 func build() -> void:
@@ -19,6 +20,16 @@ func place_marks(progress: float) -> void:
 func fire() -> void:
 	_struck = false
 	_strike()
+
+
+func flare() -> void:
+	foe.game.feedback.slash(foe.position, foe.attack_dir, 1 + _next_side(), spec["range"] + Balance.LISHA_RADIUS, spec["angle"], color(1.0))
+
+
+## 이어지는 베기가 서로 다른 쪽으로 기울게
+func _next_side() -> int:
+	_side = 1 - _side
+	return _side
 
 
 func during(_delta: float) -> void:

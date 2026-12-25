@@ -117,7 +117,7 @@ func _any_near(reach: float) -> bool:
 
 func _blocked(hit: Combat.Hit) -> void:
 	var reach := 3.2
-	game.feedback.slash(position, facing, 3, reach, 200.0)
+	game.feedback.slash(position, facing, 3, reach, 200.0, tone())
 	blast(position, reach, _m("counter_damage", COUNTER), "slash", ["magic"])
 	add_bond(8.0)
 	if has("rubelia_mirror") and hit.attacker is Enemy:
@@ -197,7 +197,7 @@ func receive(hit: Combat.Hit) -> Dictionary:
 		if foe == null or foe.dead:
 			foe = nearest_foe(position, 8.0)
 		if foe != null:
-			game.feedback.line(position, foe.position, Color(1.0, 0.6, 0.75))
+			game.feedback.line(position, foe.position, Color(1.0, 0.6, 0.75), "cord")
 			game.combat.apply(foe, _m("counter_damage", COUNTER) * 1.8, "heavy", position, self, ["magic"])
 		return {"result": "ignored", "dealt": 0.0}
 	return super(hit)
@@ -216,7 +216,7 @@ func e_over() -> float:
 func _fire_e() -> void:
 	var reach := _m("e_radius", E_RADIUS)
 	game.sfx.play("shock")
-	game.feedback.shockwave(position, reach)
+	game.feedback.shockwave(position, reach, tone())
 	game.feedback.shake(0.35, 0.35)
 	for title: String in _pets:
 		(_pets[title] as Pet).strike = 0.5

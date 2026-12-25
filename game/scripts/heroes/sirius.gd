@@ -109,7 +109,7 @@ func landed_hit(hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
 		var heir := nearest_foe(enemy.position, 6.0, [enemy])
 		if heir != null:
 			add_debt(heir, debt_of(enemy))
-			game.feedback.line(enemy.position, heir.position, Color(1.0, 0.8, 0.3))
+			game.feedback.line(enemy.position, heir.position, Color(1.0, 0.8, 0.3), "cord")
 
 
 func add_debt(enemy: Enemy, amount: float) -> void:
@@ -240,12 +240,12 @@ func e_over() -> float:
 func _fire_e() -> void:
 	var reach := _m("e_radius", E_RADIUS)
 	game.sfx.play("shock")
-	game.feedback.shockwave(position, reach)
+	game.feedback.shockwave(position, reach, tone())
 	game.feedback.shake(0.35, 0.35)
 	var paid := 0
 	for enemy in foes_in(position, reach):
 		var owed := debt_of(enemy)
-		game.feedback.line(enemy.position, position, Color(1.0, 0.82, 0.3))
+		game.feedback.line(enemy.position, position, Color(1.0, 0.82, 0.3), "cord")
 		game.combat.apply(enemy, E_BASE + owed * _m("collect", 1.0), "shock", position, self, ["e"])
 		if enemy.dead:
 			paid += 1

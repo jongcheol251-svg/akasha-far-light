@@ -3,6 +3,7 @@ extends FoeAttack
 
 var _from: Vector3 = Vector3.ZERO
 var _to: Vector3 = Vector3.ZERO
+var _landed: bool = false
 
 
 func build() -> void:
@@ -30,6 +31,7 @@ func cue_lead() -> float:
 
 
 func fire() -> void:
+	_landed = false
 	_from = foe.position
 
 
@@ -42,6 +44,9 @@ func during(_delta: float) -> void:
 		cue(float(spec["active"]) - foe.attack_time <= PURPLE_CUE)
 	if progress >= 1.0 - Balance.EPS:
 		foe.body.position.y = 0.0
+		if Voxel.ready() and not _landed:
+			_landed = true
+			foe.game.feedback.area(foe.position, spec["radius"], color(1.0))
 		if touches(foe.position, spec["radius"]):
 			hurt(foe.position)
 

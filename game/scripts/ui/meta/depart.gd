@@ -75,9 +75,9 @@ func _details(id: String, open: bool) -> void:
 		line.add_theme_constant_override("separation", 12)
 		grid.add_child(line)
 		var art := TextureRect.new()
-		art.texture = load("res://assets/icons/%s_%s.svg" % [id, skill[0]])
+		art.texture = load("res://assets/icons/%s_%s.png" % [id, skill[0]])
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.custom_minimum_size = Vector2(60, 60)
+		art.custom_minimum_size = Vector2(64, 64)
 		art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(art)
 		var texts := VBoxContainer.new()

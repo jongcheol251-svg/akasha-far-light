@@ -8,6 +8,10 @@ const SETS := {"starfall": preload("res://scripts/look/starfall_set.gd"), "ohson
 	"ship": preload("res://scripts/look/ship_set.gd")}
 const GRID := 16.0
 const MAX_BURSTS := 20
+## 상태 이상의 조각: 색, 솟는 빠르기, 중력
+const AURAS := {"jolt": [Color(1.0, 0.92, 0.3), 3.0, 0.0], "chill": [Color(0.6, 0.92, 1.0), 0.4, -1.5], "venom": [Color(0.66, 0.3, 0.95), 1.2, 1.0],
+	"hangover": [Color(0.8, 0.4, 0.95), 1.0, 1.2], "debt": [Color(1.0, 0.76, 0.25), 1.6, -4.0], "rupture": [Color(0.95, 0.2, 0.25), 1.4, -6.0],
+	"weak": [Color(0.6, 0.55, 0.75), 0.3, -2.0], "marked": [Color(1.0, 0.3, 0.3), 0.6, 0.0], "exposed": [Color(1.0, 0.6, 0.3), 0.6, 0.0], "wet": [Color(0.35, 0.7, 1.0), 0.3, -6.0]}
 
 var game: Game
 ## 지금 2.5D로 보이는가
@@ -121,11 +125,39 @@ func _process(delta: float) -> void:
 		var hit: bool = enemy.flash > 0.0
 		if hit and not item["flash"]:
 			_burst(enemy.position, Color(1.0, 0.8, 0.45), 7, 3.2)
+			# 맞은 쪽(카메라 앞)에 빛살
+			game.feedback.spark(enemy.position + Vector3(0, 0.9, 0.35), game.hero.tone())
 		item["flash"] = hit
+		_tend(enemy)
+	_tend(game.hero)
 	for shot in game.projectiles:
 		_shine(shot, 1.8)
 	for prop in game.props:
 		_dress_prop(prop, camera)
+
+
+## 상태 이상: 걸린 동안 몸 둘레에 그 색의 조각이 맴돈다. 여럿이면 표의 앞에 있는 것
+func _tend(actor: Actor) -> void:
+	var id := ""
+	for title: String in AURAS:
+		if actor.statuses.has(title):
+			id = title
+			break
+	if String(actor.get_meta("aura", "")) == id:
+		return
+	actor.set_meta("aura", id)
+	var old := actor.get_node_or_null("aura")
+	if old != null:
+		old.name = "old"
+		old.queue_free()
+	if id == "" or (actor is Enemy and (actor as Enemy).dead):
+		return
+	var look: Array = AURAS[id]
+	var out := Plume.cubes(actor, 9, 0.7, actor.radius + 0.25, look[0], 0.1, look[1], 0.12)
+	out.name = "aura"
+	out.position.y = 0.9
+	out.gravity = Vector3(0, look[2], 0)
+	out.spread = 60.0
 
 
 func _follow(actor: Actor, body: Node3D, sheet: String, delta: float, camera: Camera3D) -> void:

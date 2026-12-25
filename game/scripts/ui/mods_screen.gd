@@ -36,7 +36,14 @@ func build() -> void:
 			text += Mods.describe(entry["data"], entry) if source != "pact" else Pacts.describe(entry["id"]).replace("\n", "   ")
 			if entry["left"] > 0:
 				text += "  (전투 %d번 남음)" % entry["left"]
-			var label := add_label(Words.whole(text), 17, Color.WHITE, list)
+			var holder: Container = list
+			if source == "relic":
+				holder = HBoxContainer.new()
+				holder.add_theme_constant_override("separation", 12)
+				list.add_child(holder)
+				holder.add_child(Chart.Medal.new(entry["data"]["line"], Offers.icon(app.save.data["hero"] if app.run == null else app.run.state.hero, entry["data"].get("slot", ""))))
+			var label := add_label(Words.whole(text), 17, Color.WHITE, holder)
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if list.get_child_count() == 0:

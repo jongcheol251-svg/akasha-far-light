@@ -59,6 +59,8 @@ var shots: Array[HeroShot] = []
 var _body: Node3D
 var _block_arc: MeshInstance3D
 var _e_ring: MeshInstance3D
+## 대쉬하고 뛰어들 때 뒤에 남는 조각
+var _streak: CPUParticles3D
 
 
 # --- 모험가마다 채우는 것 ---
@@ -268,6 +270,7 @@ func shoot(from: Vector3, dir: Vector3, spec: Dictionary) -> HeroShot:
 	game.add_child(shot)
 	shot.setup(game, from, dir, spec)
 	shots.append(shot)
+	game.feedback.muzzle(shot.position + dir * 0.5, dir, spec.get("color", Color(1.0, 0.9, 0.5)))
 	return shot
 
 
@@ -369,11 +372,29 @@ func setup(owner_game: Game) -> void:
 	_body.add_child(Shapes.box(Vector3(0.18, 0.18, 0.45), Color(1.0, 0.9, 0.3), Vector3(0, 1.1, 0.5)))
 	_block_arc = Shapes.sector(1.3, Balance.GUARD_ANGLE, Color(0.4, 0.85, 1.0, 0.6), 0.9)
 	_block_arc.position.y = 0.6
+	if Look.can_draw():
+		_block_arc.mesh = null
+		var wall := Voxel.steady("wall", [1.3, Balance.GUARD_ANGLE], Color(0.4, 0.85, 1.0))
+		wall.position.y = -0.6
+		_block_arc.add_child(wall)
+		_streak = Voxel.trail(self, tone(), 0.16, 26, 0.3)
+		_streak.position.y = 0.7
+		_streak.emission_sphere_radius = 0.4
+		_streak.emitting = false
 	_body.add_child(_block_arc)
 	_e_ring = Shapes.sector(Balance.E_RADIUS, 360.0, e_color(), Balance.E_RADIUS - 0.15)
 	add_child(_e_ring)
+	if Look.can_draw():
+		_e_ring.add_child(Voxel.steady("ring", [Balance.E_RADIUS], Color(e_color(), 1.0)))
 	_build()
 	reset()
+
+
+## 베기와 자취의 색. 빨강(적의 공격)과 보라(막을 수 없는 공격)로 보일 인물은 다른 색을 쓴다
+const HUES := {"lisha": Color(1.0, 0.72, 0.36), "bryn": Color(0.5, 0.9, 0.45), "rubelia": Color(1.0, 0.55, 0.72)}
+
+func tone() -> Color:
+	return HUES.get(id, Portraits.color(id))
 
 
 ## 이 모험가만의 도형
@@ -735,7 +756,7 @@ func _swing(delta: float) -> void:
 
 ## 판정이 시작되는 순간 한 번. 쏘는 모험가는 여기서 쏜다
 func _strike_began(data: Dictionary) -> void:
-	game.feedback.slash(position, facing, attack_step, _m("attack_range", data["range"]), _m("attack_angle", data["angle"]))
+	game.feedback.slash(position, facing, attack_step, _m("attack_range", data["range"]), _m("attack_angle", data["angle"]), tone())
 
 
 ## 판정 구간의 매 틱
@@ -943,6 +964,8 @@ func _update_visual() -> void:
 	_body.rotation.y = Shapes.yaw(facing)
 	_body.visible = invuln <= 0.0 or flash > 0.0 or int(invuln / Balance.BLINK) % 2 == 0
 	_block_arc.visible = is_blocking()
+	if _streak != null:
+		_streak.emitting = state in [State.DASH, State.LEAP] and Look.on
 	_e_ring.visible = e_time > 0.0 or state == State.E_WINDUP
 	if _e_ring.visible:
 		var size := _m("e_radius", Balance.E_RADIUS) / Balance.E_RADIUS

@@ -133,7 +133,7 @@ func _interview(enemy: Enemy, weight: int) -> void:
 		var other := nearest_foe(enemy.position, 5.0, [enemy])
 		if other != null:
 			add_doubt(other)
-			game.feedback.line(enemy.position, other.position, Color(1.0, 0.85, 0.3))
+			game.feedback.line(enemy.position, other.position, Color(1.0, 0.85, 0.3), "cord")
 	elif mark["hits"] >= DOUBT_HITS:
 		mark["hits"] = 0
 		add_doubt(enemy)
@@ -313,7 +313,7 @@ func _fire_e() -> void:
 	lines.conclude(hit)
 	game.sfx.play("shock")
 	game.feedback.shake(0.35, 0.35)
-	game.feedback.shockwave(position, _m("e_radius", E_RADIUS))
+	game.feedback.shockwave(position, _m("e_radius", E_RADIUS), tone())
 	var many := 1.0 + 0.2 * maxi(linked - 1, 0)
 	var killed := 0
 	for enemy in hit:

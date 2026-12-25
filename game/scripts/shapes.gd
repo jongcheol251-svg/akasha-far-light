@@ -92,6 +92,11 @@ static func sector_mesh(radius: float, angle_deg: float, inner: float = 0.0, sha
 
 
 static func rainbow_disc(radius: float) -> MeshInstance3D:
+	if Look.can_draw():
+		var holder := MeshInstance3D.new()
+		holder.add_child(Voxel.solid("shield", [snappedf(radius, 0.05)]))
+		Voxel.trail(holder, Color(1.0, 0.75, 0.95), 0.11, 16, 0.25)
+		return holder
 	var verts := PackedVector3Array()
 	var colors := PackedColorArray()
 	var steps := 24

@@ -3,6 +3,7 @@ extends FoeAttack
 
 var _struck: bool = false
 var _crashed: bool = false
+var _dust: CPUParticles3D
 
 
 func build() -> void:
@@ -22,6 +23,19 @@ func fire() -> void:
 	stop()
 
 
+## 달리는 동안 발밑에서 튀는 조각
+func flare() -> void:
+	if _dust == null:
+		_dust = Plume.cubes(foe, 26, 0.4, foe.radius * 0.8, color(1.0), 0.8, 2.6, 0.17)
+	_dust.emitting = true
+
+
+func stop() -> void:
+	super.stop()
+	if _dust != null:
+		_dust.emitting = false
+
+
 func during(delta: float) -> void:
 	var goal: Vector3 = foe.position + foe.attack_dir * float(spec["speed"]) * delta
 	var next := Shapes.clamp_room(goal, foe.radius)
@@ -32,6 +46,8 @@ func during(delta: float) -> void:
 	if not blocked or _crashed:
 		return
 	_crashed = true
+	if Voxel.ready():
+		foe.game.feedback.puff(foe.position + foe.attack_dir * foe.radius, 1.6, Color(0.7, 0.68, 0.8))
 	var pillar := Arena.touching(foe.position, foe.radius + 0.1)
 	var stun: float = spec.get("wall_stun", 0.0)
 	if pillar >= 0:

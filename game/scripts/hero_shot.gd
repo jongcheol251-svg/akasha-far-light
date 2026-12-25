@@ -23,6 +23,9 @@ func setup(owner_game: Game, from: Vector3, dir: Vector3, shot_spec: Dictionary)
 	_left = int(spec.get("pierce", 0))
 	var tone: Color = spec.get("color", Color(1.0, 0.9, 0.5))
 	var size: float = spec.get("size", 0.2)
+	if Look.can_draw():
+		_dress(tone, size)
+		return
 	match spec.get("look", "shot"):
 		"arrow":
 			add_child(Shapes.instance(_box(Vector3(0.07, 0.07, 0.8)), Shapes.material(Color(0.95, 0.92, 0.85), true)))
@@ -39,6 +42,13 @@ func setup(owner_game: Game, from: Vector3, dir: Vector3, shot_spec: Dictionary)
 			add_child(Shapes.instance(_box(Vector3(0.12, 0.1, 0.5)), Shapes.material(tone, true)))
 	for child in get_children():
 		(child as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _dress(tone: Color, size: float) -> void:
+	var look: String = spec.get("look", "shot")
+	var plain := Color(tone, 1.0)
+	add_child(Voxel.solid(look, [snappedf(size, 0.05), plain] if look == "orb" else [plain]))
+	Voxel.trail(self, tone, 0.16 if look == "orb" else 0.09, 14 if look == "orb" else 9, 0.22)
 
 
 static func _box(size: Vector3) -> BoxMesh:

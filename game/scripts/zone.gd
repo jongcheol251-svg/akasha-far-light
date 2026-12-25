@@ -20,6 +20,8 @@ var _plume_time: float = 0.0
 var _vent: Vent
 var _lob: Lob
 var _flight: float = 1.0
+## 남아 있는 장판에서 피어오르는 조각
+var _haze: CPUParticles3D
 var _leaving: bool = false
 
 
@@ -55,9 +57,20 @@ func _dress(color: Color) -> void:
 		_lob = Lob.new()
 		add_child(_lob)
 		_lob.setup((spec["attacker"] as Node3D).position - position, radius, color)
+	if not spec.has("plume") and spec.get("time", 0.0) > 0.0:
+		_haze = Plume.cubes(self, clampi(int(radius * radius * 5.0), 8, 36), 0.8, radius * 0.8, color, 0.5, 1.4, 0.12)
+		_haze.gravity = Vector3.ZERO
+		_haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		_haze.emission_ring_axis = Vector3.UP
+		_haze.emission_ring_height = 0.1
+		_haze.emission_ring_radius = radius * 0.9
+		_haze.emission_ring_inner_radius = 0.0
+		_haze.emitting = false
 
 
 func tick(delta: float) -> void:
+	if _haze != null:
+		_haze.emitting = delay <= Balance.EPS and left > 0.0 and Look.on
 	if _plume != null:
 		_plume_time = maxf(_plume_time - delta, 0.0)
 		_plume.tick(delta, _fill.visible and delay > Balance.EPS)
@@ -110,6 +123,8 @@ func _pulse() -> void:
 	if _lob != null:
 		_lob.queue_free()
 		_lob = null
+		if Voxel.ready():
+			game.feedback.burst(position, radius * 0.5, spec.get("color", Color.WHITE))
 		Plume.scatter(game, position + Vector3(0, 0.2, 0), 34, radius * 0.35, spec.get("color", Color.WHITE), radius * 5.5, 0.24)
 	var tags: Array[String] = []
 	tags.assign(spec.get("tags", ["unblockable"]))

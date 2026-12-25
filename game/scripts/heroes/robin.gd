@@ -200,7 +200,7 @@ func _fire_e() -> void:
 	var reach := _m("e_radius", E_RADIUS)
 	game.sfx.play("shock")
 	game.feedback.shake(0.3, 0.3)
-	game.feedback.shockwave(position, reach)
+	game.feedback.shockwave(position, reach, tone())
 	for id: String in TONES:
 		(_motes[id] as Node3D).scale = Vector3.ONE * 4.0
 	for enemy in foes_in(position, reach):

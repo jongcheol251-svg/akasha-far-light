@@ -1,10 +1,11 @@
-"""스킬 아이콘(SVG)을 만든다. 외부 그림을 쓰지 않고 모두 여기서 도형으로 그린다.
-실행: python studio/tools/make-icons.py   → game/assets/icons/이름.svg (이름은 '모험가_칸' 또는 공용)
-새 아이콘은 ICONS에 한 줄 더한다. 좌표는 128×128."""
+"""기술 아이콘과 유물 계열 표시의 밑그림(SVG)을 만든다. 외부 그림을 쓰지 않고 모두 여기서 도형으로 그린다.
+순서: python studio/tools/make-icons.py → studio/art/icons/이름.svg (이름은 '모험가_칸', 공용, 'line_계열')
+      Godot으로 game/tools/bake_icons.gd → game/assets/icons/이름.png (둥근 도트 그림)
+새 아이콘은 ICONS에 한 줄 더한다. 좌표는 128×128. 32칸으로 줄여 찍으므로 선은 7 이상, 색은 서너 가지로 그린다."""
 import math
 import os
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "..", "game", "assets", "icons")
+OUT = os.path.join(os.path.dirname(__file__), "..", "art", "icons")
 # 모험가의 색: (바탕 위, 바탕 아래, 강조)
 COLORS = {
     "lisha": ("#b8324a", "#3a1030", "#ffd27a"), "boden": ("#d9803a", "#40200f", "#ffe08a"), "sirius": ("#8d97b8", "#22263c", "#ffc23c"),
@@ -134,20 +135,11 @@ def pot(color, dark):
     return path("M-32 0 H32 L27 28 C26 33 22 35 18 35 H-18 C-22 35 -26 33 -27 28 Z", color) + line("M-38 0 H38", color, 8) + line("M-20 12 L-17 25", dark, 4)
 
 
-def make(hero, glyph):
-    top, low, _ = COLORS[hero]
+def make(glyph):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{low}"/></linearGradient>
-<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>
-<rect x="2" y="2" width="124" height="124" rx="20" fill="url(#g)"/><path d="M8 24 Q8 8 24 8 H104 Q120 8 120 24 V44 Q64 62 8 44 Z" fill="url(#h)"/>
-<g transform="translate(2.5 3.5)" opacity="0.4">{"".join(shadow(g) for g in glyph)}</g>{"".join(glyph)}
+<g id="glyph">{"".join(glyph)}</g>
 </svg>
 '''
-
-
-def shadow(shape):
-    import re
-    return re.sub(r'(fill|stroke)="#[0-9a-fA-F]+"', r'\1="#000000"', shape)
 
 
 def c(hero):
@@ -167,7 +159,7 @@ ICONS = {
     "lisha_guard": ("lisha", [at(shield(W, "#7a4bd0"), 64, 63, 1.25)]),
     "lisha_q": ("lisha", [line("M14 104 L38 84 M10 78 L30 66 M40 114 L54 96", c("lisha"), 6), at(shield(W, "#7a4bd0"), 76, 52, 1.0, 38)]),
     "lisha_recall": ("lisha", [at(shield(W, "#7a4bd0"), 64, 60, 0.72), at(arc_arrow(c("lisha"), 46, -40, 250), 64, 64)]),
-    "lisha_leap": ("lisha", [line("M12 88 H44 M18 70 H40 M18 106 H52", c("lisha"), 6), at(shield(W, "#7a4bd0"), 88, 60, 0.85), at(arrow_head(W), 54, 88, 1.3, 90)]),
+    "lisha_leap": ("lisha", [line("M4 46 H40 M10 66 H34 M4 86 H40", c("lisha"), 9), path("M44 34 L72 64 L44 94 L54 64 Z", c("lisha")), at(shield(W, "#7a4bd0"), 92, 64, 1.05)]),
     "lisha_e": ("lisha", [line(f"M{64-r} 92 A{r} {r} 0 0 1 {64+r} 92", col, 9) for r, col in [(48, "#ff6b7d"), (38, "#ffb054"), (28, "#fff07a"), (18, "#7de8a0")]] + [at(shield(W, "#7a4bd0"), 64, 86, 0.5)]),
     # 보든
     "boden_attack": ("boden", [path("M22 52 H84 V44 H94 V52 H104 V64 H84 V72 H62 L58 100 H42 L46 72 H34 L26 82 H14 Z"), path("M66 74 H78 L74 104 H62 Z", c("boden")), line("M108 40 L118 32 M110 58 H122 M108 76 L118 84", c("boden"), 5)]),
@@ -181,14 +173,14 @@ ICONS = {
     "sirius_e": ("sirius", [at(coin(c("sirius"), "#7a5200"), 38, 44), at(coin(c("sirius"), "#7a5200"), 90, 36, 0.85), at(coin(c("sirius"), "#7a5200"), 64, 26, 0.7), path("M30 66 H98 V108 H30 Z"), line("M40 78 H76 M40 88 H88 M40 98 H64", "#5b6484", 4), path("M78 92 l6 8 l12 -16", "none", "#d23b3b", 5)]),
     # 브린
     "bryn_attack": ("bryn", [line("M36 112 L82 26", "#caa57a", 8), path("M80 30 C104 22 118 48 112 82 C104 58 92 48 72 48 Z"), line("M40 92 C52 88 50 80 58 76", c("bryn"), 5)]),
-    "bryn_guard": ("bryn", [at(thorns(c("bryn")), 64, 64), at(shield(W, "#7b3fa8"), 64, 64, 0.62)]),
+    "bryn_guard": ("bryn", [at(thorns("#b06bff", 44, 10), 64, 64), at(shield(W, "#c58bff"), 64, 64, 0.95)]),
     "bryn_q": ("bryn", [line("M14 108 C30 60 52 104 62 68 C68 44 84 40 92 46", c("bryn"), 8), path("M92 46 C112 38 114 14 96 14 C104 22 100 32 88 32 Z"), path("M30 78 l-10 -8 l14 0 Z M56 84 l12 8 l-2 -14 Z M72 48 l-10 -10 l16 2 Z", c("bryn"))]),
     "bryn_e": ("bryn", [circle(x, y, 14, col) for x, y, col in [(44, 56, "#b46bff"), (72, 56, "#c98aff"), (58, 78, "#a35aee"), (86, 76, "#b46bff"), (72, 98, "#c98aff")]] + [line("M62 44 C62 30 70 22 82 20", "#8fce6a", 6), path("M82 20 C98 16 106 26 104 36 C92 38 84 32 82 20 Z", "#8fce6a"), circle(40, 52, 4, W), circle(68, 52, 4, W), circle(54, 74, 4, W)]),
     # 백하
     "baekha_attack": ("baekha", [at(sword(72, c("baekha"), "#6d8cc0", 5), 34, 62, 1, -18), at(sword(72, c("baekha"), "#6d8cc0", 5), 94, 62, 1, 18), at(sword(94), 64, 62)]),
     "baekha_guard": ("baekha", [at(sword(44, c("baekha"), "#6d8cc0", 6), round(64 + 38 * math.sin(math.radians(a)), 1), round(64 - 38 * math.cos(math.radians(a)), 1), 1, a + 90) for a in range(0, 360, 60)] + [circle(64, 64, 14)]),
-    "baekha_q": ("baekha", [line("M28 14 L44 34 M46 10 L54 28", c("baekha"), 5), at(sword(86), 70, 58, 1, 162), path("M30 104 Q64 88 104 104 Q64 118 30 104 Z", c("baekha"))]),
-    "baekha_flight": ("baekha", [at(sword(100), 64, 84, 1, 82), line("M10 58 H34 M14 44 H30", c("baekha"), 5), path("M60 72 L52 50 L66 36 L84 44 L78 58 L86 74 L76 76 L68 60 Z", c("baekha")), circle(74, 26, 9, c("baekha"))]),
+    "baekha_q": ("baekha", [path("M8 96 Q64 70 120 96 Q64 122 8 96 Z", c("baekha")), path("M34 96 Q64 84 94 96 Q64 108 34 96 Z", "#2a5fa0"), at(sword(98, W, "#ffd27a", 9), 64, 48, 1, 180), line("M26 30 V58 M102 30 V58", c("baekha"), 8)]),
+    "baekha_flight": ("baekha", [at(sword(120, W, "#ffd27a", 9), 64, 100, 1, 90), path("M60 86 L48 54 L62 36 L86 46 L80 62 L94 86 L80 90 L70 68 Z", c("baekha")), circle(76, 22, 13, "#ffe0c0"), line("M4 46 H34 M10 64 H36", c("baekha"), 8)]),
     "baekha_e": ("baekha", [at(flame("#5a2fb8", "#8e5cff"), 64, 60, 1.5), at(sword(96, "#dff6ff", "#2a1450"), 64, 62)]),
     # 루벨리아
     "rubelia_attack": ("rubelia", [at(paw(c("rubelia")), 88, 84, 0.9), at(sword(88), 52, 56, 1, -32)]),
@@ -199,7 +191,7 @@ ICONS = {
     "louis_attack": ("louis", [path("M60 12 L76 12 L80 78 H56 Z"), path("M64 16 V74 M72 16 V74", "none", "#2f8a9c", 3), path("M44 78 H92 V88 H44 Z", "#d6a04a"), path("M62 88 H74 V114 H62 Z", "#8c5a2a"), at(bolt(c("louis")), 30, 46, 0.65), at(bolt(c("louis")), 104, 46, 0.65)]),
     "louis_guard": ("louis", [at(gear(44, 9, W, "#2f8a9c"), 64, 64), at(bolt("#ffe45e"), 64, 64, 0.8)]),
     "louis_q": ("louis", [at(fox(c("louis"), "#0e2433"), 60, 66, 1.15), at(bolt("#ffe45e"), 104, 36, 0.6)]),
-    "louis_flash": ("louis", [at(bolt("#ffe45e"), 64, 62, 1.35, 40), line("M12 92 L34 88 M18 108 L44 100", c("louis"), 6), at(fox(c("louis"), "#0e2433"), 98, 30, 0.5)]),
+    "louis_flash": ("louis", [at(bolt("#ffe45e"), 72, 58, 1.5, 34), line("M6 84 H40 M14 104 H54 M6 64 H28", c("louis"), 9)]),
     "louis_e": ("louis", [at(gear(30, 8, W, "#0e2433"), 42, 46), at(gear(24, 7, "#d6a04a", "#0e2433"), 88, 66, 1, 12), at(gear(18, 7, c("louis"), "#0e2433"), 54, 96), line("M42 46 L88 66 L54 96", "#ffe45e", 5)]),
     # 로빈
     "robin_attack": ("robin", [at(bow("#caa06a", W, 42), 70, 64), at(shaft(W, "#ff7a3c", 66), 60, 64), at(flame("#ff7a3c", "#ffd95e"), 104, 58, 0.55, 20)]),
@@ -210,15 +202,26 @@ ICONS = {
     "florain_attack": ("florain", [at(bow("#8c5a2a", W, 50), 74, 64), at(shaft(W, "#8fce6a", 78), 60, 64), at(leaf("#8fce6a"), 28, 34, 0.7, -40)]),
     "florain_guard": ("florain", [path("M20 80 C20 44 44 30 64 30 C84 30 108 44 108 80 Z"), path("M12 80 H116 V92 H12 Z", "#8c5a2a"), circle(64, 24, 9, "#8c5a2a"), path("M34 70 C36 54 46 46 56 44", "none", "#cf8a2a", 6)]),
     "florain_q": ("florain", [at(swirl("#e8ffd0"), 60, 78, 1.1), at(leaf("#ff6b4a"), 34, 36, 0.62, -30), at(leaf("#ffd95e"), 66, 28, 0.62, 10), at(leaf("#8fce6a"), 96, 42, 0.62, 45)]),
+    # 유물 계열(유물 카드의 작은 표시)
+    "line_storm": ("common", [at(bolt("#fff08a"), 64, 64, 1.5)]),
+    "line_tide": ("common", [line("M10 52 C30 28 46 28 64 52 C82 76 98 76 118 52", W, 14), line("M10 86 C30 62 46 62 64 86 C82 110 98 110 118 86", "#9fd0ff", 14)]),
+    "line_bond": ("common", [f'<circle cx="46" cy="64" r="26" fill="none" stroke="{W}" stroke-width="13"/>', f'<circle cx="84" cy="64" r="26" fill="none" stroke="#c9c4ff" stroke-width="13"/>']),
+    "line_mirage": ("common", [path("M44 14 L70 64 L44 114 L18 64 Z", "#ff9ed0"), path("M84 14 L110 64 L84 114 L58 64 Z")]),
+    "line_debt": ("common", [circle(64, 64, 46, "#ffd27a"), line("M46 46 L82 82 M82 46 L46 82", "#8a1f28", 13)]),
+    "line_edge": ("common", [at(sword(118, W, "#6fe08a", 11), 64, 64, 1, 45)]),
+    "line_venom": ("common", [at(drop("#e2a6ff"), 64, 62, 1.6), circle(54, 76, 8, W)]),
+    "line_frost": ("common", [line("M64 12 V116 M19 38 L109 90 M109 38 L19 90", W, 12), circle(64, 64, 14, "#a8e6ff")]),
+    "line_swift": ("common", [path("M20 24 L58 64 L20 104 L38 64 Z", "#ffcf7a"), path("M58 24 L112 64 L58 104 L78 64 Z")]),
+    "line_far": ("common", [path("M64 6 L76 52 L122 64 L76 76 L64 122 L52 76 L6 64 L52 52 Z")]),
     "florain_e": ("florain", [at(pot(W, "#cf8a2a"), 64, 76, 1.15), line("M44 58 C36 46 52 38 44 24 M64 56 C56 44 72 34 64 18 M84 58 C76 46 92 38 84 24", c("florain"), 6)]),
 }
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, (hero, glyph) in ICONS.items():
+    for name, (_hero, glyph) in ICONS.items():
         with open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(make(hero, glyph))
+            f.write(make(glyph))
     print(len(ICONS), "icons")
 
 

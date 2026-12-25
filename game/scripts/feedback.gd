@@ -1,25 +1,55 @@
 class_name Feedback
 extends Node3D
-## 흔들림과 짧게 사라지는 효과 도형
+## 흔들림과 짧게 사라지는 이펙트. 2.5D에서는 정육면체 도트로 쌓은 입체(Voxel), 도형 화면과 시험에서는 납작한 도형이다
 
 ## 설정: 화면 흔들림 배율
 static var shake_scale: float = 1.0
+## 한꺼번에 보이는 이펙트의 수. 넘으면 오래된 것부터 지운다
+const MOST := 48
+const LAMPS := 4
 
 var camera_rig: CameraRig
 var _effects: Array[Dictionary] = []
+var _count: int = 0
+var _lamps: int = 0
 
 
 func shake(strength: float, time: float) -> void:
 	camera_rig.shake(strength * shake_scale, time)
 
 
-func _add(node: MeshInstance3D, at: Vector3, time: float, grow_from: float) -> void:
+func _add(node: Node3D, at: Vector3, time: float, grow_from: float) -> void:
 	node.position += at
 	add_child(node)
 	_effects.append({"node": node, "time": time, "total": time, "from": grow_from})
+	if _effects.size() > MOST:
+		_drop(_effects[0])
 
 
-func slash(at: Vector3, facing: Vector3, step: int, reach: float, angle: float) -> void:
+func _voxel(kind: String, args: Array, color: Color, at: Vector3, turn: float, time: float) -> void:
+	var node := Voxel.make(kind, args, color)
+	node.rotation.y = turn
+	_add(node, at, time, 1.0)
+
+
+## 큰 기술은 둘레의 바닥과 인물을 잠깐 비춘다
+func _flare(at: Vector3, color: Color, reach: float, energy: float) -> void:
+	if _lamps >= LAMPS:
+		return
+	_lamps += 1
+	var lamp := OmniLight3D.new()
+	lamp.light_color = color
+	lamp.omni_range = reach + 2.0
+	lamp.light_energy = energy
+	lamp.position.y = 1.2
+	lamp.set_meta("energy", energy)
+	_add(lamp, at, 0.3, 1.0)
+
+
+func slash(at: Vector3, facing: Vector3, step: int, reach: float, angle: float, tone: Color = Color(1.0, 0.85, 0.4)) -> void:
+	if Voxel.ready():
+		_voxel("slash", [snappedf(reach, 0.1), snappedf(angle, 5.0), step], tone, at, Shapes.yaw(facing), 0.3 if step < 3 else 0.36)
+		return
 	var color := Color(1, 1, 1, 0.6) if step == 1 else Color(1.0, 0.85, 0.4, 0.65)
 	var node := Shapes.sector(reach, angle, color, 0.8)
 	node.material_override = Look.flat(color, -1.0 if step == 2 else 1.0)
@@ -28,20 +58,37 @@ func slash(at: Vector3, facing: Vector3, step: int, reach: float, angle: float) 
 	_add(node, at, 0.12, 0.85)
 
 
-func shockwave(at: Vector3, radius: float = Balance.E_RADIUS) -> void:
+func shockwave(at: Vector3, radius: float = Balance.E_RADIUS, tone: Color = Color(1.0, 0.55, 0.9)) -> void:
+	if Voxel.ready():
+		_voxel("wave", [snappedf(radius, 0.2)], tone, at, 0.0, 0.42)
+		_flare(at, tone, radius, 3.0)
+		return
 	_add(Shapes.sector(radius, 360.0, Color(1.0, 0.55, 0.9, 0.7), radius * 0.7), at, 0.35, 0.1)
 
 
 ## 유물 효과용: 부채꼴(360이면 원)
 func area(at: Vector3, radius: float, color: Color, facing: Vector3 = Vector3.BACK, angle: float = 360.0) -> void:
+	if Voxel.ready():
+		_voxel("blast", [snappedf(radius, 0.2), snappedf(angle, 10.0)], color, at, Shapes.yaw(facing), 0.36)
+		if radius >= 2.4:
+			_flare(at, color, radius, 1.6)
+		return
 	var node := Shapes.sector(radius, angle, color)
 	node.rotation.y = Shapes.yaw(facing)
 	_add(node, at, 0.2, 0.6)
 
 
-## 유물 효과용: 두 점을 잇는 선(번개 등)
-func line(from: Vector3, to: Vector3, color: Color) -> void:
+## 유물 효과용: 두 점을 잇는 선. style은 bolt(번개) 또는 cord(줄, 덩굴, 사슬)
+func line(from: Vector3, to: Vector3, color: Color, style: String = "bolt") -> void:
 	var length := Shapes.flat_distance(from, to)
+	if Voxel.ready():
+		if length < 0.2:
+			return
+		_count += 1
+		var node := Voxel.make(style, [snappedf(length, 0.4) + 0.2, _count % 4] if style == "bolt" else [snappedf(length, 0.4) + 0.2], color)
+		node.rotation.y = Shapes.yaw(Shapes.flat_dir(from, to, Vector3.BACK))
+		_add(node, Vector3(from.x, 0.85, from.z), 0.26 if style == "bolt" else 0.3, 1.0)
+		return
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.12, 0.05, length)
 	var node := Shapes.instance(mesh, Shapes.material(color, true), Vector3(0, 0.8, 0))
@@ -49,19 +96,57 @@ func line(from: Vector3, to: Vector3, color: Color) -> void:
 	_add(node, Vector3((from.x + to.x) * 0.5, 0, (from.z + to.z) * 0.5), 0.15, 1.0)
 
 
-func burst(at: Vector3, size: float) -> void:
+func burst(at: Vector3, size: float, tone: Color = Color(1.0, 0.5, 0.14)) -> void:
+	if Voxel.ready():
+		_voxel("boom", [clampf(snappedf(size * 2.0, 0.2), 0.8, 4.0)], tone, at, 0.0, 0.5)
+		_flare(at, tone, size * 2.0, 2.2)
+		return
 	_add(Shapes.sector(size * 2.0, 360.0, Color(1.0, 0.7, 0.2, 0.8), size), at, 0.2, 0.3)
+
+
+# --- 2.5D에서만 보이는 것 ---
+
+## 맞은 자리의 빛살
+func spark(at: Vector3, tone: Color) -> void:
+	if Voxel.ready():
+		_count += 1
+		_voxel("spark", [_count % 5], tone, at, _count * 1.7, 0.2)
+
+
+## 쏘는 순간의 섬광
+func muzzle(at: Vector3, dir: Vector3, tone: Color) -> void:
+	if Voxel.ready():
+		_count += 1
+		_voxel("muzzle", [_count % 3], tone, at, Shapes.yaw(dir), 0.16)
+
+
+func puff(at: Vector3, size: float, tone: Color) -> void:
+	if Voxel.ready():
+		_voxel("puff", [snappedf(size, 0.2)], tone, at, 0.0, 0.42)
+
+
+func _drop(effect: Dictionary) -> void:
+	var node: Node3D = effect["node"]
+	if node is OmniLight3D:
+		_lamps -= 1
+	node.queue_free()
+	_effects.erase(effect)
 
 
 func tick(delta: float) -> void:
 	for effect in _effects.duplicate():
 		effect["time"] -= delta
-		var node: MeshInstance3D = effect["node"]
+		var node: Node3D = effect["node"]
 		if effect["time"] <= 0.0:
-			node.queue_free()
-			_effects.erase(effect)
+			_drop(effect)
 			continue
 		var progress: float = 1.0 - effect["time"] / effect["total"]
+		if node is Voxel:
+			(node as Voxel).at_time(progress)
+			continue
+		if node is OmniLight3D:
+			(node as OmniLight3D).light_energy = float(node.get_meta("energy")) * (1.0 - progress)
+			continue
 		var size: float = lerpf(effect["from"], 1.0, progress)
 		node.scale = Vector3(size, 1, size)
 
@@ -70,3 +155,4 @@ func reset() -> void:
 	for effect in _effects:
 		effect["node"].queue_free()
 	_effects.clear()
+	_lamps = 0

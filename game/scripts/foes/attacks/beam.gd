@@ -2,6 +2,8 @@ extends FoeAttack
 ## 광선. length, width(반폭), sweep(active 동안 초당 도), arms(갈래 수), again(같은 광선에 다시 맞는 간격)
 
 var _wait: float = 0.0
+## 2.5D: 바닥의 띠 위로 지나는 입체 광선
+var _rays: Array[Voxel] = []
 
 
 func build() -> void:
@@ -28,11 +30,35 @@ func fire() -> void:
 	show_mark(1.0)
 
 
+func flare() -> void:
+	if _rays.is_empty():
+		for i in marks.size():
+			var ray := Voxel.steady("beam", [spec["width"], ceilf(spec["length"])], color(1.0))
+			foe.add_child(ray)
+			_rays.append(ray)
+	_aim_rays()
+
+
+func _aim_rays() -> void:
+	var dirs := _dirs()
+	for i in _rays.size():
+		_rays[i].visible = true
+		_rays[i].rotation.y = Shapes.yaw(dirs[i])
+		_rays[i].set_instance_shader_parameter("clip", Arena.ray_length(foe.position, dirs[i], spec["length"]))
+
+
+func stop() -> void:
+	super.stop()
+	for ray in _rays:
+		ray.visible = false
+
+
 func during(delta: float) -> void:
 	_wait -= delta
 	foe.attack_dir = foe.attack_dir.rotated(Vector3.UP, deg_to_rad(spec.get("sweep", 0.0)) * delta)
 	foe.body.rotation.y = Shapes.yaw(foe.attack_dir)
 	show_mark(1.0)
+	_aim_rays()
 	if _wait > 0.0:
 		return
 	for dir in _dirs():

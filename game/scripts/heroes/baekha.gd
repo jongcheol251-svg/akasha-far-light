@@ -40,10 +40,13 @@ static func _make_sword(tone: Color) -> Node3D:
 	var out := Node3D.new()
 	var blade := BoxMesh.new()
 	blade.size = Vector3(0.12, 0.04, 1.0)
+	out.top_level = true
+	if Look.can_draw():
+		out.add_child(Voxel.solid("blade", [tone]))
+		return out
 	out.add_child(Shapes.instance(blade, Shapes.material(tone, true), Vector3(0, 0, 0.3)))
 	out.add_child(Shapes.instance(blade, Shapes.material(Color(0.2, 0.35, 0.6), true), Vector3(0, 0, -0.3)))
 	(out.get_child(1) as Node3D).scale = Vector3(2.4, 1.4, 0.14)
-	out.top_level = true
 	return out
 
 
@@ -225,7 +228,7 @@ func _sheathe(willing: bool) -> void:
 	set_boon("baekha_drawn", [])
 	var reach := _m("e_radius", 4.5)
 	if willing:
-		game.feedback.shockwave(position, reach)
+		game.feedback.shockwave(position, reach, tone())
 		game.feedback.shake(0.3, 0.3)
 		game.sfx.play("shock")
 		blast(position, reach, 24.0 + stain * _m("sheathe_power", 0.9), "shock", ["e"])

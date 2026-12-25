@@ -12,7 +12,15 @@ func setup(owner_game: Game, from: Vector3, dir: Vector3) -> void:
 	game = owner_game
 	position = Vector3(from.x, 0.8, from.z)
 	direction = dir
-	add_child(Shapes.sphere(Balance.DRONE["shot_radius"], Color(1.0, 0.3, 0.1)))
+	_look(Balance.DRONE["shot_radius"], Color(1.0, 0.3, 0.1))
+
+
+func _look(size: float, color: Color) -> void:
+	if not Look.can_draw():
+		add_child(Shapes.sphere(size, color))
+		return
+	add_child(Voxel.solid("orb", [size, color]))
+	Voxel.trail(self, color, clampf(size * 0.5, 0.08, 0.18), 10, 0.25)
 
 
 func tick(delta: float) -> void:

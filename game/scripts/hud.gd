@@ -184,6 +184,8 @@ func _draw_body(size: Vector2) -> void:
 
 const SLOT := 66.0
 const SLOT_GAP := 14.0
+## 32칸 도트의 두 배
+const ART := Vector2(64, 64)
 
 
 ## 가운데 아래: 별처럼 이어진 기술 아이콘과 고유 자원
@@ -221,18 +223,18 @@ func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
 		for i in 3:
 			_canvas.draw_circle(center, r + 3.0 + i * 3.5, Color(1.0, 0.86, 0.5, 0.13 + 0.1 * pulse))
-	_canvas.draw_circle(center, r, Chart.NIGHT)
 	var name_of: String = data["icon"]
-	var art := picture("res://assets/icons/%s_%s.svg" % ["common" if name_of in ["dash", "call"] else who, name_of])
+	var art := picture("res://assets/icons/%s_%s.png" % ["common" if name_of in ["dash", "call"] else who, name_of])
 	var dim: bool = left > 0.0 or data.get("off", false)
 	if art != null:
-		Chart.round_picture(_canvas, art, center, r - 2.0, Rect2(Vector2.ZERO, art.get_size()), Color(0.4, 0.41, 0.5) if dim else Color.WHITE)
+		_canvas.draw_texture_rect(art, Rect2(center - ART * 0.5, ART), false, Color(0.55, 0.56, 0.66) if dim else Color.WHITE)
 	if left > 0.0:
-		_pie(center, r - 2.0, clampf(left / maxf(data["full"], 0.01), 0.0, 1.0))
+		_wipe(center, clampf(left / maxf(data["full"], 0.01), 0.0, 1.0))
 		_text(center + Vector2(0, 9), "%.1f" % left if left < 10.0 else str(ceili(left)), 24, Color.WHITE, Chart.strong())
 	if glow > 0.0:
 		_canvas.draw_circle(center, r, Color(1, 1, 1, 0.55 * glow))
-	_canvas.draw_arc(center, r, 0.0, TAU, 48, Color.WHITE if bright or active else (Color(0.5, 0.49, 0.62) if dim else Chart.GOLD), 2.6 if bright or active else 2.0, true)
+	if bright or active:
+		_canvas.draw_texture_rect(picture("res://assets/icons/ring.png"), Rect2(center - ART * 0.5, ART), false)
 	var sub: String = data.get("sub", "")
 	if sub != "":
 		_text(Vector2(center.x, at.y - 5), sub, 14, Chart.TITLE)
@@ -246,16 +248,12 @@ func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 	_text(Vector2(center.x, at.y + SLOT + 36), data["name"], letters, Chart.SOFT)
 
 
-## 남은 대기를 시계처럼 어둡게 덮는다
-func _pie(center: Vector2, r: float, ratio: float) -> void:
-	if ratio <= 0.01:
-		return
-	var points := PackedVector2Array([center])
-	var steps := maxi(int(ratio * 40.0), 2)
-	for i in steps + 1:
-		var a := -TAU * ratio * (1.0 - float(i) / steps)
-		points.append(center + Vector2(sin(a), -cos(a)) * r)
-	_canvas.draw_colored_polygon(points, Color(0.02, 0.03, 0.11, 0.66))
+## 남은 대기를 시계처럼 어둡게 덮는다. 그늘도 같은 크기의 도트다
+func _wipe(center: Vector2, ratio: float) -> void:
+	var art := picture("res://assets/icons/wipe.png")
+	var side := art.get_height()
+	var step := clampi(ceili(ratio * art.get_width() / side) - 1, 0, int(art.get_width() / side) - 1)
+	_canvas.draw_texture_rect_region(art, Rect2(center - ART * 0.5, ART), Rect2(step * side, 0, side, side))
 
 
 ## 모험가의 고유 자원. pips면 칸으로 나눈다

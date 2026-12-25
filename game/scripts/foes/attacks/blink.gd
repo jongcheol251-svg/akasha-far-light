@@ -20,4 +20,6 @@ func place_marks(_progress: float) -> void:
 
 func fire() -> void:
 	stop()
+	foe.game.feedback.puff(foe.position, 1.0, Color(0.8, 0.75, 1.0))
 	foe.position = _to
+	foe.game.feedback.puff(foe.position, 1.0, Color(0.8, 0.75, 1.0))

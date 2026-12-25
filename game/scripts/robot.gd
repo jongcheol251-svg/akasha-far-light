@@ -53,6 +53,8 @@ func behave(delta: float) -> void:
 				attack = Attack.ACTIVE
 				attack_time = 0.0
 				_struck = false
+				if Voxel.ready():
+					game.feedback.slash(position, attack_dir, 1, Balance.ROBOT["range"] + Balance.LISHA_RADIUS, Balance.ROBOT["angle"], Color(1.0, 0.25, 0.12))
 				_strike()
 		Attack.ACTIVE:
 			attack_time += delta

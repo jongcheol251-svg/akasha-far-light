@@ -99,7 +99,7 @@ func _data(id: String) -> void:
 	_check(data["skills"].size() == 4 and data["forms"].size() == 4, "기술 4개, 형태 4개")
 	_check(["Q", "Q기술", "E", "나감", "나간곳"].all(func(k: String) -> bool: return data["words"].has(k)), "설명에 들어갈 이름 다섯 개")
 	for key: String in ["attack", "guard", "q", "e"]:
-		_check(ResourceLoader.exists("res://assets/icons/%s_%s.svg" % [id, key]), "아이콘: " + key)
+		_check(ResourceLoader.exists("res://assets/icons/%s_%s.png" % [id, key]), "아이콘: " + key)
 	_check(DotSheets.ALL.has("hero_" + id), "도트 그림")
 	_check(Portraits.face(id) != null, "초상화")
 	var own := Upgrades.ALL.values().filter(func(u: Dictionary) -> bool: return u["hero"] == id)

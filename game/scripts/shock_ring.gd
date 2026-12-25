@@ -16,6 +16,8 @@ var width: float = Balance.POD["ring_width"]
 var damage: float = Balance.POD["ring_damage"]
 var attacker: Object = null
 var _mesh: MeshInstance3D
+## 2.5D: 바닥의 고리 위에 선 물결
+var _surge: Voxel
 
 
 func setup(owner_game: Game, center: Vector3) -> void:
@@ -25,6 +27,12 @@ func setup(owner_game: Game, center: Vector3) -> void:
 	_mesh = Shapes.sector(reach, 360.0, Color(0.7, 0.2, 1.0, 0.85), _inner())
 	_mesh.position.y = 0.08
 	add_child(_mesh)
+	if Voxel.ready():
+		_surge = Voxel.make("surge", [start, limit], Color(0.62, 0.2, 1.0))
+		_surge.set_instance_shader_parameter("even", 1.0)
+		# 기둥 뒤를 비우는 값이 고리마다 다르다
+		_surge.material_override = _surge.material_override.duplicate()
+		add_child(_surge)
 
 
 func _inner() -> float:
@@ -43,7 +51,13 @@ func _shade() -> Array[Vector2]:
 
 func tick(delta: float) -> void:
 	reach = minf(reach + speed * delta, limit)
-	_mesh.mesh = Shapes.sector_mesh(reach, 360.0, _inner(), _shade())
+	var shade := _shade()
+	_mesh.mesh = Shapes.sector_mesh(reach, 360.0, _inner(), shade)
+	if _surge != null:
+		_surge.at_time((reach - width * 0.5 - start) / maxf(limit - start, 0.1))
+		var mat := _surge.material_override as ShaderMaterial
+		mat.set_shader_parameter("shades", PackedVector2Array(shade.slice(0, 8)))
+		mat.set_shader_parameter("shade_count", mini(shade.size(), 8))
 	_strike()
 	var gap := Shapes.flat_distance(position, game.hero.position) - game.hero.radius - reach
 	var near := not passed and gap >= 0.0 and gap / speed <= FoeAttack.PURPLE_CUE

@@ -51,6 +51,11 @@ func fire() -> void:
 	pass
 
 
+## 때리는 순간의 이펙트(2.5D에서만). 예고 표시와 달리 규칙과 이어지지 않는다
+func flare() -> void:
+	pass
+
+
 func during(_delta: float) -> void:
 	pass
 

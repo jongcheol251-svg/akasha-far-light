@@ -38,7 +38,7 @@
 ## 새 모험가를 더하는 순서
 1. `scripts/heroes/이름.gd`: `Hero`를 이어받아 기술 네 개와 `slots()`, `gauge()`, `guide()`를 쓴다.
 2. `data/heroes.gd`의 `ALL`과 `FORMS`, `data/upgrades.gd`에 자료를 더한다.
-3. `studio/tools/make-icons.py`로 아이콘 네 개, `tools/doll.gd`의 `LOOKS`와 `bake_dots.gd`로 도트를 만든다.
+3. `studio/tools/make-icons.py`와 `game/tools/bake_icons.gd`로 아이콘 네 개, `tools/doll.gd`의 `LOOKS`와 `bake_dots.gd`로 도트를 만든다.
 4. `data/texts.gd`의 한마디, `meta/companions.gd`의 의뢰 조건, `meta/ship.gd`의 자리.
 5. `tests/hero_bot.gd`에 자동 조종을 더하고 `run_hero_tests.gd`를 돌린다. 이 시험은 형태와 개조가 모두 실제로 싸움을 바꾸는지까지 본다.
 6. `run-check.ps1 -Hero 이름`으로 균형을 재고, 벗어난 만큼 `ALL[이름]["scale"]`로 맞춘다. 적과 방의 수치는 바꾸지 않는다. 그것은 아홉 명이 함께 쓰는 값이다.

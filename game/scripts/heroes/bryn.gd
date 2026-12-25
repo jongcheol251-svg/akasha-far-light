@@ -112,7 +112,7 @@ func _blocked(hit: Combat.Hit) -> void:
 	if foe == null or foe.dead:
 		return
 	plant(foe, 2)
-	game.feedback.line(position, foe.position, Color(0.5, 0.9, 0.45))
+	game.feedback.line(position, foe.position, Color(0.5, 0.9, 0.45), "cord")
 	game.combat.apply(foe, 6.0 + hit.amount * _m("thorn_reflect", 0.6), "effect", position, null, ["effect", "magic", "reflect"])
 	if has("bryn_wall"):
 		for enemy in foes_in(position, 3.2):

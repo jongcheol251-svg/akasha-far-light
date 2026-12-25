@@ -10,7 +10,7 @@ func setup(owner_game: Game, from: Vector3, dir: Vector3) -> void:
 	game = owner_game
 	position = Vector3(from.x, 0.8, from.z)
 	direction = dir
-	add_child(Shapes.sphere(spec.get("size", 0.25), owner_attack.color(1.0)))
+	_look(spec.get("size", 0.25), owner_attack.color(1.0))
 
 
 func tick(delta: float) -> void:

@@ -92,6 +92,9 @@ func _impact() -> void:
 	ring_timer = Balance.POD["ring_first"]
 	var lisha := game.hero
 	game.feedback.shake(0.25, 0.25)
+	if Voxel.ready():
+		game.feedback.shockwave(position, Balance.POD["blast"], Color(1.0, 0.5, 0.16))
+		game.feedback.burst(position, 1.0)
 	Plume.scatter(game, position + Vector3(0, 0.2, 0), 40, radius, Color(1.0, 0.55, 0.2), 13.0, 0.26)
 	Plume.scatter(game, position + Vector3(0, 0.1, 0), 40, radius * 1.4, Color(0.42, 0.42, 0.48), 9.0, 0.34)
 	if Shapes.flat_distance(position, lisha.position) <= Balance.POD["blast"] + lisha.radius:

@@ -219,7 +219,7 @@ func _fire_e() -> void:
 		if has("florain_book"):
 			set_boon("florain_book", [{"stat": "damage", "add": 0.05 * recipes.size()}])
 	game.sfx.play("shock")
-	game.feedback.shockwave(position, reach)
+	game.feedback.shockwave(position, reach, tone())
 	game.feedback.shake(0.3, 0.3)
 	var tags: Array[String] = ["e"]
 	if spicy > 0:

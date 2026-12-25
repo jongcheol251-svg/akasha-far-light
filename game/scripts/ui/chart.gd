@@ -128,6 +128,42 @@ static func round_picture(on: CanvasItem, art: Texture2D, center: Vector2, r: fl
 	on.draw_colored_polygon(points, color, uvs, art)
 
 
+## 그림을 붙잡아 둔다. 불러오기만 하고 두면 그리기 전에 사라져 흰 네모가 된다
+static var _arts: Dictionary = {}
+
+static func art_of(path: String) -> Texture2D:
+	if not _arts.has(path):
+		_arts[path] = load(path)
+	return _arts[path]
+
+
+## 유물 아이콘: 계열 색의 원판, 바꾸는 기술의 그림, 오른쪽 아래의 계열 표시. 기술에 붙지 않는 유물은 계열 표시를 크게 그린다
+static func medal(on: CanvasItem, center: Vector2, side: float, line: String, art: String) -> void:
+	var folder := "res://assets/icons/"
+	var area := Rect2(center - Vector2.ONE * side * 0.5, Vector2.ONE * side)
+	on.draw_texture_rect(art_of(folder + "disc/%s.png" % line), area, false)
+	on.draw_texture_rect(art_of(art if art != "" else folder + "glyph/line_%s.png" % line), area, false)
+	if art != "":
+		area.position += Vector2.ONE * side * 0.375
+		on.draw_texture_rect(art_of(folder + "line_%s.png" % line), area, false)
+
+
+## 목록에 넣는 작은 유물 아이콘
+class Medal extends Control:
+	var line: String
+	var art: String
+
+	func _init(kind: String, icon: String, side: float = 48.0) -> void:
+		line = kind
+		art = icon
+		custom_minimum_size = Vector2.ONE * side
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		Chart.medal(self, size * 0.5, size.x, line, art)
+
+
 ## 제목 아래의 선-별-선
 class Divider extends Control:
 	func _init(wide: float = 340.0) -> void:
@@ -148,15 +184,15 @@ class Divider extends Control:
 class Emblem extends Control:
 	var key: String
 	var tone: Color
-	var art: Texture2D
+	var art: String
+	var line: String
 
-	func _init(text: String, color: Color, icon: String) -> void:
+	func _init(text: String, color: Color, icon: String, kind: String) -> void:
 		key = text
 		tone = color
-		if icon != "" and ResourceLoader.exists(icon):
-			art = load(icon)
+		art = icon
+		line = kind
 		custom_minimum_size = Vector2(0, 148)
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
@@ -164,13 +200,7 @@ class Emblem extends Control:
 		draw_polyline(points, Color(tone, 0.55), 1.2, true)
 		for i in points.size():
 			Chart.star(self, points[i], 9.0 if i == 2 else 6.0, tone)
-		var center := Vector2(size.x * 0.5, 106)
-		draw_circle(center, 38.0, Chart.NIGHT)
-		if art != null:
-			Chart.round_picture(self, art, center, 34.0, Rect2(Vector2.ZERO, art.get_size()))
-		else:
-			Chart.star(self, center, 22.0, tone)
-		draw_arc(center, 38.0, 0.0, TAU, 48, tone, 1.6, true)
+		Chart.medal(self, Vector2(roundf(size.x * 0.5), 106), 64.0, line, art)
 
 
 ## 전투가 없는 화면의 배경: 밤하늘과 먼 빛, 거기까지 이어진 항로
