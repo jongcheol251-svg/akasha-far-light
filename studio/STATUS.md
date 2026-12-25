@@ -15,7 +15,7 @@
 3. 함께하기 1단계(`studio/design/multiplayer.md`). 사용자가 시작을 정하면
 
 ## 사용자 확인 대기
-- GitHub 백업: 사용자가 github.com에 로그인하면 비공개 저장소를 만들어 올린다. 이미 쓰던 계정 `jongcheol251-svg`를 쓸지 확인
+- 다른 컴퓨터(PC방)에서 실행 파일이 켜지는지. GitHub 백업은 끝났다: 비공개 저장소 `jongcheol251-svg/akasha-far-light`, 다시 올리기는 `studio/tools/backup.sh`
 - 쉬워진 저스트 가드(0.35초와 금빛 고리)가 손에 맞는지. 효과음은 적당하다는 의견을 받았다
 - 함께하기의 연결 방법(`multiplayer.md` 3절)과 1단계를 언제 시작할지
 - 본편 대사의 소유자 확인(`story.md`의 표), `lore-intake.md`의 질문
