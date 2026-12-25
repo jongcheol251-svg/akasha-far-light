@@ -307,6 +307,9 @@ static func standard_progress(path: String = "user://standard.json", hero: Strin
 		"travel_fund": 10, "thick_suit": 10, "overlap": 2, "lucky_find": 40, "deep_find": 5, "reroute": 3}
 	data["keepsakes"] = {"worn_strap": {"battles": Keepsakes.RANK_BATTLES[0], "level": 2}}
 	data["keepsake"] = "worn_strap"
+	# 25번 탐사하며 고른 유물: 아홉 명 모두 호감도 3
+	for who: String in Portraits.OWN:
+		data["helped"][who] = 3 * Companions.POINTS * Companions.HELP_EACH
 	data["forms"] = {"lisha_basic": int(Heroes.FORMS["lisha_basic"]["base"]) + 3}
 	data["form"] = "lisha_basic"
 	if hero != "lisha":

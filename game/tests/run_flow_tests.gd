@@ -939,6 +939,11 @@ func _t_companions() -> void:
 			pairs[id] = true
 			_check(n % 2 == 1 or not id.begins_with("greedy_bunch"), "출발 전에는 유물이 있어야 하는 계약 없음")
 	_check(pairs.size() == 64, "64가지 짝이 모두 나옴: %d" % pairs.size())
+	for hero: String in Heroes.ALL:
+		var cups := 0
+		for n in 60:
+			cups += Pacts.roll(dice, 3, false, hero).filter(func(id: String) -> bool: return id.ends_with("shallow_cup")).size()
+		_check((cups > 0) == (hero in ["lisha", "boden", "bryn", "rubelia"]), "얕은 잔은 보호막을 쓰는 사람에게만: %s %d" % [hero, cups])
 
 	# 얻는 것과 대가의 효과
 	for id: String in Pacts.GAINS.keys() + Pacts.COSTS.keys():

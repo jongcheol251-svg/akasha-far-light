@@ -25,7 +25,7 @@ const COSTS := {
 	"dear_soil": {"name": "비싼 흙", "text": "모든 상점의 가격이 80% 비싸집니다.", "stats": [{"stat": "price", "mul": 1.8}]},
 	"cut_branch": {"name": "잘린 가지", "text": "앞으로 나오는 모든 선택지가 하나씩 줄어듭니다.", "stats": [{"stat": "choice_less", "flat": 1.0}]},
 	"heavy_fruit": {"name": "무거운 열매", "text": "대쉬의 재사용 대기시간이 0.6초 길어집니다.", "stats": [{"stat": "dash_cooldown", "flat": 0.6}]},
-	"shallow_cup": {"name": "얕은 잔", "text": "보호막을 절반까지만 얻을 수 있습니다.", "stats": [{"stat": "max_over", "mul": 0.5}]},
+	"shallow_cup": {"name": "얕은 잔", "text": "보호막을 절반까지만 얻을 수 있습니다.", "skip": "counter", "stats": [{"stat": "max_over", "mul": 0.5}]},
 	"thirsty_vine": {"name": "목마른 덩굴", "text": "{E}을(를) 쓸 때마다 체력을 8 잃습니다.", "on": [{"event": "e_start", "do": "pay_hp", "amount": 8}]},
 }
 ## 짝이 고정이던 때 맺은 계약을 이어하기 위한 표
@@ -61,10 +61,15 @@ static func find(id: String) -> Dictionary:
 	return out
 
 
+## 그 모험가에게 뜻이 있는 대가인가. 공격을 흘리는 사람은 보호막을 거의 얻지 않으므로 보호막의 대가는 대가가 아니다
+static func fits(cost: String, hero: String) -> bool:
+	return hero == "" or COSTS.get(cost, {}).get("skip", "") != "counter" or not Heroes.ALL[hero].get("counter", false)
+
+
 ## 얻는 것도 대가도 서로 겹치지 않는 계약 count개
-static func roll(rng: RandomNumberGenerator, count: int, early: bool = false) -> Array:
+static func roll(rng: RandomNumberGenerator, count: int, early: bool = false, hero: String = "") -> Array:
 	var gains := GAINS.keys().filter(func(id: String) -> bool: return not early or GAINS[id].get("early", true))
-	var costs := COSTS.keys()
+	var costs := COSTS.keys().filter(func(id: String) -> bool: return fits(id, hero))
 	var out: Array = []
 	for i in count:
 		out.append(make(gains.pop_at(rng.randi_range(0, gains.size() - 1)), costs.pop_at(rng.randi_range(0, costs.size() - 1))))

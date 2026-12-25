@@ -153,8 +153,17 @@ static func early_pacts(save: Save) -> Array:
 	if save.data["early_offer"].is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
-		save.data["early_offer"] = Pacts.roll(rng, 3, true)
-	return save.data["early_offer"]
+		save.data["early_offer"] = Pacts.roll(rng, 3, true, save.data["hero"])
+	# 그사이 모험가를 바꿔 대가가 뜻이 없어졌으면 그 대가만 남은 것으로 바꾼다
+	var offer: Array = save.data["early_offer"]
+	for i in offer.size():
+		var cost: String = offer[i].get_slice("+", 1)
+		if not Pacts.fits(cost, save.data["hero"]):
+			for other: String in Pacts.COSTS:
+				if Pacts.fits(other, save.data["hero"]) and not offer.any(func(id: String) -> bool: return id.ends_with("+" + other)):
+					offer[i] = Pacts.make(offer[i].get_slice("+", 0), other)
+					break
+	return offer
 
 
 static func set_early(save: Save, id: String) -> bool:

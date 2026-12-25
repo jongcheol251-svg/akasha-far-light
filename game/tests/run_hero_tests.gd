@@ -330,6 +330,13 @@ func _own(id: String) -> void:
 			_hold(&"guard", false)
 			_step(2)
 			_check(boden.ammo == boden.magazine() and boden.sharp == 6, "편집점: 밝은 칸에서 놓으면 바로 장전")
+			var talkers := {}
+			for moment: String in BodenLines.CHAT:
+				for line: Array in BodenLines.CHAT[moment]:
+					talkers[line[0]] = true
+			for who: String in BodenLines.OWNERS.keys() + BodenLines.ELDERS:
+				_check(talkers.has(who), "채팅에 나오는 사람: " + who)
+			_check(BodenLines.OWNERS.size() == 9 and BodenLines.ELDERS.size() == 6, "주인 아홉, 원로 여섯")
 		"sirius":
 			var sirius := hero as Sirius
 			var foe := _dummy(Vector3(0, 0, -1.4))

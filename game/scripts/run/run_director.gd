@@ -269,6 +269,7 @@ func enter(room: Dictionary) -> void:
 	var kind: String = room["kind"]
 	var layout := _layout(kind)
 	game.load_room(layout)
+	_meet_ground(layout.get("patches", []))
 	all_seats(func() -> void: state.record["rooms"] += 1)
 	extras = _roll_extras(kind)
 	_add_doors(_exits(room))
@@ -578,6 +579,14 @@ func notify(event: String, ctx: Dictionary) -> void:
 					if not enemy.dead:
 						enemy.dead = true
 						enemy.visible = false
+
+
+## 처음 보는 지형은 한 번 알려 준다
+func _meet_ground(patches: Array) -> void:
+	for patch: Dictionary in patches:
+		if patch["type"] == "gap" and patch.has("travel") and not save.data["seen"].has("moving_gap"):
+			save.data["seen"]["moving_gap"] = true
+			say("보랏빛으로 찢어진 틈이 점선을 따라 오갑니다. 빠지면 다치니, 비켜서거나 대쉬로 건너세요.")
 
 
 ## 처음 보는 정예의 특성은 한 번 알려 준다
@@ -960,21 +969,21 @@ func _dress(door: Prop, spec: Dictionary) -> void:
 		"hub": "중앙 구역", "next_region": "다음 지역으로"}
 	var kind: String = spec["kind"]
 	door.label = kinds.get(kind, "")
+	# 어떤 방인지 한 줄. 보상이 있는 방은 아래에서 보상의 설명으로 바뀐다
+	door.sub = MapIcons.ABOUT.get(kind, "")
 	door.data.erase("about")
 	if not reward.is_empty():
 		door.label = Rewards.title(reward)
-		door.sub = kinds.get(kind, "")
+		door.sub = MapIcons.WITH.get(kind, "")
 		# 처음 보는 계열도 무엇인지 알 수 있게 한 줄 적는다
 		var about := Rewards.about(reward)
 		if about != "":
 			door.data["about"] = [about, Rewards.color(reward)]
 	elif spec.has("tunnel") and spec["step"] == 1:
 		door.label = "통로 %d" % (spec["tunnel"] + 1)
-		door.sub = "중간 보스" if state.tunnels["mids"].has(spec["tunnel"]) else ""
+		door.sub = "중간 보스가 지킵니다. 쓰러뜨리면 더 좋은 유물을 얻습니다." if state.tunnels["mids"].has(spec["tunnel"]) else "끝까지 가면 항로 좌표를 찾을 수도 있습니다."
 	if spec.get("skull", false):
-		door.sub = "강한 적이 기다립니다"
-	if kind == "garden":
-		door.sub = "강한 힘에는 대가가 따릅니다"
+		door.sub = "적이 더 강한 대신, 탐사선에 가져갈 보상이 많습니다."
 	door.data["icon"] = "skull" if spec.get("skull", false) else kind
 	if spec.get("mystery", false):
 		door.label = MapIcons.NAMES["mystery"]
@@ -1095,7 +1104,7 @@ func _furnish(kind: String) -> void:
 
 
 func _roll_pacts() -> Array:
-	return Pacts.roll(state.rng, 3 if Companions.level(save, "bryn") >= 1 else 2)
+	return Pacts.roll(state.rng, 3 if Companions.level(save, "bryn") >= 1 else 2, false, state.hero)
 
 
 func _offer_pact(ids: Array, again: bool) -> void:

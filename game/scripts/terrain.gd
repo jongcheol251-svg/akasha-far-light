@@ -80,6 +80,13 @@ func build(list: Array, new_seed: int = 0, devices: Array = []) -> void:
 				Look.calm(node)
 		node.position = Vector3(0, 0.02, 0) if patch.has("poly") else Vector3(patch["at"].x, 0.02, patch["at"].z)
 		add_child(node)
+		if patch["type"] == "gap" and not patch.has("poly") and Look.can_draw():
+			# 새까만 네모로는 구멍인 줄 알 수 없다. 찢어진 틈과 오가는 길로 보여 준다
+			node.mesh = null
+			node.get_child(0).visible = false
+			var tear := Tear.new()
+			node.add_child(tear)
+			tear.setup(patch["size"], patch["home"], patch["axis"], float(patch["travel"]))
 		patch["node"] = node
 		patches.append(patch)
 		if patch.get("shift", 0.0) > 0.0:

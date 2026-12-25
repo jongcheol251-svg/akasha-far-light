@@ -156,7 +156,7 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 	var many: int = request["options"].size()
 	var relic := option.has("line")
 	# 얼굴 그림이 왼쪽을 차지하는 대화창에서는 카드 넷이 한 줄에 들어가게 좁힌다
-	button.custom_minimum_size = Vector2(180 if request.has("who") and many > 3 else (264 if relic and many < 5 else (212 if many > 4 else 236)), 396 if relic else 214)
+	button.custom_minimum_size = Vector2(180 if request.has("who") and many > 3 else ((246 if request.has("who") else 264) if relic and many < 5 else (212 if many > 4 else 236)), 396 if relic else 214)
 	var tone: Color = Portraits.color(request["who"]) if request.has("who") else Chart.GOLD
 	button.add_theme_stylebox_override("normal", ChartBox.plate(Color(Chart.GOLD, 0.42), 16, false))
 	button.add_theme_stylebox_override("disabled", ChartBox.plate(Color(Chart.GOLD, 0.16), 16, false))

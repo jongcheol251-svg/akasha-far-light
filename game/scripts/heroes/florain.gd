@@ -182,8 +182,9 @@ func e_windup() -> float:
 	return 0.22
 
 
+## 갑옷도 방패도 없으므로 보호막을 얻지 않는다
 func e_over() -> float:
-	return 8.0
+	return 0.0
 
 
 func steam_window() -> Array:
