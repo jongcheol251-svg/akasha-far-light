@@ -25,15 +25,15 @@ func setup(radius: float, color: Color) -> void:
 	# 그릴 수 있으면 원통 대신 솟는 조각만으로 보인다
 	_core.hide()
 	_solid = false
-	_rise = _cubes(64, 0.5, radius * 0.42, color, 4.0, 10.5, 0.3)
+	_rise = cubes(self, 64, 0.5, radius * 0.42, color, 4.0, 10.5, 0.3)
 	_rise.one_shot = true
 	_rise.explosiveness = 0.75
 	_rise.emitting = false
-	_hint = _cubes(9, 0.5, radius * 0.7, color, 1.4, 2.6, 0.11)
+	_hint = cubes(self, 9, 0.5, radius * 0.7, color, 1.4, 2.6, 0.11)
 	_hint.emitting = false
 
 
-func _cubes(count: int, life: float, wide: float, color: Color, slow: float, fast: float, size: float) -> CPUParticles3D:
+static func cubes(parent: Node3D, count: int, life: float, wide: float, color: Color, slow: float, fast: float, size: float) -> CPUParticles3D:
 	var out := CPUParticles3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3.ONE * size
@@ -42,7 +42,7 @@ func _cubes(count: int, life: float, wide: float, color: Color, slow: float, fas
 	# 뜨거운 가운데 빛에서 제 색을 지나 어둡게 식는다
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.25, 0.65, 1.0])
-	ramp.colors = PackedColorArray([Color(color.lightened(0.65), 1.0) * 1.5, Color(color.lightened(0.15), 1.0) * 1.35, Color(color, 1.0), Color(color.darkened(0.65), 1.0)])
+	ramp.colors = PackedColorArray([Color(color.lightened(0.45), 1.0), Color(color.lightened(0.12), 1.0), Color(color.darkened(0.12), 1.0), Color(color.darkened(0.65), 1.0)])
 	out.color_ramp = ramp
 	out.amount = count
 	out.lifetime = life
@@ -58,8 +58,22 @@ func _cubes(count: int, life: float, wide: float, color: Color, slow: float, fas
 	shrink.add_point(Vector2(1, 0.1))
 	out.scale_amount_curve = shrink
 	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(out)
+	parent.add_child(out)
 	return out
+
+
+## 터지거나 부딪힌 자리에서 사방으로 튀는 조각. 다 튀면 스스로 사라진다
+static func scatter(parent: Node3D, at: Vector3, count: int, wide: float, color: Color, fast: float, size: float) -> void:
+	if not Look.can_draw():
+		return
+	var out := cubes(parent, count, 0.55, wide, color, fast * 0.35, fast, size)
+	out.position = at
+	out.spread = 75.0
+	out.gravity = Vector3(0, -16.0, 0)
+	out.one_shot = true
+	out.explosiveness = 1.0
+	out.finished.connect(out.queue_free)
+	out.restart()
 
 
 static func _glow() -> StandardMaterial3D:
@@ -67,6 +81,7 @@ static func _glow() -> StandardMaterial3D:
 		_paint = StandardMaterial3D.new()
 		_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_paint.vertex_color_use_as_albedo = true
+		_paint.vertex_color_is_srgb = true
 	return _paint
 
 

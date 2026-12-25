@@ -16,6 +16,10 @@ var _fill: MeshInstance3D
 ## 터질 때 솟는 불길이나 물기둥(spec의 plume이 색)
 var _plume: Plume
 var _plume_time: float = 0.0
+## 불길이 솟는 자리의 격자나 틈, 날아오는 폭탄. 화면이 있을 때만 만든다
+var _vent: Vent
+var _lob: Lob
+var _flight: float = 1.0
 var _leaving: bool = false
 
 
@@ -36,7 +40,21 @@ func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 		_plume = Plume.new()
 		add_child(_plume)
 		_plume.setup(radius, spec["plume"])
+	if Look.can_draw():
+		_dress(color)
 	_show()
+
+
+func _dress(color: Color) -> void:
+	if spec.has("plume"):
+		_vent = Vent.new()
+		add_child(_vent)
+		_vent.setup(radius, spec["plume"], spec.get("roam", false))
+	elif "bomb" in spec.get("tags", []) and delay > 0.0 and is_instance_valid(spec.get("attacker")):
+		_flight = delay
+		_lob = Lob.new()
+		add_child(_lob)
+		_lob.setup((spec["attacker"] as Node3D).position - position, radius, color)
 
 
 func tick(delta: float) -> void:
@@ -76,6 +94,10 @@ func _show() -> void:
 	var warn: float = minf(spec.get("warn", 0.8), maxf(spec.get("cycle", spec.get("delay", 0.8)), 0.01))
 	var ratio := 1.0 if delay <= 0.0 else 1.0 - clampf(delay / warn, 0.0, 1.0)
 	_fill.visible = ratio > 0.0
+	if _vent != null:
+		_vent.heat(ratio if delay > 0.0 else 1.0)
+	if _lob != null:
+		_lob.fly(1.0 - clampf(delay / _flight, 0.0, 1.0))
 	# 막을 수 없는 공격과 같은 신호: 터지기 직전에 하얗게 빛난다
 	_fill.material_overlay = FoeAttack.glow() if spec.get("lisha", false) and delay > 0.0 and delay <= FoeAttack.PURPLE_CUE else null
 	_fill.scale = Vector3(maxf(ratio, 0.01), 1, maxf(ratio, 0.01))
@@ -85,6 +107,10 @@ func _pulse() -> void:
 	_plume_time = Plume.TIME
 	if _plume != null:
 		_plume.burst()
+	if _lob != null:
+		_lob.queue_free()
+		_lob = null
+		Plume.scatter(game, position + Vector3(0, 0.2, 0), 34, radius * 0.35, spec.get("color", Color.WHITE), radius * 5.5, 0.24)
 	var tags: Array[String] = []
 	tags.assign(spec.get("tags", ["unblockable"]))
 	var damage: float = spec.get("damage", 0.0)

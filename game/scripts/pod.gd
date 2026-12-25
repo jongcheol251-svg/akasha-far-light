@@ -12,6 +12,9 @@ var ring_warning: float = 0.0
 var _swell: MeshInstance3D
 var _zone: MeshInstance3D
 var _call_mark: MeshInstance3D
+## 떨어질 자리의 그림자와 불꼬리. 화면이 있을 때만 만든다
+var _shade: MeshInstance3D
+var _trail: CPUParticles3D
 
 
 func build() -> void:
@@ -26,6 +29,11 @@ func build() -> void:
 	_swell = Shapes.cylinder(radius * 1.15, 2.0, Color(0.7, 0.2, 1.0, 0.45), Vector3(0, 1.0, 0))
 	_swell.visible = false
 	add_child(_swell)
+	if Look.can_draw():
+		_shade = Shapes.cylinder(radius * 1.3, 0.01, Color(0, 0, 0, 0.6), Vector3(0, 0.09, 0))
+		add_child(_shade)
+		_trail = Plume.cubes(body, 46, 0.45, radius * 0.5, Color(1.0, 0.5, 0.12), 3.0, 7.0, 0.34)
+		_trail.position.y = 1.6
 	# 낙하 예고 상태로 시작
 	targetable = false
 	attack = Attack.WINDUP
@@ -84,6 +92,8 @@ func _impact() -> void:
 	ring_timer = Balance.POD["ring_first"]
 	var lisha := game.hero
 	game.feedback.shake(0.25, 0.25)
+	Plume.scatter(game, position + Vector3(0, 0.2, 0), 40, radius, Color(1.0, 0.55, 0.2), 13.0, 0.26)
+	Plume.scatter(game, position + Vector3(0, 0.1, 0), 40, radius * 1.4, Color(0.42, 0.42, 0.48), 9.0, 0.34)
 	if Shapes.flat_distance(position, lisha.position) <= Balance.POD["blast"] + lisha.radius:
 		var tags_list: Array[String] = ["unblockable"]
 		game.combat.apply(lisha, Balance.POD["damage"], "hurt", position, self, tags_list)
@@ -138,6 +148,13 @@ func _tick_ring(delta: float) -> void:
 
 func update_telegraph() -> void:
 	_zone.visible = falling()
+	if _shade != null:
+		# 가까워질수록 그림자가 모이며 짙어진다
+		var near := clampf(attack_time / Balance.POD["windup"], 0.0, 1.0)
+		_shade.visible = falling()
+		_shade.scale = Vector3(1.9 - near, 1, 1.9 - near)
+		(_shade.material_override as StandardMaterial3D).albedo_color.a = 0.2 + 0.55 * near
+		_trail.emitting = falling()
 	body.position.y = 0.0
 	if falling():
 		body.position.y = 14.0 * (1.0 - clampf(attack_time / Balance.POD["windup"], 0.0, 1.0))
