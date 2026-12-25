@@ -4,7 +4,7 @@ extends Hero
 ## 오닉스(물)는 적시고 조금 치유한다. 페블스(대지)는 대신 받아 내고 균열을 낸다
 
 const BOND_MAX := 100.0
-const SWAP_DAMAGE := 18.0
+const SWAP_DAMAGE := 14.0
 const REACH := 7.5
 const COUNTER := 18.0
 const E_RADIUS := 6.0
@@ -89,7 +89,7 @@ func _help(power: float) -> void:
 	friend.strike = 0.3
 	var strong := (1.0 + bond * 0.005) * _m("spirit_damage", 1.0) * power
 	if spirit == "onyx":
-		shoot(friend.global_position, friend.facing, {"speed": 22.0, "range": 9.0, "size": 0.35, "damage": 13.0 * strong, "kind": "shot", "tags": ["attack", "step3"], "color": Color(0.4, 0.8, 1.0), "look": "orb",
+		shoot(friend.global_position, friend.facing, {"speed": 22.0, "range": 9.0, "size": 0.35, "damage": 9.0 * strong, "kind": "shot", "tags": ["attack", "step3"], "color": Color(0.4, 0.8, 1.0), "look": "orb",
 			"homing": 200.0, "pierce": 1, "hit": func(enemy: Enemy) -> void:
 				if not enemy.dead:
 					Status.soak(enemy)})
@@ -99,9 +99,9 @@ func _help(power: float) -> void:
 		var at := target.position
 		friend.global_position = Shapes.clamp_room(at - friend.facing * (target.radius + 0.6), 0.4)
 		game.feedback.area(at, 2.0, Color(0.95, 0.7, 0.4, 0.7))
-		for enemy in blast(at, 2.0, 15.0 * strong, "heavy", ["attack", "step3"]):
+		for enemy in blast(at, 2.0, 11.0 * strong, "heavy", ["attack", "step3"]):
 			if not enemy.dead:
-				Status.add(game, enemy, "rupture", 1.5)
+				Status.add(game, enemy, "rupture", 0.6)
 	add_bond(5.0)
 
 
@@ -157,16 +157,16 @@ func _greet(at: Vector3) -> void:
 	var strong := (1.0 + bond * 0.005) * _m("spirit_damage", 1.0)
 	if spirit == "onyx":
 		game.feedback.area(at, 2.8, Color(0.4, 0.8, 1.0, 0.8))
-		for enemy in blast(at, 2.8, 16.0 * strong, "slash", ["q", "throw"]):
+		for enemy in blast(at, 2.8, 11.0 * strong, "slash", ["q", "throw"]):
 			if not enemy.dead:
 				Status.soak(enemy)
 		if game.phase == Game.Phase.FIGHT:
 			heal(_m("onyx_heal", 0.5) * 3.0)
 	else:
 		game.feedback.area(at, 2.4, Color(0.95, 0.7, 0.4, 0.8))
-		for enemy in blast(at, 2.4, 20.0 * strong, "heavy", ["q", "throw"]):
+		for enemy in blast(at, 2.4, 14.0 * strong, "heavy", ["q", "throw"]):
 			if not enemy.dead:
-				Status.add(game, enemy, "rupture", 2.0)
+				Status.add(game, enemy, "rupture", 1.0)
 		if game.phase == Game.Phase.FIGHT:
 			_gain_over(_m("pebbles_guard", 9.0))
 
@@ -218,7 +218,7 @@ func _fire_e() -> void:
 		if enemy.dead:
 			continue
 		Status.soak(enemy)
-		Status.add(game, enemy, "rupture", 3.0)
+		Status.add(game, enemy, "rupture", 2.0)
 	if has("rubelia_rain"):
 		heal(6.0)
 	bond *= _m("bond_keep", 0.4)

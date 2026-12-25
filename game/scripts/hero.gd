@@ -754,7 +754,8 @@ func _strike(data: Dictionary) -> void:
 
 ## 몸을 던져 가는 이동: 지나는 적을 치고, 도착하거나 단단한 적에 막히면 끝난다
 func _leap(delta: float) -> void:
-	var step := minf(leap_speed * delta, Shapes.flat_distance(position, leap_target))
+	var gap := Shapes.flat_distance(position, leap_target)
+	var step := minf(leap_speed * delta, gap)
 	var dir := Shapes.flat_dir(position, leap_target, facing)
 	var blocker: Enemy = null
 	for enemy: Enemy in game.enemies:
@@ -781,7 +782,9 @@ func _leap(delta: float) -> void:
 			if leap_damage > 0.0:
 				game.combat.apply(enemy, leap_damage, "heavy", from, self, ["q", "leap"])
 			_grazed(enemy)
-	if state == State.LEAP and (blocker != null or Shapes.flat_distance(position, leap_target) <= Balance.EPS):
+	# 가장자리나 적에게 밀려 더 다가갈 수 없으면 그 자리에 내린다. 아니면 영원히 달려들게 된다
+	var left := Shapes.flat_distance(position, leap_target)
+	if state == State.LEAP and (blocker != null or left <= Balance.EPS or left > gap - step * 0.05):
 		_arrive(blocker)
 
 

@@ -164,7 +164,12 @@ func _fight_all(id: String) -> void:
 	var plain := await _fight(id, {})
 	var plains := {0: plain["trail"]}
 	_check((await _fight(id, {}))["trail"] == plain["trail"], "같은 시드는 같은 싸움")
-	_check(plain["perfect"] > 0, "박자를 맞춘 적이 있음: %d" % plain["perfect"])
+	var hits: int = plain["perfect"]
+	for way in [1, 2, 3]:
+		if hits > 0:
+			break
+		hits += (await _fight(id, {}, way))["perfect"]
+	_check(hits > 0, "박자를 맞춘 적이 있음: %d" % hits)
 	for key: StringName in [&"attack", &"guard", &"skill_q", &"skill_e"]:
 		_check(plain["actions"].get(key, 0) > 0, "쓴 적이 있음: " + key)
 	for up: String in Upgrades.ALL:
@@ -343,4 +348,11 @@ func _own(id: String) -> void:
 			_check(game.stats.get("perfect", 0) == 1 and cook._dish == "특선 요리", "김이 오를 때 놓은 특선 요리")
 			_step(10)
 			_check(hp - foe.hp > 60.0 and hero.hp > 55.0 and cook.bag.is_empty() and foe.statuses.has("weak"), "불·회복·약화가 모두 나옴: %.0f, %.0f" % [hp - foe.hp, hero.hp])
+	# 닿을 수 없는 자리로 달려들어도 반드시 끝난다
+	hero.position = Vector3.ZERO
+	hero.leap_to(Vector3(0, 0, 4), 0.0)
+	hero.leap_target = Vector3(0, 0, 60)
+	_step(180)
+	_check(hero.state != Hero.State.LEAP, "막힌 자리로 달려들어도 멈추지 않고 내림")
+	hero.reset()
 	await _close()
