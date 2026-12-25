@@ -6,6 +6,9 @@ extends RefCounted
 ## 2.5D를 쓰는가(F2), 내려다보는 각도(F3). 2.5D가 아닌 곳은 언제나 Balance.CAMERA_PITCH
 static var on: bool = true
 static var pitch: float = 45.0
+## 가벼운 화면: 배경을 작게 그려 늘리고, 그늘과 앞뒤 흐림을 끈다. 내장 그래픽을 위한 것
+static var light: bool = false
+const LIGHT_SCALE := 0.6
 static var _can_draw: int = -1
 
 

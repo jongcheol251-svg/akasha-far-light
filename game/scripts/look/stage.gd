@@ -75,7 +75,9 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("dot_grid", GRID if active else 0.0)
 	var rig := game.camera_rig
 	rig.set_pitch(Look.pitch if active else Balance.CAMERA_PITCH)
-	rig.camera.attributes = _lens if active else null
+	rig.camera.attributes = _lens if active and not Look.light else null
+	if active and Look.light:
+		game.world.environment.ssao_enabled = false
 	# 싸우는 자리는 또렷하고 그 앞뒤만 흐리다
 	_lens.dof_blur_far_distance = Balance.CAMERA_DISTANCE + 9.0
 	_lens.dof_blur_far_transition = 12.0

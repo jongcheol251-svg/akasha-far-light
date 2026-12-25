@@ -25,7 +25,7 @@ static func defaults() -> Dictionary:
 	for id: String in CURRENCIES:
 		money[id] = 0
 	return {"version": VERSION, "money": money,
-		"settings": {"volume": 0.8, "music": 0.8, "sfx": 1.0, "shake": 1.0, "flash": true, "assist": false, "dots": true, "low_camera": true, "easy_timing": false, "open_all": false, "chat": true, "lesson": true, "keys": {}},
+		"settings": {"volume": 0.8, "music": 0.8, "sfx": 1.0, "shake": 1.0, "flash": true, "assist": false, "dots": true, "light": false, "low_camera": true, "easy_timing": false, "open_all": false, "chat": true, "lesson": true, "keys": {}},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "last": {}},
 		# 목표를 재는 누적값(shard는 지금까지 모은 기록 조각), 도움 모드를 켠 채 쓰러진 수
 		"totals": {}, "assist_deaths": 0,

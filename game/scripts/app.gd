@@ -14,6 +14,9 @@ var screens: Screens
 func _ready() -> void:
 	save = Save.new(save_path)
 	save.read()
+	# 처음 켠 컴퓨터가 내장 그래픽이면 가벼운 화면으로 시작한다. 설정에서 바꿀 수 있다
+	if not save.exists() and Look.can_draw() and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		save.data["settings"]["light"] = true
 	apply_settings()
 	screens = Screens.new()
 	screens.app = self
@@ -40,6 +43,8 @@ func apply_settings() -> void:
 	Keys.apply(settings["keys"])
 	Look.on = settings["dots"]
 	Look.pitch = 45.0 if settings["low_camera"] else Balance.CAMERA_PITCH
+	Look.light = settings["light"]
+	get_window().scaling_3d_scale = Look.LIGHT_SCALE if Look.light else 1.0
 	if game != null and game.stage != null:
 		game.stage.apply()
 

@@ -778,7 +778,7 @@ func _m_save() -> void:
 	save.data["goals"] = {"first_city": true}
 	save.data["boss_first"] = {"lisha:0:0": true}
 	save.data["assist_deaths"] = 4
-	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true, "dots": false, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "lesson": false, "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
+	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "lesson": false, "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
 	save.data["album"] = {"foes": {"robot": 12}, "relics": {"storm_attack": 2}}
 	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
 	_check(save.write() and save.write(), "저장")
@@ -1422,6 +1422,15 @@ func _m_home() -> void:
 		var at := Ship.work_spot(i)
 		_check(Ship.BLOCKS.any(func(b: Array) -> bool: return absf(at.x - b[0]) <= b[2] * 0.5 and absf(at.z - b[1]) <= b[3] * 0.5), "공사 %d번의 자리가 벽 쪽 단 위" % i)
 	_check(Works.ALL.size() == 20, "공사 스무 가지와 자리 스무 곳")
+
+	# 가벼운 화면
+	_check(not app.save.data["settings"]["light"] and root.scaling_3d_scale == 1.0, "가벼운 화면은 꺼진 채로 시작")
+	app.save.data["settings"]["light"] = true
+	app.apply_settings()
+	_check(Look.light and is_equal_approx(root.scaling_3d_scale, Look.LIGHT_SCALE), "가벼운 화면을 켬")
+	app.save.data["settings"]["light"] = false
+	app.apply_settings()
+	_check(not Look.light and root.scaling_3d_scale == 1.0, "가벼운 화면을 끔")
 
 	# 새로 시작하면 항구, 다녀오면 탐사선
 	app.come_home()

@@ -23,7 +23,7 @@ func build() -> void:
 	assist.button_pressed = app.save.data["settings"]["assist"]
 	assist.toggled.connect(func(on: bool) -> void: _change("assist", on))
 	box.add_child(assist)
-	for item: Array in [["dots", "2.5D 도트 화면 (게임 중 F2)"], ["low_camera", "낮은 카메라 (2.5D 화면에서만, 게임 중 F3)"]]:
+	for item: Array in [["light", "가벼운 화면: 게임이 끊길 때 켜세요. 배경이 조금 거칠어지고 훨씬 부드럽게 움직입니다."], ["dots", "2.5D 도트 화면 (게임 중 F2)"], ["low_camera", "낮은 카메라 (2.5D 화면에서만, 게임 중 F3)"]]:
 		var choice := CheckButton.new()
 		choice.text = item[1]
 		choice.button_pressed = app.save.data["settings"][item[0]]
