@@ -2,7 +2,8 @@ class_name Companions
 extends RefCounted
 ## 의뢰서를 넣어 모험단에 합류시키는 인물 여덟 명. WHO는 그 가운데 호감도 혜택이 있는 두 사람이다. 기획은 studio/design/companions.md
 ## 의뢰서를 넣을 조건은 인물마다 다르다(REQUESTS). 호감도는 상점과 계약의 혜택만 정한다
-## 점수 = 선물한 수(bonds) + 한 일(deeds). 2점마다 호감도 1
+## 점수 = 선물한 수(bonds) + 한 일(deeds) + 그 사람의 유물을 고른 수(helped) / 3. 2점마다 호감도 1.
+## 호감도는 아홉 명 모두에게 있다. 1과 3에서 그 사람의 유물이 더 나오고(Relics.LOCKS), 2와 4에서 언제나 듣는 지원이 붙는다(AIDS)
 
 const WHO: Array[String] = ["sirius", "bryn"]
 const MAX_LEVEL := 4
@@ -27,6 +28,20 @@ const PERKS := {
 	"bryn": ["가시 정원에서 계약 2개 가운데 하나를 고릅니다.", "가시 정원에서 계약 3개 가운데 하나를 고릅니다.", "가시 정원에서 계약을 한 번 다시 뽑을 수 있습니다.", "계약을 맺은 채 지역 보스를 2번 쓰러뜨리면, 탐사가 끝날 때 인증 카드 1장을 받습니다.",
 		"다음 탐사의 계약을 탐사선에서 미리 맺을 수 있습니다."],
 }
+## 유물을 이만큼 고를 때마다 점수 1
+const HELP_EACH := 3
+## 호감도 2와 4에서 붙는 영구 지원. 누구로 떠나든 함께 듣는다. 선물과 유물로 천천히 쌓이는 것이라 하나하나는 작다
+const AIDS := {
+	"lisha": {"name": "함께 선 방패", "text": "받는 피해가 %s 줄어듭니다.", "shown": ["2%", "4%"], "stat": "damage_taken", "key": "add", "by": [-0.02, -0.04]},
+	"boden": {"name": "발 빠른 제보", "text": "희귀 등급 유물이 나올 확률이 %s 늘어납니다.", "shown": ["3%", "6%"], "stat": "rare_chance", "key": "flat", "by": [0.03, 0.06]},
+	"baekha": {"name": "한 수 가르침", "text": "치명타 확률이 %s 늘어납니다.", "shown": ["1%", "2%"], "stat": "crit", "key": "flat", "by": [0.01, 0.02]},
+	"sirius": {"name": "우대 금리", "text": "크레딧을 %s 더 얻습니다.", "shown": ["4%", "8%"], "stat": "credit_gain", "key": "add", "by": [0.04, 0.08]},
+	"rubelia": {"name": "맑은 물길", "text": "치료 장치의 회복량이 %s 늘어납니다.", "shown": ["8%", "16%"], "stat": "fountain_heal", "key": "add", "by": [0.08, 0.16]},
+	"louis": {"name": "여분 축전지", "text": "지원 게이지가 %s 빨리 찹니다.", "shown": ["6%", "12%"], "stat": "call_gain", "key": "add", "by": [0.06, 0.12]},
+	"bryn": {"name": "뿌리 깊은 덩굴", "text": "최대 체력이 %s 늘어납니다.", "shown": ["2", "4"], "stat": "max_hp", "key": "flat", "by": [2.0, 4.0]},
+	"robin": {"name": "바람의 길", "text": "이동 속도가 %s 빨라집니다.", "shown": ["2%", "4%"], "stat": "move_speed", "key": "add", "by": [0.02, 0.04]},
+	"florain": {"name": "든든한 한 끼", "text": "전투를 마칠 때마다 체력을 %s 회복합니다.", "shown": ["0.5", "1"], "stat": "room_heal", "key": "flat", "by": [0.5, 1.0]},
+}
 const DEEDS := {"sirius": "외상을 제때 갚으면 호감도가 오릅니다.", "bryn": "계약을 맺은 채 지역 보스를 쓰러뜨리면 호감도가 오릅니다."}
 const LOAN_RATES := [1.3, 1.2, 1.2, 1.1, 1.1]
 ## 예약할 수 있는 판매기 품목과 값(부품)
@@ -34,8 +49,47 @@ const RESERVES := ["attack_jerky", "q_jerky", "guard_gel", "back_guide", "bright
 const RESERVE_COST := 10
 
 
+@warning_ignore("integer_division")
 static func points(save: Save, who: String) -> int:
-	return mini(int(save.data["bonds"].get(who, 0)) + int(save.data["deeds"].get(who, 0)), MAX_LEVEL * POINTS)
+	return mini(int(save.data["bonds"].get(who, 0)) + int(save.data["deeds"].get(who, 0)) + int(save.data["helped"].get(who, 0)) / HELP_EACH, MAX_LEVEL * POINTS)
+
+
+## 그 사람의 유물을 골랐다. 호감도가 올랐으면 true
+static func help(save: Save, who: String) -> bool:
+	var before := level(save, who)
+	save.data["helped"][who] = int(save.data["helped"].get(who, 0)) + 1
+	return level(save, who) > before
+
+
+## 아직 나오지 않는 유물
+static func locked(save: Save) -> Array:
+	return [] if all_joined else Relics.LOCKS.keys().filter(func(id: String) -> bool: return level(save, Relics.LINES[Relics.ALL[id]["line"]]["who"]) < Relics.LOCKS[id])
+
+
+static func line_of(who: String) -> String:
+	for line: String in Relics.LINES:
+		if Relics.LINES[line].get("who", "") == who:
+			return line
+	return ""
+
+
+## 그 호감도에서 열리는 것 한 줄
+static func opened(who: String, at: int) -> String:
+	if at in [2, 4]:
+		var aid: Dictionary = AIDS[who]
+		return "영구 지원 '%s': %s" % [aid["name"], aid["text"] % aid["shown"][0 if at == 2 else 1]]
+	var fresh := Relics.LOCKS.keys().filter(func(id: String) -> bool: return Relics.LOCKS[id] == at and Relics.LINES[Relics.ALL[id]["line"]]["who"] == who)
+	return "" if fresh.is_empty() else "%s의 유물 %d개가 더 나옵니다." % [Texts.NAMES[who], fresh.size()]
+
+
+## 지금까지 열린 영구 지원을 모두 붙인다
+static func attach_aids(save: Save, mods: Mods) -> void:
+	mods.detach_source("aid")
+	for who: String in AIDS:
+		var at := level(save, who)
+		if at >= 2:
+			var aid: Dictionary = AIDS[who]
+			mods.attach_data("aid", who, {"name": aid["name"], "stats": [{"stat": aid["stat"], aid["key"]: aid["by"][1 if at >= 4 else 0]}]})
 
 
 @warning_ignore("integer_division")
@@ -112,6 +166,8 @@ static func set_early(save: Save, id: String) -> bool:
 
 ## 새 판에 예약한 물건과 미리 맺은 계약을 싣는다. 한 번 쓰면 비운다
 static func load_out(save: Save, state: RunState) -> void:
+	state.locked = locked(save)
+	attach_aids(save, state.mods)
 	var item: String = save.data["reserve"]
 	if Shop.VENDING.has(item):
 		state.mods.attach("vending", item)

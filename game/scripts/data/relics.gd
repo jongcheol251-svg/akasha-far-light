@@ -5,20 +5,35 @@ extends RefCounted
 ## heroes: 이 유물이 통하는 모험가. 없으면 모두에게 나온다. 한 사람의 기술에만 있는 수치(hover_time 등)를 바꾸면 반드시 적는다
 ## 자료가 범위로만 준 등급 값(예: 희귀 1.3~1.5배)은 가운데 값을 썼다  # 자체
 
+## who는 그 유물을 건네는 모험가, name은 화면에 보이는 이름, kind는 힘의 갈래(효과 설명에 나오는 말)
 const LINES := {
-	"storm": {"name": "번개", "about": "여러 적에게 튀는 번개", "color": Color(1.0, 0.92, 0.35)},
-	"tide": {"name": "파도", "about": "적을 밀쳐 벽에 부딪히게", "color": Color(0.3, 0.6, 1.0)},
-	"bond": {"name": "결속", "about": "피해를 막고 탄환을 튕기기", "color": Color(0.9, 0.9, 1.0)},
-	"mirage": {"name": "환영", "about": "적을 약화시키고 체력 채우기", "color": Color(1.0, 0.55, 0.8)},
-	"debt": {"name": "채무", "about": "잠시 뒤 터지는 큰 피해", "color": Color(0.9, 0.25, 0.25)},
-	"edge": {"name": "검기", "about": "치명타와 따라붙는 화살", "color": Color(0.5, 0.95, 0.6)},
-	"venom": {"name": "독주", "about": "맞을수록 쌓이는 독", "color": Color(0.7, 0.35, 0.9)},
-	"frost": {"name": "서리", "about": "적을 느리게 얼리기", "color": Color(0.6, 0.9, 1.0)},
-	"swift": {"name": "신속", "about": "더 빠른 움직임과 공격", "color": Color(1.0, 0.75, 0.3), "special": true},
-	"far": {"name": "먼 빛", "about": "저주를 견디면 축복이 되는 유물", "color": Color(0.75, 0.6, 1.0), "special": true},
+	"storm": {"name": "루이의 유물", "who": "louis", "kind": "번개", "about": "여러 적에게 튀는 번개", "color": Color(1.0, 0.92, 0.35)},
+	"tide": {"name": "루벨리아의 유물", "who": "rubelia", "kind": "파도", "about": "적을 밀쳐 벽에 부딪히게", "color": Color(0.3, 0.6, 1.0)},
+	"bond": {"name": "리샤의 유물", "who": "lisha", "kind": "결속", "about": "피해를 막고 탄환을 튕기기", "color": Color(0.9, 0.9, 1.0)},
+	"mirage": {"name": "플로레인의 유물", "who": "florain", "kind": "환영", "about": "적을 약화시키고 체력 채우기", "color": Color(1.0, 0.55, 0.8)},
+	"debt": {"name": "시리우스의 유물", "who": "sirius", "kind": "채무", "about": "잠시 뒤 터지는 큰 피해", "color": Color(0.9, 0.25, 0.25)},
+	"edge": {"name": "백하의 유물", "who": "baekha", "kind": "검기", "about": "치명타와 따라붙는 화살", "color": Color(0.5, 0.95, 0.6)},
+	"venom": {"name": "브린의 유물", "who": "bryn", "kind": "독주", "about": "맞을수록 쌓이는 독", "color": Color(0.7, 0.35, 0.9)},
+	"frost": {"name": "로빈의 유물", "who": "robin", "kind": "서리", "about": "적을 느리게 얼리기", "color": Color(0.6, 0.9, 1.0)},
+	"swift": {"name": "보든의 유물", "who": "boden", "kind": "신속", "about": "더 빠른 움직임과 공격", "color": Color(1.0, 0.75, 0.3), "special": true},
+	"far": {"name": "먼 빛의 유물", "kind": "먼 빛", "about": "저주를 견디면 축복이 되는 유물", "color": Color(0.75, 0.6, 1.0), "special": true},
 }
 const SLOTS := {"attack": "기본 공격", "q": "Q 기술", "magic": "막기 반격", "dash": "대쉬", "call": "지원 요청"}
 const SLOT_KEYS := {"attack": "좌클릭", "q": "Q", "magic": "우클릭", "dash": "SPACE", "call": "R"}
+
+## 그 모험가의 호감도가 이만큼 되어야 나오는 유물. 처음 만나는 유물 수를 줄이고, 자주 고른 사람의 유물이 깊어진다
+const LOCKS := {
+	"storm_static": 1, "storm_swell": 3, "storm_legend": 3, "tide_treasure": 1, "tide_shoals": 3, "tide_legend": 3, "bond_flash": 1, "bond_deathless": 3, "bond_legend": 3,
+	"mirage_lament": 1, "mirage_life": 3, "mirage_legend": 3, "debt_rage": 1, "debt_harvest": 3, "debt_legend": 3, "edge_exit": 1, "edge_flawless": 3, "edge_legend": 3,
+	"venom_influence": 1, "venom_vintage": 3, "venom_legend": 3, "frost_touch": 1, "frost_arctic": 3, "frost_legend": 3,
+	"swift_delivery": 1, "swift_evasion": 3, "swift_recall_legend": 3, "swift_news_legend": 3,
+}
+
+
+## 두 사람의 유물이 합쳐진 이름표에 쓰는 짧은 이름
+static func short(line: String) -> String:
+	return Texts.NAMES[LINES[line]["who"]] if LINES[line].has("who") else LINES[line]["kind"]
+
 
 # 선행 조건에 쓰는 묶음
 const CALLS := ["storm_call", "tide_call", "bond_call", "mirage_call", "debt_call", "edge_call", "venom_call", "frost_call"]
@@ -42,7 +57,7 @@ const ALL := {
 		"show": {"d": {"rarity": [30, 38, 45, 60], "pom": 0.4, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "area", "at": "target", "radius": 0.8, "size": "bolt_radius", "hit": "d", "tag": "lightning bolt"}]},
 	"storm_magic": {"line": "storm", "slot": "magic", "tier": 1, "name": "방전 방벽",
-		"desc": "막기 반격이 앞쪽에 번개를 일으켜 {d}의 피해를 줍니다.",
+		"desc": "막기 반격이 공격해 온 쪽으로 번개를 뻗어 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [60, 70, 81, 90], "pom": 0.4, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "area", "radius": 3.0, "angle": 120.0, "size": "magic_radius", "hit": "d", "slot": "magic", "tag": "lightning"}]},
 	"storm_dash": {"line": "storm", "slot": "dash", "tier": 1, "name": "섬광 착지",
@@ -50,9 +65,10 @@ const ALL := {
 		"show": {"d": {"rarity": [10, 15, 20, 25], "pom": 0.8, "flat": true}},
 		"on": [{"event": "dash_end", "do": "area", "radius": 2.2, "hit": "d", "slot": "dash", "tag": "lightning bolt"}]},
 	"storm_call": {"line": "storm", "slot": "call", "tier": 1, "name": "낙뢰 지원",  # 자체
-		"desc": "지원 요청을 하면 주변 적에게 낙뢰가 떨어져 {d}의 피해를 줍니다. 게이지 4칸을 모두 쓰면 피해가 3배가 됩니다.",
-		"show": {"d": {"rarity": [40, 48, 56, 64], "level": 6}},
-		"on": [{"event": "call", "do": "call_area", "radius": 5.0, "slot": "call", "tag": "lightning bolt", "damage": "d"}]},
+		"desc": "지원을 부르면 주변의 모든 적에게 낙뢰가 떨어져 {d}의 피해를 줍니다. 게이지가 가득할 때 부르면 2초 동안 구역 전체에 낙뢰가 5번 쏟아집니다.",
+		"show": {"d": {"rarity": [60, 72, 84, 96], "level": 9}},
+		"on": [{"event": "call", "do": "call_area", "radius": 6.0, "slot": "call", "tag": "lightning bolt", "damage": "d", "full": 1.0},
+			{"event": "call", "full_only": true, "do": "barrage", "radius": 16.0, "time": 2.0, "interval": 0.4, "damage": "d", "tag": "lightning bolt"}]},
 	"storm_retort": {"line": "storm", "tier": 2, "name": "되돌이 전류",
 		"desc": "피해를 받으면 주변 적에게 번개를 되돌려 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [80, 112, 152, 192], "pom": 0.8, "flat": true}},
@@ -101,7 +117,7 @@ const ALL := {
 		"stats": [{"stat": "q_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "shove", "push": 1.8}]},
 	"tide_magic": {"line": "tide", "slot": "magic", "tier": 1, "name": "방파제",
-		"desc": "막기 반격이 앞쪽으로 물결을 일으켜 {d}의 피해를 주고 적을 밀쳐 냅니다.",
+		"desc": "막기 반격이 공격해 온 쪽으로 물결을 일으켜 {d}의 피해를 주고 적을 밀쳐 냅니다.",
 		"show": {"d": {"rarity": [60, 72, 84, 96], "pom": 0.6, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "area", "radius": 3.0, "angle": 120.0, "size": "magic_radius", "hit": "d", "slot": "magic", "push": 2.0}]},
 	"tide_dash": {"line": "tide", "slot": "dash", "tier": 1, "name": "물보라 착지",
@@ -109,9 +125,10 @@ const ALL := {
 		"show": {"d": {"rarity": [35, 42, 49, 56], "pom": 0.6, "flat": true}},
 		"on": [{"event": "dash_end", "do": "area", "radius": 2.2, "hit": "d", "slot": "dash", "push": 1.5}]},
 	"tide_call": {"line": "tide", "slot": "call", "tier": 1, "name": "대해일 지원",  # 자체
-		"desc": "지원 요청을 하면 큰 파도가 주변을 덮쳐 {d}의 피해를 주고 적을 밀쳐 냅니다. 게이지 4칸을 모두 쓰면 피해가 3배가 됩니다.",
+		"desc": "지원을 부르면 큰 파도가 주변을 덮쳐 {d}의 피해를 주고 적을 멀리 밀쳐 냅니다. 게이지가 가득할 때 부르면 파도가 구역을 뒤덮어 피해가 3배가 되고, 적의 탄환도 쓸어 갑니다.",
 		"show": {"d": {"rarity": [110, 132, 154, 176], "pom": 0.4}},
-		"on": [{"event": "call", "do": "call_area", "radius": 6.0, "slot": "call", "damage": "d", "push": 2.5}]},
+		"on": [{"event": "call", "do": "call_area", "radius": 6.0, "wide": 2.4, "slot": "call", "damage": "d", "push": 3.0},
+			{"event": "call", "full_only": true, "do": "deflect", "radius": 16.0}]},
 	"tide_surge": {"line": "tide", "tier": 2, "name": "첫 물살",
 		"desc": "새 구역에 들어선 뒤 10초 동안 기본 공격과 {Q}의 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.5, 0.625, 0.75, 0.885], "pom": 0.2, "percent": true}},
@@ -175,9 +192,10 @@ const ALL := {
 		"on": [{"event": "dash_start", "do": "deflect", "radius": 3.0},
 			{"event": "dash_end", "do": "area", "radius": 2.2, "hit": "d", "slot": "dash"}]},
 	"bond_call": {"line": "bond", "slot": "call", "tier": 1, "name": "결속 지원",  # 자체
-		"desc": "지원 요청을 하면 {d}초 동안 무적이 되고, 주변의 탄환을 튕겨 냅니다. 게이지 4칸을 모두 쓰면 3배 오래 이어집니다.",
+		"desc": "지원을 부르면 {d}초 동안 다치지 않고, 주변의 탄환을 튕겨 냅니다. 게이지가 가득할 때 부르면 3배 오래 이어지고, 체력을 20% 회복합니다.",
 		"show": {"d": {"rarity": [1.5, 1.65, 1.8, 1.95], "pom": 0.165}},
-		"on": [{"event": "call", "do": "ward", "time": "d"}, {"event": "call", "do": "deflect", "radius": 8.0}]},
+		"on": [{"event": "call", "do": "ward", "time": "d"}, {"event": "call", "do": "deflect", "radius": 8.0},
+			{"event": "call", "full_only": true, "do": "heal", "ratio": 0.2}]},
 	"bond_footing": {"line": "bond", "tier": 2, "name": "자석 장화", "levels": false,
 		"desc": "함정에서 받는 피해가 {d} 줄어듭니다.",
 		"show": {"d": {"rarity": [0.6, 0.75, 0.9, 0.95], "percent": true}},
@@ -228,7 +246,7 @@ const ALL := {
 		"stats": [{"stat": "q_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "weak"}]},
 	"mirage_magic": {"line": "mirage", "slot": "magic", "tier": 1, "name": "신기루 방벽",
-		"desc": "막기 반격이 앞쪽에 {d}의 피해를 주고 적을 약화시킵니다.",
+		"desc": "막기 반격이 공격해 온 쪽으로 뻗어 {d}의 피해를 주고 적을 약화시킵니다.",
 		"show": {"d": {"rarity": [90, 100, 110, 120], "pom": 0.6, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "area", "radius": 3.0, "angle": 120.0, "size": "magic_radius", "hit": "d", "slot": "magic", "status": "weak"}]},
 	"mirage_dash": {"line": "mirage", "slot": "dash", "tier": 1, "name": "잔상 질주",
@@ -236,9 +254,9 @@ const ALL := {
 		"show": {"d": {"rarity": [20, 24, 28, 32], "pom": 0.8, "flat": true}},
 		"on": [{"event": "dash_end", "do": "area", "radius": 2.2, "hit": "d", "slot": "dash", "status": "weak"}]},
 	"mirage_call": {"line": "mirage", "slot": "call", "tier": 1, "name": "환영 지원",  # 자체
-		"desc": "지원 요청을 하면 주변 적이 {d}초 동안 넋을 잃고 멈춥니다. 보스에게는 통하지 않습니다. 게이지 4칸을 모두 쓰면 3배 오래 이어집니다.",
+		"desc": "지원을 부르면 주변의 적이 {d}초 동안 넋을 잃고 멈춥니다. 보스는 멈추지 않지만 약해집니다. 게이지가 가득할 때 부르면 구역 전체에 닿고 3배 오래 이어집니다.",
 		"show": {"d": {"rarity": [2.0, 2.2, 2.4, 2.6], "pom": 0.1}},
-		"on": [{"event": "call", "do": "stun", "radius": 6.0, "time": "d"}]},
+		"on": [{"event": "call", "do": "stun", "radius": 6.0, "wide": 2.4, "time": "d"}, {"event": "call", "do": "call_area", "radius": 6.0, "wide": 2.4, "status": "weak"}]},
 	"mirage_despair": {"line": "mirage", "tier": 2, "name": "번지는 환각",
 		"desc": "피해를 받으면 주변 적에게 {d}의 피해를 주고 약화시킵니다.",
 		"show": {"d": {"rarity": [50, 62.5, 75, 87.5], "pom": 0.8, "flat": true}},
@@ -285,7 +303,7 @@ const ALL := {
 		"show": {"d": {"rarity": [60, 80, 100, 120], "pom": 0.34, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "debt", "power": "d"}]},
 	"debt_magic": {"line": "debt", "slot": "magic", "tier": 1, "name": "압류 집행",
-		"desc": "막기 반격이 앞쪽에 1초 동안 칼날 폭풍을 일으켜 0.25초마다 {d}의 피해를 줍니다.",
+		"desc": "막기 반격이 공격해 온 쪽으로 뻗어 1초 동안 칼날 폭풍을 일으켜 0.25초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [20, 22, 24, 26], "pom": 0.8, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "field", "kind": "rift", "ahead": 2.0, "radius": 1.6, "hit": "d", "time": 1.0, "slot": "magic"}]},
 	"debt_dash": {"line": "debt", "slot": "dash", "tier": 1, "name": "날 선 발자국",
@@ -293,9 +311,9 @@ const ALL := {
 		"show": {"d": {"rarity": [10, 12, 14, 16], "pom": 0.6, "flat": true}},
 		"on": [{"event": "dash_end", "do": "field", "kind": "rift", "radius": 1.8, "hit": "d", "time": 0.75, "slot": "dash"}]},
 	"debt_call": {"line": "debt", "slot": "call", "tier": 1, "name": "추심 지원",  # 자체
-		"desc": "지원 요청을 하면 1.2초 동안 주변에 칼날 폭풍이 몰아쳐 0.2초마다 {d}의 피해를 줍니다. 게이지 4칸을 모두 쓰면 피해가 3배가 됩니다.",
+		"desc": "지원을 부르면 칼날 폭풍이 1.2초 동안 몸을 감싸고 따라다니며 0.2초마다 {d}의 피해를 줍니다. 게이지가 가득할 때 부르면 더 넓어지고 3배 오래 이어집니다.",
 		"show": {"d": {"rarity": [30, 37.5, 45, 52.5], "pom": 0.2, "flat": true}},
-		"on": [{"event": "call", "do": "field", "kind": "rift", "radius": 3.5, "hit": "d", "time": 1.2, "interval": 0.2, "slot": "call"}]},
+		"on": [{"event": "call", "do": "field", "kind": "rift", "radius": 3.5, "wide": 1.4, "hit": "d", "time": 1.2, "full": 1.0, "full_time": 3.0, "follow": true, "interval": 0.2, "slot": "call"}]},
 	"debt_vengeance": {"line": "debt", "tier": 2, "name": "연체 통보",
 		"desc": "피해를 준 적에게 {d}의 채무를 지웁니다.",
 		"show": {"d": {"rarity": [100, 120, 140, 160], "pom": 0.8, "flat": true}},
@@ -347,7 +365,7 @@ const ALL := {
 		"show": {"d": {"rarity": [0.4, 0.56, 0.76, 0.96], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}, {"stat": "q_crit", "flat": 0.2}]},
 	"edge_magic": {"line": "edge", "slot": "magic", "tier": 1, "name": "정조준 방벽",
-		"desc": "막기 반격이 앞쪽에 {d}의 피해를 줍니다. 10%의 확률로 치명타가 됩니다.",
+		"desc": "막기 반격이 공격해 온 쪽으로 뻗어 {d}의 피해를 줍니다. 10%의 확률로 치명타가 됩니다.",
 		"show": {"d": {"rarity": [70, 80, 90, 100], "pom": 0.6, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "area", "radius": 3.0, "angle": 120.0, "size": "magic_radius", "hit": "d", "slot": "magic", "crit": 0.1}]},
 	"edge_dash": {"line": "edge", "slot": "dash", "tier": 1, "name": "도약 추격",
@@ -355,7 +373,7 @@ const ALL := {
 		"show": {"d": {"rarity": [0.5, 0.6, 0.7, 0.8], "pom": 0.2, "percent": true}},
 		"on": [{"event": "dash_end", "do": "grant", "data": {"time": 1.5, "stats": [{"stat": "attack_damage", "add": "d"}]}}]},
 	"edge_call": {"line": "edge", "slot": "call", "tier": 1, "name": "화살비 지원",  # 자체: 화살 수와 피해
-		"desc": "지원 요청을 하면 화살 3발이 적에게 날아가 한 발마다 {d}의 피해를 줍니다. 치명타 확률은 35%이며, 게이지 4칸을 모두 쓰면 9발을 쏩니다.",
+		"desc": "지원을 부르면 화살 3발이 적에게 날아가 한 발마다 {d}의 피해를 줍니다. 치명타 확률은 35%입니다. 게이지가 가득할 때 부르면 9발을 쏩니다.",
 		"show": {"d": {"rarity": [100, 110, 120, 130], "pom": 0.4, "flat": true}},
 		"on": [{"event": "call", "do": "arrows", "count": 3, "hit": "d", "crit": 0.35, "slot": "call"}]},
 	"edge_pressure": {"line": "edge", "tier": 2, "name": "예리한 눈금",
@@ -407,7 +425,7 @@ const ALL := {
 		"show": {"d": {"rarity": [5, 6, 7, 8], "pom": 0.4, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "hangover", "power": "d"}]},
 	"venom_magic": {"line": "venom", "slot": "magic", "tier": 1, "name": "몽롱한 안개",
-		"desc": "막기 반격이 앞쪽에 {d}의 피해를 주고, 4초 동안 적을 취하게 하는 안개를 남깁니다.",
+		"desc": "막기 반격이 공격해 온 쪽으로 뻗어 {d}의 피해를 주고, 4초 동안 적을 취하게 하는 안개를 남깁니다.",
 		"show": {"d": {"rarity": [100, 120, 140, 160], "pom": 0.6, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "area", "radius": 3.0, "angle": 120.0, "size": "magic_radius", "hit": "d", "slot": "magic"},
 			{"event": "guard", "cooldown": 2.0, "do": "field", "kind": "mist", "ahead": 1.5, "radius": 2.5, "time": 4.0, "interval": 1.0}]},
@@ -416,9 +434,9 @@ const ALL := {
 		"show": {"d": {"rarity": [2, 3, 4, 5], "pom": 0.8, "flat": true}},
 		"on": [{"event": "dash_end", "do": "area", "radius": 2.2, "status": "hangover", "power": "d"}]},
 	"venom_call": {"line": "venom", "slot": "call", "tier": 1, "name": "축배 지원",  # 자체
-		"desc": "지원 요청을 하면 주변 적에게 취기가 한꺼번에 5번 쌓입니다. 취기 하나마다 {d}의 피해를 줍니다.",
+		"desc": "지원을 부르면 주변의 적에게 취기가 한꺼번에 5번 쌓입니다. 취기 하나마다 {d}의 피해를 줍니다. 게이지가 가득할 때 부르면 구역 전체에 닿고 취기가 3배 독해집니다.",
 		"show": {"d": {"rarity": [15, 16.5, 18, 19.5], "pom": 0.4, "flat": true}},
-		"on": [{"event": "call", "do": "call_area", "radius": 5.0, "status": "hangover", "power": "d", "stacks": 5}]},
+		"on": [{"event": "call", "do": "call_area", "radius": 5.0, "wide": 2.8, "status": "hangover", "power": "d", "stacks": 5}]},
 	"venom_party": {"line": "venom", "tier": 2, "name": "해장 시간",
 		"desc": "전투가 끝났을 때 체력이 최대치의 {d}보다 낮으면 그만큼까지 회복합니다.",
 		"show": {"d": {"rarity": [0.3, 0.4, 0.5, 0.6], "pom": 0.4, "percent": true}},
@@ -468,7 +486,7 @@ const ALL := {
 		"stats": [{"stat": "q_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "chill", "stacks": 2}]},
 	"frost_magic": {"line": "frost", "slot": "magic", "tier": 1, "name": "빙정 줄기",
-		"desc": "막기 반격이 1초 동안 앞으로 얼음 광선을 쏘아 0.2초마다 {d}의 피해를 줍니다.",
+		"desc": "막기 반격이 1초 동안 공격해 온 쪽으로 얼음 광선을 쏘아 0.2초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [8, 9.2, 10.4, 11.6], "pom": 0.8, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "field", "kind": "frost", "ahead": 2.0, "radius": 1.4, "hit": "d", "time": 1.0, "interval": 0.2, "slot": "magic"}]},
 	"frost_dash": {"line": "frost", "slot": "dash", "tier": 1, "name": "냉기 착지",
@@ -476,9 +494,10 @@ const ALL := {
 		"show": {"d": {"rarity": [15, 22.5, 30, 37.5], "pom": 0.6, "flat": true}},
 		"on": [{"event": "dash_end", "do": "area", "radius": 2.2, "hit": "d", "slot": "dash", "status": "chill"}]},
 	"frost_call": {"line": "frost", "slot": "call", "tier": 1, "name": "눈보라 지원",  # 자체
-		"desc": "지원 요청을 하면 5초 동안 눈보라가 몰아쳐, 주변 적에게 0.25초마다 {d}의 피해를 주고 서리를 입힙니다. 게이지 4칸을 모두 쓰면 피해가 3배가 됩니다.",
+		"desc": "지원을 부르면 5초 동안 눈보라가 따라다니며, 주변의 적에게 0.25초마다 {d}의 피해를 주고 서리를 입힙니다. 게이지가 가득할 때 부르면 피해가 3배가 되고, 주변의 적이 2초 동안 얼어붙습니다.",
 		"show": {"d": {"rarity": [10, 11, 12, 13], "pom": 0.4, "flat": true}},
-		"on": [{"event": "call", "do": "field", "kind": "frost", "radius": 4.0, "hit": "d", "time": 5.0, "status": "chill", "slot": "call"}]},
+		"on": [{"event": "call", "do": "field", "kind": "frost", "radius": 4.0, "wide": 1.3, "follow": true, "hit": "d", "time": 5.0, "status": "chill", "slot": "call"},
+			{"event": "call", "full_only": true, "do": "stun", "radius": 7.0, "time": 2.0, "full": 1.0}]},
 	"frost_burst": {"line": "frost", "tier": 2, "name": "서릿바람 고리",
 		"desc": "공격을 막아 내면 주변의 모든 적에게 {d}의 피해를 주고 서리를 입힙니다.",
 		"show": {"d": {"rarity": [40, 50, 60, 70], "pom": 0.4, "flat": true}},

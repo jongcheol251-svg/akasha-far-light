@@ -20,7 +20,7 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		lines.append("계약: %s" % Pacts.gain_of(pact["id"])["name"])
 		lines.append("대가: %s" % Pacts.cost_of(pact["id"])["name"])
 	if state.revives > 0:
-		lines.append("긴급 소생 %d" % state.revives)
+		lines.append("긴급 소생 %d번: 쓰러지면 다시 일어섭니다" % state.revives)
 	if state.dice > 0:
 		lines.append("다시 뽑기 %d" % state.dice)
 	var limit := run.game.world_stat("time_limit", 0.0)

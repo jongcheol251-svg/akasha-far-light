@@ -14,7 +14,7 @@ const ALL := {
 	"heat_16": {"name": "특급 위험", "desc": "위험도 16 이상으로 빛의 근원에 도달하세요.", "count": "heat", "need": 16, "reward": {"fine_beans": 3}},
 	"kills_1000": {"name": "정리 작업", "desc": "적을 모두 1,000명 쓰러뜨리세요.", "count": "kills", "need": 1000, "reward": {"card": 5}},
 	"kills_10000": {"name": "대청소", "desc": "적을 모두 10,000명 쓰러뜨리세요.", "count": "kills", "need": 10000, "reward": {"antimatter": 2}},
-	"all_lines": {"name": "수집가", "desc": "유물 계열 8가지를 모두 만나 보세요.", "count": "lines", "need": 8, "reward": {"part": 100}},
+	"all_lines": {"name": "수집가", "desc": "모험가 8명의 유물을 모두 만나 보세요.", "count": "lines", "need": 8, "reward": {"part": 100}},
 	"relics_100": {"name": "보관 선반", "desc": "유물을 모두 100개 고르세요.", "count": "relics", "need": 100, "reward": {"shard": 300}},
 	"upgrades_10": {"name": "개조 애호가", "desc": "개조 부품을 모두 10개 달고 탐사를 마치세요.", "count": "upgrades", "need": 10, "reward": {"part": 150}},
 	"keepsakes_10": {"name": "주머니 가득", "desc": "소지품을 10개 모으세요.", "count": "keepsakes", "need": 10, "reward": {"beans": 3}},

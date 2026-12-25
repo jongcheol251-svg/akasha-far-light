@@ -67,7 +67,7 @@ func _cards() -> void:
 		_check(app.run.state.hero == hero, "%s(으)로 시작" % hero)
 		_give(hero, {"type": "upgrade"}, "개조 부품")
 		for line: String in Relics.LINES:
-			_give(hero, {"type": "relic", "line": line}, "%s 유물" % Relics.LINES[line]["name"])
+			_give(hero, {"type": "relic", "line": line}, Relics.LINES[line]["name"])
 		_give(hero, {"type": "resonance", "amount": 1}, "공명석")
 		for kind: String in ["shop", "fountain", "garden", "story", "link", "hub", "rest"]:
 			app.run.enter(app.run._spec(kind, 3))

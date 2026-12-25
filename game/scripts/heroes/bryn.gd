@@ -221,6 +221,8 @@ func _eat() -> void:
 	_apply_brands()
 	game.event("e_start", {"pos": position})
 	game.sfx.play("bell")
+	say("%s의 열매! %s" % [NAMES[picked], GAINS[picked]], (TINTS[picked] as Color).lightened(0.3), 22)
+	Plume.scatter(game, position + Vector3(0, 0.6, 0), 26, 0.6, TINTS[picked], 5.0, 0.16)
 	game.feedback.area(position, 3.2, Color(TINTS[picked], 0.7))
 	for enemy in blast(position, _m("e_radius", 3.2), 24.0 + paid, "shock", ["e"]):
 		plant(enemy, 2)
@@ -309,6 +311,22 @@ func slots() -> Array[Dictionary]:
 	out[1]["name"] = "가시 갑옷"
 	out[2]["name"] = "덩굴 걸기"
 	out[3].merge({"name": "금단의 열매", "full": _m("e_cooldown", Balance.E_COOLDOWN) * 0.3, "sub": "체력 -%d" % ceili(cost())}, true)
+	return out
+
+
+## 발밑의 낙인 세 칸
+func near() -> Array[Dictionary]:
+	if brands.is_empty() or state == State.E_WINDUP:
+		return []
+	return [{"pips": int(_m("brand_max", 3)), "value": float(brands.size()), "tints": brands.map(func(b: Dictionary) -> Color: return TINTS[b["id"]])}]
+
+
+## 열매를 고르는 동안
+func choices() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if state == State.E_WINDUP:
+		for pair: Array in [["attack", "might"], ["guard", "bark"], ["skill_q", "vigor"]]:
+			out.append({"action": pair[0], "name": NAMES[pair[1]], "note": GAINS[pair[1]], "color": TINTS[pair[1]], "on": picked == pair[1]})
 	return out
 
 

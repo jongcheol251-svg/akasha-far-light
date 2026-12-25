@@ -1,24 +1,34 @@
 class_name Robin
 extends Hero
-## 로빈: 거리를 지키며 세 정령에게 번갈아 부탁한다. 샐러맨더(불)는 마지막 화살에, 운디네(물)는 공격을 흘릴 때, 실프(바람)는 Q에 나온다.
+## 로빈: 거리를 지키며 세 정령에게 번갈아 부탁한다. 샐러맨더(불)는 화살통의 마지막 화살에, 운디네(물)는 공격을 흘릴 때, 실프(바람)는 Q에 나온다.
 ## 정령을 번갈아 부르면 호의가 오르고, 같은 정령만 부르면 내린다
 
 const RANGE := 11.0
-const FIRE_AT := 4
+## 화살통: 다 쏘면 다시 채우는 동안 쏘지 못한다
+const QUIVER := 6.0
+const RELOAD := 0.95
+## 쏘지 않고 이만큼 지나면 저절로 가득 찬다
+const REST := 1.2
 const FAVOR_MAX := 100.0
 const HOP := 5.0
 const WIND_SHOTS := 3
-const E_RADIUS := 8.0
-## 정령의 박자: 세 번째 화살을 쏜 뒤 이 구간에 다시 누른다
-const BEAT := [0.2, 0.46]
+## 일제 사격: 커서 자리에 떨어지고, 표식이 있는 적은 어디에 있든 함께 터진다
+const E_RADIUS := 5.5
+const E_REACH := 13.0
+## 정령의 박자: 다시 채우는 동안 이 구간에 좌클릭을 새로 누른다. 이른 누르기 하나만 헛친 것으로 친다
+const BEAT := [0.5, 0.78]
+const TRY_FROM := 0.15
 const TONES := {"sala": Color(1.0, 0.5, 0.2), "undine": Color(0.35, 0.75, 1.0), "sylph": Color(0.6, 1.0, 0.6)}
 
 var favor: float = 0.0
 var last_spirit: String = ""
 var wind_shots: int = 0
 var out_time: float = 0.0
+## 다시 채우는 정도(0~1). 채우는 중이 아니면 -1
+var reload: float = -1.0
 var _count: int = 0
-var _since_third: float = 9.0
+var _rest: float = 0.0
+var _tried: bool = false
 var _on_beat: bool = false
 var _motes: Dictionary = {}
 var _spin: float = 0.0
@@ -47,6 +57,7 @@ func _reset_own() -> void:
 	wind_shots = 0
 	out_time = 0.0
 	_count = 0
+	reload = -1.0
 	_on_beat = false
 
 
@@ -71,18 +82,34 @@ func power() -> float:
 # --- 좌클릭: 단궁 ---
 
 func attacks() -> Array:
-	return [{"windup": 0.06, "active": 0.03, "recovery": 0.22, "damage": 13.0, "range": RANGE, "angle": 6.0, "step": 0.0, "kind": "shot"}]
+	return [{"windup": 0.06, "active": 0.03, "recovery": 0.17, "damage": 15.0, "range": RANGE, "angle": 6.0, "step": 0.0, "kind": "shot"}]
 
 
 func attack_speed() -> float:
 	return 4.2
 
 
+func quiver() -> int:
+	return int(_m("quiver", QUIVER))
+
+
+## 화살통 끝에서 몇 발이 불화살인가
+func _fires() -> int:
+	return 2 if has("robin_ember") else 1
+
+
+func arrows() -> int:
+	return maxi(quiver() - _count, 0)
+
+
+func _may_attack() -> bool:
+	return reload < 0.0
+
+
 func _strike_began(data: Dictionary) -> void:
 	_count += 1
-	var every := FIRE_AT - (1 if has("robin_ember") else 0)
-	var fire := _count >= every
-	_since_third = 0.0 if _count == every - 1 else 9.0
+	_rest = 0.0
+	var fire := _count > quiver() - _fires()
 	var damage: float = data["damage"] * power()
 	var spec := {"speed": 31.0, "range": _m("attack_range", RANGE), "size": 0.18, "kind": "shot", "tags": ["attack", "step%d" % (3 if fire else 1 + _count % 2)], "color": Color(0.95, 0.9, 0.7), "look": "arrow"}
 	if wind_shots > 0:
@@ -90,14 +117,13 @@ func _strike_began(data: Dictionary) -> void:
 		damage *= _m("wind_power", 1.6)
 		spec.merge({"pierce": 9, "range": float(spec["range"]) + 4.0, "speed": 40.0, "size": 0.3, "color": TONES["sylph"], "hit": _gust}, true)
 	if fire:
-		_count = 0
 		ask("sala")
-		damage *= 1.5 * (1.6 if _on_beat else 1.0)
+		damage *= 1.8 * (1.6 if _on_beat else 1.0)
 		spec["tags"] = ["attack", "step3", "fire"]
 		spec["kind"] = "slash"
+		spec["size"] = 0.34 if _on_beat else 0.26
 		spec["color"] = TONES["sala"]
 		spec["end"] = _flame.bind(_on_beat)
-		_on_beat = false
 	spec["damage"] = damage
 	game.sfx.play("bow")
 	shoot(position + facing * 0.4, facing, spec)
@@ -108,6 +134,10 @@ func _strike_began(data: Dictionary) -> void:
 			extra["tags"] = ["attack", "step1", "light"]
 			extra.erase("end")
 			shoot(position + facing * 0.4, facing.rotated(Vector3.UP, side), extra)
+	if _count >= quiver():
+		reload = 0.0
+		_tried = false
+		_on_beat = false
 
 
 func _strike(_data: Dictionary) -> void:
@@ -116,7 +146,30 @@ func _strike(_data: Dictionary) -> void:
 
 func _gust(enemy: Enemy) -> void:
 	if not enemy.dead:
-		enemy.marks["wind"] = {"time": 3.0}
+		_mark(enemy, "wind", {"time": 4.0}, TONES["sylph"])
+
+
+## 정령의 표식. 몸에서 그 정령의 빛깔 조각이 피어오른다
+func _mark(enemy: Enemy, title: String, data: Dictionary, tone_of: Color) -> void:
+	var old: Dictionary = enemy.marks.get(title, {})
+	if old.has("look"):
+		data["look"] = old["look"]
+	elif Look.can_draw():
+		var look := Plume.cubes(enemy, 9 if title == "ember" else 12, 0.7, enemy.radius * 0.9, tone_of, 1.0 if title == "ember" else 0.4, 2.2 if title == "ember" else 1.0, 0.13)
+		look.position.y = 0.4 if title == "ember" else 1.0
+		look.gravity = Vector3(0, 0.6, 0)
+		if title == "wind":
+			look.orbit_velocity_min = 0.6
+			look.orbit_velocity_max = 0.9
+		data["look"] = look
+	enemy.marks[title] = data
+
+
+func _unmark(enemy: Enemy, title: String) -> void:
+	var look: Variant = enemy.marks[title].get("look")
+	if is_instance_valid(look):
+		(look as Node).queue_free()
+	enemy.marks.erase(title)
 
 
 ## 샐러맨더의 불: 닿은 자리에서 번진다
@@ -125,25 +178,44 @@ func _flame(at: Vector3, good: bool) -> void:
 	game.feedback.area(at, reach, Color(TONES["sala"], 0.8))
 	for enemy in blast(at, reach, _m("flame_damage", 9.0) * power(), "effect", ["effect", "fire"]):
 		if not enemy.dead:
-			enemy.marks["ember"] = {"time": 4.0, "beat": 1.0}
+			_mark(enemy, "ember", {"time": 5.0, "beat": 1.0}, TONES["sala"])
 
 
-## 정령의 박자
-func _watch_beat(delta: float) -> void:
-	_since_third += delta
-	_cue(_since_third, beat_window()[0])
-	if game.input.was_pressed(&"attack") and not _on_beat:
-		var span := beat_window()
-		if _since_third >= span[0] and _since_third <= span[1]:
-			_on_beat = true
+## 화살통 다시 채우기와 정령의 박자
+func _tick_quiver(delta: float) -> void:
+	if reload < 0.0:
+		_cue(0.0, beat_window()[0])
+		_rest += delta
+		if _count > 0 and _rest >= REST:
+			_fill(false)
+		return
+	reload += delta * _m("attack_speed", 1.0) / _m("reload_time", RELOAD)
+	var span := beat_window()
+	_cue(reload, span[0])
+	if game.input.was_pressed(&"attack") and not _tried and reload >= TRY_FROM:
+		_tried = true
+		if reload >= span[0] and reload <= span[1]:
+			_fill(true)
 			favor = minf(favor + 8.0, FAVOR_MAX)
 			perfect()
+			say("정령의 박자!", TONES["sala"].lightened(0.3))
+			return
+	if reload >= 1.0:
+		_fill(false)
+
+
+func _fill(good: bool) -> void:
+	_count = 0
+	reload = -1.0
+	_on_beat = good
+	if not good:
+		game.sfx.play("catch")
 
 
 func beat_window() -> Array:
 	var middle: float = (BEAT[0] + BEAT[1]) * 0.5
 	var half := timing((BEAT[1] - BEAT[0]) * 0.5)
-	return [middle - half, middle + half]
+	return [middle - half, minf(middle + half, 0.97)]
 
 
 # --- 우클릭: 운디네의 물결 ---
@@ -177,6 +249,8 @@ func _fire_q() -> void:
 	q_cooldown = _m("throw_cooldown", 4.5)
 	ask("sylph")
 	wind_shots = int(_m("wind_shots", WIND_SHOTS))
+	# 바람이 화살을 실어 온다
+	_fill(_on_beat)
 	out_time = _m("hover_time", 3.0)
 	game.sfx.play("swish")
 	game.event("throw", {"pos": position, "dir": facing})
@@ -202,46 +276,72 @@ func is_out() -> bool:
 
 # --- E: 세 정령의 일제 사격 ---
 
+## 갑옷도 방패도 없으므로 보호막을 얻지 않는다
 func e_over() -> float:
-	return 12.0
+	return 0.0
+
+
+## 화살비가 떨어질 자리
+func rain_spot() -> Vector3:
+	var way: Vector3 = (game.input.cursor - position) * Vector3(1, 0, 1)
+	return Shapes.clamp_room(position + way.limit_length(E_REACH), 0.5)
 
 
 func _fire_e() -> void:
 	var reach := _m("e_radius", E_RADIUS)
+	var at := rain_spot()
 	game.sfx.play("shock")
 	game.feedback.shake(0.3, 0.3)
-	game.feedback.shockwave(position, reach, tone())
+	game.feedback.shockwave(at, reach, tone())
 	for id: String in TONES:
 		(_motes[id] as Node3D).scale = Vector3.ONE * 4.0
-	for enemy in foes_in(position, reach):
-		var damage := _m("volley", 46.0) * power()
+	# 세 정령의 화살이 원 안에 고루 떨어진다
+	for i in 12:
+		var spot := at + Vector3(0, 0, sqrt((i + 0.5) / 12.0) * reach).rotated(Vector3.UP, i * 2.4)
+		game.feedback.fall(spot, TONES.values()[i % 3])
+	var struck := foes_in(at, reach)
+	for enemy in struck:
 		var wet := enemy.statuses.has("wet")
-		var windy := enemy.marks.has("wind")
-		var burning := enemy.marks.has("ember")
-		for i in 3:
-			game.feedback.line(position, enemy.position + Vector3(0.3 * (i - 1), 0, 0), TONES.values()[i])
-		# 젖은 적은 얼어붙듯 느려지고, 바람을 맞은 적은 멈추고, 불붙은 적은 터진다
-		if wet:
-			damage *= 1.35
-		game.combat.apply(enemy, damage, "shock", position, self, ["e"])
-		if burning:
-			game.feedback.area(enemy.position, 2.6, Color(TONES["sala"], 0.8))
-			blast(enemy.position, 2.6, 20.0, "effect", ["effect", "fire"])
-		if enemy.dead:
-			continue
-		if wet:
-			Status.add(game, enemy, "chill", 0.0, 4)
-		if windy:
-			enemy.stun = maxf(enemy.stun, 1.3)
+		game.combat.apply(enemy, _m("volley", 46.0) * power() * (1.35 if wet else 1.0), "shock", at, self, ["e"])
+	# 표식은 원 밖에 있는 적의 것까지 모두 터진다
+	for enemy: Enemy in game.enemies.duplicate():
+		if enemy.targetable and not enemy.dead:
+			_burst_marks(enemy, struck.has(enemy))
 	favor = favor * _m("favor_keep", 0.5)
 	last_spirit = ""
 	hitstop = 0.08
 	_spend_e(reach)
 
 
+## 불씨는 폭발하고, 바람은 회오리로 묶고, 물은 얼어붙는다
+func _burst_marks(enemy: Enemy, struck: bool) -> void:
+	var wet := enemy.statuses.has("wet")
+	var windy := enemy.marks.has("wind")
+	var burning := enemy.marks.has("ember")
+	if not (wet or windy or burning):
+		return
+	if not struck:
+		game.feedback.line(position, enemy.position, TONES["sala"] if burning else (TONES["sylph"] if windy else TONES["undine"]))
+	if burning:
+		_unmark(enemy, "ember")
+		game.feedback.area(enemy.position, 2.8, Color(TONES["sala"], 0.8))
+		game.feedback.burst(enemy.position, 1.2, TONES["sala"])
+		blast(enemy.position, 2.8, 26.0 * power(), "effect", ["effect", "fire"])
+	if windy:
+		_unmark(enemy, "wind")
+		if not enemy.dead:
+			game.feedback.area(enemy.position, 1.6, Color(TONES["sylph"], 0.8))
+			game.combat.apply(enemy, 14.0 * power(), "effect", enemy.position, null, ["effect"])
+			enemy.stun = maxf(enemy.stun, 1.3)
+	if wet and not enemy.dead:
+		game.combat.apply(enemy, 14.0 * power(), "effect", enemy.position, null, ["effect"])
+		if not enemy.dead:
+			Status.add(game, enemy, "chill", 0.0, 4)
+
+
 func _tick_own(delta: float) -> void:
 	out_time = maxf(out_time - delta, 0.0)
-	_watch_beat(delta)
+	_tick_quiver(delta)
 
 
 func _tick_props(delta: float) -> void:
@@ -265,24 +365,23 @@ func _tick_props(delta: float) -> void:
 					mark["beat"] += 1.0
 					game.combat.apply(enemy, _m("ember_damage", 3.0), "effect", enemy.position, null, ["status", "effect", "fire"])
 			if mark["time"] <= 0.0:
-				enemy.marks.erase(title)
+				_unmark(enemy, title)
 
 
 # --- 화면 ---
 
-func mark_of(enemy: Enemy) -> String:
-	var out: PackedStringArray = []
-	if enemy.marks.has("wind"):
-		out.append("바람")
+func mark_list(enemy: Enemy) -> Array:
+	var out := []
 	if enemy.marks.has("ember"):
-		out.append("불씨")
-	return " ".join(out)
+		out.append(["불씨", TONES["sala"].lightened(0.25)])
+	if enemy.marks.has("wind"):
+		out.append(["바람", TONES["sylph"].lightened(0.2)])
+	return out
 
 
 func slots() -> Array[Dictionary]:
 	var out := super()
-	var left := FIRE_AT - (1 if has("robin_ember") else 0) - _count
-	out[0].merge({"name": "정령의 활", "bright": left <= 1, "sub": "불 %d" % left if left > 1 else "불화살"}, true)
+	out[0].merge({"name": "정령의 활", "bright": arrows() <= _fires() and reload < 0.0, "off": reload >= 0.0, "sub": "재장전" if reload >= 0.0 else ("불화살" if arrows() <= _fires() else "화살 %d" % arrows())}, true)
 	out[1]["name"] = "운디네의 물결"
 	out[2].merge({"name": "실프의 바람", "sub": "바람 화살 %d" % wind_shots if wind_shots > 0 else ""}, true)
 	out[3]["name"] = "일제 사격"
@@ -290,10 +389,23 @@ func slots() -> Array[Dictionary]:
 
 
 func gauge() -> Dictionary:
-	if _since_third < beat_window()[1] + 0.05 and not _on_beat:
-		return {"value": _since_third, "max": beat_window()[1] + 0.05, "color": TONES["sala"], "text": "정령의 박자", "window": beat_window()}
-	return {"value": favor, "max": FAVOR_MAX, "color": TONES.get(last_spirit, Color(0.8, 0.9, 0.7)), "text": "정령의 호의"}
+	return {"value": favor, "max": FAVOR_MAX, "color": TONES.get(last_spirit, Color(0.8, 0.9, 0.7)), "text": "정령의 호의 · 피해 +%d%%" % roundi((power() - 1.0) * 100.0)}
+
+
+## 발밑의 화살통. 불화살은 주황색, 바람 화살은 풀색이다
+func near() -> Array[Dictionary]:
+	if reload >= 0.0:
+		var out: Dictionary = {"bar": reload, "color": Color(0.95, 0.85, 0.6), "text": "재장전"}
+		if not _tried:
+			out.merge({"window": beat_window(), "text": "밝은 칸에 좌클릭"}, true)
+		return [out]
+	var tints: Array[Color] = []
+	for i in quiver():
+		var shot := _count + i
+		var fire := shot >= quiver() - _fires()
+		tints.append((TONES["sala"].lightened(0.3) if _on_beat else TONES["sala"]) if fire else (TONES["sylph"] if i < wind_shots else Color(0.95, 0.9, 0.72)))
+	return [{"pips": quiver(), "value": float(arrows()), "tints": tints}]
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  단궁 (네 번째 화살에 샐러맨더의 불)", "우클릭  운디네의 물결 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 물결을 터뜨립니다)", "Q  실프의 바람으로 뛰기 (다음 화살이 꿰뚫습니다)", "E  세 정령의 일제 사격"]
+	return ["좌클릭  단궁 (누르고 있으면 이어서 쏘고, 마지막 화살에 샐러맨더의 불이 붙습니다)", "우클릭  운디네의 물결 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 물결을 터뜨립니다)", "Q  실프의 바람으로 뛰기 (다음 화살이 꿰뚫습니다)", "E  커서 자리에 화살비 (불씨, 바람, 젖음이 있는 적은 멀리 있어도 함께 터집니다)"]

@@ -576,7 +576,7 @@ func _m_contracts() -> void:
 	_check(asked.get("kind", "") == "swap" and asked["options"].size() == 2 and asked["options"][0]["title"] == "낙뢰 지원" and asked["options"][1]["title"] == "대해일 지원", "교체: 나란히 비교")
 	_check(not run.state.mods.find("relic", "storm_call").is_empty(), "교체: 아직 바꾸지 않음")
 	asked["on_pick"].call(0)
-	_check(ui.asked[-1]["title"] == "%s 유물" % Relics.LINES["tide"]["name"] and run.state.mods.find("relic", "tide_call").is_empty(), "교체: 지금 것을 고르면 되돌아감")
+	_check(ui.asked[-1]["title"] == Relics.LINES["tide"]["name"] and run.state.mods.find("relic", "tide_call").is_empty(), "교체: 지금 것을 고르면 되돌아감")
 	ui.asked[-1]["on_pick"].call(0)
 	ui.asked[-1]["on_pick"].call(1)
 	_check(run.state.mods.find("relic", "storm_call").is_empty() and not run.state.mods.find("relic", "tide_call").is_empty(), "교체: 한 번 더 고르면 바뀜")

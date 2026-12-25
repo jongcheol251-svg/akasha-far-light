@@ -459,12 +459,17 @@ func slots() -> Array[Dictionary]:
 	return out
 
 
+## 발밑의 탄창과 재장전 막대
+func near() -> Array[Dictionary]:
+	if reload <= 0.0:
+		return [{"bar": ammo / magazine(), "color": Color(1.0, 0.85, 0.45), "text": ""}] if ammo < magazine() else []
+	var out: Dictionary = {"bar": reload, "color": Color(0.95, 0.85, 0.6), "text": "재장전"}
+	if state in [State.GUARD_WINDUP, State.GUARD_HOLD]:
+		out.merge({"window": cut_window(), "text": "밝은 칸에서 우클릭 놓기"}, true)
+	return [out]
+
+
 func gauge() -> Dictionary:
-	if reload > 0.0:
-		var out := {"value": reload, "max": 1.0, "color": Color(1.0, 0.85, 0.45), "text": "재장전"}
-		if state in [State.GUARD_WINDUP, State.GUARD_HOLD]:
-			out["window"] = cut_window()
-		return out
 	var title := "실시간 1위" if heat >= 80.0 else ("술렁" if heat >= 40.0 else "썰렁")
 	return {"value": heat, "max": 100.0, "color": Color(1.0, 0.45, 0.35), "text": "화제성 · %s" % title, "marks": [40.0, 80.0]}
 

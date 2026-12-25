@@ -63,7 +63,7 @@ const ALL := {
 	"overlap": {"row": 9, "side": "A", "name": "약점 분석", "desc": "상태 이상이 2가지 이상 걸린 적에게 주는 피해가 {a} 늘어납니다.",
 		"show": {"a": {"each": 0.2, "percent": true}}, "costs": [50, 500],
 		"stats": [{"stat": "damage", "add": {"each": 0.2}, "when": {"statuses_min": 2}}]},
-	"wide_ties": {"row": 9, "side": "B", "name": "폭넓은 교류", "desc": "서로 다른 계열의 유물을 모을 때마다 피해가 {a}씩 늘어납니다.",
+	"wide_ties": {"row": 9, "side": "B", "name": "폭넓은 교류", "desc": "서로 다른 모험가의 유물을 모을 때마다 피해가 {a}씩 늘어납니다.",
 		"show": {"a": {"each": 0.025, "percent": true}}, "costs": [50, 150],
 		"on": [{"event": "room_start", "do": "family", "add": {"each": 0.025}}, {"event": "relic", "do": "family", "add": {"each": 0.025}}]},
 	"lucky_find": {"row": 10, "side": "A", "name": "희귀 유물 탐지", "desc": "희귀 등급 유물이 나올 확률이 {a} 늘어납니다.",

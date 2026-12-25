@@ -43,11 +43,14 @@ func fill() -> void:
 	for line: String in Relics.LINES:
 		var ids: Array = Relics.ALL.keys().filter(func(id: String) -> bool: return Relics.ALL[id]["line"] == line)
 		var mine: Array = ids.filter(func(id: String) -> bool: return save.data["album"]["relics"].has(id))
-		heading("%s 유물  %d / %d" % [Relics.LINES[line]["name"], mine.size(), ids.size()])
+		heading("%s  %d / %d" % [Relics.LINES[line]["name"], mine.size(), ids.size()])
 		for id: String in mine:
 			row(Relics.ALL[id]["name"], Mods.describe(Relics.ALL[id], {"rarity": 0, "level": 1}), [], Relics.LINES[line]["color"])
 		if mine.size() < ids.size():
 			row("아직 찾지 못한 유물 %d개" % (ids.size() - mine.size()), "", [], DIM)
+		var shut := ids.filter(func(id: String) -> bool: return id in Companions.locked(save))
+		if not shut.is_empty():
+			row("%s의 호감도가 오르면 유물 %d개가 더 나옵니다" % [Relics.short(line), shut.size()], "", [], DIM)
 
 
 ## 단추가 닫기 하나뿐이므로 방향키는 목록을 굴린다

@@ -545,7 +545,9 @@ func notify(event: String, ctx: Dictionary) -> void:
 	match event:
 		"hit", "effect_hit":
 			state.record["dealt"] += ctx["dealt"]
-			_charge(ctx["dealt"] / RunRules.CALL_DEALT)
+			# 지원이 준 피해로 다음 지원이 차지는 않는다
+			if not (ctx.has("hit") and (ctx["hit"] as Combat.Hit).tags.has("call")):
+				_charge(ctx["dealt"] / RunRules.CALL_DEALT)
 		"relic":
 			var line: String = Relics.ALL[ctx["id"]]["line"]
 			Album.take(save, ctx["id"])
@@ -633,6 +635,12 @@ func _support() -> void:
 	var charge := 4 if state.call >= RunRules.CALL_MAX - Balance.EPS else 1
 	state.call = maxf(state.call - charge, 0.0)
 	game.feedback.shake(0.2, 0.2)
+	# 부르는 순간에는 잠깐 다치지 않는다
+	game.hero.invuln = maxf(game.hero.invuln, RunRules.CALL_SAFE)
+	var data: Dictionary = _call_relic()["data"]
+	var line: Dictionary = Relics.LINES.get(data.get("line", ""), {})
+	if line.has("who"):
+		CallCut.play(game.hud, line["who"], data["name"], line["color"], charge >= 4)
 	game.event("call", {"charge": charge, "pos": game.hero.position})
 
 
@@ -644,7 +652,7 @@ func try_revive() -> float:
 	if state.revives <= 0:
 		return 0.0
 	state.revives -= 1
-	say("긴급 소생! 다시 일어섰습니다.")
+	say("긴급 소생! 다시 일어섰습니다. (남은 횟수 %d번)" % state.revives)
 	return game.hero.max_hp() * state.mods.stat("revive_ratio", RunRules.REVIVE_HEAL)
 
 
@@ -1308,7 +1316,7 @@ func _open_chest() -> void:
 
 func _setup_trial(lines: Array) -> void:
 	for i in 2:
-		game.add_prop(_center() + Vector3(-3.0 + 6.0 * i, 0, 0), {"label": "%s 유물" % Relics.LINES[lines[i]]["name"], "sub": "고르지 않은 쪽의 힘이 방해합니다", "shape": "orb",
+		game.add_prop(_center() + Vector3(-3.0 + 6.0 * i, 0, 0), {"label": Relics.LINES[lines[i]]["name"], "sub": "고르지 않은 쪽의 힘이 방해합니다", "shape": "orb",
 			"color": Relics.LINES[lines[i]]["color"], "data": {"role": "trial", "model": lines[i]}, "action": _pick_trial.bind(lines[i], lines[1 - i])})
 
 
@@ -1318,7 +1326,7 @@ func _pick_trial(line: String, other: String) -> void:
 		trial_line = other
 		trial_wait = RunRules.TRIAL_GAP
 		_fight(EncounterBuilder.build(state.region, state.index, _scale(state.room), 0, game.fight_rng))
-		FightBanner.enter(game, ["시험 시작", "%s의 힘이 방해합니다" % Relics.LINES[other]["name"]], Relics.LINES[other]["color"], false))
+		FightBanner.enter(game, ["시험 시작", "%s의 힘이 방해합니다" % Relics.LINES[other]["kind"]], Relics.LINES[other]["color"], false))
 
 
 ## 버린 계열이 리샤가 선 자리를 때린다
@@ -1447,21 +1455,38 @@ func _show_offers(line: String, boost: bool, done: Callable, offers: Array) -> v
 	var take := func(i: int) -> void:
 		change_mods(func() -> void: Offers.apply(state, offers[i]))
 		game.event("relic", {"id": offers[i]["id"]})
+		_befriend(line)
 		if done.is_valid():
 			done.call()
-	var request := {"title": "%s 유물" % Relics.LINES[line]["name"], "body": "%s 계열: %s" % [Relics.LINES[line]["name"], Relics.LINES[line]["about"]], "guard": PICK_GUARD, "options": offers.map(func(o: Dictionary) -> Dictionary: return Offers.card(state, o)),
+	var request := {"title": Relics.LINES[line]["name"], "body": Relics.LINES[line]["about"], "guard": PICK_GUARD, "options": offers.map(func(o: Dictionary) -> Dictionary: return Offers.card(state, o)),
 		"on_pick": func(i: int) -> void:
 			var old: String = offers[i]["replace"]
 			if old == "" or old == offers[i]["id"]:
 				take.call(i)
 			else:
 				_compare(offers[i], take.bind(i), _show_offers.bind(line, boost, done, offers))}
+	# 유물의 주인이 말을 걸어 온다. 자기 유물이면 혼잣말
+	var who: String = Relics.LINES[line].get("who", "")
+	if who != "":
+		var said := AidLines.pick(who, state.hero, Companions.level(save, who))
+		request.merge({"who": who, "mood": said["mood"], "body": said["text"], "note": Relics.LINES[line]["about"]}, true)
 	if state.pick_dice > 0:
 		request["reroll"] = func() -> void:
 			state.pick_dice -= 1
 			_pick_relic(line, boost, done)
 		request["reroll_text"] = "다시 뽑기 (%d번 남음)" % state.pick_dice
 	ui.ask(request)
+
+
+## 유물을 받아 준 사람과 조금 가까워진다
+func _befriend(line: String) -> void:
+	var who: String = Relics.LINES[line].get("who", "")
+	if who == "" or not Companions.help(save, who):
+		return
+	var level := Companions.level(save, who)
+	state.locked = Companions.locked(save)
+	MetaRules.attach_ship_mods(save, state)
+	say("%s의 호감도가 %d이(가) 되었습니다! %s" % [Texts.NAMES[who], level, Companions.opened(who, level)])
 
 
 ## 이미 찬 칸의 유물을 골랐을 때: 지금 것과 나란히 놓고 한 번 더 묻는다

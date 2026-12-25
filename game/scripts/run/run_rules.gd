@@ -69,6 +69,8 @@ const TRIAL_GAP := 3.0
 const TRIAL_DAMAGE := 10.0
 
 # 지원 요청 [자체]
+## 지원을 부르는 순간 다치지 않는 시간
+const CALL_SAFE := 0.6
 const CALL_MAX := 4.0
 const CALL_DEALT := 600.0
 const CALL_TAKEN := 100.0

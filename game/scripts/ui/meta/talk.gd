@@ -15,9 +15,10 @@ func build() -> void:
 	speak(who, mood, Texts.NAMES[who], line)
 	if received != "":
 		add_label("받은 선물: %s" % received, 18, Color(1.0, 0.85, 0.45))
-	var bond := "" if who in Companions.WHO else "친밀도 %d   " % int(save.data["bonds"].get(who, 0))
-	add_label("%s원두 %d   특급 원두 %d" % [bond, save.data["money"]["beans"], save.data["money"]["fine_beans"]],
+	add_label("원두 %d   특급 원두 %d" % [save.data["money"]["beans"], save.data["money"]["fine_beans"]],
 		17, MetaScreen.DIM)
+	if Companions.AIDS.has(who):
+		_bond(who)
 	if who in Companions.WHO:
 		_companion(who)
 	elif Companions.REQUESTS.has(who):
@@ -32,12 +33,21 @@ func build() -> void:
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
-## 호감도 단계와 그 단계에서 할 수 있는 일
+## 아홉 명 모두에게 있는 호감도: 무엇을 하면 오르고, 다음에 무엇이 열리는가
+func _bond(who: String) -> void:
+	var level := Companions.level(app.save, who)
+	add_label("호감도 %s" % ("●".repeat(level) + "○".repeat(Companions.MAX_LEVEL - level)), 20, Color(1.0, 0.65, 0.7))
+	if level >= 2:
+		add_label(Companions.opened(who, 4 if level >= 4 else 2), 16, Chart.SOFT)
+	if level < Companions.MAX_LEVEL:
+		add_label("다음: %s" % Companions.opened(who, level + 1), 16, MetaScreen.DIM)
+		add_label("선물하거나, 탐사에서 %s의 유물을 고르면 호감도가 오릅니다." % Texts.NAMES[who], 15, MetaScreen.DIM)
+
+
+## 호감도에 따라 상점과 계약에서 할 수 있는 일
 func _companion(who: String) -> void:
 	var save := app.save
 	var level := Companions.level(save, who)
-	var bar := "●".repeat(level) + "○".repeat(Companions.MAX_LEVEL - level)
-	add_label("호감도 %s" % bar, 20, Color(1.0, 0.65, 0.7))
 	add_label("지금: %s" % Companions.PERKS[who][level], 17, Chart.SOFT)
 	if level < Companions.MAX_LEVEL:
 		add_label("다음: %s" % Companions.PERKS[who][level + 1], 17, MetaScreen.DIM)

@@ -15,6 +15,8 @@ func tick(delta: float) -> void:
 		if best != null:
 			move = Shapes.flat_dir(position, best.position, Vector3.FORWARD) * SEEK_SPEED
 	position += move * delta
+	if spec.get("follow", false):
+		position = by.hero.position
 	if spec.get("pull", false):
 		for enemy: Enemy in game.enemies:
 			var distance := Shapes.flat_distance(position, enemy.position)

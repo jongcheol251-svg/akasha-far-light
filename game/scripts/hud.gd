@@ -148,7 +148,7 @@ func _draw_said() -> void:
 			hero.said.erase(item)
 			continue
 		var gone := 1.0 - float(item["left"])
-		_text(_screen_pos(hero.position + Vector3(0, 2.3 + gone * 0.5, 0)) - Vector2(0, row * 26), item["text"], 24, Color(item["color"], minf(2.0 - gone * 2.0, 1.0)), Chart.strong())
+		_text(_screen_pos(hero.position + Vector3(0, 2.3 + gone * 0.5, 0)) - Vector2(0, row * 26), item["text"], item["size"], Color(item["color"], minf(2.0 - gone * 2.0, 1.0)), Chart.strong())
 		row += 1
 
 
@@ -180,6 +180,7 @@ func _draw_hud() -> void:
 	var size := _canvas.size
 	_draw_world_labels(size)
 	_draw_losses()
+	_draw_near()
 	_draw_said()
 	if game.seats.size() > 1:
 		_draw_party(size)
@@ -276,7 +277,15 @@ func _draw_slots(size: Vector2) -> void:
 		draw_slot(Vector2(left + i * (SLOT + SLOT_GAP), top), hero.id, list[i])
 	var gauge := hero.gauge()
 	if not gauge.is_empty() and not game.host is Home:
-		_draw_gauge(Rect2(size.x * 0.5 - 150, top - 34, 300, 7), gauge)
+		var bar := Rect2(size.x * 0.5 - 150, top - 34, 300, 7)
+		_draw_gauge(bar, gauge)
+		_spots.append({"slot": "gauge", "rect": bar.grow_individual(4, 24, 4, 8)})
+		# 싸우지 않을 때는 이 막대가 무엇인지 함께 적는다
+		if (game.phase != Game.Phase.FIGHT or game.enemies.is_empty()) and game.hero == game.me.hero:
+			var about: Array = SkillInfo.GAUGES[hero.id]
+			var half := font.get_string_size(about[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x * 0.5
+			plate(Rect2(size.x * 0.5 - half - 10, bar.position.y - 50, half * 2.0 + 20, 22), Color(0.01, 0.015, 0.06, 0.62), Color(gauge["color"], 0.3))
+			_text(Vector2(size.x * 0.5, bar.position.y - 34), about[1], 14, Chart.SOFT)
 
 
 ## 둥근 칸 하나. data는 Hero.slots의 형식. 이름은 싸우지 않을 때만 보인다
@@ -362,6 +371,52 @@ func _draw_gauge(rect: Rect2, gauge: Dictionary) -> void:
 	_text(Vector2(rect.get_center().x, rect.position.y - 9), gauge.get("text", ""), 15)
 
 
+## 내 모험가의 발밑과 둘레: 남은 화살, 재장전 막대, 지금 고를 수 있는 것
+func _draw_near() -> void:
+	var hero := game.me.hero
+	if hero.dead or game.host is Home:
+		return
+	var at := _screen_pos(hero.position) + Vector2(0, 30)
+	for item in hero.near():
+		if item.has("pips"):
+			var each := clampf(84.0 / item["pips"], 5.0, 13.0)
+			var left: float = at.x - (each + 3.0) * float(item["pips"]) * 0.5
+			_canvas.draw_rect(Rect2(left - 4, at.y - 4, (each + 3.0) * item["pips"] + 5, 15), Color(0.01, 0.015, 0.06, 0.6))
+			for i in int(item["pips"]):
+				var cell := Rect2(left + i * (each + 3.0), at.y, each, 7)
+				var lit: bool = i < item["value"]
+				_canvas.draw_rect(cell, item["tints"][i] if lit and i < item["tints"].size() else Color(1, 1, 1, 0.14))
+		else:
+			var bar := Rect2(at.x - 52, at.y, 104, 8)
+			_canvas.draw_rect(bar.grow(3.0), Color(0.01, 0.015, 0.06, 0.8))
+			if item.has("window"):
+				var span: Array = item["window"]
+				var here: bool = item["bar"] >= span[0] and item["bar"] <= span[1]
+				_canvas.draw_rect(Rect2(bar.position + Vector2(bar.size.x * span[0], -3), Vector2(bar.size.x * (span[1] - span[0]), bar.size.y + 6)), Color(1.0, 0.92, 0.5, 1.0 if here else 0.5))
+			_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(item["bar"], 0.0, 1.0), bar.size.y)), item["color"])
+			_canvas.draw_rect(Rect2(bar.position + Vector2(bar.size.x * clampf(item["bar"], 0.0, 1.0) - 1.5, -4), Vector2(3, bar.size.y + 8)), Color.WHITE)
+			if item.get("text", "") != "":
+				_text(at + Vector2(0, 26), item["text"], 14, (item["color"] as Color).lightened(0.35))
+		at.y += 20.0
+	var picks := hero.choices()
+	if picks.is_empty():
+		return
+	var middle := _screen_pos(hero.position + Vector3(0, 0.9, 0))
+	for i in picks.size():
+		var pick := picks[i]
+		var tone: Color = pick["color"]
+		var spot: Vector2 = middle + [Vector2(-132, -6), Vector2(132, -6), Vector2(0, -122)][i]
+		_canvas.draw_line(middle.lerp(spot, 0.3), middle.lerp(spot, 0.7), Color(tone, 0.6), 2.0, true)
+		_canvas.draw_circle(spot, 37.0, Color(0.02, 0.025, 0.08, 0.9))
+		_canvas.draw_circle(spot, 33.0, Color(tone, 0.42 if pick["on"] else 0.2))
+		_canvas.draw_arc(spot, 37.0, 0.0, TAU, 40, tone.lightened(0.3), 4.0 if pick["on"] else 2.0, true)
+		_text(spot + Vector2(0, -2), Keys.label(pick["action"]), 15, Color(1.0, 0.95, 0.75))
+		_text(spot + Vector2(0, 19), pick["name"], 20, tone.lightened(0.45))
+		_text(spot + Vector2(0, 56), pick["note"], 15, Color.WHITE)
+		if pick["on"]:
+			_text(spot + Vector2(0, -46), "그냥 놓으면 이 열매", 13, Chart.SOFT)
+
+
 ## 전투 시작 전 왼쪽 위 조작 안내
 func _draw_guide() -> void:
 	var move := "왼쪽 스틱  이동      오른쪽 스틱  바라보기" if Keys.pad else "%s %s %s %s  이동      마우스  바라보기" % ["move_up", "move_left", "move_down", "move_right"].map(func(a: String) -> String: return Keys.label(a))
@@ -392,9 +447,11 @@ func _draw_world_labels(size: Vector2) -> void:
 			_text(at - Vector2(0, 26), "막을 수 없음! SPACE로 피하기", 16, Color(0.85, 0.6, 1.0))
 		if not enemy.statuses.is_empty():
 			_text(at + Vector2(0, 20), Status.summary(enemy), 14, Color(0.8, 0.7, 1.0))
-		var mark := game.hero.mark_of(enemy)
-		if mark != "":
-			_text(at - Vector2(0, 14 if enemy.max_armor <= 0.0 else 18), mark, 18, Portraits.color(game.hero.id).lightened(0.25))
+		var marks := game.hero.mark_list(enemy)
+		var mark := " ".join(marks.map(func(m: Array) -> String: return m[0]))
+		var spot := at - Vector2(font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5, 14 if enemy.max_armor <= 0.0 else 18)
+		for item: Array in marks:
+			spot.x += _text(spot, item[0], 18, item[1], null, -1) + 6.0
 		if enemy.stun > 0.0:
 			_text(at - Vector2(0, 8 if mark == "" else 34), "정지", 16, Color(0.6, 0.9, 1.0))
 	if game.phase == Game.Phase.READY and game.host == null:

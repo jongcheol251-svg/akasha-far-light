@@ -316,9 +316,16 @@ func slots() -> Array[Dictionary]:
 	return out
 
 
+## 발밑의 톱니 막대
+func near() -> Array[Dictionary]:
+	var full: float = attacks()[2]["windup"]
+	if state != State.ATTACK or attack_step != 3 or state_time >= full:
+		return []
+	var span := gear_window()
+	return [{"bar": state_time / full, "color": Color(1.0, 0.8, 0.4), "text": "밝은 칸에서 좌클릭 놓기", "window": [span[0] / full, span[1] / full]}]
+
+
 func gauge() -> Dictionary:
-	if state == State.ATTACK and attack_step == 3 and state_time < attacks()[2]["windup"]:
-		return {"value": state_time, "max": attacks()[2]["windup"], "color": Color(1.0, 0.8, 0.4), "text": "톱니 맞물림", "window": gear_window()}
 	return {"value": charge, "max": CHARGE_MAX, "color": Color(0.4, 0.9, 1.0), "text": "전하"}
 
 

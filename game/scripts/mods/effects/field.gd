@@ -10,7 +10,8 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 	var game: Game = ctx["game"]
 	var lisha := game.hero
 	var kind: String = spec.get("kind", "")
-	var at: Vector3 = lisha.position + lisha.facing * num(spec, "ahead", entry)
+	var way := aim_of(game, spec, ctx)
+	var at: Vector3 = lisha.position + way * num(spec, "ahead", entry)
 	if spec.get("at", "") == "target":
 		at = ctx.get("pos", at)
 	var slot: String = spec.get("slot", "")
@@ -35,15 +36,16 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		data["status"] = {"id": spec["status"], "power": flat(spec, "power", entry)}
 	# 안개처럼 피해도 상태도 없는 장판은 적을 건드리지 않는다
 	data["foes"] = data["damage"] > 0.0 or data.has("status")
-	data["radius"] = radius
+	data["radius"] = radius * wide_of(spec, ctx)
 	# 박자 수가 시간/간격과 같도록 마지막 박자 직전에 끝낸다
-	data["time"] = time - 0.02
-	data["move"] = lisha.facing * num(spec, "speed", entry)
+	data["time"] = time * (float(spec.get("full_time", 1.0)) if ctx.get("charge", 1) >= 4 else 1.0) - 0.02
+	data["follow"] = spec.get("follow", false)
+	data["move"] = way * num(spec, "speed", entry)
 	var count := int(num(spec, "count", entry, 1.0))
 	for i in count:
 		var zone := Field.new()
 		game.add_child(zone)
-		var side := lisha.facing.rotated(Vector3.UP, PI * 0.5) * (i - (count - 1) * 0.5) * radius * 1.5
+		var side := way.rotated(Vector3.UP, PI * 0.5) * (i - (count - 1) * 0.5) * radius * 1.5
 		zone.setup(game, at + side, data.duplicate(true))
 		game.zones.append(zone)
 	if kind == "mist":

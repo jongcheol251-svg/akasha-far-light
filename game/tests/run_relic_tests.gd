@@ -203,14 +203,34 @@ func _storm() -> void:
 	a = _foe(2.2)
 	_guard()
 	_near(_lost(a), 27.0, "막기 번개")
+	# 등 뒤에서, 닿지 않을 만큼 멀리서 쏜 적에게도 뻗어 간다
+	await _arm("storm_magic")
+	a = _foe(-11)
+	game.input.held[&"guard"] = true
+	_secs(0.1)
+	game.lisha.invuln = 0.0
+	game.combat.apply(game.lisha, 5.0, "hurt", a.position, a, ["projectile"])
+	_near(_lost(a), 27.0, "멀리서 쏜 적에게도 막기 반격")
+	_check(game.lisha.said.any(func(w: Dictionary) -> bool: return w["text"] == "방전 방벽"), "나간 유물의 이름이 머리 위에 뜸")
+	game.input.release_all()
+	_secs(0.3)
 	await _arm("storm_dash")
 	a = _foe(5)
 	_dash()
 	_near(_lost(a), 4.5, "대쉬 번개")
 	await _arm("storm_call")
 	a = _foe(3)
+	var distant := _foe(12)
 	_call()
-	_near(_lost(a), 40.0, "지원")
+	_near(_lost(a), 60.0, "지원")
+	_near(_lost(distant), 0.0, "한 칸은 주변만")
+	await _arm("storm_call")
+	distant = _foe(12)
+	distant.max_hp = 5000.0
+	distant.hp = 5000.0
+	_call(4.0)
+	_secs(2.0)
+	_near(5000.0 - distant.hp, 300.0, "가득하면 구역 전체에 다섯 번")
 	await _arm("storm_retort")
 	a = _foe(3)
 	_hurt(10.0)
@@ -238,7 +258,7 @@ func _storm() -> void:
 	for i in 200:
 		game.mods.clock += 1.0
 		_call()
-	_between((1.0e6 - a.hp - 200 * 40.0) / 13.5, 30, 72, "200번 중 추가 낙뢰")
+	_between((1.0e6 - a.hp - 200 * 60.0) / 13.5, 30, 72, "200번 중 추가 낙뢰")
 	await _arm("storm_voltage", ["storm_q"])
 	_foe(4)
 	b = _foe(4, 1.6)
@@ -250,12 +270,12 @@ func _storm() -> void:
 	_has(a, "jolt", "번개에 맞음")
 	a.attack = Enemy.Attack.WINDUP
 	_step()
-	_near(_lost(a), 40.0 + 27.0, "감전")
+	_near(_lost(a), 60.0 + 27.0, "감전")
 	_check(not a.statuses.has("jolt"), "한 번 터지면 풀림")
 	await _arm("storm_legend", ["storm_call"])
 	a = _foe(3)
 	_call()
-	_near(_lost(a), 40.0 + 18.0, "추가 방전")
+	_near(_lost(a), 60.0 + 18.0, "추가 방전")
 
 
 func _tide() -> void:
@@ -285,6 +305,7 @@ func _tide() -> void:
 	a = _foe(3)
 	_call()
 	_near(_lost(a), 110.0, "파도")
+	_check(game.lisha.invuln > 0.4, "부르는 순간 잠깐 무적")
 	_secs(0.2)
 	_check(a.position.z > 5.0, "밀려남")
 	await _arm("tide_surge")
@@ -836,7 +857,7 @@ func _duos() -> void:
 	a.attack = Enemy.Attack.WINDUP
 	_step()
 	_secs(1.1)
-	_near(_lost(a), 40.0 + 2 * 27.0, "감전이 두 번")
+	_near(_lost(a), 60.0 + 2 * 27.0, "감전이 두 번")
 	_has(a, "jolt", "풀리지 않음")
 	await _arm("duo_tide_mirage")
 	game.mods.attach("relic", "debt_q")
@@ -1184,6 +1205,7 @@ func _parts() -> void:
 
 func _fresh(seed_value: int = 1, relics: Array = []) -> RunState:
 	var state := _state(seed_value)
+	state.locked = []
 	for id: String in relics:
 		state.mods.attach("relic", id)
 	return state
@@ -1279,7 +1301,7 @@ func _t_words() -> void:
 				_check(text.contains("길어집니다") == (hero in ["lisha", "bryn"]), "E가 이어지는 사람에게만: " + text)
 	Words.hero = "lisha"
 	_check(Words.josa("방패을(를) 드론은(는) 30(으)로 7(으)로 볼트(으)로 검이(가)") == "방패를 드론은 30으로 7로 볼트로 검이", "조사: " + Words.josa("방패을(를) 드론은(는) 30(으)로 7(으)로 볼트(으)로 검이(가)"))
-	_check(Words.notes("서리 계열").is_empty() and Words.notes("채무를 지웁니다.").size() == 1, "용어 풀이")
+	_check(Words.notes("서늘한 바람").is_empty() and Words.notes("채무를 지웁니다.").size() == 1, "용어 풀이")
 	for hero: String in Heroes.ALL:
 		Words.hero = hero
 		for source: String in ["relic", "upgrade", "keepsake", "recorder", "contract", "form", "vending", "item"]:
@@ -1291,6 +1313,31 @@ func _t_words() -> void:
 
 
 func _t_offers() -> void:
+	# 호감도에 따라 열리는 유물
+	var shut := Companions.locked(Save.new("user://test_locks.json"))
+	_check(shut.size() == Relics.LOCKS.size() and shut.all(func(id: String) -> bool: return Relics.ALL.has(id)), "처음에는 %d개가 잠김" % shut.size())
+	var tight := _fresh(5, ["storm_attack", "storm_bounce"])
+	tight.locked = shut
+	var got := {}
+	for i in 1500:
+		for id: String in _ids(Offers.roll(tight, "storm", false, tight.rng)):
+			got[id] = true
+	_check(got.size() > 4 and not got.keys().any(func(id: String) -> bool: return id in shut), "잠긴 유물은 나오지 않음")
+	var friend := Save.new("user://test_locks.json")
+	var rose := 0
+	for i in 24:
+		rose += 1 if Companions.help(friend, "louis") else 0
+	_check(rose == 4 and Companions.level(friend, "louis") == 4 and not "storm_legend" in Companions.locked(friend) and "tide_legend" in Companions.locked(friend), "유물 6개마다 호감도 1")
+	var mods := Mods.new()
+	Companions.attach_aids(friend, mods)
+	_check(mods.of_source("aid").size() == 1 and is_equal_approx(mods.stat("call_gain", 1.0), 1.12), "영구 지원")
+	for who: String in Companions.AIDS:
+		_check(Companions.line_of(who) != "" and AidLines.ALL[who]["give"].size() == 4 and AidLines.ALL[who]["own"].size() == 3, "유물의 주인: " + who)
+		for at in [1, 2, 3, 4]:
+			_check(Companions.opened(who, at) != "" and not Companions.opened(who, at).contains("%"+"s"), "호감도 %d에서 열리는 것: %s" % [at, who])
+		for pool: String in AidLines.ALL[who]:
+			for line: Array in AidLines.ALL[who][pool]:
+				_check(line[0] in Portraits.MOODS or line[0] == Portraits.OWN[who], "표정: %s %s" % [who, line[0]])
 	# 빈 칸 우선
 	for i in 200:
 		var state := _fresh(i)

@@ -61,6 +61,7 @@ var leap_limit: float = 0.0
 var leap_damage: float = 0.0
 ## 단단한 적에 막히면 멈추는가
 var leap_stops: bool = true
+var leap_from: Vector3 = Vector3.ZERO
 ## 던지기 전부터 누르고 있던 우클릭은 다시 쓰이지 않는다
 var _guard_spent: bool = false
 ## 맞기 직전 신호가 끝나기까지 남은 시간과 전체 시간
@@ -222,9 +223,9 @@ func _countered() -> void:
 
 
 ## 머리 위로 짧은 말을 띄운다
-func say(text: String, color: Color = Color.WHITE) -> void:
-	said.append({"text": text, "color": color, "left": 1.0})
-	if said.size() > 3:
+func say(text: String, color: Color = Color.WHITE, size: int = 24) -> void:
+	said.append({"text": text, "color": color, "left": 1.0, "size": size})
+	if said.size() > 4:
 		said.pop_front()
 
 
@@ -291,6 +292,23 @@ func _was_hurt(_hit: Combat.Hit, _dealt: float) -> void:
 ## 적의 머리 위에 띄울 이 모험가의 표시
 func mark_of(_enemy: Enemy) -> String:
 	return ""
+
+
+## 적의 머리 위에 띄울 표식들 [글, 색]
+func mark_list(enemy: Enemy) -> Array:
+	var mark := mark_of(enemy)
+	return [] if mark == "" else [[mark, Portraits.color(id).lightened(0.25)]]
+
+
+## 싸우면서 눈을 떼지 않고 볼 것: 발밑에 그린다.
+## 칸 {pips, value, tints} 또는 막대 {bar(0~1), color, text, window}
+func near() -> Array[Dictionary]:
+	return []
+
+
+## 지금 단추로 고를 수 있는 것 {action, name, note, color, on}. 몸 둘레에 그린다
+func choices() -> Array[Dictionary]:
+	return []
 
 
 ## 2.5D 도트 그림의 이름과 [동작, 장면]
@@ -831,6 +849,7 @@ func e_over() -> float:
 ## 몸을 던져 target까지 간다. 지나는 적은 damage를 받는다(0이면 스치기만)
 func leap_to(target: Vector3, damage: float, speed: float = Balance.LEAP_SPEED, stops: bool = true) -> void:
 	leap_target = Shapes.clamp_room(Vector3(target.x, 0, target.z), radius)
+	leap_from = position
 	leap_speed = speed
 	leap_limit = Shapes.flat_distance(position, leap_target) / maxf(speed, 1.0) + 0.2
 	leap_damage = damage
@@ -931,6 +950,9 @@ func _leap(delta: float) -> void:
 
 
 func _arrive(blocker: Enemy) -> void:
+	# 지나가며 벤 넓이를 바닥에 보여 준다
+	if leap_damage > 0.0:
+		game.feedback.sweep(leap_from, position, _m("leap_width", Balance.LEAP_WIDTH), tone())
 	_landed(blocker)
 	position = Shapes.clamp_room(position, radius)
 	_enter(State.LEAP_RECOVER)

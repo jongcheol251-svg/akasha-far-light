@@ -77,7 +77,7 @@ func _add_lines(list: Container, entries: Array[Dictionary]) -> void:
 				continue
 			seen.append(key)
 			var line: Dictionary = Relics.LINES[key]
-			add_label("%s 계열:  %s" % [line["name"], line["about"]], 15, (line["color"] as Color).lightened(0.25), list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			add_label("%s:  %s" % [line["name"], line["about"]], 15, (line["color"] as Color).lightened(0.25), list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _open_map() -> void:

@@ -241,6 +241,9 @@ func emit(event: String, ctx: Dictionary) -> void:
 			continue
 		if spec.has("when") and not Conditions.passes(spec["when"], ctx):
 			continue
+		# 지원 게이지를 가득 채워 부를 때만
+		if spec.get("full_only", false) and ctx.get("charge", 1) < 4:
+			continue
 		if spec.has("chance") and rng.randf() >= value(spec["chance"], entry):
 			continue
 		if spec.has("cooldown"):
@@ -248,7 +251,20 @@ func emit(event: String, ctx: Dictionary) -> void:
 		var effect := _effect(spec["do"])
 		if effect != null:
 			effect.run(self, entry, spec, ctx)
+			if event in SPOKEN:
+				_speak(entry, ctx)
 	_depth -= 1
+
+
+## 막거나 피하거나 맞은 순간 저절로 나가는 유물은, 나갔다는 것을 머리 위에 이름으로 알린다
+const SPOKEN := ["guard", "evade", "hurt", "before_hurt", "perfect"]
+
+func _speak(entry: Dictionary, ctx: Dictionary) -> void:
+	if entry["source"] != "relic" or entry["ready"].get("said", -9.0) > clock:
+		return
+	entry["ready"]["said"] = clock + 1.2
+	var line: Dictionary = Relics.LINES.get(entry["data"].get("line", ""), {})
+	(ctx["game"] as Game).hero.say(entry["data"]["name"], Color(line.get("color", Color.WHITE)).lightened(0.25), 17)
 
 
 static func _effect(title: String) -> ModEffect:

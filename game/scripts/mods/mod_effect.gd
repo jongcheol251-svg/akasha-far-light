@@ -32,6 +32,18 @@ func power_of(spec: Dictionary, ctx: Dictionary) -> float:
 	return float(spec.get("full", 3.0)) if ctx.get("charge", 1) >= 4 else 1.0
 
 
+## 지원 요청을 가득 채워 부르면 wide배 넓어진다
+func wide_of(spec: Dictionary, ctx: Dictionary) -> float:
+	return float(spec.get("wide", 1.0)) if ctx.get("charge", 1) >= 4 else 1.0
+
+
+## 막기 반격은 바라보는 쪽이 아니라 공격이 날아온 쪽으로 나간다
+func aim_of(game: Game, spec: Dictionary, ctx: Dictionary) -> Vector3:
+	if spec.get("slot", "") == "magic" and ctx.get("source") is Vector3:
+		return Shapes.flat_dir(game.hero.position, ctx["source"], game.hero.facing)
+	return game.hero.facing
+
+
 func color_of(entry: Dictionary, spec: Dictionary) -> Color:
 	if spec.has("color"):
 		return spec["color"]

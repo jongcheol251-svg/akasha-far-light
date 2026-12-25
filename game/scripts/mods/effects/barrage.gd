@@ -1,0 +1,13 @@
+extends ModEffect
+## 지원 요청을 가득 채워 불렀을 때: time초 동안 interval마다 radius 안의 모든 적에게 떨어진다. damage/hit, tag
+
+
+func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
+	var game: Game = ctx["game"]
+	var zone := Barrage.new()
+	game.add_child(zone)
+	var tags := ["call"]
+	tags.append_array(String(spec.get("tag", "")).split(" ", false))
+	zone.setup(game, game.hero.position, {"radius": num(spec, "radius", entry, 14.0), "damage": damage_of(spec, entry), "time": num(spec, "time", entry, 2.0) - 0.02,
+		"interval": spec.get("interval", 0.4), "tags": tags, "color": color_of(entry, spec)})
+	game.zones.append(zone)

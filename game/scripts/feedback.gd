@@ -131,6 +131,34 @@ func line(from: Vector3, to: Vector3, color: Color, style: String = "bolt") -> v
 	_add(node, Vector3((from.x + to.x) * 0.5, 0, (from.z + to.z) * 0.5), 0.15, 1.0)
 
 
+## 몸을 던져 지나간 길. 폭이 곧 때린 넓이다
+func sweep(from: Vector3, to: Vector3, width: float, color: Color) -> void:
+	var length := Shapes.flat_distance(from, to)
+	if length < 0.3:
+		return
+	var node := Node3D.new()
+	var floor_mesh := BoxMesh.new()
+	floor_mesh.size = Vector3(width * 2.0, 0.02, length)
+	node.add_child(Shapes.instance(floor_mesh, Shapes.material(Color(color, 0.24), true)))
+	for side: float in [-1.0, 1.0]:
+		var edge := BoxMesh.new()
+		edge.size = Vector3(0.1, 0.06, length)
+		node.add_child(Shapes.instance(edge, Shapes.material(Color(color.lightened(0.3), 0.85), true), Vector3(width * side, 0.02, 0)))
+	node.position.y = 0.05
+	node.rotation.y = Shapes.yaw(Shapes.flat_dir(from, to, Vector3.BACK))
+	_add(node, (from + to) * 0.5 * Vector3(1, 0, 1), 0.38, 1.0)
+
+
+## 하늘에서 떨어지는 번개나 빛줄기
+func fall(at: Vector3, color: Color) -> void:
+	if not Voxel.ready():
+		return
+	_count += 1
+	var node := Voxel.make("bolt", [5.0, _count % 4], color)
+	node.rotation.x = -PI * 0.5
+	_add(node, Vector3(at.x, 0.1, at.z), 0.24, 1.0)
+
+
 func burst(at: Vector3, size: float, tone: Color = Color(1.0, 0.5, 0.14)) -> void:
 	if Voxel.ready():
 		_voxel("boom", [clampf(snappedf(size * 2.0, 0.2), 0.8, 4.0)], tone, at, 0.0, 0.5)

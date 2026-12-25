@@ -422,9 +422,30 @@ func _own(id: String) -> void:
 			var robin := hero as Robin
 			var foe := _dummy(Vector3(0, 0, -5))
 			_hold(&"attack")
-			_step(95)
+			_step(94)
+			_check(robin.reload >= 0.0 and foe.marks.has("ember") and robin.last_spirit == "sala", "누르고 있으면 여섯 발, 마지막은 샐러맨더의 불: %.2f" % robin.reload)
+			while robin.reload < 0.6 and robin.reload >= 0.0:
+				_step()
+			_check(robin.reload > 0.5 and robin.near()[0].has("window"), "재장전 막대가 밝은 칸에 옴: %.2f" % robin.reload)
+			_tap(&"attack")
+			_step(2)
+			_check(robin.reload < 0.0 and robin._on_beat and robin.arrows() >= 5, "정령의 박자: 바로 가득 %.2f %s %d" % [robin.reload, robin._on_beat, robin.arrows()])
+			_step(200)
+			_check(robin.reload >= 0.0 or robin.arrows() < 6, "누르고만 있어도 다시 채워 이어 쏨")
 			_hold(&"attack", false)
-			_check(robin.last_spirit == "sala" and foe.marks.has("ember"), "네 번째 화살에 샐러맨더의 불")
+			_step(150)
+			_check(robin.arrows() == 6 and robin.near()[0]["pips"] == 6, "쉬면 저절로 가득")
+			var away := _dummy(Vector3(9, 0, 9))
+			robin._mark(away, "ember", {"time": 5.0, "beat": 1.0}, Color.RED)
+			robin._mark(away, "wind", {"time": 5.0}, Color.GREEN)
+			var hurt := [foe.hp, away.hp]
+			game.input.cursor_override = foe.position
+			_tap(&"skill_e")
+			_step(20)
+			_check(foe.hp < hurt[0] - 40.0 and away.hp < hurt[1] - 30.0 and not away.marks.has("ember") and away.stun > 0.5, "화살비는 커서 자리에, 표식은 멀리서도 터짐: %.0f %.0f" % [hurt[0] - foe.hp, hurt[1] - away.hp])
+			away.dead = true
+			hero.position = Vector3.ZERO
+			robin.last_spirit = "sala"
 			var before := robin.favor
 			_tap(&"skill_q")
 			_step(30)

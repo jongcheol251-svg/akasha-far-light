@@ -88,8 +88,7 @@ static func notes(text: String) -> PackedStringArray:
 	var out: PackedStringArray = []
 	for word: String in TERMS:
 		var at := text.find(word)
-		# "서리 계열"은 유물의 갈래 이름이므로 풀지 않는다
-		if at >= 0 and not text.substr(at + word.length()).begins_with(" 계열"):
+		if at >= 0:
 			out.append("%s: %s" % [word, TERMS[word]])
 	if counters() and text.contains("반격"):
 		out.append("반격: " + COUNTER_NOTE)

@@ -13,14 +13,22 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		if not game.hero.is_out():
 			return
 		at = game.hero.away_point()
-	var facing := game.hero.facing
+	var facing := aim_of(game, spec, ctx)
 	var radius := num(spec, "radius", entry, 3.0)
 	if spec.has("size"):
 		radius = mods.stat(spec["size"], radius)
 	var angle := num(spec, "angle", entry, 360.0)
 	game.feedback.area(at, radius, color_of(entry, spec), facing, angle)
 	var chance := num(spec, "crit", entry)
-	for enemy in enemies_in(game, at, radius, facing, angle):
+	var struck := enemies_in(game, at, radius, facing, angle)
+	# 막기 반격은 멀리서 쏜 적에게도 뻗어 가 닿는다
+	if spec.get("slot", "") == "magic" and ctx.get("attacker") is Enemy:
+		var far: Enemy = ctx["attacker"]
+		if is_instance_valid(far) and not far.dead and far.targetable and not struck.has(far):
+			game.feedback.line(at, far.position, color_of(entry, spec), "cord")
+			game.feedback.area(far.position, far.radius + 0.5, color_of(entry, spec))
+			struck.append(far)
+	for enemy in struck:
 		var amount := damage_of(spec, entry)
 		var crit := chance > 0.0 and mods.rng.randf() < chance
 		if crit:

@@ -6,7 +6,7 @@ func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> v
 	var game: Game = ctx["game"]
 	var targets: Array = [ctx.get("target")]
 	if spec.has("radius"):
-		targets = enemies_in(game, game.hero.position, num(spec, "radius", entry))
+		targets = enemies_in(game, game.hero.position, num(spec, "radius", entry) * wide_of(spec, ctx))
 	for target: Variant in targets:
 		var enemy := target as Enemy
 		if enemy != null and not enemy.dead and not enemy.is_boss:

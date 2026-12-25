@@ -4,7 +4,7 @@ extends RefCounted
 
 const FIELDS: Array[String] = ["hero", "seed_value", "heat", "region", "number", "index", "hp", "over", "e_cooldown", "credits", "revives",
 	"revives_max", "dice", "pick_dice", "call", "visited", "last_link", "blue_streak", "bag_gold", "bag_blue", "map", "node", "trail", "goal", "tunnels",
-	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds"]
+	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds", "locked"]
 
 ## 일행의 것. 혼자면 하나다
 var kits: Array[Kit] = [Kit.new()]
@@ -68,6 +68,11 @@ var credits: int:
 		return kit.credits
 	set(value):
 		kit.credits = value
+var locked: Array:
+	get:
+		return kit.locked
+	set(value):
+		kit.locked = value
 var revives: int:
 	get:
 		return kit.revives

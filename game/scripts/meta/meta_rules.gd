@@ -254,6 +254,7 @@ static func assist_reduction(save: Save) -> float:
 static func attach_ship_mods(save: Save, state: RunState) -> void:
 	state.mods.detach_source("works")
 	state.mods.detach_source("assist")
+	Companions.attach_aids(save, state.mods)
 	var works := Works.mod_data(save)
 	var extra_hp := int(state.used.get("works_hp", 0))
 	if extra_hp > 0:

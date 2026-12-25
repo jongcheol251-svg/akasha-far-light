@@ -174,17 +174,16 @@ func tick(delta: float) -> void:
 				once = true
 		"robin":
 			var me := hero as Robin
-			if me._since_third < 0.1 and once:
+			if me.reload >= 0.0 and once:
 				once = false
 				if rng.randf() < profile["skill"]:
-					_hold(&"attack", false)
-					next_think = maxf(next_think, clock + 0.5)
-					again_at = clock + 0.33 + rng.randfn(0.0, profile["react"] * 0.25)
-			elif me._since_third > 1.0:
+					again_at = clock + 0.64 * Robin.RELOAD + rng.randfn(0.0, profile["react"] * 0.3)
+			elif me.reload < 0.0:
 				once = true
+				again_at = -1.0
 			if again_at > 0.0 and clock >= again_at:
 				again_at = -1.0
-				_hold(&"attack", true)
+				_tap(&"attack")
 		"florain":
 			if hero.state == Hero.State.E_WINDUP:
 				if once:

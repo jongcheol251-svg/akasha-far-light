@@ -142,7 +142,7 @@ const ALL := {
 		"stats": [{"stat": "charge_gain", "add": 0.4}]},
 	"louis_leash": {"hero": "louis", "name": "긴 산책", "desc": "볼트가 3초 더 머물고, 25% 멀리까지 나갑니다.",
 		"stats": [{"stat": "hover_time", "flat": 3.0}, {"stat": "throw_range", "add": 0.25}]},
-	"robin_ember": {"hero": "robin", "name": "성급한 샐러맨더", "desc": "불화살이 세 번째 화살마다 나갑니다.", "flags": ["robin_ember"]},
+	"robin_ember": {"hero": "robin", "name": "성급한 샐러맨더", "desc": "화살통의 마지막 두 발이 모두 불화살이 됩니다.", "flags": ["robin_ember"]},
 	"robin_twin": {"hero": "robin", "name": "갈래 화살", "desc": "불화살과 바람 화살이 양옆으로도 갈라져 나갑니다.", "flags": ["robin_twin"]},
 	"robin_spring": {"hero": "robin", "name": "맑은 샘", "desc": "운디네의 물결로 공격을 흘리면 체력을 1 회복합니다.", "flags": ["robin_spring"]},
 	"robin_storm": {"hero": "robin", "name": "돌풍", "desc": "바람을 타고 뛸 때 떠난 자리에 돌풍이 일어 18의 피해를 줍니다.", "flags": ["robin_storm"]},

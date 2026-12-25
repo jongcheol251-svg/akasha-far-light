@@ -1046,11 +1046,13 @@ func _t_support() -> void:
 	enemy.hp = 1000.0
 	game.input.pressed[&"support"] = true
 	_step()
-	_near(1000.0 - enemy.hp, 40.0, "R: 1칸")
+	_near(1000.0 - enemy.hp, 60.0, "R: 1칸")
+	enemy.hp = 1000.0
 	run.state.call = 4.0
 	game.input.pressed[&"support"] = true
 	_step()
-	_near(1000.0 - enemy.hp, 160.0, "가득이면 4칸을 모두 쓰고 3배")
+	_step(130)
+	_near(1000.0 - enemy.hp, 360.0, "가득이면 4칸을 모두 쓰고 낙뢰가 다섯 번 더")
 	_check(run.state.call < 0.5, "게이지가 비워짐")
 
 

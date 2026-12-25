@@ -299,9 +299,17 @@ func slots() -> Array[Dictionary]:
 	return out
 
 
-func gauge() -> Dictionary:
+## 발밑의 향초 가방, 요리하는 동안에는 불 조절 막대
+func near() -> Array[Dictionary]:
 	if state == State.E_WINDUP:
-		return {"value": state_time, "max": COOK_MAX, "color": Color(1.0, 0.7, 0.35), "text": "김이 오를 때 놓기", "window": steam_window()}
+		var span := steam_window()
+		return [{"bar": state_time / COOK_MAX, "color": Color(1.0, 0.7, 0.35), "text": "밝은 칸에서 E 놓기", "window": [span[0] / COOK_MAX, span[1] / COOK_MAX]}]
+	if bag.is_empty():
+		return []
+	return [{"pips": int(_m("bag_size", BAG)), "value": float(bag.size()), "tints": bag.map(func(taste: String) -> Color: return TINTS[taste])}]
+
+
+func gauge() -> Dictionary:
 	var tints: Array = bag.map(func(taste: String) -> Color: return TINTS[taste])
 	var note := " + ".join(bag.map(func(taste: String) -> String: return TITLES[taste])) if not bag.is_empty() else "가방이 비었습니다"
 	if _dish_time > 0.0:

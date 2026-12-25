@@ -67,7 +67,7 @@ static func roll(state: RunState, line: String, boost: bool, rng: RandomNumberGe
 		var data: Dictionary = Relics.ALL[id]
 		if not (data["line"] == line or data.get("line2", "") == line) or not data.get("pickable", true):
 			continue
-		if not state.mods.find("relic", id).is_empty() or not _allowed(state, data):
+		if not state.mods.find("relic", id).is_empty() or not _allowed(state, data) or id in state.locked:
 			continue
 		var slot: String = data.get("slot", "")
 		if data.get("tier", 1) >= 3:
@@ -197,7 +197,7 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 	var note := "%s · %s" % [Relics.LINES[data["line"]]["name"], RARITY_NAMES[offer["rarity"]]]
 	var color := RARITY_COLORS[offer["rarity"]]
 	if data.has("line2"):
-		note = "%s + %s · 융합" % [Relics.LINES[data["line"]]["name"], Relics.LINES[data["line2"]]["name"]]
+		note = "%s + %s의 유물 · 융합" % [Relics.short(data["line"]), Relics.short(data["line2"])]
 		color = DUO_COLOR
 	elif data.get("tier", 1) >= 3:
 		note = "%s · 전설" % Relics.LINES[data["line"]]["name"]

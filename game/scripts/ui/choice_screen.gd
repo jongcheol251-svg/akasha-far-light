@@ -17,6 +17,8 @@ func build() -> void:
 	guard = request.get("guard", 0.0)
 	if request.has("who"):
 		speak(request["who"], request.get("mood", "neutral"), request["title"], request["body"])
+		if request.has("note"):
+			add_label(request["note"], 15, Chart.DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	elif request.get("look", "") == "title":
 		_lay_title()
 	else:

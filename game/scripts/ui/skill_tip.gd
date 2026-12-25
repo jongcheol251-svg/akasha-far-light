@@ -89,6 +89,8 @@ func _fill(info: Dictionary) -> void:
 	box.add_child(_label(info["say"], 16, Chart.TEXT, wide))
 	if not info["facts"].is_empty():
 		box.add_child(_label("   ".join(info["facts"]), 15, Color(0.62, 0.88, 1.0), wide, Chart.strong()))
+	if info.get("plain", false):
+		return
 	box.add_child(Chart.Divider.new(minf(wide, 340.0)))
 	if items.is_empty():
 		box.add_child(_label("아직 이 기술을 바꾸는 유물이 없습니다.", 15, Chart.DIM, wide))
