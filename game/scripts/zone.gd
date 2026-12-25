@@ -14,7 +14,7 @@ var done: bool = false
 var _outline: MeshInstance3D
 var _fill: MeshInstance3D
 ## 터질 때 솟는 불길이나 물기둥(spec의 plume이 색)
-var _plume: MeshInstance3D
+var _plume: Plume
 var _plume_time: float = 0.0
 var _leaving: bool = false
 
@@ -33,17 +33,16 @@ func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 	add_child(_outline)
 	add_child(_fill)
 	if spec.has("plume"):
-		_plume = Shapes.cylinder(radius * 0.6, 2.4, spec["plume"], Vector3(0, 1.2, 0))
-		_plume.visible = false
+		_plume = Plume.new()
 		add_child(_plume)
+		_plume.setup(radius, spec["plume"])
 	_show()
 
 
 func tick(delta: float) -> void:
 	if _plume != null:
 		_plume_time = maxf(_plume_time - delta, 0.0)
-		_plume.visible = _plume_time > 0.0
-		_plume.scale = Vector3(1, maxf(_plume_time / 0.35, 0.05), 1)
+		_plume.tick(delta, _fill.visible and delay > Balance.EPS)
 	if _leaving and _plume_time <= 0.0:
 		# 다음에 터질 자리를 미리 보여 준다
 		_leaving = false
@@ -83,7 +82,9 @@ func _show() -> void:
 
 
 func _pulse() -> void:
-	_plume_time = 0.35
+	_plume_time = Plume.TIME
+	if _plume != null:
+		_plume.burst()
 	var tags: Array[String] = []
 	tags.assign(spec.get("tags", ["unblockable"]))
 	var damage: float = spec.get("damage", 0.0)
