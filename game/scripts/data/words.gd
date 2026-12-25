@@ -18,6 +18,9 @@ const TERMS := {
 	"보호막": "체력보다 먼저 줄어드는 여분의 체력입니다.",
 	"긴급 소생": "쓰러졌을 때 그 자리에서 다시 일어섭니다.",
 }
+## 반격하는 모험가(Heroes의 counter)에게는 '막기'라는 말을 그 사람이 하는 일로 바꿔 보여 준다. 차례대로 바꾼다
+const TURNS := [["막기 반격", "반격"], ["공격을 막아 내면", "반격에 성공하면"], ["공격을 막아 낼 때", "반격에 성공할 때"], ["막은 피해", "흘린 피해"], ["막기의", "반격의"]]
+const COUNTER_NOTE := "공격이 닿기 직전에 우클릭을 눌러 흘리면, 저절로 나가는 되받아치기입니다."
 const PAIRS := {"을(를)": ["을", "를"], "이(가)": ["이", "가"], "은(는)": ["은", "는"], "과(와)": ["과", "와"]}
 
 ## 지금 조작하는 모험가. 설명에 나오는 기술 이름이 이 사람의 것으로 바뀐다
@@ -30,6 +33,18 @@ static func names() -> Dictionary:
 	# E가 이어지는 모험가에게만 길어진다는 말을 한다
 	out["E연장"] = "지고, 효과가 50% 길어집니다." if Heroes.ALL[hero].get("long_e", false) else "집니다."
 	return out
+
+
+static func counters() -> bool:
+	return Heroes.ALL[hero].get("counter", false)
+
+
+## 막기를 말하는 글을 지금 모험가에 맞춘다
+static func turned(text: String) -> String:
+	if counters():
+		for pair: Array in TURNS:
+			text = text.replace(pair[0], pair[1])
+	return text
 
 
 ## 받침에 맞는 조사로 바꾼다: "방패을(를)" → "방패를", "30(으)로" → "30으로"
@@ -76,4 +91,6 @@ static func notes(text: String) -> PackedStringArray:
 		# "서리 계열"은 유물의 갈래 이름이므로 풀지 않는다
 		if at >= 0 and not text.substr(at + word.length()).begins_with(" 계열"):
 			out.append("%s: %s" % [word, TERMS[word]])
+	if counters() and text.contains("반격"):
+		out.append("반격: " + COUNTER_NOTE)
 	return out

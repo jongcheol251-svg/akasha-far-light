@@ -291,6 +291,10 @@ func _guards_now() -> bool:
 func _respond(from: Vector3, time: float) -> void:
 	var before := guard_until
 	super(from, time)
+	# 반격은 누구나 맞기 직전에 맞춰 누르려 한다. 시간이 널널해 대개 맞지만, 서두르거나 늦으면 놓친다
+	if guard_until > before and game.hero.counters() and clock >= before:
+		guard_from = clock + maxf(time - spare - 0.24 + rng.randfn(0.0, profile["react"] * 0.3), 0.0)
+		return
 	if guard_until > before and game.hero.id == "lisha" and just_on and game.shield.in_hand() and clock >= before \
 			and time - spare > Lisha.JUST_LEAD - 0.05 and (just_all or rng.randf() < profile["skill"]):
 		guard_from = clock + time - spare - 0.18 + rng.randfn(0.0, profile["react"] * 0.15)

@@ -5,6 +5,8 @@ extends RefCounted
 
 const DONE_TIME := 0.9
 const READ_TIME := 8.0
+## 저스트 가드와 반격은 한 번 성공할 때까지 기다린다. 못 해도 싸우는 시간이 이만큼 지나면 넘어간다
+const CATCH_TIME := 30.0
 const WIDTH := 326.0
 
 ## 보라색 공격을 준비하는 적 위에 '막을 수 없음'을 띄우는가. PURPLE_RUNS번째 탐사까지만
@@ -18,6 +20,7 @@ var at: int = 0
 var _done: float = 0.0
 var _read: float = 0.0
 var _count: int = 0
+var _caught: int = -1
 var _last: Vector3 = Vector3.INF
 var _walked: float = 0.0
 
@@ -42,8 +45,10 @@ func _init(owner_game: Game, owner_save: Save) -> void:
 			steps.append({"what": ["attack", "guard", "skill_q", "skill_e"][i], "text": tips[i]})
 	if first:
 		steps.append({"what": "read", "text": "보라색 공격은 막을 수 없습니다. 대쉬로 피하세요."})
-	if not seen.has("lesson_" + id) and Heroes.ALL[id].get("timing", "") != "":
-		steps.append({"what": "read", "text": Heroes.ALL[id]["timing"]})
+	if not seen.has("lesson_" + id):
+		if game.hero.counters():
+			steps.append({"what": "catch", "text": "반격: 금빛 고리가 몸으로 조여 올 때 우클릭을 누르면, 공격을 흘리고 되받아칩니다. 한 번 해 보세요."})
+		steps.append({"what": "catch" if id == "lisha" else "read", "text": Heroes.ALL[id]["timing"]})
 	if first:
 		steps.append({"what": "reward", "text": "F  보상 받기, 문 열기 (문에 적힌 보상을 보고 갈 곳을 고릅니다)"})
 
@@ -89,9 +94,14 @@ func tick(delta: float) -> void:
 			good = _count >= 2
 		"guard":
 			_read += delta if input.is_held(&"guard") else 0.0
-			good = _read >= 0.35
+			good = _read >= 0.35 or (game.hero.counters() and input.was_pressed(&"guard"))
 		"skill_q", "skill_e":
 			good = input.was_pressed(StringName(step["what"]))
+		"catch":
+			_read += delta if not _calm() else 0.0
+			var now := int(game.stats.get("counters" if game.hero.counters() else "perfect", 0))
+			good = (now > _caught and _caught >= 0) or _read >= CATCH_TIME
+			_caught = now
 		"read":
 			_read += delta if not _calm() else 0.0
 			good = _read >= READ_TIME
@@ -108,6 +118,7 @@ func _next() -> void:
 	_done = 0.0
 	_read = 0.0
 	_count = 0
+	_caught = -1
 	at += 1
 	var seen: Dictionary = save.data["seen"]
 	var left := steps.slice(at).map(func(s: Dictionary) -> String: return s["what"])

@@ -5,7 +5,7 @@ extends RefCounted
 
 ## [동작, 화면에 보이는 이름, 글에 적힌 키 이름]
 const LIST := [["move_up", "위로 이동", "W"], ["move_down", "아래로 이동", "S"], ["move_left", "왼쪽으로 이동", "A"], ["move_right", "오른쪽으로 이동", "D"],
-	["attack", "공격", "좌클릭"], ["guard", "막기", "우클릭"], ["skill_q", "기술 1", "Q"], ["skill_e", "기술 2", "E"], ["dash", "대쉬", "SPACE"],
+	["attack", "공격", "좌클릭"], ["guard", "막기·반격", "우클릭"], ["skill_q", "기술 1", "Q"], ["skill_e", "기술 2", "E"], ["dash", "대쉬", "SPACE"],
 	["interact", "상호작용", "F"], ["support", "지원 요청", "R"], ["reroll", "다시 뽑기", "T"], ["relic_list", "가진 유물", "I"], ["map", "지도", "M"]]
 ## 게임패드: [단추(b) 또는 축(a), 번호, 이름]. 오른쪽 엄지는 조준을 맡으므로 공격과 기술은 어깨 단추에 둔다
 const PAD := {"attack": ["a", JOY_AXIS_TRIGGER_RIGHT, "RT"], "guard": ["a", JOY_AXIS_TRIGGER_LEFT, "LT"], "skill_q": ["b", JOY_BUTTON_RIGHT_SHOULDER, "RB"],

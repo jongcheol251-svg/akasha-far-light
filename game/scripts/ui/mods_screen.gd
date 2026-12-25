@@ -64,7 +64,7 @@ func _add_slots(list: Container, mods: Mods) -> void:
 			held[entry["data"]["slot"]] = entry["data"]
 	for slot: String in Relics.SLOTS:
 		var has: bool = held.has(slot)
-		var text := "%s  (%s)    %s" % [Relics.SLOTS[slot], Relics.SLOT_KEYS[slot], held[slot]["name"] if has else "빈 칸"]
+		var text := "%s  (%s)    %s" % [Words.turned(Relics.SLOTS[slot]), Relics.SLOT_KEYS[slot], held[slot]["name"] if has else "빈 칸"]
 		add_label(text, 17, (Relics.LINES[held[slot]["line"]]["color"] as Color).lightened(0.35) if has else Chart.DIM, list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 

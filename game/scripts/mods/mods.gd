@@ -193,7 +193,7 @@ static func value(v: Variant, entry: Dictionary) -> float:
 ## 설명의 {이름}을 show의 값으로 채운다. percent면 백분율, flat이면 FLAT_SCALE을 곱해 보여 준다
 ## 설명의 빈칸을 수치와 지금 모험가의 기술 이름으로 채운다
 static func fill(text: String, values: Dictionary = {}) -> String:
-	return Words.josa(text.format(values).format(Words.names()))
+	return Words.josa(Words.turned(text.format(values).format(Words.names())))
 
 
 ## next를 주면 바뀌는 수치를 "20% → 26%"처럼 함께 적는다(레벨 올리기)

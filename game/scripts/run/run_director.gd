@@ -1473,7 +1473,7 @@ func _compare(offer: Dictionary, take: Callable, back: Callable) -> void:
 	new["note"] = "새 유물\n" + String(new["note"])
 	var slot: String = held["data"].get("slot", "")
 	ui.ask({"title": "유물을 바꿀까요?", "kind": "swap", "guard": PICK_GUARD, "focus": 1, "options": [now, new],
-		"body": "%s에는 유물을 하나만 붙일 수 있습니다. 새 유물을 고르면 지금 쓰는 유물은 사라집니다." % Relics.SLOTS.get(slot, "이 칸"),
+		"body": "%s에는 유물을 하나만 붙일 수 있습니다. 새 유물을 고르면 지금 쓰는 유물은 사라집니다." % Words.turned(Relics.SLOTS.get(slot, "이 칸")),
 		"cancel": "다른 유물 보기", "on_cancel": back,
 		"on_pick": func(i: int) -> void:
 			if i == 1:

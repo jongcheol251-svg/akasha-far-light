@@ -15,6 +15,17 @@ const ACTIONS: Array[StringName] = [&"skill_e", &"dash", &"skill_q", &"guard", &
 const LOCKED_STATES: Array[State] = [State.ATTACK, State.THROW_WINDUP, State.THROW_RECOVER,
 	State.LEAP, State.LEAP_RECOVER]
 
+## 반격: 우클릭을 한 번 누르면 잠깐 받아칠 자세를 하고, 그동안 들어온 공격을 흘리며 되받는다.
+## 리샤의 저스트 가드(0.35초)보다 널널하지만, 허공에 쓰면 잠시 빈틈이 생긴다
+const COUNTER_TIME := 0.5
+## 금빛 고리가 조여 오기 시작하는 때(맞기 몇 초 전)
+const COUNTER_LEAD := 0.46
+const COUNTER_MISS := 0.2
+const COUNTER_WAIT := 1.2
+## 성공하면 거의 바로 다시 쓸 수 있고, 그동안 다치지 않는다
+const COUNTER_AGAIN := 0.25
+const COUNTER_SAFE := 0.5
+
 ## 설정 '넉넉하게': 박자를 맞추는 시간의 배율
 static var timing_scale: float = 1.0
 
@@ -56,6 +67,11 @@ var _guard_spent: bool = false
 var parry_left: float = 0.0
 var parry_full: float = 1.0
 var _parry_ring: MeshInstance3D
+## 반격에 성공한 뒤 다치지 않는 시간(깜빡이지 않는다)과 자세를 보여 주는 바닥의 고리
+var counter_safe: float = 0.0
+var _stance: MeshInstance3D
+## 머리 위로 떠오르는 말: {text, color, left}
+var said: Array[Dictionary] = []
 
 ## 쏘거나 던진 것
 var shots: Array[HeroShot] = []
@@ -179,7 +195,37 @@ func _guard_least() -> float:
 
 ## 맞기 직전에 누르는 기술이 있으면, 맞기 몇 초 전에 알릴지. 지금 쓸 수 없으면 0
 func parry_lead() -> float:
-	return 0.0
+	return timing(COUNTER_LEAD) if counters() and guard_cooldown <= 0.1 and state in [State.FREE, State.ATTACK, State.THROW_RECOVER] else 0.0
+
+
+# --- 반격 ---
+
+## 우클릭이 막기가 아니라 반격인 사람인가
+func counters() -> bool:
+	return Heroes.ALL[id].get("counter", false)
+
+
+func counter_window() -> float:
+	return timing(_m("counter_window", COUNTER_TIME))
+
+
+## 반격에 성공했다: 되받아치는 내용은 저마다의 _blocked가 하고, 여기서는 모두에게 같은 것만 한다
+func _countered() -> void:
+	counter_safe = COUNTER_SAFE
+	invuln = maxf(invuln, COUNTER_SAFE)
+	_enter(State.FREE)
+	guard_cooldown = COUNTER_AGAIN
+	game.stats["counters"] = int(game.stats.get("counters", 0)) + 1
+	game.sfx.play("perfect_" + id)
+	game.feedback.flash(position + facing * 0.6, tone())
+	say("반격!", tone().lightened(0.35))
+
+
+## 머리 위로 짧은 말을 띄운다
+func say(text: String, color: Color = Color.WHITE) -> void:
+	said.append({"text": text, "color": color, "left": 1.0})
+	if said.size() > 3:
+		said.pop_front()
 
 
 ## 적의 공격이 left초 뒤에 닿는다: 금빛 고리가 몸으로 조여 오고 작은 소리가 난다
@@ -279,7 +325,7 @@ func pose() -> Array:
 func slots() -> Array[Dictionary]:
 	return [
 		{"key": "좌클릭", "name": "공격", "icon": "attack", "left": 0.0, "full": 1.0},
-		{"key": "우클릭", "name": "막기", "icon": "guard", "left": guard_cooldown, "full": _m("guard_cooldown", Balance.GUARD_COOLDOWN), "active": is_blocking()},
+		{"key": "우클릭", "name": "막기", "icon": "guard", "left": guard_cooldown, "full": _guard_wait(), "active": is_blocking()},
 		{"key": "Q", "name": "", "icon": "q", "left": q_cooldown, "full": _m("throw_cooldown", Balance.THROW_COOLDOWN)},
 		{"key": "E", "name": "", "icon": "e", "left": e_cooldown, "full": _m("e_cooldown", Balance.E_COOLDOWN), "active": e_time > 0.0, "sub": "지속 %.1f" % e_time if e_time > 0.0 else ""},
 		{"key": "SPACE", "name": "대쉬", "icon": "dash", "left": dash.cooldown, "full": _m("dash_cooldown", Balance.DASH_COOLDOWN)},
@@ -486,6 +532,8 @@ func reset() -> void:
 	dash.reset()
 	hitstop = 0.0
 	knock_time = 0.0
+	counter_safe = 0.0
+	said.clear()
 	for shot in shots:
 		shot.queue_free()
 	shots.clear()
@@ -565,6 +613,7 @@ func _read_input(input: PlayerInput) -> void:
 
 func _tick_timers(delta: float) -> void:
 	invuln = maxf(invuln - delta, 0.0)
+	counter_safe = maxf(counter_safe - delta, 0.0)
 	dash.tick(delta)
 	guard_cooldown = maxf(guard_cooldown - delta, 0.0)
 	q_cooldown = maxf(q_cooldown - delta, 0.0)
@@ -601,6 +650,10 @@ func _tick_state(delta: float, input: PlayerInput) -> void:
 		State.GUARD_WINDUP:
 			if _done(Balance.GUARD_WINDUP):
 				_enter(State.GUARD_HOLD)
+		State.GUARD_HOLD when counters():
+			if _done(counter_window()):
+				_leave()
+				_enter(State.GUARD_RECOVER)
 		State.GUARD_HOLD:
 			if (not input.is_held(&"guard") and _done(_guard_least())) or _done(_m("guard_max", Balance.GUARD_MAX)):
 				var broken := input.is_held(&"guard")
@@ -609,7 +662,7 @@ func _tick_state(delta: float, input: PlayerInput) -> void:
 					guard_cooldown = Balance.GUARD_BREAK_COOLDOWN
 				_enter(State.GUARD_RECOVER)
 		State.GUARD_RECOVER:
-			if _done(Balance.GUARD_RECOVERY):
+			if _done(COUNTER_MISS if counters() else Balance.GUARD_RECOVERY):
 				_enter(State.FREE)
 		State.THROW_WINDUP:
 			if _done(q_windup()):
@@ -669,9 +722,13 @@ func _may_attack() -> bool:
 ## 지금 동작을 벗어날 때의 뒤처리
 func _leave() -> void:
 	if state == State.GUARD_WINDUP or state == State.GUARD_HOLD:
-		guard_cooldown = _m("guard_cooldown", Balance.GUARD_COOLDOWN)
+		guard_cooldown = _guard_wait()
 	elif state == State.ATTACK:
 		combo_time = Balance.COMBO_WINDOW
+
+
+func _guard_wait() -> float:
+	return _m("guard_cooldown", COUNTER_WAIT if counters() else Balance.GUARD_COOLDOWN)
 
 
 func _can_start(action: StringName) -> bool:
@@ -694,7 +751,7 @@ func _can_start(action: StringName) -> bool:
 		&"guard":
 			return _can_guard(open)
 		&"attack":
-			return _may_attack() and (open or (state in [State.GUARD_RECOVER, State.GUARD_HOLD] and not game.input.is_held(&"guard")))
+			return _may_attack() and (open or (not counters() and state in [State.GUARD_RECOVER, State.GUARD_HOLD] and not game.input.is_held(&"guard")))
 	return false
 
 
@@ -721,8 +778,9 @@ func _try_held(input: PlayerInput) -> void:
 		_start(&"attack")
 
 
+## 반격은 누를 때마다 한 번이다
 func _holds_guard() -> bool:
-	return true
+	return not counters()
 
 
 ## 우클릭이 막기 대신 하는 일을 했으면 true(방패 불러들이기)
@@ -743,7 +801,7 @@ func _start(action: StringName) -> void:
 			hit_list.clear()
 			_enter(State.ATTACK)
 		&"guard":
-			_enter(State.GUARD_WINDUP)
+			_enter(State.GUARD_HOLD if counters() else State.GUARD_WINDUP)
 			_guard_began()
 		&"skill_q":
 			if away():
@@ -985,7 +1043,7 @@ func _covers(source: Vector3) -> bool:
 
 ## 막는 넓이(도). 360이면 온몸
 func guard_angle() -> float:
-	return Balance.GUARD_ANGLE
+	return 360.0 if counters() else Balance.GUARD_ANGLE
 
 
 ## 막기 이펙트의 이름과 가짓수(GuardLook). 정령처럼 상황에 따라 바뀌는 사람은 바꾼다
@@ -1004,8 +1062,11 @@ func _stops(hit: Combat.Hit) -> bool:
 
 
 ## 막았을 때 피해를 어떻게 바꾸는가. 돌려준 사전이 비면 막지 못한 것이다
+## 반격은 보호막을 주지 않는다. 보호막을 더 얻게 하는 물건을 가졌을 때만 그만큼 얻는다
 func _block(hit: Combat.Hit) -> Dictionary:
-	_gain_over(hit.amount * _m("guard_convert", Balance.GUARD_CONVERT))
+	var gained := hit.amount * _m("guard_convert", 0.0 if counters() else Balance.GUARD_CONVERT)
+	if gained > 0.0:
+		_gain_over(gained)
 	return {"result": "blocked", "dealt": 0.0}
 
 
@@ -1021,6 +1082,8 @@ func receive(hit: Combat.Hit) -> Dictionary:
 		var stopped := _block(hit)
 		if not stopped.is_empty():
 			_blocked(hit)
+			if counters() and not dead:
+				_countered()
 			if _guard != null:
 				_guard.struck(game.feedback, position, Shapes.flat_dir(position, hit.source, facing))
 			return stopped
@@ -1052,10 +1115,24 @@ func _evaded(_hit: Combat.Hit) -> void:
 	pass
 
 
+## 반격 자세: 발밑의 고리가 줄어드는 동안이 받아칠 수 있는 시간이다
+func _show_stance() -> void:
+	var on := counters() and is_blocking()
+	if on and _stance == null:
+		_stance = Shapes.sector(1.0, 360.0, Color(tone().lightened(0.3), 0.95), 0.8)
+		_stance.position.y = 0.07
+		add_child(_stance)
+	if _stance != null:
+		_stance.visible = on
+		if on:
+			_stance.scale = Vector3.ONE * lerpf(1.55, 0.6, clampf(state_time / maxf(counter_window(), 0.01), 0.0, 1.0))
+
+
 func _update_visual() -> void:
 	_body.rotation.y = Shapes.yaw(facing)
-	_body.visible = invuln <= 0.0 or flash > 0.0 or int(invuln / Balance.BLINK) % 2 == 0
-	_block_arc.visible = is_blocking()
+	_body.visible = invuln <= 0.0 or counter_safe > 0.0 or flash > 0.0 or int(invuln / Balance.BLINK) % 2 == 0
+	_block_arc.visible = is_blocking() and not counters()
+	_show_stance()
 	if _guard != null:
 		_guard.up = is_blocking()
 		if _guard.up:

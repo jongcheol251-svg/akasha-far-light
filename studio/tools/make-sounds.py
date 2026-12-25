@@ -100,6 +100,7 @@ SOUNDS.update({
 })
 SOUNDS.update({
     # 맞기 직전: 칼날이 반짝이는 짧고 높은 소리
+    "tick_baekha": [bell(1760, .18, .8, 16), noise(9000, 14000, .03, .5, 60, floor=5000)],
     "tick_lisha": [bell(2637, .16, .9, 18), noise(12000, 6000, .02, .7, 90, floor=3000)],
     "tick_rubelia": [bell(2093, .14, .8, 20), tone(1050, 1600, .08, .4, 20, "tri")],
     # 보스 대결 장면: 두 그림이 미끄러져 들어오고, 이름이 쾅 박힌다
@@ -118,7 +119,7 @@ SOUNDS.update({
     "arrive": [noise(6000, 400, 1.0, 1.0, 2.6, floor=150, attack=.12), tone(62, 46, 2.2, 1.2, 1.3, "tri", attack=.3), bell(392, 1.9, .5, 2.2, at=.32), bell(587, 1.8, .35, 2.4, at=.36)],
 })
 # 크기를 정할 기준: 박자 소리는 예전보다 조금 크게, 알림은 작게
-BOOST = {"perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_": .42}
+BOOST = {"perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_baekha": .62, "tick_": .42}
 
 # 예전 소리의 크기: [모양, 길이]
 OLD = {"slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),

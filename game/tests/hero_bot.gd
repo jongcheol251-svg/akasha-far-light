@@ -13,6 +13,8 @@ var again_at: float = -1.0
 var release_at: float = -1.0
 var cross_at: float = -1.0
 var once: bool = true
+## 다시 누르기를 하지 않는다(나가 있는 시간을 보는 시험용)
+var stay: bool = false
 
 
 func _think(p: Vector3) -> void:
@@ -87,7 +89,7 @@ func _wants_e(hero: Hero, target: Enemy, close: int, distance: float) -> bool:
 func _wants_q(hero: Hero, target: Enemy, _close: int, distance: float) -> bool:
 	if hero.away():
 		# 다시 누르기: 적 곁에 있을 때
-		return hero.can_again() and Shapes.flat_distance(hero.away_point(), target.position) < 3.0
+		return not stay and hero.can_again() and Shapes.flat_distance(hero.away_point(), target.position) < 3.0
 	if hero.q_cooldown > 0.0 and not (hero is Boden and (hero as Boden).second_ride > 0.0):
 		return false
 	match hero.id:

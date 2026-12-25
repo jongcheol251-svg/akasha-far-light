@@ -112,15 +112,10 @@ func landed_hit(hit: Combat.Hit, _enemy: Enemy, dealt: float) -> void:
 		stain += _m("stain_hit", DRAW_HIT)
 
 
-# --- 우클릭: 어검방진 ---
+# --- 우클릭: 흘려 베기 ---
 
 func guard_speed() -> float:
-	return 3.0
-
-
-## 검이 둘레를 돌며 모든 방향을 막는다
-func guard_angle() -> float:
-	return 360.0
+	return 3.4
 
 
 func guard_look() -> Array:
@@ -131,12 +126,17 @@ func guard_turn() -> float:
 	return _spin
 
 
+## 공격을 흘리며 둘레를 베고, 띄운 검들이 때린 적에게 날아간다
 func _blocked(hit: Combat.Hit) -> void:
+	game.feedback.area(position, 2.6, Color(0.6, 0.95, 1.0, 0.7))
+	var power := _m("riposte", 9.0)
+	blast(position, 2.6, power, "slash", ["magic"])
 	var foe := hit.attacker as Enemy
 	var target := foe if foe != null and not foe.dead else nearest_foe(position, 9.0)
-	if target == null:
-		return
-	shoot(position, Shapes.flat_dir(position, target.position, facing), {"speed": 27.0, "range": 12.0, "size": 0.25, "damage": _m("riposte", 13.0), "kind": "slash", "tags": ["magic"], "color": Color(0.6, 0.9, 1.0), "look": "blade", "homing": 260.0})
+	if target != null:
+		for i in maxi(swords(), 1):
+			var way := Shapes.flat_dir(position, target.position, facing).rotated(Vector3.UP, (i - (swords() - 1) * 0.5) * 0.5)
+			shoot(position, way, {"speed": 27.0, "range": 12.0, "size": 0.25, "damage": power, "kind": "slash", "tags": ["magic"] if i == 0 else ["magic", "light"], "color": Color(0.6, 0.9, 1.0), "look": "blade", "homing": 320.0})
 	if has("baekha_calm"):
 		stain = maxf(stain - 15.0, 0.0)
 
@@ -298,7 +298,7 @@ func _tick_props(delta: float) -> void:
 func slots() -> Array[Dictionary]:
 	var out := super()
 	out[0].merge({"name": "검진 연격", "sub": "검 %d" % swords()}, true)
-	out[1]["name"] = "어검방진"
+	out[1]["name"] = "흘려 베기"
 	out[2]["name"] = "검 꽂기"
 	if planted != Vector3.INF:
 		out[2].merge({"name": "어검경공", "icon": "flight", "bright": true, "left": 0.0, "sub": "%.1f" % planted_time}, true)
@@ -312,4 +312,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  검진 연격 (마지막 타격에 띄운 검이 따라붙습니다)", "우클릭  어검방진 (모든 방향을 막습니다)", "Q  검 꽂기 → 다시 누르면 검으로 날아가기", "E  청명검 해방 → 다시 누르면 거두기"]
+	return ["좌클릭  검진 연격 (마지막 타격에 띄운 검이 따라붙습니다)", "우클릭  흘려 베기 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 베어 냅니다)", "Q  검 꽂기 → 다시 누르면 검으로 날아가기", "E  청명검 해방 → 다시 누르면 거두기"]

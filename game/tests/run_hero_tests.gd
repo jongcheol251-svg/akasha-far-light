@@ -120,6 +120,7 @@ func _fight(id: String, extra: Dictionary, way: int = 0) -> Dictionary:
 	game.hero.reset()
 	var bot: Object = BOT.new(game, "expert", 11 + way)
 	bot.run = game.host
+	bot.stay = way >= 4
 	var trail := 0
 	var spawn := RandomNumberGenerator.new()
 	spawn.seed = 5 + way
@@ -176,7 +177,7 @@ func _fight_all(id: String) -> void:
 	for up: String in Upgrades.ALL:
 		if Upgrades.ALL[up]["hero"] == id:
 			var changed := false
-			for way in 4:
+			for way in 7:
 				if not plains.has(way):
 					plains[way] = (await _fight(id, {}, way))["trail"]
 				var got := await _fight(id, {"source": "upgrade", "id": up, "data": Upgrades.ALL[up], "options": {}}, way)
@@ -227,6 +228,9 @@ func _walls(id: String) -> void:
 		_check(view.around == (hero.guard_angle() >= 360.0), "온몸을 막으면 온몸을 감쌈")
 	hero.position = Vector3.ZERO
 	game.input.cursor_override = Vector3(0, 0, -5)
+	if hero.counters():
+		_counter(hero)
+		return
 	_hold(&"guard")
 	_step(12)
 	var blocks: Array[bool] = []
@@ -236,18 +240,9 @@ func _walls(id: String) -> void:
 		game.combat.apply(hero, 20.0, "hurt", from, null, ["melee"])
 		blocks.append(hp - hero.hp < 19.0)
 		_step(40)
-	_check(blocks[0] and blocks[1] == (id in ["sirius", "bryn", "baekha"]), "앞과 뒤를 막는가: %s" % [blocks])
+	_check(blocks[0] and blocks[1] == (id == "bryn"), "앞과 뒤를 막는가: %s" % [blocks])
 	_hold(&"guard", false)
 	_step(60)
-	if id == "robin":
-		hero.position = Vector3.ZERO
-		var near := _dummy(Vector3(0, 0, -1.5))
-		near.stun = 99.0
-		_hold(&"guard")
-		_step(12)
-		game.combat.apply(hero, 20.0, "hurt", near.position, near, ["melee"])
-		_step(30)
-		_check(Shapes.flat_distance(near.position, hero.position) > 3.5, "물막은 때린 적도 멀리 밀어냄: %.1f" % Shapes.flat_distance(near.position, hero.position))
 	if id != "rubelia":
 		return
 	# 물은 적시고 밀어내고, 바위는 보호막을 더 준다
@@ -272,6 +267,45 @@ func _walls(id: String) -> void:
 		_hold(&"guard", false)
 		_step(60)
 	_check(over["pebbles"] > over["onyx"], "바위의 보호막: %s" % over)
+
+
+## 반격: 잠깐의 자세 동안만 흘리고, 성공하면 되받아치며 바로 다시 쓸 수 있다. 헛치면 빈틈과 긴 대기가 남는다
+func _counter(hero: Hero) -> void:
+	for behind: bool in [false, true]:
+		var foe := _dummy(Vector3(0, 0, 1.8 if behind else -1.8))
+		foe.stun = 99.0
+		_hold(&"guard")
+		_step(20)
+		hero.over = 0.0
+		var hp := hero.hp
+		var hurt := foe.hp
+		_check(hero.is_blocking() and hero._stance.visible, "받아칠 자세와 발밑의 고리")
+		game.combat.apply(hero, 20.0, "hurt", foe.position, foe, ["melee"])
+		_check(hero.hp == hp and hero.over == 0.0 and hero.state == Hero.State.FREE, "흘리면 다치지 않고 보호막도 없음")
+		game.combat.apply(hero, 20.0, "hurt", foe.position, foe, ["melee"])
+		_check(hero.hp == hp and hero.guard_cooldown < 0.3, "잠시 다치지 않고, 곧 다시 쓸 수 있음")
+		_step(40)
+		_check(foe.hp < hurt - 5.0, "되받아친 피해: %.0f" % (hurt - foe.hp))
+		if hero.id in ["robin", "florain"]:
+			_check(Shapes.flat_distance(foe.position, hero.position) > 3.0, "때린 적을 멀리 밀어냄: %.1f" % Shapes.flat_distance(foe.position, hero.position))
+		_hold(&"guard", false)
+		foe.dead = true
+		_step(60)
+	_hold(&"guard")
+	_step(int(hero.counter_window() * 60) + 3)
+	_check(hero.state == Hero.State.GUARD_RECOVER and hero.guard_cooldown > 0.7, "헛치면 빈틈과 대기: %.1f" % hero.guard_cooldown)
+	var before := hero.hp
+	game.combat.apply(hero, 20.0, "hurt", Vector3(0, 0, 3), null, ["melee"])
+	_check(hero.hp < before, "빈틈에는 맞음")
+	_step(120)
+	_check(not hero.is_blocking() and hero.state == Hero.State.FREE, "누르고만 있으면 되풀이하지 않음")
+	_hold(&"guard", false)
+	_step(30)
+	before = hero.hp
+	_tap(&"guard")
+	_step(3)
+	game.combat.apply(hero, 20.0, "hurt", Vector3(0, 0, 3), null, ["ring", "unblockable"])
+	_check((hero.hp < before) and (before - hero.hp < 14.0) == (hero.id == "sirius"), "막을 수 없는 공격은 시리우스만 절반: %.1f" % (before - hero.hp))
 
 
 func _own(id: String) -> void:
@@ -306,12 +340,12 @@ func _own(id: String) -> void:
 			_check(owed > 10.0, "때리면 외상이 쌓임: %.0f" % owed)
 			_step(60)
 			_check(sirius.debt_of(foe) > owed, "외상에 이자가 붙음")
-			_hold(&"guard")
-			_step(6)
-			var hp := hero.hp
-			game.combat.apply(hero, 20.0, "hurt", Vector3(0, 0, 5), null, ["melee"])
-			_check(hero.hp < hp and hp - hero.hp < 8.0, "버티기는 등 뒤의 공격도 줄임: %.1f" % (hp - hero.hp))
-			_hold(&"guard", false)
+			owed = sirius.debt_of(foe)
+			_tap(&"guard")
+			_step(3)
+			game.combat.apply(hero, 20.0, "hurt", foe.position, foe, ["melee"])
+			_check(sirius.debt_of(foe) > owed + 15.0 and sirius.claim_time > 0.0, "받아치면 흘린 만큼 외상: %.0f" % (sirius.debt_of(foe) - owed))
+			_step(12)
 			Status.add(game, hero, "venom", 3.0)
 			_check(not hero.statuses.has("venom"), "독에 걸리지 않음")
 			var light := _dummy(Vector3(0, 0, -4))

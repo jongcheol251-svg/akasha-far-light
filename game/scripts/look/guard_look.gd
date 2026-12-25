@@ -44,19 +44,16 @@ func shape(next: String, half: float, extra: int = 0) -> void:
 	match next:
 		"lisha": _add("rainbow", half)
 		"boden": _add("mosaic", half)
-		"sirius": _add("plates", half, {"spin": 0.5})
+		"sirius": _add("coins", half, {"spin": 3.0})
 		"bryn": _add("briar", half)
 		"baekha": _add("qi", half, {"arg": extra})
 		"onyx": _add("water", half)
 		"pebbles": _add("stone", half)
 		"louis":
-			_add("sparks", half)
-			_add("gear", 0.6, {"at": Vector3(-0.12, 0.92, 1.12), "roll": 2.6, "arg": 10})
-			_add("gear", 0.36, {"at": Vector3(0.78, 0.5, 0.92), "yaw": 0.6, "roll": -4.3, "arg": 7})
-		"robin": _add("ripple", half)
+			_add("sparks", half, {"spin": 6.0})
+		"robin": _add("splash", half, {"spin": 5.0})
 		"florain":
-			_add("lid", 0.62, {"at": Vector3(0, 0.82, 1.0)})
-			_add("steam", half)
+			_add("haze", half, {"spin": 1.5})
 	_apply()
 
 
@@ -163,29 +160,6 @@ func _mosaic(half: float) -> void:
 		_dot(way * radius + Vector3(0, 1.2, 0), 0.11, Color(1.0, 0.2, 0.2) if i % 4 else Color(1.0, 0.95, 0.9), 0.8, 0.0, float(i % 4), 0.9)
 
 
-## 시리우스: 둘레를 도는 강철판과 바닥의 금화
-func _plates(half: float) -> void:
-	const U := 0.115
-	for n in 6:
-		var middle := TAU * n / 6.0
-		if absf(wrapf(middle, -PI, PI)) > half + 0.01:
-			continue
-		for i in range(-3, 4):
-			var way := _way(middle + i * 0.112)
-			for j in 8:
-				# 모서리를 깎은 판
-				if absi(i) == 3 and (j == 0 or j == 7):
-					continue
-				var rim := absi(i) == 3 or j == 0 or j == 7 or (absi(i) == 2 and (j == 1 or j == 6) and false)
-				var rivet := absi(i) == 2 and (j == 1 or j == 6)
-				if not rim and not rivet and (i + j) % 2 != 0 and j in [3, 4]:
-					continue
-				var steel := Color(0.5, 0.54, 0.62).darkened(0.08 * (j % 2)) if not rim else Color(0.95, 0.72, 0.28)
-				_dot(way * (1.12 - 0.02 * absi(i)) + Vector3(0, 0.2 + j * 0.118, 0), U, Color(1.0, 0.9, 0.55) if rivet else steel, j / 8.0 * 0.7, 0.0, n + i * 0.3, 0.3 if rim else 0.05)
-	for i in 28:
-		_dot(_way(TAU * i / 28.0) * 1.28 + Vector3(0, 0.06, 0), 0.1, Color(1.0, 0.8, 0.3) if i % 2 else Color(0.8, 0.52, 0.15), 0.1, 0.0, i * 0.6, 0.8)
-
-
 ## 브린: 땅에서 솟아 몸을 감싸는 가시덩굴. 두 방향으로 감겨 그물처럼 얽힌다
 func _briar(_half: float) -> void:
 	const U := 0.1
@@ -284,27 +258,6 @@ func _stone(half: float) -> void:
 		_dot(_way(_rng.randf_range(-half, half)) * _rng.randf_range(1.3, 1.6) + Vector3(0, 0.05, 0), 0.09, Color(0.72, 0.58, 0.42), 0.3, 0.02, _rng.randf(), 1.5)
 
 
-## 루이: 앞에서 맞물려 도는 톱니. size는 반지름, teeth는 이의 수
-func _gear(size: float, teeth: int) -> void:
-	const U := 0.09
-	const BRASS := Color(0.86, 0.6, 0.26)
-	var wide := int((size + 0.14) / U)
-	for x in range(-wide, wide + 1):
-		for y in range(-wide, wide + 1):
-			var far := Vector2(x, y).length() * U
-			var a := atan2(y, x)
-			var tooth := cos(a * teeth) > 0.1
-			if far > size + (0.13 if tooth else 0.0):
-				continue
-			# 테와 살만 남기고 비워서 뒤가 보인다
-			var rim := far > size - 0.17
-			var hub := far < size * 0.27
-			var spoke := absf(sin(a * 2.0)) < 0.2 * size / maxf(far, 0.1) and not rim
-			if not (rim or hub or spoke) or far < U * 0.8:
-				continue
-			_dot(Vector3(x * U, y * U, 0), U, BRASS.lightened(0.25) if far > size - 0.02 or hub else (BRASS if (x + y) % 3 else BRASS.darkened(0.2)), far / (size + 0.14) * 0.7, 0.0, a, 0.15)
-
-
 ## 루이: 큰 검에서 땅으로 흘러 앞을 덮는 번개
 func _sparks(half: float) -> void:
 	for band in 3:
@@ -318,58 +271,29 @@ func _sparks(half: float) -> void:
 		_dot(_way(_rng.randf_range(-half, half)) * 1.34 + Vector3(0, 0.1, 0), 0.06, Color(0.7, 1.0, 1.0), 0.4, 0.08, _rng.randf(), 2.6)
 
 
-## 로빈: 운디네가 펼친 얇은 물막. 가운데에서 물결이 동그랗게 퍼진다
-func _ripple(half: float) -> void:
-	var middle := Vector3(0, 0.72, 0)
-	for ring in 7:
-		var open := half * (ring + 0.35) / 6.6
-		var count := maxi(int(TAU * sin(minf(open, PI * 0.5)) * 1.3 / 0.12), 5)
-		for i in count:
-			var a := TAU * i / count
-			var way := Vector3(cos(a) * sin(open), sin(a) * sin(open) * 0.82, cos(open))
-			var at := middle + way * 1.32
-			if at.y < 0.04 or (ring % 2 == 1 and i % 2 == 0):
-				continue
-			var shine := a > 1.7 and a < 2.7 and ring in [3, 4]
-			_dot(at, 0.1 if ring == 6 else (0.085 if ring % 2 == 0 else 0.065), Color(1.0, 1.0, 1.0) if shine else (Color(0.86, 1.0, 0.97) if ring == 6 else Color(0.32, 0.8, 0.86).lerp(Color(0.62, 0.97, 0.95), ring / 6.0)), open / half * 0.8, 0.018, -ring * 1.6, 0.9)
-	for i in 14:
-		_dot(_way(_rng.randf_range(-half, half)) * _rng.randf_range(1.2, 1.5) + Vector3(0, 0.15, 0), 0.075, Color(0.8, 1.0, 1.0), 0.6, 0.04, _rng.randf(), 1.55)
+## 시리우스: 받아칠 자세. 벽은 없고 발밑에서 금화가 돈다
+func _coins(_half: float) -> void:
+	for i in 28:
+		_dot(_way(TAU * i / 28.0) * 1.28 + Vector3(0, 0.06, 0), 0.1, Color(1.0, 0.8, 0.3) if i % 2 else Color(0.8, 0.52, 0.15), 0.1, 0.0, i * 0.6, 0.8)
+	for i in 9:
+		_dot(_way(TAU * i / 9.0) * 1.05 + Vector3(0, 0.35 + 0.12 * (i % 3), 0), 0.13, Color(1.0, 0.86, 0.42), 0.4, 0.04, i * 1.7, 0.6)
 
 
-## 플로레인: 방패처럼 든 큰 냄비 뚜껑
-func _lid(size: float) -> void:
-	const U := 0.085
-	const IRON := Color(0.86, 0.36, 0.28)
-	var wide := int(size / U)
-	for x in range(-wide, wide + 1):
-		for y in range(-wide, wide + 1):
-			var far := Vector2(x, y).length() * U
-			if far > size:
-				continue
-			var share := far / size
-			var bulge := (1.0 - share * share) * 0.2
-			var tone := IRON.lightened(0.12 * float(y) / wide + 0.04 * ((x + y) % 2))
-			if share > 0.88:
-				tone = Color(0.88, 0.86, 0.82)
-			elif share > 0.6 and share < 0.7:
-				tone = IRON.darkened(0.25)
-			elif x < 0 and y > 0 and share > 0.35 and share < 0.5:
-				tone = Color(1.0, 0.86, 0.78)
-			_dot(Vector3(x * U, y * U, bulge), U, tone, share * 0.7, 0.0, 0.0)
-	for x in range(-1, 2):
-		for y in range(-1, 2):
-			for z in 3:
-				if z < 2 and absi(x) + absi(y) > 1:
-					continue
-				_dot(Vector3(x * U, y * U, 0.26 + z * U), U, Color(0.55, 0.36, 0.22) if z < 2 else Color(0.72, 0.5, 0.32), 0.7)
+## 로빈: 발밑을 감아 도는 운디네의 물살
+func _splash(_half: float) -> void:
+	for arm in 3:
+		for k in 22:
+			var t := k / 22.0
+			var at := _way(TAU * arm / 3.0 + t * 1.9) * (0.95 + 0.4 * t) + Vector3(0, 0.06 + 0.3 * sin(t * PI), 0)
+			_dot(at, 0.15 - 0.08 * t, Color(0.3, 0.72, 1.0).lerp(Color(0.85, 1.0, 1.0), t), t * 0.6, 0.02, k * 0.6, 0.5)
+	for i in 16:
+		_dot(_way(_rng.randf() * TAU) * _rng.randf_range(0.8, 1.4) + Vector3(0, 0.1, 0), 0.07, Color(0.8, 1.0, 1.0), 0.4, 0.05, _rng.randf(), 1.8)
 
 
-## 플로레인: 뚜껑 가장자리에서 새는 뜨거운 김. 막는 넓이를 보여 준다
-func _steam(half: float) -> void:
-	var count := int(half * 2.0 / 0.075)
-	for i in count:
-		var t := (i + 0.5) / count
-		var way := _way(-half + 2.0 * half * t)
-		_dot(way * _rng.randf_range(1.2, 1.4) + Vector3(0, 0.08, 0), _rng.randf_range(0.1, 0.17), Color(1.0, 0.97, 0.92) if i % 3 else Color(1.0, 0.82, 0.62), 0.3, 0.04, _rng.randf(), _rng.randf_range(1.5, 2.0))
-		if i % 2 == 0:
-			_dot(way * 1.32 + Vector3(0, 0.06, 0), 0.09, Color(1.0, 0.62, 0.3), absf(t - 0.5), 0.0, i * 0.7, 1.0)
+## 플로레인: 몸을 흐리는 뜨거운 김
+func _haze(_half: float) -> void:
+	for i in 60:
+		var a := TAU * i / 60.0
+		_dot(_way(a) * _rng.randf_range(0.75, 1.3) + Vector3(0, _rng.randf_range(0.08, 1.1), 0), _rng.randf_range(0.09, 0.17), Color(1.0, 0.97, 0.92) if i % 4 else Color(1.0, 0.8, 0.58), 0.3, 0.07, _rng.randf(), _rng.randf_range(1.2, 1.9))
+	for i in 24:
+		_dot(_way(TAU * i / 24.0) * 1.3 + Vector3(0, 0.05, 0), 0.08, Color(1.0, 0.62, 0.3), 0.2, 0.0, i * 0.7, 1.0)

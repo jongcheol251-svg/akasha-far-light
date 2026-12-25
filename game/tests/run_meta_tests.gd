@@ -994,12 +994,14 @@ func _m_lesson() -> void:
 		if step["what"] == "reward":
 			break
 		game.input.end_tick()
-		if step["what"] != "read":
+		if step["what"] == "catch":
+			game.stats["perfect"] = int(game.stats.get("perfect", 0)) + 1
+		elif step["what"] != "read":
 			game.input.pressed[StringName(step["what"])] = true
 			game.input.held[StringName(step["what"])] = true
 		lesson.tick(1.0 / 60.0)
 	game.input.release_all()
-	_check(order == ["move", "dash", "attack", "guard", "skill_q", "skill_e", "read", "reward"], "해 보면 다음으로: %s" % str(order))
+	_check(order == ["move", "dash", "attack", "guard", "skill_q", "skill_e", "read", "catch", "reward"], "해 보면 다음으로: %s" % str(order))
 	_check(save.data["seen"].has("lesson_lisha") and not save.data["seen"].has("lesson"), "기술은 배움, 보상은 아직")
 	# 보상을 받으면 끝
 	game.focus_prop = game.add_prop(Vector3.ZERO, {"label": "시험"})
@@ -1015,6 +1017,9 @@ func _m_lesson() -> void:
 	save.data["settings"]["open_all"] = true
 	await _room(save)
 	_check(run.lesson.steps.map(func(s: Dictionary) -> String: return s["what"]) == ["attack", "guard", "skill_q", "skill_e", "read"], "새 모험가: 기술과 요령")
+	save.data["hero"] = "robin"
+	await _room(save)
+	_check(run.lesson.steps.map(func(s: Dictionary) -> String: return s["what"]) == ["attack", "guard", "skill_q", "skill_e", "catch", "read"], "반격하는 모험가: 반격을 한 번 해 보기")
 	# 예전부터 하던 저장, 끈 설정
 	save = _fresh()
 	save.data["stats"]["runs"] = 5

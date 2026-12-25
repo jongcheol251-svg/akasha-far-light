@@ -21,13 +21,13 @@ const SAID := {"attack": ["기본 공격"], "guard": ["막기 반격", "막아 �
 const OWN := {
 	"lisha": {"q": ["방패 돌진", "방패로 돌진", "던진 방패", "날아가는 방패", "방패를 다시", "방패를 던"]},
 	"boden": {"attack": ["기관권총", "탄창", "의혹이 가득", "맞힐 때마다"], "guard": ["막는 동안", "막아 낸", "재장전", "막으면서"], "q": ["현장 연결", "실이", "실로"], "e": ["생방송", "결론"]},
-	"sirius": {"attack": ["외상이 {a}", "외상도", "외상은"], "guard": ["버티", "즉시 청구"], "q": ["방문 수금", "던져진"], "e": ["전액 회수", "외상", "수리 부품"]},
+	"sirius": {"attack": ["외상이 {a}", "외상도", "외상은"], "guard": ["받아치", "받아친", "즉시 청구"], "q": ["방문 수금", "던져진"], "e": ["전액 회수", "외상", "수리 부품"]},
 	"bryn": {"attack": ["덩굴 낫", "가시가 ", "가시의 피해"], "guard": ["가시 갑옷"], "q": ["덩굴이", "덩굴로"], "e": ["열매", "낙인", "대가", "이자"]},
-	"baekha": {"attack": ["띄운 검", "타격"], "guard": ["되받아", "막아 낸"], "q": ["검을 다시 꽂", "검으로 날아", "꽂힌 자리"], "e": ["청명검", "잠식"]},
+	"baekha": {"attack": ["띄운 검", "타격"], "guard": ["흘려 베기"], "q": ["검을 다시 꽂", "검으로 날아", "꽂힌 자리"], "e": ["청명검", "잠식"]},
 	"rubelia": {"attack": ["정령의 피해", "타격", "오닉스가 회복"], "guard": ["반격의 피해"], "q": ["교대", "페블스가 나올", "정령이 30%"], "e": ["합동 공격", "교감"]},
-	"louis": {"attack": ["타격", "타격이 맞물", "톱니가 맞물", "빨리 모입"], "guard": ["빨리 모입"], "q": ["볼트", "장치"], "e": ["모든 톱니"]},
-	"robin": {"attack": ["불화살", "바람 화살", "불씨"], "guard": ["물막"], "q": ["실프의 바람", "바람 화살", "바람을 타고"], "e": ["일제 사격", "호의"]},
-	"florain": {"attack": ["화살", "향초"], "guard": ["뚜껑", "불이 "], "q": ["실피의 바람", "향초를 주"], "e": ["요리", "재료", "단맛"]},
+	"louis": {"attack": ["타격", "타격이 맞물", "톱니가 맞물", "빨리 모입"], "guard": ["빨리 모입", "역전류"], "q": ["볼트", "장치"], "e": ["모든 톱니"]},
+	"robin": {"attack": ["불화살", "바람 화살", "불씨"], "guard": ["운디네의 물결"], "q": ["실프의 바람", "바람 화살", "바람을 타고"], "e": ["일제 사격", "호의"]},
+	"florain": {"attack": ["화살", "향초"], "guard": ["아지랑이", "불이 "], "q": ["실피의 바람", "향초를 주"], "e": ["요리", "재료", "단맛"]},
 }
 
 
@@ -136,7 +136,7 @@ static func _facts(hero: Hero, slot: String, data: Dictionary) -> Array[String]:
 		if change != 0 and slot == "attack":
 			out[0] += " (%s%d%%)" % ["+" if change > 0 else "-", absi(change)]
 		elif change != 0:
-			out.append("%s %s%d%%" % ["막기 반격 피해" if slot == "guard" else "피해", "+" if change > 0 else "-", absi(change)])
+			out.append("%s %s%d%%" % [Words.turned("막기 반격 피해") if slot == "guard" else "피해", "+" if change > 0 else "-", absi(change)])
 		if slot != "dash":
 			var crit := mods.stat_of(["crit", part + "_crit"], 0.0)
 			if crit > 0.0:
@@ -146,7 +146,10 @@ static func _facts(hero: Hero, slot: String, data: Dictionary) -> Array[String]:
 		if pace != 0:
 			out.append("공격 속도 %s%d%%" % ["+" if pace > 0 else "-", absi(pace)])
 	elif slot == "guard":
-		out.append("모든 방향을 막음" if hero.guard_angle() >= 360.0 else "앞쪽을 막음")
+		if hero.counters():
+			out.append("받아칠 수 있는 시간 %s초" % String.num(hero.counter_window(), 2))
+		else:
+			out.append("모든 방향을 막음" if hero.guard_angle() >= 360.0 else "앞쪽을 막음")
 	if slot in ["guard", "q", "e", "dash"] and data["full"] > 0.0:
 		out.append("재사용 대기시간 %s초" % _number(data["full"]))
 	if slot == "dash":

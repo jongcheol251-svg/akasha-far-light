@@ -127,6 +127,7 @@ func _blocked(hit: Combat.Hit) -> void:
 	facing = Shapes.flat_dir(position, hit.source, facing)
 	_gain_over(_m("just_over", JUST_OVER))
 	perfect()
+	say("저스트 가드!", Color(1.0, 0.9, 0.55))
 	var foe := hit.attacker as Enemy
 	if foe != null and not foe.dead and hit.tags.has("melee"):
 		foe.hitstop = maxf(foe.hitstop, JUST_STOP)

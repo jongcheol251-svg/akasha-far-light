@@ -1,20 +1,22 @@
 class_name Sirius
 extends Hero
-## 시리우스: 때릴 때마다 외상을 달아 두고, 붙잡아 던지고, 전액 회수로 한꺼번에 받아 낸다. 버티기는 막지 않고 견딘다.
+## 시리우스: 때릴 때마다 외상을 달아 두고, 붙잡아 던지고, 전액 회수로 한꺼번에 받아 낸다. 막지 않고 받아친다.
 ## 외상은 유물의 '채무'와 다른 것이다. 외상에는 이자가 붙고, 받으러 갈 때까지 터지지 않는다
 
 const DEBT_RATE := 0.45
 const DEBT_MAX := 130.0
 ## 1초마다 붙는 이자
 const INTEREST := 0.05
-const ENDURE := 0.32
+## 막을 수 없는 공격을 받아쳤을 때 그래도 입는 피해의 비율
+const ENDURE := 0.5
+const PUNCH := 16.0
 const RUSH := 6.5
 const TOSS := 7.0
 const TOSS_SPEED := 20.0
 const E_RADIUS := 8.5
 const E_BASE := 26.0
 const REPAIR := 2.5
-## 즉시 청구: 버틴 뒤 이 시간 안에 좌클릭
+## 즉시 청구: 받아친 뒤 이 시간 안에 좌클릭
 const CLAIM := 0.55
 
 var claim_time: float = 0.0
@@ -70,13 +72,6 @@ func attacks() -> Array:
 	]
 
 
-func _can_start(action: StringName) -> bool:
-	# 버티다가 곧바로 되받아친다
-	if action == &"attack" and claim_time > 0.0 and state in [State.GUARD_HOLD, State.GUARD_RECOVER]:
-		return true
-	return super(action)
-
-
 func _start(action: StringName) -> void:
 	if action == &"attack" and claim_time > 0.0:
 		_claiming = true
@@ -123,43 +118,41 @@ func debt_of(enemy: Enemy) -> float:
 	return enemy.marks.get("bill", {}).get("sum", 0.0)
 
 
-# --- 우클릭: 버티기 ---
+# --- 우클릭: 받아치기 ---
 
 func guard_speed() -> float:
 	return 2.8
 
 
-func guard_angle() -> float:
-	return 360.0
-
-
-## 막을 수 없는 공격도 버틴다
+## 막을 수 없는 공격도 받아치지만, 절반은 맞는다
 func _stops(_hit: Combat.Hit) -> bool:
 	return true
 
 
 func _block(hit: Combat.Hit) -> Dictionary:
-	var hard := hit.tags.has("unblockable")
-	var lost := hit.amount * _m("endure", ENDURE) * (1.5 if hard else 1.0)
+	if not hit.tags.has("unblockable"):
+		return super(hit)
+	var lost := hit.amount * ENDURE
 	var absorbed := minf(over, lost)
 	over -= absorbed
 	hp = maxf(hp - (lost - absorbed), 0.0)
 	game.stats["taken"] += lost
-	invuln = maxf(invuln, 0.12)
-	_gain_over(hit.amount * _m("guard_convert", Balance.GUARD_CONVERT) * 0.35)
 	_check_death()
 	return {"result": "blocked", "dealt": lost}
 
 
 func _blocked(hit: Combat.Hit) -> void:
 	claim_time = timing(CLAIM)
-	game.sfx.play("tick_sirius")
 	claim_amount = hit.amount
 	claim_from = hit.attacker as Enemy
-	if has("sirius_fine"):
-		blast(position, 3.0, 12.0, "slash", ["magic"])
-	if claim_from != null:
-		add_debt(claim_from, hit.amount * 0.5)
+	var wide := has("sirius_fine")
+	var reach := 3.8 if wide else 2.6
+	game.feedback.area(position, reach, Color(tone(), 0.7))
+	blast(position, reach, _m("punch", PUNCH) + (12.0 if wide else 0.0), "heavy", ["magic"])
+	if claim_from != null and not claim_from.dead:
+		add_debt(claim_from, hit.amount)
+	if has("sirius_plate"):
+		set_boon("sirius_plate", [{"stat": "damage_taken", "mul": 0.7}], 4.0)
 
 
 # --- Q: 방문 수금 ---
@@ -285,7 +278,7 @@ func mark_of(enemy: Enemy) -> String:
 func slots() -> Array[Dictionary]:
 	var out := super()
 	out[0].merge({"name": "독촉", "bright": claim_time > 0.0}, true)
-	out[1]["name"] = "버티기"
+	out[1]["name"] = "받아치기"
 	out[2]["name"] = "방문 수금"
 	out[3]["name"] = "전액 회수"
 	return out
@@ -300,4 +293,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  독촉 (때릴수록 외상이 쌓입니다)", "우클릭  버티기 (모든 방향의 피해를 줄입니다)", "Q  달려가 붙잡아 던지기", "E  전액 회수 (쌓인 외상만큼 피해)"]
+	return ["좌클릭  독촉 (때릴수록 외상이 쌓입니다)", "우클릭  받아치기 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 되받아칩니다)", "Q  달려가 붙잡아 던지기", "E  전액 회수 (쌓인 외상만큼 피해)"]

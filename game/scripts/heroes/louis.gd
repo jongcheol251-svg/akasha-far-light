@@ -123,7 +123,7 @@ func landed_hit(hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
 		add_charge(12.0)
 
 
-# --- 우클릭: 접지 ---
+# --- 우클릭: 역전류 ---
 
 func _blocked(_hit: Combat.Hit) -> void:
 	var spent := minf(charge, _m("ground_cost", 20.0))
@@ -135,7 +135,7 @@ func _blocked(_hit: Combat.Hit) -> void:
 			break
 		hit += 1
 		game.feedback.line(position, enemy.position, Color(0.5, 0.9, 1.0))
-		game.combat.apply(enemy, 8.0 + spent * 0.6, "slash", position, self, ["magic", "lightning"])
+		game.combat.apply(enemy, 14.0 + spent * 0.7, "slash", position, self, ["magic", "lightning"])
 	game.sfx.play("zap")
 
 
@@ -308,7 +308,7 @@ func _arc(from: Vector3, to: Vector3, damage: float, tags: Array[String]) -> voi
 func slots() -> Array[Dictionary]:
 	var out := super()
 	out[0]["name"] = "스크류드라이버"
-	out[1]["name"] = "접지"
+	out[1]["name"] = "역전류"
 	out[2]["name"] = "가라, 볼트"
 	if volt_out:
 		out[2].merge({"name": "번개 이동", "icon": "flash", "bright": true, "left": 0.0, "sub": "%.1f" % volt_time}, true)
@@ -323,4 +323,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  대검 (맞히면 전하가 모입니다)", "우클릭  접지 (막으면 전하를 번개로 내보냅니다)", "Q  볼트 보내기 → 다시 누르면 볼트에게 이동", "E  모든 톱니 (볼트와 장치를 번개로 잇습니다)"]
+	return ["좌클릭  대검 (맞히면 전하가 모입니다)", "우클릭  역전류 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 번개로 되돌려 줍니다)", "Q  볼트 보내기 → 다시 누르면 볼트에게 이동", "E  모든 톱니 (볼트와 장치를 번개로 잇습니다)"]

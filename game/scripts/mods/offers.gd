@@ -203,7 +203,7 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 		note = "%s · 전설" % Relics.LINES[data["line"]]["name"]
 		color = LEGEND_COLOR
 	if data.get("slot", "") != "":
-		note += " · %s (%s)" % [Relics.SLOTS[data["slot"]], Relics.SLOT_KEYS[data["slot"]]]
+		note += " · %s (%s)" % [Words.turned(Relics.SLOTS[data["slot"]]), Relics.SLOT_KEYS[data["slot"]]]
 	else:
 		note += " · " + MARKS[mark(data)]
 	var text := Mods.describe(data, offer.merged({"data": data}))

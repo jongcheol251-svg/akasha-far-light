@@ -138,6 +138,20 @@ func _draw_losses() -> void:
 		_text(_screen_pos(game.me.hero.position + Vector3(0, 2.2 + gone * 0.9, 0)), "체력 -%d" % item[0], 20, Color(0.9, 0.55, 1.0, minf(2.0 - gone * 2.0, 1.0)))
 
 
+## 모험가의 머리 위로 떠오르는 짧은 말(반격!, 저스트 가드!)
+func _draw_said() -> void:
+	var hero := game.me.hero
+	var row := 0
+	for item: Dictionary in hero.said.duplicate():
+		item["left"] -= get_process_delta_time()
+		if item["left"] <= 0.0:
+			hero.said.erase(item)
+			continue
+		var gone := 1.0 - float(item["left"])
+		_text(_screen_pos(hero.position + Vector3(0, 2.3 + gone * 0.5, 0)) - Vector2(0, row * 26), item["text"], 24, Color(item["color"], minf(2.0 - gone * 2.0, 1.0)), Chart.strong())
+		row += 1
+
+
 ## pos는 글자의 가운데 아래. side가 -1이면 pos에서 오른쪽으로, 1이면 왼쪽으로 쓴다
 func _text(pos: Vector2, text: String, size: int = 20, color: Color = Color.WHITE, with: Font = null, side: int = 0) -> float:
 	text = Keys.say(text)
@@ -166,6 +180,7 @@ func _draw_hud() -> void:
 	var size := _canvas.size
 	_draw_world_labels(size)
 	_draw_losses()
+	_draw_said()
 	if game.seats.size() > 1:
 		_draw_party(size)
 	_draw_body(size)
@@ -198,6 +213,13 @@ func picture(path: String) -> Texture2D:
 	return _pictures[path]
 
 
+## 다치면 붉게, 박자를 맞추면 밝은 금빛으로 잠깐 물든다
+static func _face_tint(hero: Hero) -> Color:
+	if hero.flash <= 0.0 or not Actor.flash_enabled:
+		return Color.WHITE
+	return Color(1.0, 0.55, 0.55) if hero.flash_color.g < 0.5 else Color(1.35, 1.25, 0.9)
+
+
 ## 왼쪽 아래: 둥근 얼굴과 그 둘레의 보호막, 체력, 상태 이상. 고리는 모험가의 색
 func _draw_body(size: Vector2) -> void:
 	var hero := game.hero
@@ -209,7 +231,7 @@ func _draw_body(size: Vector2) -> void:
 	_canvas.draw_circle(center, 50.0, tone.darkened(0.75))
 	var picture_of := picture(Portraits.FOLDER % [hero.id, "neutral" if hero.hp > hero.max_hp() * 0.3 else "concerned"])
 	if picture_of != null:
-		Chart.round_picture(_canvas, picture_of, center, 47.0, Rect2(230, 40, 600, 600), Color(1.0, 0.55, 0.55) if hero.flash > 0.0 and Actor.flash_enabled else Color.WHITE)
+		Chart.round_picture(_canvas, picture_of, center, 47.0, Rect2(230, 40, 600, 600), _face_tint(hero))
 	_canvas.draw_arc(center, 49.0, 0.0, TAU, 64, tone, 2.5, true)
 	if hero.over > 0.0:
 		var share := clampf(hero.over / maxf(hero._m("max_over", Balance.OVER_MAX), 1.0), 0.0, 1.0)

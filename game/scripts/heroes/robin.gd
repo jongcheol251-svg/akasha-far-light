@@ -1,6 +1,6 @@
 class_name Robin
 extends Hero
-## 로빈: 거리를 지키며 세 정령에게 번갈아 부탁한다. 샐러맨더(불)는 네 번째 화살에, 운디네(물)는 막을 때, 실프(바람)는 Q에 나온다.
+## 로빈: 거리를 지키며 세 정령에게 번갈아 부탁한다. 샐러맨더(불)는 마지막 화살에, 운디네(물)는 공격을 흘릴 때, 실프(바람)는 Q에 나온다.
 ## 정령을 번갈아 부르면 호의가 오르고, 같은 정령만 부르면 내린다
 
 const RANGE := 11.0
@@ -146,9 +146,15 @@ func beat_window() -> Array:
 	return [middle - half, middle + half]
 
 
-# --- 우클릭: 운디네의 물막 ---
+# --- 우클릭: 운디네의 물결 ---
 
-func _blocked(_hit: Combat.Hit) -> void:
+## 물결을 타고 미끄러지듯 비켜선다
+func guard_speed() -> float:
+	return 6.4
+
+
+## 공격이 지나간 자리에서 물결이 터지고, 때린 적에게 화살을 되쏜다
+func _blocked(hit: Combat.Hit) -> void:
 	ask("undine")
 	var reach := _m("undine_radius", 3.4)
 	game.feedback.area(position, reach, Color(TONES["undine"], 0.8))
@@ -158,6 +164,9 @@ func _blocked(_hit: Combat.Hit) -> void:
 		Status.soak(enemy)
 		if not enemy.immovable and enemy.armor <= 0.0:
 			enemy.push(Shapes.flat_dir(position, enemy.position, facing), 3.2)
+	var foe := hit.attacker as Enemy
+	if foe != null and not foe.dead:
+		shoot(position, Shapes.flat_dir(position, foe.position, facing), {"speed": 34.0, "range": 16.0, "size": 0.25, "damage": 14.0 * power(), "kind": "shot", "tags": ["magic", "light"], "color": TONES["undine"], "look": "arrow", "homing": 260.0})
 	if has("robin_spring"):
 		heal(1.0)
 
@@ -274,7 +283,7 @@ func slots() -> Array[Dictionary]:
 	var out := super()
 	var left := FIRE_AT - (1 if has("robin_ember") else 0) - _count
 	out[0].merge({"name": "정령의 활", "bright": left <= 1, "sub": "불 %d" % left if left > 1 else "불화살"}, true)
-	out[1]["name"] = "운디네의 물막"
+	out[1]["name"] = "운디네의 물결"
 	out[2].merge({"name": "실프의 바람", "sub": "바람 화살 %d" % wind_shots if wind_shots > 0 else ""}, true)
 	out[3]["name"] = "일제 사격"
 	return out
@@ -287,4 +296,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  단궁 (네 번째 화살에 샐러맨더의 불)", "우클릭  운디네의 물막 (막으면 밀쳐 내고 적십니다)", "Q  실프의 바람으로 뛰기 (다음 화살이 꿰뚫습니다)", "E  세 정령의 일제 사격"]
+	return ["좌클릭  단궁 (네 번째 화살에 샐러맨더의 불)", "우클릭  운디네의 물결 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 물결을 터뜨립니다)", "Q  실프의 바람으로 뛰기 (다음 화살이 꿰뚫습니다)", "E  세 정령의 일제 사격"]

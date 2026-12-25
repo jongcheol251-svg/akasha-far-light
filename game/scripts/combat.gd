@@ -62,7 +62,8 @@ func _apply_to_enemy(hit: Hit) -> String:
 	enemy.striker = game.seat
 	enemy.receive(hit)
 	enemy.start_flash(Color.WHITE, Balance.FLASH_ENEMY)
-	if not enemy.immovable and not armored and push > 0.0:
+	# 약한 타격이 방금의 큰 밀침을 덮어쓰지 않는다
+	if not enemy.immovable and not armored and push > enemy.pushed():
 		enemy.push(Shapes.flat_dir(hit.source, enemy.position, Vector3.FORWARD), push)
 	var stop: float = data["hitstop"]
 	game.sfx.play(data["sound"])

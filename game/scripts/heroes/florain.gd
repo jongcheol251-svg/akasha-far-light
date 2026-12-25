@@ -131,10 +131,21 @@ func _pick(reach: float) -> void:
 			heal(0.8)
 
 
-# --- 우클릭: 냄비 뚜껑 ---
+# --- 우클릭: 아지랑이 ---
 
+## 뜨거운 김 속으로 몸을 흐리며 움직인다
+func guard_speed() -> float:
+	return 5.4
+
+
+## 공격은 김만 가르고 지나가고, 그 자리에서 김이 터진다
 func _blocked(_hit: Combat.Hit) -> void:
-	heat = minf(heat + _m("heat_gain_lid", 22.0), HEAT_MAX)
+	heat = minf(heat + _m("heat_gain_lid", 26.0), HEAT_MAX)
+	game.feedback.area(position, 3.0, Color(1.0, 0.93, 0.85, 0.75))
+	game.feedback.puff(position + Vector3(0, 0.6, 0), 2.2, Color(1.0, 0.95, 0.88))
+	for enemy in blast(position, 3.0, 12.0, "slash", ["magic", "fire"]):
+		if not enemy.dead and not enemy.immovable and enemy.armor <= 0.0:
+			enemy.push(Shapes.flat_dir(position, enemy.position, facing), 2.6)
 	if has("florain_steam"):
 		game.feedback.area(position, 3.0, Color(1.0, 0.9, 0.8, 0.7))
 		for enemy in blast(position, 3.0, 14.0, "slash", ["magic"]):
@@ -282,7 +293,7 @@ func _tick_props(delta: float) -> void:
 func slots() -> Array[Dictionary]:
 	var out := super()
 	out[0].merge({"name": "장궁", "sub": "다음 %s" % TITLES[TASTES[_next]]}, true)
-	out[1]["name"] = "냄비 뚜껑"
+	out[1]["name"] = "아지랑이"
 	out[2]["name"] = "실피의 바람"
 	out[3].merge({"name": "요리", "full": _m("e_cooldown", Balance.E_COOLDOWN) * 0.46, "sub": "재료 %d" % bag.size(), "bright": bag.size() >= 3 and e_cooldown <= 0.0}, true)
 	return out
@@ -301,4 +312,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  장궁 (맞힌 자리에 향초가 돋습니다)", "우클릭  냄비 뚜껑 (막으면 불이 세집니다)", "Q  실피의 바람을 타고 향초 줍기", "E  요리 (누르고 있다가 김이 오를 때 놓기)"]
+	return ["좌클릭  장궁 (맞힌 자리에 향초가 돋습니다)", "우클릭  아지랑이 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 뜨거운 김을 터뜨립니다)", "Q  실피의 바람을 타고 향초 줍기", "E  요리 (누르고 있다가 김이 오를 때 놓기)"]
