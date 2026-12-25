@@ -18,6 +18,9 @@ var _effects: Array[Dictionary] = []
 var _count: int = 0
 var _lamps: int = 0
 
+const HEAL := Color(0.35, 1.0, 0.55)
+static var _plus: Mesh = null
+
 
 func shake(strength: float, time: float) -> void:
 	if mine:
@@ -165,6 +168,37 @@ func flash(at: Vector3, tone: Color) -> void:
 func puff(at: Vector3, size: float, tone: Color) -> void:
 	if Voxel.ready():
 		_voxel("puff", [snappedf(size, 0.2)], tone, at, 0.0, 0.42)
+
+
+## 회복: 발밑의 고리와 몸을 감싸며 떠오르는 십자. 많이 찰수록 크고 많다
+func heal(who: Actor, amount: float) -> void:
+	if not Look.can_draw() or Veil.of(by, game) <= 0.0:
+		return
+	var big := clampf(amount / 30.0, 0.0, 1.0)
+	var out := Plume.cubes(who, int(lerpf(4.0, 26.0, big)), lerpf(0.8, 1.3, big), 0.75, HEAL, 1.2, lerpf(2.2, 3.4, big), 0.2)
+	out.mesh = _cross()
+	out.position.y = 0.4
+	out.gravity = Vector3(0, -0.6, 0)
+	out.spread = 14.0
+	out.explosiveness = 0.55
+	out.one_shot = true
+	out.finished.connect(out.queue_free)
+	out.restart()
+	if amount >= 5.0:
+		area(who.position, 1.0 + big * 0.6, Color(HEAL, 0.55))
+		_flare(who.position, HEAL, 2.0 + 2.0 * big, 1.5 + big)
+
+
+static func _cross() -> Mesh:
+	if _plus == null:
+		var tool := SurfaceTool.new()
+		for size: Vector3 in [Vector3(0.36, 0.12, 0.12), Vector3(0.12, 0.36, 0.12)]:
+			var bar := BoxMesh.new()
+			bar.size = size
+			tool.append_from(bar, 0, Transform3D.IDENTITY)
+		tool.set_material(Plume._glow())
+		_plus = tool.commit()
+	return _plus
 
 
 func _drop(effect: Dictionary) -> void:

@@ -251,6 +251,18 @@ func _t_mods() -> void:
 	_near(_hit(enemy, 10.0), 20.0, "초 단위 보정")
 	_secs(0.2)
 	_near(_hit(enemy, 10.0), 10.0, "초가 지나면 떨어짐")
+	# 완벽한 전투와 아슬아슬한 클리어
+	run.state.room = run._spec("fight", 3)
+	for item: Array in [[false, 1.0, "perfect"], [true, 1.0, ""], [true, 0.2, "close"], [false, 0.2, "perfect"]]:
+		run.hurt_here = item[0]
+		run.game.hero.hp = run.game.hero.max_hp() * float(item[1])
+		var had := run.state.credits
+		_check(run._feat() == item[2], "전투를 이긴 방식: %s" % str(item))
+		run._reward_feat()
+		_check(run.state.credits - had == {"perfect": RunRules.PERFECT_CREDITS, "close": RunRules.CLOSE_CREDITS, "": 0}[item[2]], "이긴 방식의 크레딧")
+		_check(absf(run.game.hero.hp / run.game.hero.max_hp() - float(item[1]) - (RunRules.CLOSE_HEAL if item[2] == "close" else 0.0)) < 0.001, "아슬아슬하면 회복")
+	run.hurt_here = false
+	run.game.hero.hp = run.game.hero.max_hp()
 	mods.attach("relic", "far_edge", {"rarity": 1})
 	for i in 3:
 		mods.encounter_done()

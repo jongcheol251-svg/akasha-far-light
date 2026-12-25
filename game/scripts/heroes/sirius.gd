@@ -46,7 +46,9 @@ func heal(amount: float) -> void:
 
 ## 수리 부품은 그대로 든다
 func repair(amount: float) -> void:
+	var before := hp
 	hp = clampf(hp + _m("repair", amount), 0.0, max_hp())
+	_glow_heal(hp - before)
 
 
 func _reset_own() -> void:

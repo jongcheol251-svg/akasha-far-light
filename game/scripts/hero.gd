@@ -374,12 +374,25 @@ func _m(stat: String, base: float) -> float:
 	return game.mods.stat(stat, base)
 
 
+var _healed: float = 0.0
+
+
 func max_hp() -> float:
 	return _m("max_hp", Balance.HP_MAX)
 
 
 func heal(amount: float) -> void:
+	var before := hp
 	hp = clampf(hp + _m("heal", amount), 0.0, max_hp())
+	_glow_heal(hp - before)
+
+
+## 찬 만큼 초록빛이 피어오른다. 조금씩 차는 회복은 모아서 보인다
+func _glow_heal(gained: float) -> void:
+	_healed += gained
+	if _healed >= 1.0 and is_inside_tree():
+		game.feedback.heal(self, _healed)
+		_healed = 0.0
 
 
 ## 박자를 맞췄다: 흰 섬광과 맑은 끝소리는 누구나 같고, 앞의 때리는 소리는 모험가마다 다르다

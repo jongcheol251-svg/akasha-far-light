@@ -41,6 +41,12 @@ const SKULL_SCALE := 1.35
 
 const FOUNTAIN_HEAL := 0.3
 ## 쓰러진 동료를 일으키는 데 걸리는 시간(초), 닿는 거리, 일어났을 때의 체력 비율
+## 전투를 이긴 방식에 따른 보상 # 자체
+const PERFECT_CREDITS := 8
+const PERFECT_CALL := 1.0
+const CLOSE_CALL := 0.25
+const CLOSE_HEAL := 0.12
+const CLOSE_CREDITS := 8
 const RAISE_TIME := 3.0
 const RAISE_REACH := 2.0
 const RAISE_HEAL := 0.3

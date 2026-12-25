@@ -39,6 +39,7 @@ func build() -> void:
 			spare = _edge(loop[i], loop[(i + 1) % loop.size()], spare, loop == _floor.outer)
 	_backdrop()
 	_city()
+	Clutter.fill(self, "starfall")
 	for i in 5:
 		var car := _box(Vector3(1.5, 0.28, 0.5), Vector3.ZERO, light([PINK, TEAL, AMBER][i % 3], 2.5))
 		_cars.append({"node": car, "speed": _rng.randf_range(5.0, 9.0) * (1 if i % 2 == 0 else -1), "z": -_floor.half.y - 9.0 - i * 4.0, "y": _rng.randf_range(-7.0, 1.5), "at": _rng.randf_range(-40, 40)})

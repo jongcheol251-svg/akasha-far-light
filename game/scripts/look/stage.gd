@@ -191,6 +191,8 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 		var plain := prop.get_children()
 		var person := plain.size() == 1 and plain[0] is MeshInstance3D and (plain[0] as MeshInstance3D).mesh is CapsuleMesh
 		var made: Node3D = null if door or person else (Crack.new() if prop.data.get("role", "") == "link" else _set.dress(prop))
+		if made == null and not door and not person:
+			made = Trinket.device(prop)
 		var console := made != null
 		if not door and not person and not console:
 			_shine(prop, 0.45)

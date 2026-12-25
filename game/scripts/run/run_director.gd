@@ -46,7 +46,8 @@ var over: bool = false
 var _shown_region: int = -1
 ## 이번 전투가 시작된 때의 전투 시간
 var _fight_from: float = 0.0
-var _fight_hurt: bool = false
+const FEATS := {"perfect": {"title": "완벽한 전투!", "note": "한 번도 맞지 않음 · 크레딧 +%d" % RunRules.PERFECT_CREDITS},
+	"close": {"title": "아슬아슬한 클리어!", "note": "남은 체력 25%% 이하 · 체력 %d%% 회복, 크레딧 +%d" % [int(RunRules.CLOSE_HEAL * 100), RunRules.CLOSE_CREDITS]}}
 ## 보라색 공격 안내를 다시 띄우기까지
 var _purple_rest: float = 0.0
 ## 처음 하는 사람과 처음 쓰는 모험가의 조작 안내
@@ -352,11 +353,34 @@ func _clear_words() -> Array:
 	var time := float(state.record["time"]) - _fight_from
 	@warning_ignore("integer_division")
 	var spent := "전투 시간 %d:%02d" % [int(time) / 60, int(time) % 60]
-	if not _fight_hurt:
-		spent += "  ·  한 번도 맞지 않음"
+	var feat := _feat()
+	if feat != "":
+		spent += "  ·  " + FEATS[feat]["note"] + (", 지원 게이지 +1칸" if feat == "perfect" and not _call_relic().is_empty() else "")
 	if state.room["kind"] == "boss" and chest.is_empty():
 		return ["보스 격파", "%s  ·  %s" % [boss_name() if state.region != 3 else "빛의 근원", spent]]
-	return ["전투 종료", spent]
+	return [FEATS[feat]["title"] if feat != "" else "전투 종료", spent]
+
+
+## 이번 전투를 어떻게 이겼는가. 쓰러졌다 일어난 사람은 세지 않는다
+func _feat() -> String:
+	if game.hero.dead or state.room["kind"] in ["rest", "shop"]:
+		return ""
+	if not hurt_here:
+		return "perfect"
+	return "close" if game.hero.hp <= game.hero.max_hp() * RunRules.CLOSE_CALL else ""
+
+
+## 완벽한 전투는 크레딧과 지원 게이지를, 아슬아슬한 전투는 체력과 크레딧을 준다
+func _reward_feat() -> void:
+	match _feat():
+		"perfect":
+			state.record["perfects"] = int(state.record.get("perfects", 0)) + 1
+			state.credits += RunRules.PERFECT_CREDITS
+			_charge(RunRules.PERFECT_CALL)
+		"close":
+			state.record["closes"] = int(state.record.get("closes", 0)) + 1
+			state.credits += RunRules.CLOSE_CREDITS
+			game.hero.heal(game.hero.max_hp() * RunRules.CLOSE_HEAL)
 
 
 ## 계약 '통관 절차': 유물 하나를 내놓는다
@@ -462,7 +486,6 @@ func _roll_extras(kind: String) -> Dictionary:
 func _fight(plan: Array) -> void:
 	game.phase = Game.Phase.FIGHT
 	_fight_from = state.record["time"]
-	_fight_hurt = false
 	game.waves.begin(plan, RunRules.WAVE_BREAK, game.fight_rng.randi())
 
 
@@ -532,7 +555,6 @@ func notify(event: String, ctx: Dictionary) -> void:
 				lines.append(line)
 		"hurt":
 			hurt_here = true
-			_fight_hurt = true
 			state.record["taken"] += ctx["dealt"]
 			_charge(ctx["dealt"] / RunRules.CALL_TAKEN)
 		"unguarded":
@@ -662,7 +684,7 @@ func _cleared() -> void:
 	# 화면이 있으면 '전투 종료' 소리가 보상 소리를 대신한다
 	if not FightBanner.wanted():
 		game.sfx.play("reward")
-	game.add_prop(_center(), {"label": Rewards.title(reward), "color": Rewards.color(reward), "shape": "orb", "data": {"role": "reward"},
+	game.add_prop(_center(), {"label": Rewards.title(reward), "color": Rewards.color(reward), "shape": "orb", "data": {"role": "reward", "model": Trinket.kind_of(reward)},
 		"action": _take_reward})
 
 
@@ -675,6 +697,7 @@ func _won_here() -> void:
 		Companions.count(save, "boden", 1)
 	if not hurt_here:
 		Companions.count(save, "baekha", 1)
+	_reward_feat()
 	hero.heal(state.mods.stat("room_heal", 0.0))
 	state.mods.encounter_done()
 	if chest.is_empty():
@@ -1279,7 +1302,7 @@ func _open_chest() -> void:
 func _setup_trial(lines: Array) -> void:
 	for i in 2:
 		game.add_prop(_center() + Vector3(-3.0 + 6.0 * i, 0, 0), {"label": "%s 유물" % Relics.LINES[lines[i]]["name"], "sub": "고르지 않은 쪽의 힘이 방해합니다", "shape": "orb",
-			"color": Relics.LINES[lines[i]]["color"], "data": {"role": "trial"}, "action": _pick_trial.bind(lines[i], lines[1 - i])})
+			"color": Relics.LINES[lines[i]]["color"], "data": {"role": "trial", "model": lines[i]}, "action": _pick_trial.bind(lines[i], lines[1 - i])})
 
 
 func _pick_trial(line: String, other: String) -> void:

@@ -67,6 +67,7 @@ func build() -> void:
 			spare = _edge(loop[i], loop[(i + 1) % loop.size()], spare)
 	_backdrop()
 	_rocks()
+	Clutter.fill(self, "outer")
 	_sparks(STAR, 1.6, 60, Vector3(0, -5.0, -3.0), Vector3(_floor.half.x + 9.0, 5.0, _floor.half.y + 8.0), 0.35)
 
 

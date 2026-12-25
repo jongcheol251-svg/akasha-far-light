@@ -1,6 +1,6 @@
 class_name StageSet
 extends Node3D
-## 지역 하나의 2.5D 배경. 방의 모양은 그대로 쓰고 겉모습만 바꾼다. 싸우는 바닥 위에는 아무것도 놓지 않는다.
+## 지역 하나의 2.5D 배경. 방의 모양은 그대로 쓰고 겉모습만 바꾼다. 싸우는 바닥 위에는 걸리는 것을 놓지 않는다(장식은 clutter.gd).
 ## 지역마다 build()와 아래의 빛, 문, 기둥을 바꿔 쓰고 Stage.SETS에 더한다.
 
 static var _mats: Dictionary = {}

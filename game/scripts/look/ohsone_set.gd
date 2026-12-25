@@ -75,6 +75,7 @@ func build() -> void:
 	_islets()
 	_shafts()
 	_motes()
+	Clutter.fill(self, "ohsone")
 
 
 func _process(delta: float) -> void:

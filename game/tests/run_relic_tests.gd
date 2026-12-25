@@ -600,6 +600,18 @@ func _edge() -> void:
 	_sure_crit()
 	_hit(_foe(3), 10.0)
 	_near(run.state.call, 30.0 / 600.0 + 0.05, "치명타 게이지")
+	await _arm("edge_flawless", [], 1)
+	for hurt: bool in [false, true, false]:
+		game.event("room_end", {"kind": "fight", "hurt": hurt})
+	_near(_hit(_foe(3), 10.0), 10.4, "다치지 않은 전투 2번에 +4%")
+	await _arm("debt_harvest", [], 3)
+	for i in 160:
+		if i == 10:
+			_near(_hit(_foe(3), 10.0), 10.2, "10명에 +2%")
+		game.event("kill", {"target": null, "tags": [], "pos": Vector3.ZERO})
+	_near(_hit(_foe(3), 10.0), 13.0, "15번까지만 쌓임")
+	game.event("room_start", {"kind": "fight"})
+	_near(_hit(_foe(3), 10.0), 13.0, "새 구역에서는 세지 않음")
 	await _arm("edge_mark")
 	a = _foe(3)
 	var b := _foe(3, 2)

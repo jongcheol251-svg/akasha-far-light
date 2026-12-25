@@ -312,6 +312,11 @@ const ALL := {
 		"desc": "긴급 소생이 남아 있지 않으면 모든 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.15, 0.225, 0.3, 0.375], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"no_revives": true}}]},
+	"debt_harvest": {"line": "debt", "tier": 2, "name": "늘어나는 장부", "levels": false,  # 자체
+		"desc": "적을 10명 쓰러뜨릴 때마다 모든 피해가 {d}씩 늘어납니다. 15번까지 쌓입니다.",
+		"show": {"d": {"rarity": [0.01, 0.013, 0.016, 0.02], "percent": true}},
+		"on": [{"event": "kill", "do": "harvest", "every": 10, "most": 15, "per": "d", "stats": [["damage", "add"]]},
+			{"event": "room_start", "do": "harvest", "every": 10, "most": 15, "per": "d", "stats": [["damage", "add"]]}]},
 	"debt_metal": {"line": "debt", "tier": 2, "name": "넓힌 담보", "needs": [["debt_magic", "debt_dash", "debt_call"]],
 		"desc": "칼날 폭풍의 범위가 {d} 넓어집니다.",
 		"show": {"d": {"rarity": [0.3, 0.33, 0.36, 0.39], "pom": 0.4, "percent": true}},
@@ -379,6 +384,11 @@ const ALL := {
 		"show": {"d": {"rarity": [10, 12, 14, 16], "pom": 0.8, "flat": true}},
 		"on": [{"event": "hit", "when": {"slots": ["attack", "q"]}, "cooldown": 0.3, "do": "arrows", "count": 1, "other": true, "hit": "d"},
 			{"event": "effect_hit", "when": {"slot": "magic"}, "cooldown": 0.3, "do": "arrows", "count": 1, "other": true, "hit": "d"}]},
+	"edge_flawless": {"line": "edge", "tier": 2, "name": "흠 없는 칼날", "levels": false,  # 하데스 타나토스의 기념품을 본뜬 자체 유물
+		"desc": "한 번도 맞지 않고 전투를 마칠 때마다 모든 피해가 {d}씩 늘어납니다. 탐사가 끝날 때까지 쌓입니다.",
+		"show": {"d": {"rarity": [0.015, 0.02, 0.025, 0.03], "percent": true}},
+		"on": [{"event": "room_start", "do": "tally", "mode": "clean", "per": "d", "stats": [["damage", "add"]]},
+			{"event": "room_end", "do": "tally", "mode": "clean", "per": "d", "stats": [["damage", "add"]]}]},
 	"edge_exit": {"line": "edge", "tier": 2, "name": "이어 쏘기", "needs": [["edge_attack", "edge_q", "edge_magic"]],  # 자체
 		"desc": "적을 쓰러뜨리면 다른 적에게 화살이 날아가 {d}의 피해를 줍니다. 1초에 한 번만 쏩니다.",
 		"show": {"d": {"rarity": [100, 120, 140, 160], "pom": 0.4, "flat": true}},
