@@ -32,6 +32,8 @@ func build() -> void:
 		choice.toggled.connect(func(on: bool) -> void: _change(item[0], on))
 		box.add_child(choice)
 	add_button("조작 바꾸기", _open_keys)
+	# 문제가 생겼을 때 보내 줄 기록(godot.log)과 저장 파일이 있는 곳
+	add_button("저장과 오류 기록 폴더 열기", func() -> void: OS.shell_open(ProjectSettings.globalize_path("user://")))
 	add_button("닫기", close)
 
 

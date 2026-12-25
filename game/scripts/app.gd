@@ -46,7 +46,7 @@ func apply_settings() -> void:
 func show_title() -> void:
 	_drop_game()
 	var options := [{"title": "새로 시작", "do": _new_game}, {"title": "이어하기", "do": resume, "enabled": save.exists()},
-		{"title": "훈련실", "do": start_training}, {"title": "설정", "do": open_settings}, {"title": "종료", "do": get_tree().quit}]
+		{"title": "훈련실", "do": start_training}, {"title": "설정", "do": open_settings}, {"title": "만든 사람들", "do": _open_credits}, {"title": "종료", "do": get_tree().quit}]
 	var body := "먼 빛의 항로"
 	if save.locked:
 		body += "\n더 새로운 버전에서 저장한 기록이라, 이번에는 저장되지 않습니다."
@@ -78,6 +78,12 @@ func resume() -> void:
 func open_settings(back: Callable = show_title) -> void:
 	var screen := SettingsScreen.new()
 	screen.on_close = back
+	screens.open(screen)
+
+
+func _open_credits() -> void:
+	var screen := CreditsScreen.new()
+	screen.on_close = show_title
 	screens.open(screen)
 
 

@@ -91,6 +91,8 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	taken.clear()
 	last_hit = ""
 	var save := _new_save(path)
+	# 지역 사건은 탐사 횟수에 따라 돌아 나오므로 판마다 다르게 둔다
+	save.data["stats"]["runs"] = 25 + seed_value
 	var state := Loadout.new_run(save, seed_value)
 	var stats: Array = []
 	for title: String in tune:

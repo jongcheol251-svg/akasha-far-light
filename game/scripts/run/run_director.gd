@@ -801,8 +801,8 @@ func _furnish(kind: String) -> void:
 			game.add_prop(Vector3.ZERO, {"label": "브린이 두고 간 덩굴" if alone else "브린", "sub": "계약은 거절해도 됩니다", "shape": "box" if alone else "person", "color": Color(0.35, 0.15, 0.45), "data": {"role": "garden"},
 				"action": _offer_pact.bind(_roll_pacts(), Companions.level(save, "bryn") >= 2)})
 		"story":
-			var story: Dictionary = Regions.ALL[state.region]["story"]
-			game.add_prop(Vector3.ZERO, {"label": story["who"], "shape": "person", "color": Color(0.8, 0.75, 0.6), "action": _tell.bind(story),
+			var story := Stories.pick(Regions.ALL[state.region]["id"], int(save.data["stats"]["runs"]))
+			game.add_prop(Vector3.ZERO, {"label": story["who"], "shape": story.get("shape", "person"), "color": Color(0.8, 0.75, 0.6), "action": _tell.bind(story),
 				"data": {"role": "story"}})
 		"link":
 			game.add_prop(Vector3.ZERO, {"label": "먼 빛", "shape": "orb", "color": Relics.LINES["far"]["color"], "data": {"role": "far"},
@@ -847,13 +847,24 @@ func sign_pact(id: String) -> void:
 
 
 func _tell(story: Dictionary) -> void:
-	ui.ask({"title": story["who"], "guard": PICK_GUARD, "body": story["text"], "options": story["choices"], "on_pick": func(i: int) -> void:
+	# 다른 모험가만 할 수 있는 일은 보여 주지 않는다
+	var list: Array = story["choices"].filter(func(c: Dictionary) -> bool: return c.get("hero", hero_id()) == hero_id())
+	var options := list.map(func(c: Dictionary) -> Dictionary:
+		var cost: Dictionary = c.get("cost", {})
+		return {"title": c["title"], "text": c["text"], "note": "%s만 할 수 있는 일" % Heroes.ALL[c["hero"]]["name"] if c.has("hero") else Stories.price(c),
+			"enabled": state.credits >= int(cost.get("credits", 0)) and game.hero.hp > float(cost.get("hp", 0))
+				and not (c["give"] is Dictionary and c["give"].get("fill", false) and state.revives >= state.revives_max)})
+	ui.ask({"title": story["who"], "guard": PICK_GUARD, "body": story["text"], "options": options, "cancel": "조금 더 생각하기", "on_pick": func(at: int) -> void:
+		var choice: Dictionary = list[at]
+		var i: int = story["choices"].find(choice)
 		_remove("story")
+		state.credits -= int(choice.get("cost", {}).get("credits", 0))
+		game.hero.hp -= float(choice.get("cost", {}).get("hp", 0))
 		var before: int = save.data["choices"].get(story["who"], i)
 		save.data["choices"][story["who"]] = i
 		if before != i:
 			Companions.count(save, "rubelia", 1)
-		give(story["choices"][i]["give"], Callable())})
+		give_all(choice["give"] if choice["give"] is Array else [choice["give"]])})
 
 
 func _add_fountain(at: Vector3) -> void:
@@ -1031,6 +1042,12 @@ func _tick_trial(delta: float) -> void:
 
 
 # --- 보상 주기 ---
+
+## 여러 보상을 차례로 준다. 고르는 화면이 있으면 고른 뒤에 다음 것을 준다
+func give_all(list: Array) -> void:
+	if not list.is_empty():
+		give(list[0], give_all.bind(list.slice(1)))
+
 
 func give(reward: Dictionary, done: Callable) -> void:
 	var amount := Rewards.amount(reward)

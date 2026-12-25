@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_screens]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_screens]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1006,6 +1006,85 @@ func _m_lesson() -> void:
 	save.data["settings"]["lesson"] = false
 	await _room(save)
 	_check(run.lesson == null, "설정에서 끄기")
+
+
+# --- 지역 사건 ---
+
+func _m_stories() -> void:
+	var titles := {}
+	var heroes := {}
+	for region: Dictionary in Regions.ALL.slice(0, 3):
+		var id: String = region["id"]
+		var list: Array = Stories.ALL[id]
+		_check(list.size() == 4, id + ": 사건 네 가지")
+		var met := {}
+		for runs in range(7, 11):
+			met[Stories.pick(id, runs)["who"]] = true
+		_check(met.size() == 4, id + ": 네 번 안에는 되풀이되지 않음")
+		for story: Dictionary in list:
+			_check(not titles.has(story["who"]) and not story["text"].contains("(임시)"), "제목과 글: " + story["who"])
+			titles[story["who"]] = true
+			_check(story["choices"].filter(func(c: Dictionary) -> bool: return not c.has("cost") and not c.has("hero")).size() >= 1, story["who"] + ": 대가 없이 고를 수 있는 것이 있음")
+			for choice: Dictionary in story["choices"]:
+				var what := "%s: %s" % [story["who"], choice["title"]]
+				if choice.has("hero"):
+					heroes[choice["hero"]] = true
+				await _tell_one(Regions.ALL.find(region), list.find(story), choice, what)
+	_check(heroes.size() == 9, "아홉 모험가 모두 자기만의 선택이 하나씩: %d" % heroes.size())
+
+
+## 사건 하나의 선택지 하나를 실제로 골라 본다
+func _tell_one(region: int, runs: int, choice: Dictionary, what: String) -> void:
+	var save := _fresh()
+	save.data["stats"]["runs"] = runs
+	save.data["settings"]["open_all"] = true
+	save.data["hero"] = choice.get("hero", "lisha")
+	await _room(save, 3)
+	run._open_region(region)
+	for relic: String in ["storm_attack", "bond_attack", "frost_attack"]:
+		if Relics.ALL.has(relic):
+			run.state.mods.attach("relic", relic)
+	run.enter(run._spec("story", 3))
+	run.state.credits = 200
+	run.state.call = 0.0
+	run.state.revives = 0
+	run.state.revives_max = 2
+	game.hero.hp = 45.0
+	ui.hold = true
+	ui.asked.clear()
+	var props: Array = game.props.filter(func(p: Prop) -> bool: return p.data.get("role", "") == "story")
+	props[0].use()
+	var request: Dictionary = ui.asked[0]
+	var titles: Array = request["options"].map(func(o: Dictionary) -> String: return o["title"])
+	var at := titles.find(choice["title"])
+	_check(at >= 0, what + ": 보임")
+	if choice.has("hero"):
+		_check(String(request["options"][at]["note"]).begins_with(Heroes.ALL[choice["hero"]]["name"]), what + ": 누구의 일인지 적힘")
+	var snap := func() -> String:
+		var s := run.state
+		return str([s.credits, s.call, s.revives, s.promises, roundf(game.hero.hp), save.data["money"], s.mods.entries.map(func(e: Dictionary) -> Array: return [e["source"], e["id"], e.get("level", 0), e.get("rarity", 0)])])
+	var before: String = snap.call()
+	ui.hold = false
+	request["on_pick"].call(at)
+	_check(snap.call() != before, what + ": 무언가를 얻음")
+	var cost: Dictionary = choice.get("cost", {})
+	if cost.has("credits"):
+		_check(run.state.credits == 200 - cost["credits"], what + ": 값을 치름")
+		run.enter(run._spec("story", 3))
+		run.state.credits = int(cost["credits"]) - 1
+		_check(not _story_options()[at]["enabled"], what + ": 돈이 모자라면 고를 수 없음")
+	elif cost.has("hp"):
+		_check(game.hero.hp <= 45.0 - cost["hp"] + 0.01, what + ": 체력을 냄")
+		run.enter(run._spec("story", 3))
+		game.hero.hp = float(cost["hp"])
+		_check(not _story_options()[at]["enabled"], what + ": 체력이 모자라면 고를 수 없음")
+
+
+func _story_options() -> Array:
+	ui.hold = true
+	ui.asked.clear()
+	game.props.filter(func(p: Prop) -> bool: return p.data.get("role", "") == "story")[0].use()
+	return ui.asked[0]["options"]
 
 
 # --- 화면: 키보드와 마우스 ---
