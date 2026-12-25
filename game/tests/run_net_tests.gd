@@ -1,0 +1,377 @@
+extends SceneTree
+## 함께하기의 연결 시험. 밖으로는 아무것도 보내지 않고 이 컴퓨터 안의 가짜 공유기(net_street.gd)만 쓴다.
+## 실행: Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game --script res://tests/run_net_tests.gd
+## 일부만: -- codes,punch
+
+var checks: int = 0
+var failures: int = 0
+var street: NetStreet
+var links: Array[Link] = []
+
+
+func _initialize() -> void:
+	_go()
+
+
+func _go() -> void:
+	await process_frame
+	Invite.allow_self = true
+	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
+	for test: Callable in [_n_codes, _n_stun, _n_punch, _n_home, _n_refuse, _n_four, _n_slow, _n_break, _n_junk, _n_app]:
+		var title := test.get_method().trim_prefix("_n_")
+		if not only.is_empty() and not title in only:
+			continue
+		street = NetStreet.new()
+		Link.servers = [["127.0.0.1", street.port()]]
+		await test.call()
+		for link in links:
+			link.stop()
+			link.queue_free()
+		links.clear()
+		street.close()
+		print("[%s] 끝" % title)
+	print("검사 %d개, 실패 %d개" % [checks, failures])
+	await process_frame
+	quit(1 if failures > 0 else 0)
+
+
+func _check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		print("실패: " + what)
+
+
+## 연결은 실제 시간으로 흐르므로 화면을 진짜 속도로 넘긴다. 될 때까지, 길어도 seconds초
+func _until(seconds: float, done: Callable = func() -> bool: return false) -> bool:
+	for i in int(seconds * 60.0):
+		if done.call():
+			return true
+		street.tick(1.0 / 60.0)
+		await process_frame
+		OS.delay_msec(15)
+	return done.call()
+
+
+func _link() -> Link:
+	var out := Link.new()
+	root.add_child(out)
+	links.append(out)
+	return out
+
+
+## 집이 다른 것처럼, 코드에서 공유기 바깥의 주소만 남긴다
+func _outside(code: String) -> String:
+	var found := Invite.read(code)
+	return Invite.make(found["kind"], found["key"], found["build"], found["hard"], found["spots"].filter(func(spot: Array) -> bool: return street.routers.any(func(r: Dictionary) -> bool: return (r["box"] as PacketPeerUDP).get_local_port() == spot[1])))
+
+
+func _host(title: String = "방장", hero: String = "lisha") -> Link:
+	var out := _link()
+	out.open_room(title, hero)
+	_check(out.mode == Link.Mode.ASKING, "주소를 묻는 중")
+	_check(await _until(4.0, func() -> bool: return out.mode == Link.Mode.OPEN), "방이 열림")
+	return out
+
+
+## 초대 코드로 들어가고 답장 코드를 방장에게 준다
+func _guest(host: Link, title: String, hero: String) -> Link:
+	var out := _link()
+	_check(out.join_room("이걸로 들어와! " + _outside(host.code) + "\n빨리", title, hero), "초대 코드를 받음")
+	_check(await _until(4.0, func() -> bool: return out.code != ""), "답장 코드가 나옴")
+	_check(host.let_in(_outside(out.code)), "답장 코드를 받음")
+	return out
+
+
+# --- 코드 ---
+
+func _n_codes() -> void:
+	var key := PackedByteArray([1, 2, 3, 250, 0, 255])
+	var spots := [["203.0.113.7", 50123], ["192.168.0.12", 61000]]
+	var code := Invite.make(Invite.Kind.ROOM, key, 0xfedcba98, false, spots)
+	var want := {"kind": Invite.Kind.ROOM, "hard": false, "key": key, "build": 0xfedcba98, "spots": spots}
+	_check(Invite.read(code) == want, "만든 코드를 그대로 읽음")
+	_check(Invite.read("친구야 이거야\n\n  %s  \n들어와" % code) == want and Invite.read("[AKASHA] " + code.to_lower() + ".") == want, "앞뒤의 말과 소문자")
+	_check(code.length() < 70, "코드의 길이 %d" % code.length())
+	var reply := Invite.read(Invite.make(Invite.Kind.REPLY, key, 7, true, spots))
+	_check(reply["kind"] == Invite.Kind.REPLY and reply["hard"], "답장 코드")
+	var wrong := 0
+	for i in range(Invite.HEAD.length(), code.length() - 1):
+		var other := Invite.LETTERS[(Invite.LETTERS.find(code[i]) + 1 + i % 30) % 32]
+		if other != code[i] and not Invite.read(code.left(i) + other + code.substr(i + 1)).is_empty():
+			wrong += 1
+	_check(wrong == 0, "한 글자가 틀린 코드는 받지 않음")
+	for text: String in ["", "AKASHA", "안녕", code.left(30), "AKASHA0000000000000000000000", "AKASHA".repeat(50)]:
+		_check(Invite.read(text).is_empty(), "코드가 아닌 글: %s" % text.left(20))
+	for ip: String in ["0.0.0.0", "224.0.0.1", "255.255.255.255", "169.254.1.1", "10.0.0.255"]:
+		_check(not Invite.usable(ip), "두드리지 않을 주소")
+	Invite.allow_self = false
+	_check(not Invite.usable("127.0.0.1"), "이 컴퓨터 자신은 시험에서만")
+	Invite.allow_self = true
+	_check(Invite.read(Invite.make(Invite.Kind.ROOM, key, 1, false, [["203.0.113.7", 53]])).is_empty(), "낮은 포트는 두드리지 않음")
+
+
+func _n_stun() -> void:
+	var asked := Stun.ask()
+	_check(asked.size() == 20 and Stun.read(Stun.answer(asked, "203.0.113.9", 54321), asked) == ["203.0.113.9", 54321], "주소를 읽음")
+	_check(Stun.read(Stun.answer(asked, "203.0.113.9", 54321), Stun.ask()).is_empty(), "묻지 않은 답은 버림")
+	var full := Stun.answer(asked, "1.2.3.4", 5000)
+	for size in full.size():
+		_check(Stun.read(full.slice(0, size), asked).is_empty(), "잘린 답")
+
+
+# --- 연결 ---
+
+func _n_punch() -> void:
+	var host := await _host()
+	_check(host.party.members.size() == 1 and host.me == 1 and host.together(), "방장은 이미 일행")
+	var guest := _link()
+	_check(guest.join_room(_outside(host.code), "손님", "bryn"), "초대 코드를 받음")
+	await _until(3.0, func() -> bool: return guest.mode == Link.Mode.IN)
+	_check(guest.mode == Link.Mode.CALLING and street.dropped > 0, "답장 코드를 넣기 전에는 공유기가 막음")
+	_check(host.let_in(_outside(guest.code)), "답장 코드를 받음")
+	_check(await _until(6.0, func() -> bool: return guest.mode == Link.Mode.IN), "서로 두드리면 이어짐")
+	_check(host.party.to_dict() == guest.party.to_dict() and guest.party.members.size() == 2 and guest.me == 2, "두 사람의 일행이 같음")
+	_check(guest.party.find(2)["name"] == "손님" and guest.party.find(2)["hero"] == "bryn", "이름과 모험가")
+	host.here("harbor", Vector3(1.5, 0, -2.25), 1.0)
+	guest.here("ship", Vector3(-3.0, 0, 4.0), 4.0)
+	await _until(0.5)
+	var seen := guest.mate_at(1)
+	_check(not seen.is_empty() and guest.mates[1]["place"] == "harbor" and (seen[0] as Vector3).distance_to(Vector3(1.5, 0, -2.25)) < 0.02 and absf(seen[1] - 1.0) < 0.03 and not seen[2], "방장의 자리")
+	_check(host.mates[2]["place"] == "ship" and (host.mate_at(2)[0] as Vector3).distance_to(Vector3(-3, 0, 4)) < 0.02, "손님의 자리")
+	guest.set_ready(true)
+	host.set_ready(true)
+	_check(await _until(1.0, func() -> bool: return host.party.can_start() and guest.party.can_start()), "둘 다 준비")
+	guest.pick("lisha")
+	await _until(0.3)
+	_check(host.party.find(2)["hero"] == "bryn", "방장이 고른 모험가는 고를 수 없음")
+	guest.pick("robin")
+	_check(await _until(1.0, func() -> bool: return guest.party.find(2)["hero"] == "robin" and not guest.party.can_start()), "바꾸면 준비가 풀림")
+	await _until(1.2)
+	_check(guest.delays.has(2) and host.delays.has(2), "반응 속도")
+	var said: Array = []
+	host.told.connect(func(text: String) -> void: said.append(text))
+	guest.stop()
+	_check(await _until(2.0, func() -> bool: return host.party.members.size() == 1) and said == ["손님 님이 나갔습니다."], "나가면 바로 앎")
+	_check(guest.mode == Link.Mode.OFF and guest.code == "", "나간 쪽은 처음으로")
+	var again := await _guest(host, "손님", "robin")
+	_check(await _until(6.0, func() -> bool: return again.mode == Link.Mode.IN), "같은 초대 코드로 다시 들어옴")
+	host.stop()
+	_check(await _until(2.0, func() -> bool: return again.mode == Link.Mode.OFF) and again.problem == "방장이 방을 닫았습니다.", "방이 닫힘")
+
+
+## 같은 집(바깥 주소가 같다): 답장 코드 없이도 안쪽 주소로 바로 들어간다
+func _n_home() -> void:
+	var host := await _host()
+	_check(Invite.read(host.code)["spots"].size() >= 2, "코드에 안쪽 주소도 있음")
+	var guest := _link()
+	guest.join_room(host.code, "동생", "florain")
+	_check(await _until(8.0, func() -> bool: return guest.mode == Link.Mode.IN), "같은 집에서는 초대 코드만으로 들어감")
+	var other := _link()
+	other._seen = [["198.51.100.7", 5000]]
+	var spots: Array = other._worth([["203.0.113.5", 50000], ["192.168.253.9", 50000], ["10.99.98.4", 50000]])
+	_check(spots == [["203.0.113.5", 50000]], "다른 집의 안쪽 주소는 두드리지 않음")
+	other._seen = [["203.0.113.5", 5000]]
+	_check(other._worth([["203.0.113.5", 50000], ["192.168.253.9", 50000]])[0][0] == "192.168.253.9", "같은 집이면 안쪽 주소부터")
+
+
+func _n_refuse() -> void:
+	var host := await _host()
+	var guest := _link()
+	_check(not guest.join_room("안녕", "손님", "bryn") and guest.problem != "" and guest.mode == Link.Mode.OFF, "코드가 없는 글")
+	var found := Invite.read(_outside(host.code))
+	_check(not guest.join_room(Invite.make(Invite.Kind.ROOM, found["key"], found["build"] + 1, false, found["spots"]), "손님", "bryn") and guest.problem == Link.REASONS["build"], "다른 버전의 코드")
+	_check(not host.let_in(host.code) and not host.let_in("음") and host.problem != "", "답장 코드가 아닌 것")
+	var key: PackedByteArray = found["key"].duplicate()
+	key[0] ^= 1
+	_check(guest.join_room(Invite.make(Invite.Kind.ROOM, key, found["build"], false, found["spots"]), "손님", "bryn"), "열쇠가 다른 코드")
+	await _until(4.0, func() -> bool: return guest.code != "")
+	_check(not host.let_in(_outside(guest.code)), "다른 방의 답장")
+	# 길이 열려 있어도 열쇠가 다르면 들어오지 못한다
+	var reply := Invite.read(_outside(guest.code))
+	host.let_in(Invite.make(Invite.Kind.REPLY, found["key"], reply["build"], false, reply["spots"]))
+	_check(await _until(6.0, func() -> bool: return guest.mode == Link.Mode.OFF) and guest.problem == Link.REASONS["key"] and host.party.members.size() == 1, "열쇠가 다르면 거절: %s" % guest.problem)
+	Link.servers = [["127.0.0.1", 9]]
+	var alone := _link()
+	alone.open_room("혼자", "lisha")
+	_check(await _until(5.0, func() -> bool: return alone.mode == Link.Mode.OPEN) and alone.warning != "" and alone.code != "", "주소를 못 물어도 같은 집에서는 열림")
+
+
+func _n_four() -> void:
+	var host := await _host()
+	var guests: Array[Link] = []
+	for i in 3:
+		guests.append(await _guest(host, "손님%d" % (i + 1), "lisha"))
+	_check(await _until(8.0, func() -> bool: return guests.all(func(g: Link) -> bool: return g.mode == Link.Mode.IN and g.party.members.size() == 4)), "네 명이 모임")
+	var heroes := {}
+	for member in host.party.members:
+		heroes[member["hero"]] = true
+	_check(heroes.size() == 4, "모험가가 겹치지 않음")
+	for i in 3:
+		guests[i].here("harbor", Vector3(i, 0, i * 2), 0.0)
+	host.here("harbor", Vector3(9, 0, 9), 0.0)
+	await _until(0.5)
+	for i in 3:
+		for j in 3:
+			if i != j:
+				var seen := guests[i].mate_at(guests[j].me)
+				_check(not seen.is_empty() and (seen[0] as Vector3).distance_to(Vector3(j, 0, j * 2)) < 0.02, "손님끼리도 보임")
+	var late := await _guest(host, "다섯째", "robin")
+	_check(await _until(8.0, func() -> bool: return late.mode == Link.Mode.OFF) and late.problem == Link.REASONS["full"], "다섯째는 못 들어옴: %s" % late.problem)
+	_check(host.party.members.size() == 4, "일행은 그대로")
+	guests[0].stop()
+	_check(await _until(3.0, func() -> bool: return guests[1].party.members.size() == 3 and not guests[1].mates.has(2)), "나간 사람이 모두에게서 사라짐")
+
+
+## 한쪽으로 0.08초 늦고 100개에 다섯은 잃어버리는 인터넷
+func _n_slow() -> void:
+	seed(7)
+	street.lag = 0.08
+	street.loss = 0.05
+	var host := await _host()
+	var guest := await _guest(host, "먼곳", "louis")
+	_check(await _until(12.0, func() -> bool: return guest.mode == Link.Mode.IN), "느린 인터넷에서도 이어짐")
+	var worst := 0.0
+	var steps := 0
+	var last := Vector3.INF
+	for i in 180:
+		# 1초에 6m로 걷는다
+		host.here("harbor", Vector3(i * 0.1, 0, 0), 0.0)
+		await _until(1.0 / 60.0)
+		var seen := guest.mate_at(1)
+		if i > 60 and not seen.is_empty():
+			if last != Vector3.INF:
+				worst = maxf(worst, (seen[0] as Vector3).distance_to(last))
+				steps += 1
+			last = seen[0]
+	_check(steps > 100 and worst < 0.7, "걷는 모습이 크게 튀지 않음: 가장 큰 걸음 %.2fm" % worst)
+	await _until(1.5)
+	print("  느린 인터넷의 반응 속도 %sms, 가장 큰 걸음 %.2fm, 지나간 자료 %d개" % [guest.delays.get(2), worst, street.passed])
+	_check(int(guest.delays.get(2, 0)) > 120, "반응 속도를 잼")
+
+
+func _n_break() -> void:
+	var host := await _host()
+	var guest := await _guest(host, "손님", "bryn")
+	_check(await _until(6.0, func() -> bool: return guest.mode == Link.Mode.IN), "이어짐")
+	var told: Array = []
+	guest.told.connect(func(text: String) -> void: told.append(text))
+	street.cut = true
+	_check(await _until(14.0, func() -> bool: return guest.mode == Link.Mode.CALLING), "끊긴 것을 앎")
+	_check(told.size() == 1, "끊겼다고 알림")
+	await _until(3.0)
+	street.cut = false
+	_check(await _until(12.0, func() -> bool: return guest.mode == Link.Mode.IN), "인터넷이 돌아오면 코드 없이 다시 이어짐")
+	_check(host.party.members.size() == 2, "같은 사람이 두 번 들어오지 않음")
+	# 손님의 게임이 갑자기 꺼진 경우
+	guest._wire.destroy()
+	guest._wire = null
+	guest._host_peer = null
+	_check(await _until(14.0, func() -> bool: return host.party.members.size() == 1), "꺼진 사람은 빠짐")
+
+
+func _press(app: App, text: String) -> void:
+	for button in app.screens.current.buttons:
+		if button.text == text and not button.disabled:
+			button.pressed.emit()
+			return
+	_check(false, "단추가 없음: %s" % text)
+
+
+func _people(app: App) -> Array:
+	return app.game.props.map(func(prop: Prop) -> String: return prop.data.get("who", ""))
+
+
+## 실제 앱의 모집소에서 방을 열고, 친구가 항구에 나타나고, 떠날 때까지
+func _n_app() -> void:
+	var file := "user://net_test_%d.json" % OS.get_process_id()
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = file
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	app.go_harbor()
+	await _until(0.2)
+	app.open_station("party")
+	var screen := app.screens.current as PartyScreen
+	_check(screen != null and screen._title != null, "처음 화면에는 이름 쓰는 자리")
+	PartyScreen.board = "아무 말"
+	_press(app, "복사한 초대 코드로 들어가기")
+	_check(app.link.problem != "" and screen._note.text == app.link.problem, "코드가 없으면 까닭을 알림")
+	screen._title.text = "별지기"
+	_press(app, "방 만들기")
+	_check(await _until(4.0, func() -> bool: return app.link.mode == Link.Mode.OPEN), "방이 열림")
+	_check(app.save.data["settings"]["name"] == "별지기" and app.link.party.members[0]["name"] == "별지기", "이름을 기억함")
+	_press(app, "초대 코드 복사")
+	_check(Invite.read(PartyScreen.board).get("kind") == Invite.Kind.ROOM, "초대 코드가 복사됨")
+	var guest := _link()
+	_check(guest.join_room(_outside(PartyScreen.board), "나그네", "bryn"), "친구가 코드로 들어옴")
+	await _until(4.0, func() -> bool: return guest.code != "")
+	PartyScreen.board = _outside(guest.code)
+	_press(app, "복사한 답장 코드 넣기")
+	guest.here("harbor", Vector3(2, 0, 3), 0.0)
+	_check(await _until(6.0, func() -> bool: return guest.mode == Link.Mode.IN), "이어짐")
+	_check("bryn" in _people(app), "모집소를 연 동안 항구는 그대로")
+	var home := app.game.host as Home
+	_check(await _until(2.0, func() -> bool: return home.mates.shown.has(guest.me)), "화면을 열어 두어도 친구가 보임")
+	app.screens.current.close()
+	await _until(0.6)
+	_check(app.link.mode == Link.Mode.OPEN and not "bryn" in _people(app), "닫아도 방은 그대로, 친구가 조작하는 사람은 자리를 비움")
+	_check((home.mates.shown[guest.me]["node"] as Node3D).position.distance_to(Vector3(2, 0, 3)) < 0.02, "친구의 자리")
+	_check(guest.mates[1]["place"] == "harbor" and (guest.mate_at(1)[0] as Vector3).distance_to(app.game.hero.position) < 0.05, "내 자리도 친구에게 감")
+	app.link.pick("sirius")
+	_check(await _until(2.0, func() -> bool: return app.game.hero.id == "sirius"), "고른 모험가로 바뀜")
+	_check(app.save.data["hero"] == "lisha", "혼자 쓰는 모험가는 그대로")
+	home = app.game.host as Home
+	app.go_ship()
+	_check(await _until(2.0, func() -> bool: return guest.mates[1]["place"] == "ship"), "탐사선으로 옮긴 것도 앎")
+	_check((app.game.host as Home).mates.shown.is_empty(), "다른 곳에 있는 친구는 안 보임")
+	guest.here("ship", Vector3(1, 0, 1), 0.0)
+	_check(await _until(2.0, func() -> bool: return (app.game.host as Home).mates.shown.size() == 1), "친구가 따라오면 보임")
+	app.open_station("party")
+	_press(app, "준비")
+	guest.set_ready(true)
+	_check(await _until(2.0, func() -> bool: return app.link.party.can_start()), "둘 다 준비")
+	await _until(1.2)
+	app.start_run(3)
+	_check(await _until(2.0, func() -> bool: return guest.mates[1]["place"] == ""), "혼자 탐사를 떠나도 이어져 있음")
+	_check(app.game.hero.id == "lisha", "혼자 하는 탐사는 내 모험가로")
+	app.run.over = true
+	app.go_harbor()
+	app.open_station("party")
+	_press(app, "방 닫기")
+	_check(await _until(2.0, func() -> bool: return guest.mode == Link.Mode.OFF), "방을 닫으면 친구도 앎")
+	app.screens.current.close()
+	_check(await _until(2.0, func() -> bool: return app.game.hero.id == "lisha" and "bryn" in _people(app)), "방을 닫으면 원래대로")
+	root.remove_child(app)
+	app.queue_free()
+	await process_frame
+	for end: String in ["", ".bak"]:
+		if FileAccess.file_exists(file + end):
+			DirAccess.remove_absolute(file + end)
+
+
+## 이상한 자료를 보내도 멈추거나 바뀌지 않는다
+func _n_junk() -> void:
+	var host := await _host()
+	var guest := await _guest(host, "손님", "bryn")
+	await _until(6.0, func() -> bool: return guest.mode == Link.Mode.IN)
+	var before := host.party.to_dict()
+	var bad: Array = [["pick", 3], ["pick", "없는사람"], ["ready", "네"], ["hello", {}], ["party", {}], [1, 2], "글", {"a": 1}, null, ["in", 1], ["pick", "lisha"]]
+	for what: Variant in bad:
+		guest._push(guest._host_peer, 0, var_to_bytes(what), ENetPacketPeer.FLAG_RELIABLE)
+		host._push(host._guests[2], 0, var_to_bytes(what), ENetPacketPeer.FLAG_RELIABLE) if not what is Array or what[0] is int or what[0] in ["party", "hello", "pick"] else null
+	seed(3)
+	for i in 200:
+		var data := PackedByteArray()
+		for j in randi() % 40 + 1:
+			data.append(randi() & 0xff)
+		guest._push(guest._host_peer, i % 2, data, ENetPacketPeer.FLAG_RELIABLE)
+		host._push(host._guests[2], i % 2, data, ENetPacketPeer.FLAG_RELIABLE)
+	var big := PackedByteArray()
+	big.resize(20000)
+	guest._push(guest._host_peer, 0, big, ENetPacketPeer.FLAG_RELIABLE)
+	await _until(1.0)
+	_check(host.party.to_dict() == before and guest.mode == Link.Mode.IN and guest.party.to_dict() == before, "이상한 자료는 무시")
+	for text: String in ["", "   ", "\n\t", "가나다라마바사아자차카타파하"]:
+		_check(Link.clean(text).length() in range(1, Party.NAME_LENGTH + 1), "이름 다듬기")

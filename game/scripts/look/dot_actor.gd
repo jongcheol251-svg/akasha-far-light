@@ -65,13 +65,13 @@ func stand(at: Vector3, camera: Camera3D) -> void:
 	(get_child(0) as Node3D).global_transform = Transform3D(Basis.IDENTITY, at + Vector3(0, 0.75, 0))
 
 
-## 규칙이 정한 자리와 방향에 세운다(정령)
-func place(at: Vector3, yaw: float, action: String, frame: int, camera: Camera3D) -> void:
+## 규칙이 정한 자리와 방향에 세운다(정령, 함께하는 친구). size는 그림자의 크기
+func place(at: Vector3, yaw: float, action: String, frame: int, camera: Camera3D, size: float = 0.6) -> void:
 	var rows: Array = DotSheets.ALL[_sheet]["rows"][action]
 	_mat.set_shader_parameter("pick", Vector2(posmod(roundi(yaw / (TAU / 8.0)), 8), int(rows[0]) + frame % int(rows[1])))
 	global_basis = camera.global_basis
 	global_position = at + camera.global_basis.y * _middle
-	(get_child(0) as Node3D).global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.6), at + Vector3(0, 0.45, 0))
+	(get_child(0) as Node3D).global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), at + Vector3(0, 0.75 * size, 0))
 
 
 func use_sheet(sheet: String) -> void:

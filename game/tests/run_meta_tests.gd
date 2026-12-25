@@ -778,7 +778,7 @@ func _m_save() -> void:
 	save.data["goals"] = {"first_city": true}
 	save.data["boss_first"] = {"lisha:0:0": true}
 	save.data["assist_deaths"] = 4
-	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "lesson": false, "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
+	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "lesson": false, "name": "별지기", "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
 	save.data["album"] = {"foes": {"robot": 12}, "relics": {"storm_attack": 2}}
 	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
 	_check(save.write() and save.write(), "저장")

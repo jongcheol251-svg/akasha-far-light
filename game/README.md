@@ -64,6 +64,7 @@
 ## 시험 (`godot --headless --fixed-fps 60 --path game --script …`)
 - `res://tests/run_flow_tests.gd -- mods,boss` : 이름으로 골라 실행. `full:1-10`은 시드 범위. 데이터를 더하면 `mods`가 이름, 설명, 효과 파일을 검사한다.
 - `res://tests/run_screen_tests.gd` : 보상 카드, 지도, 돌입과 전투 종료를 실제 화면으로 연다. 카드의 종류를 더하면 여기에 넣는다(다른 시험은 고르는 화면을 흉내만 낸다).
+- `res://tests/run_net_tests.gd` : 함께하기의 연결. 가짜 공유기(`net_street.gd`)로 이 컴퓨터 안에서만 잇는다. 연결은 `scripts/net/link.gd`, 설명은 `studio/design/multiplayer.md` 9절.
 - `res://tests/run_tests.gd` : 훈련실 규칙. `res://tests/sim.gd` : 재미 기준. `bot.gd`와 `sim.gd`는 고치지 않는다.
 - 화면 저장: `--path game --script res://tests/capture_run.gd -- 폴더` (`--headless` 없이)
 

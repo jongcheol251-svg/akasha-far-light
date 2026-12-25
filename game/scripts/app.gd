@@ -12,6 +12,8 @@ var save: Save
 var game: Game = null
 var run: RunDirector = null
 var screens: Screens
+## 함께하기의 연결. 항구와 탐사선을 오가도 이어진다
+var link: Link
 
 
 func _ready() -> void:
@@ -23,9 +25,12 @@ func _ready() -> void:
 	if not save.exists() and Look.can_draw() and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
 		save.data["settings"]["light"] = true
 	apply_settings()
+	link = Link.new()
+	add_child(link)
 	screens = Screens.new()
 	screens.app = self
 	add_child(screens)
+	add_child(PartyLayer.new(self))
 	Input.joy_connection_changed.connect(_pad_changed)
 	var music := Music.new()
 	music.app = self
@@ -193,6 +198,16 @@ func _go(home: Home, at: Variant) -> void:
 	save.write()
 	home.enter(at)
 	_fade_in()
+
+
+## 항구나 탐사선에 선 채로 모험가만 바뀐다
+func change_hero(at: Vector3) -> void:
+	if game == null or not game.host is Home:
+		return
+	if (game.host as Home).side() == "harbor":
+		go_harbor(at)
+	else:
+		go_ship(at)
 
 
 ## 장소를 옮길 때 어두운 화면에서 밝아진다

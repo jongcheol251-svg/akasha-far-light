@@ -1,6 +1,6 @@
 class_name Party
 extends RefCounted
-## 함께 떠나는 일행(2~4명)의 자료. 아직 연결은 없고, 파티 모집소와 앞으로 만들 연결이 이 자료를 주고받는다.
+## 함께 모인 일행(2~4명)의 자료. 연결(net/link.gd)이 주고받고 파티 모집소가 보여 준다.
 ## 방장이 규칙을 계산하고 나머지는 입력만 보낸다. 기획과 남은 일은 studio/design/multiplayer.md
 
 const LEAST := 2

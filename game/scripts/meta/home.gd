@@ -17,6 +17,8 @@ const PEOPLE := [
 ]
 
 var app: App
+## 함께하는 친구들의 모습
+var mates: Mates = null
 var _here: Array = []
 ## 화면 아래쪽에 잠깐 뜨는 알림과 남은 시간
 var _note: String = ""
@@ -27,7 +29,10 @@ func _init(owner_app: App) -> void:
 	app = owner_app
 
 
+## 함께하는 동안에는 파티 모집소에서 고른 모험가
 func hero_id() -> String:
+	if app.link.together():
+		return app.link.hero()
 	var id: String = app.save.data["hero"]
 	return id if id in MetaRules.heroes(app.save) else "lisha"
 
@@ -79,16 +84,18 @@ func enter(at: Variant = null) -> void:
 	game.load_room({"half": floor.half, "cut": 0.0, "floor": floor, "color": color(), "start": at if at != null else floor.start, "sea": side() == "harbor"})
 	for station: Dictionary in stations():
 		_put(station, station["at"], station["name"])
+	mates = Mates.new(game, app.link, side())
+	game.add_child(mates)
 	_here = people()
 	for person: Dictionary in _here:
 		_seat(person)
 
 
-## 지금 이곳에 있는 사람. 조작하는 사람은 빠지고, 다른 사람을 조작할 때는 리샤가 탐사선에 있다
+## 지금 이곳에 있는 사람. 나와 친구가 조작하는 사람은 빠지고, 다른 사람을 조작할 때는 리샤가 탐사선에 있다
 func people() -> Array:
 	return PEOPLE.filter(func(person: Dictionary) -> bool:
 		var who: String = person["who"]
-		if who == hero_id():
+		if who == hero_id() or app.link.party.members.any(func(member: Dictionary) -> bool: return member["hero"] == who):
 			return false
 		return side() == ("ship" if who == "lisha" or Companions.joined(app.save, who) else "harbor"))
 
@@ -109,6 +116,10 @@ func tick(delta: float) -> void:
 	_note_left -= delta
 	if game.tick_count % 20 != 0:
 		return
+	# 파티 모집소에서 모험가를 바꿨거나 방에서 나왔다
+	if game.hero.id != hero_id():
+		app.change_hero.call_deferred(game.hero.position)
+		return
 	var now := people()
 	for person: Dictionary in _here:
 		if not person in now:
@@ -118,8 +129,12 @@ func tick(delta: float) -> void:
 					if game.focus_prop == prop:
 						game.focus_prop = null
 					prop.queue_free()
-			_note = Words.josa("%s이(가) 탐사선으로 자리를 옮겼습니다." % person["name"])
-			_note_left = 4.0
+			if Companions.joined(app.save, person["who"]) and side() == "harbor":
+				_note = Words.josa("%s이(가) 탐사선으로 자리를 옮겼습니다." % person["name"])
+				_note_left = 4.0
+	for person: Dictionary in now:
+		if not person in _here:
+			_seat(person)
 	_here = now
 
 
@@ -140,6 +155,7 @@ func draw(hud: Hud, size: Vector2) -> void:
 		var spot: String = prop.data.get("spot", "")
 		if spot != "" and Shapes.flat_distance(prop.position, game.hero.position) < 6.0:
 			hud._text(at + Vector2(0, 19), spot, 14, Color(0.8, 0.86, 0.98))
+	mates.draw(hud, size, top)
 	hud._text(Vector2(size.x * 0.5, 30), title(), 23, Chart.TITLE, Chart.serif())
 	if place() != "":
 		hud._text(Vector2(size.x * 0.5, 52), place(), 15, Chart.SOFT)
