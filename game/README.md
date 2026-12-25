@@ -45,7 +45,7 @@
 
 **상태 이상**: `Status.DEFS`에 한 줄. `burst`(늦게 터짐), `tick`(지속 피해), `none`. `stats`의 `dealt, taken, speed, pace`는 겹침마다 더해진다.
 
-**유물**: `Relics.ALL`에 `line`, `slot`, `tier`, `needs`(선행 묶음들), `pickable`, `levels`. 선택지 규칙은 `mods/offers.gd`. 유물이 한 개라도 있는 계열만 문에 나온다.
+**유물**: `Relics.ALL`에 `line`, `slot`, `tier`, `needs`(선행 묶음들), `pickable`, `levels`. 선택지 규칙은 `mods/offers.gd`. 유물이 한 개라도 있는 계열만 문에 나온다. 계열의 주인은 `Relics.LINES`의 `who`, 호감도로 열리는 것은 `Relics.LOCKS`, 건네는 말은 `data/aid_lines.gd`, 영구 지원은 `Companions.AIDS`.
 
 ## 적과 보스
 - `Foes.ALL`에 넣고 `cost`와 `regions`를 적으면 편성에 나온다: `hp, radius, speed, keep(거리), rest, color, shape(box/sphere/cylinder/capsule), height, ranged, light(약한 공격에도 경직), steady(경직 없음), immovable, front(정면 피해 배율), tags, from(지역 안 순번), max(물결마다), mid(중간 보스의 추가 공격), attacks`. tags의 `machine`은 E에 정지한다.
@@ -76,6 +76,12 @@
 - 외상은 `state.debt`. 빌리는 규칙은 `RunDirector.can_borrow`와 `_on_credit`, 갚는 곳은 `_settle_debt`, 갚는 지역은 `state.debt_due`. 시리우스의 설명은 `_explain_loan`.
 - 화면이 닫힌 뒤 불리는 콜백(이야기, 예약)은 `talk.gd`처럼 static으로 만든다. 닫힌 화면의 함수는 불리지 않는다.
 - 비교 측정: `studio/tools/pact-check.py`
+
+## 우클릭과 발밑 표시
+- `heroes.gd`의 `"counter": true`이면 막기 대신 반격이다. 규칙은 `hero.gd`의 `COUNTER_*`, 성공했을 때 하는 일은 모험가마다 `_counter`류 함수. 사건은 막기와 같은 `guard`.
+- `near()`가 돌려주는 칸과 막대, `choices()`의 동그라미가 모험가 곁에 뜬다. `mark_list(enemy)`는 적 머리 위의 표시다.
+- 문 아래의 설명은 `MapIcons.ABOUT`과 `WITH`. 방 종류를 더하면 여기에도 적는다.
+- 계약의 대가에 `"skip": "counter"`를 적으면 보호막을 쓰지 않는 모험가에게 나오지 않는다.
 
 ## 지형
 - 배치는 `run/terrain_maker.gd`가 무작위로 정한다(지역별 재료는 `regions.gd`의 `terrain`). 웅덩이의 `shift`와 함정의 `roam`은 전투 중에 자리를 옮긴다.

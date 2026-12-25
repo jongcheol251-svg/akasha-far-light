@@ -4,15 +4,15 @@ extends RefCounted
 
 ## title: 보스와 마주 섰을 때 뜨는 이명. line: 출발 화면의 한 줄 소개
 ## words: 설명의 빈칸에 들어갈 기술 이름(Words). skills: 출발 화면의 소개 [아이콘, 단추, 이름, 설명]
-## scale: 재미 기준에 맞춘 균형 배율(수치 이름 → 배율)
+## scale: 재미 기준에 맞춘 균형 배율(수치 이름 → 배율). run_scale은 탐사에서만 듣는다(훈련실의 리샤는 재미 기준 그대로여야 한다)
 const ALL := {
 	"lisha": {"name": "리샤", "title": "무지개 결속의 수호자", "words": {"Q": "방패", "Q기술": "방패 던지기", "E": "무지개 결속", "나감": "던진 방패가 손에 돌아오기 전까지", "나간곳": "방패가 있는 자리"},
-		"script": "res://scripts/lisha.gd", "long_e": true, "forms": ["lisha_basic", "lisha_multi", "lisha_storm", "lisha_rush"],
+		"script": "res://scripts/lisha.gd", "long_e": true, "run_scale": {"damage": 0.96, "damage_taken": 1.03}, "forms": ["lisha_basic", "lisha_multi", "lisha_storm", "lisha_rush"],
 		"line": "방패를 던지고 불러들이며 버티는 수호자", "level": "쉬움", "timing": "저스트 가드: 금빛 고리가 몸으로 조여 올 때 우클릭을 누르면 보호막을 더 얻고, 가까이서 때린 적이 비틀거립니다.",
 		"skills": [["attack", "좌클릭", "검격", "검을 세 번 휘두릅니다. 세 번째가 가장 강합니다."], ["guard", "우클릭", "막기", "방패로 막고, 막은 만큼 보호막을 얻습니다. 맞기 직전에 들면 저스트 가드가 되어 보호막을 더 얻습니다. 나가 있는 방패는 불러들입니다."],
 			["q", "Q", "방패 던지기", "방패를 던집니다. 다시 누르면 방패가 있는 곳으로 돌진합니다."], ["e", "E", "무지개 결속", "잠시 쓰러지지 않습니다. 끝날 때 보호막만큼 강한 충격파가 터집니다."]]},
 	"boden": {"name": "보든", "title": "구독자 37명의 진실 폭로꾼", "words": {"Q": "현장 연결", "Q기술": "현장 연결", "E": "긴급 생방송", "나감": "빨간 실이 이어진 동안", "나간곳": "드론 아래"},
-		"script": "res://scripts/heroes/boden.gd", "scale": {"damage_taken": 1.36}, "forms": ["boden_basic", "boden_probe", "boden_show", "boden_door"],
+		"script": "res://scripts/heroes/boden.gd", "scale": {"damage_taken": 1.31}, "forms": ["boden_basic", "boden_probe", "boden_show", "boden_door"],
 		"line": "적들을 빨간 실로 엮고 충격 결론을 터뜨리는 방송인", "level": "보통", "timing": "편집점: 재장전 막대가 밝은 칸에 왔을 때 우클릭을 놓으면 탄창이 바로 찹니다.",
 		"skills": [["attack", "좌클릭", "집요한 취재", "기관권총을 쏩니다. 여러 번 맞히면 의혹이 쌓입니다."], ["guard", "우클릭", "노코멘트", "방패 뒤에서 공격을 막으며 재장전합니다. 막아 낸 적에게도 의혹이 붙습니다."],
 			["q", "Q", "현장 연결", "드론을 타고 날아가며, 지나친 적들을 빨간 실로 엮습니다. 엮인 적은 서로의 피해를 나눠 받습니다."], ["e", "E", "긴급 생방송", "충격 결론을 터뜨립니다. 의혹이 많고 엮인 적이 많을수록 강합니다."]]},
@@ -24,42 +24,42 @@ const ALL := {
 			["q", "Q", "방문 수금", "달려가 붙잡은 적을 던집니다. 너무 무거운 적은 그 자리에서 후려칩니다."],
 			["e", "E", "전액 회수", "주변의 적에게 쌓인 외상을 한꺼번에 받아 냅니다. 다 갚고 쓰러진 적은 수리 부품을 남깁니다."]]},
 	"bryn": {"name": "브린", "title": "가시화원의 주인", "words": {"Q": "덩굴", "Q기술": "덩굴 걸기", "E": "금단의 열매", "나감": "덩굴을 건 뒤 3초 동안", "나간곳": "덩굴이 닿은 자리"},
-		"script": "res://scripts/heroes/bryn.gd", "long_e": true, "scale": {"damage_taken": 1.04}, "forms": ["bryn_basic", "bryn_briar", "bryn_grave", "bryn_hook"],
+		"script": "res://scripts/heroes/bryn.gd", "long_e": true, "scale": {"damage": 0.94, "damage_taken": 1.02}, "forms": ["bryn_basic", "bryn_briar", "bryn_grave", "bryn_hook"],
 		"line": "체력을 대가로 내고 스스로 강해지는 계약자", "level": "어려움", "timing": "덩굴의 이자: 열매를 먹고 1.5초 안에 적을 때리면, 낸 체력의 일부가 돌아옵니다.",
 		"skills": [["attack", "좌클릭", "덩굴 낫", "낫을 길게 휘두릅니다. 맞은 적에게 가시가 박혀 계속 피해를 줍니다."],
 			["guard", "우클릭", "가시 갑옷", "가시덩굴로 온몸을 감싸 모든 방향의 공격을 막고, 막은 피해의 일부를 돌려줍니다."],
 			["q", "Q", "덩굴 걸기", "가벼운 적은 끌어오고, 무거운 적에게는 자신이 날아갑니다."],
 			["e", "E", "금단의 열매", "체력을 내고 낙인을 새깁니다. 누른 채 좌클릭은 힘, 우클릭은 견딤, Q는 활력입니다."]]},
 	"baekha": {"name": "백하", "title": "저주받은 청명검의 검객", "words": {"Q": "어검", "Q기술": "검 꽂기", "E": "청명검 해방", "나감": "던진 검이 돌아오기 전까지", "나간곳": "검이 꽂힌 자리"},
-		"script": "res://scripts/heroes/baekha.gd", "counter": true, "scale": {"damage": 0.66, "damage_taken": 1.08}, "forms": ["baekha_basic", "baekha_five", "baekha_rush", "baekha_demon"],
+		"script": "res://scripts/heroes/baekha.gd", "counter": true, "scale": {"damage": 0.69, "damage_taken": 1.02}, "forms": ["baekha_basic", "baekha_five", "baekha_rush", "baekha_demon"],
 		"line": "검 세 자루를 띄워 부리며 마검의 유혹을 견디는 검객", "level": "어려움", "timing": "착검: 던진 검이 꽂히는 순간 Q를 누르면, 더 빠르고 강하게 날아갑니다.",
 		"skills": [["attack", "좌클릭", "검진 연격", "빠르게 세 번 벱니다. 마지막 타격에 띄운 검들이 따라붙습니다."],
 			["guard", "우클릭", "흘려 베기", "맞기 직전에 누르면 공격을 흘리며 둘레를 베고, 띄운 검들이 때린 적에게 날아갑니다."],
 			["q", "Q", "검 꽂기", "검을 던져 꽂습니다. 다시 누르면 그 검으로 날아가며 벱니다."],
 			["e", "E", "청명검 해방", "강해지는 대신 잠식이 쌓입니다. 가득 차기 전에 다시 눌러 거두면 쌓인 만큼 크게 벱니다."]]},
 	"rubelia": {"name": "루벨리아", "title": "예언을 다시 쓰는 정령사", "words": {"Q": "정령 교대", "Q기술": "정령 교대", "E": "합동 공격", "나감": "정령이 교대한 뒤 4초 동안", "나간곳": "정령이 있는 자리"},
-		"script": "res://scripts/heroes/rubelia.gd", "scale": {"damage": 0.50, "damage_taken": 1.13, "throw_cooldown": 1.3}, "forms": ["rubelia_basic", "rubelia_tide", "rubelia_stone", "rubelia_dance"],
+		"script": "res://scripts/heroes/rubelia.gd", "scale": {"damage": 0.47, "damage_taken": 1.04, "throw_cooldown": 1.3}, "forms": ["rubelia_basic", "rubelia_tide", "rubelia_stone", "rubelia_dance"],
 		"line": "두 정령과 자리를 바꿔 가며 함께 싸우는 정령사", "level": "보통", "timing": "엇갈림: 공격에 맞기 직전에 Q를 누르면, 정령이 대신 되받아치고 교대를 금방 다시 쓸 수 있습니다.",
 		"skills": [["attack", "좌클릭", "협공", "검을 세 번 휘두릅니다. 마지막 타격을 정령이 돕습니다."],
 			["guard", "우클릭", "정령 방벽", "앞에 나온 정령이 벽을 세워 막고, 곧바로 주변을 벱니다. 오닉스의 물은 적을 밀어내고, 페블스의 바위는 보호막을 더 줍니다."],
 			["q", "Q", "정령 교대", "정령이 있는 곳으로 자리를 옮기고, 떠난 자리에 다른 정령을 부릅니다."],
 			["e", "E", "합동 공격", "오닉스와 페블스가 함께 덮칩니다. 교감이 높을수록 강합니다."]]},
 	"louis": {"name": "루이", "title": "쪽빛 번개의 발명가", "words": {"Q": "볼트", "Q기술": "볼트 보내기", "E": "모든 톱니", "나감": "볼트가 나가 있는 동안", "나간곳": "볼트가 있는 자리"},
-		"script": "res://scripts/heroes/louis.gd", "counter": true, "scale": {"damage": 0.76, "damage_taken": 1.18}, "forms": ["louis_basic", "louis_workshop", "louis_wire", "louis_heavy"],
+		"script": "res://scripts/heroes/louis.gd", "counter": true, "scale": {"damage": 0.79, "damage_taken": 1.1}, "forms": ["louis_basic", "louis_workshop", "louis_wire", "louis_heavy"],
 		"line": "큰 검과 번개 여우를 번개로 잇는 발명가", "level": "어려움", "timing": "톱니 맞물림: 세 번째 타격을 준비하는 동안, 막대가 밝은 칸에 왔을 때 좌클릭을 놓으면 곧바로 강하게 내려칩니다.",
 		"skills": [["attack", "좌클릭", "스크류드라이버", "느리고 무겁게 휘두릅니다. 맞힐 때마다 전하가 모입니다."],
 			["guard", "우클릭", "역전류", "맞기 직전에 누르면 공격을 큰 검으로 흘리고, 전하를 써서 주변에 번개를 되돌려 줍니다."],
 			["q", "Q", "가라, 볼트", "볼트가 달려가 번개 장치를 놓습니다. 다시 누르면 볼트에게 번개처럼 이동합니다."],
 			["e", "E", "모든 톱니", "루이와 볼트, 장치를 번개로 이어 한꺼번에 터뜨립니다."]]},
 	"robin": {"name": "로빈", "title": "세 정령의 방랑 궁수", "words": {"Q": "실프의 바람", "Q기술": "실프의 바람", "E": "일제 사격", "나감": "실프를 부른 뒤 3초 동안", "나간곳": "자기 자리"},
-		"script": "res://scripts/heroes/robin.gd", "counter": true, "scale": {"damage": 0.88, "damage_taken": 1.18}, "forms": ["robin_basic", "robin_flame", "robin_gale", "robin_accord"],
+		"script": "res://scripts/heroes/robin.gd", "counter": true, "scale": {"damage": 1.04, "damage_taken": 1.0}, "forms": ["robin_basic", "robin_flame", "robin_gale", "robin_accord"],
 		"line": "거리를 지키며 세 정령에게 번갈아 부탁하는 정령궁수", "level": "보통", "timing": "정령의 박자: 화살을 다 쏜 뒤 발밑의 재장전 막대가 밝은 칸에 왔을 때 좌클릭을 새로 누르면, 화살이 바로 차고 다음 불화살이 60% 강해집니다.",
 		"skills": [["attack", "좌클릭", "정령의 활", "누르고 있으면 화살 6발을 이어서 쏩니다. 마지막 화살에는 샐러맨더의 불이 붙어 번지고, 맞은 적에게 불씨를 남깁니다. 다 쏘면 잠깐 화살통을 채웁니다."],
 			["guard", "우클릭", "운디네의 물결", "맞기 직전에 누르면 미끄러지듯 공격을 흘립니다. 물결이 주변의 적을 밀치고 적시며, 때린 적에게 화살을 되쏩니다."],
 			["q", "Q", "실프의 바람", "바람을 타고 움직이는 쪽으로 뛰며 화살통을 채웁니다. 다음 화살 3발이 적을 꿰뚫고, 맞은 적에게 바람을 감습니다."],
 			["e", "E", "일제 사격", "커서 자리에 화살비를 쏟습니다. 이때 구역 안의 모든 표식이 터집니다. 불씨는 폭발하고, 바람은 적을 묶어 멈추고, 젖은 적은 얼어붙듯 느려집니다."]]},
 	"florain": {"name": "플로레인", "title": "숲의 맛을 잇는 요리사", "words": {"Q": "실피의 바람", "Q기술": "실피의 바람", "E": "요리", "나감": "실피를 부른 뒤 4초 동안", "나간곳": "자기 자리"},
-		"script": "res://scripts/heroes/florain.gd", "counter": true, "scale": {"damage": 0.93, "damage_taken": 1.27, "sweet_heal": 0.67}, "forms": ["florain_basic", "florain_big", "florain_pepper", "florain_feast"],
+		"script": "res://scripts/heroes/florain.gd", "counter": true, "scale": {"damage": 1.07, "damage_taken": 1.06, "sweet_heal": 0.67}, "forms": ["florain_basic", "florain_big", "florain_pepper", "florain_feast"],
 		"line": "싸우면서 향초를 모아 한 그릇을 끓여 내는 요리사", "level": "보통", "timing": "알맞게 익힘: E를 누르고 있다가 막대가 밝은 칸에 왔을 때 놓으면 요리가 30% 강해집니다.",
 		"skills": [["attack", "좌클릭", "장궁", "느리지만 멀리 쏩니다. 맞힌 자리에 매운맛, 단맛, 쓴맛 향초가 차례로 돋습니다."],
 			["guard", "우클릭", "아지랑이", "맞기 직전에 누르면 김 속으로 몸을 흐려 공격을 흘립니다. 뜨거운 김이 터져 주변을 밀쳐 내고, 불이 세져 다음 요리가 강해집니다."],
@@ -75,11 +75,15 @@ static func make(id: String) -> Hero:
 	return out
 
 
-## 균형 배율: 모험가마다 다른 세기를 재미 기준에 맞춘다(ALL의 scale). 리샤는 기준이므로 없다
+## 균형 배율: 모험가마다 다른 세기를 재미 기준에 맞춘다(ALL의 scale). 리샤는 기준이므로 탐사에서만 조금 맞춘다
 static func scaled(id: String, base: Dictionary) -> Dictionary:
 	var out := base.duplicate()
 	for title: String in ALL[id].get("scale", {}):
 		out[title] = float(out.get(title, 1.0)) * float(ALL[id]["scale"][title])
+	# 탐사의 난이도가 붙을 때만
+	if not base.is_empty():
+		for title: String in ALL[id].get("run_scale", {}):
+			out[title] = float(out.get(title, 1.0)) * float(ALL[id]["run_scale"][title])
 	return out
 
 

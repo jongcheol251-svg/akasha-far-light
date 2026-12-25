@@ -91,3 +91,17 @@
 - 페르소나와 메타포의 감독이 말한 메뉴 제작의 어려움: [GamesRadar](https://www.gamesradar.com/games/jrpg/persona-director-and-jrpg-veteran-says-the-amazing-menus-in-metaphor-refantazio-were-really-annoying-to-make-just-as-persona-5s-were-impossible-to-read-at-first), [PC Gamer](https://www.pcgamer.com/games/rpg/persona-series-director-says-atluss-flashy-menus-are-actually-really-annoying-to-design)
 - 접근성 지침: [XAG 101 글](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101), [XAG 102 밝기 차이](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102), [XAG 104 자막](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/104)
 - 글꼴: [함렛](https://fonts.google.com/specimen/Hahmlet), [함렛 원본](https://github.com/hyper-type/hahmlet), [프리텐다드](https://github.com/orioncactus/pretendard)
+
+## 발밑 표시 (2026-12-26) [확정: 제작자 지시]
+싸울 때 눈은 자기 모험가에게 있다. 화면 아래의 게이지는 볼 틈이 없다. 그래서 **지금 눌러야 하는 것은 모험가 곁에** 보인다.
+
+| 모험가 | 곁에 보이는 것 |
+|---|---|
+| 로빈 | 남은 화살 6칸, 채우는 막대와 누를 칸 |
+| 보든 | 재장전 막대와 누를 칸 |
+| 브린 | E를 누르면 열매 셋(좌클릭 힘, 우클릭 견딤, Q 활력)과 효과가 둘레에 뜬다. 먹으면 무엇을 먹었는지 뜬다 |
+| 루이, 플로레인 | 모으는 막대와 놓을 칸 |
+
+- 아래의 게이지에는 이름을 적고, 마우스를 올리면 무엇인지 설명한다.
+- 유물이 발동하면 머리 위에 유물 이름이 뜬다(1.2초에 한 번까지).
+- 조사한 예: 리스크 오브 레인 2의 레일거너는 재장전 막대가 조준점 곁에 뜬다([위키](https://riskofrain2.wiki.gg/wiki/Railgunner)). 하데스는 위험과 성공을 화면의 한 가지 색으로 읽게 한다([Nat Rowley](https://medium.com/@Nat.Rowley)).

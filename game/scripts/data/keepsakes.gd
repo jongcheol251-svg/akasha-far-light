@@ -67,7 +67,7 @@ const ALL := {
 	"void_egg": {"name": "빈 알", "giver": "sirius", "desc": "대가를 치르지 않고 공간의 균열에 들어갑니다. 그 안에서 고르는 유물이 희귀 등급일 확률도 {a} 늘어납니다.",
 		"show": {"a": {"rank": [0.2, 0.3, 0.4], "percent": true}}, "flags": ["free_link"],
 		"on": [{"event": "room_start", "do": "room_bonus", "kind": "link", "rare": {"rank": [0.2, 0.3, 0.4]}}]},
-	"broken_chain": {"name": "끊긴 사슬", "giver": "louis", "desc": "기본 공격과 {Q}, 막기 반격 가운데 유물이 없는 기술의 피해가 {a} 늘어납니다.",
+	"broken_chain": {"name": "끊긴 사슬", "giver": "louis", "desc": "기본 공격과 {Q}, 막을 때 나가는 공격 가운데 유물이 없는 기술의 피해가 {a} 늘어납니다.",
 		"show": {"a": {"rank": [0.5, 0.75, 1.0], "percent": true}},
 		"on": [{"event": "room_start", "do": "empty_slots", "add": {"rank": [0.5, 0.75, 1.0]}},
 			{"event": "relic", "do": "empty_slots", "add": {"rank": [0.5, 0.75, 1.0]}}]},

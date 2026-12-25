@@ -25,7 +25,7 @@ const MERCHANT := [
 const VENDING := {
 	"signal": {"name": "신호 증폭 칩", "price": 15, "desc": "전투 6번 동안, 지원 게이지가 0.6칸 이상 찬 채로 전투를 시작합니다.", "encounters": 6,
 		"stats": [{"stat": "call_start", "flat": 0.6}]},
-	"magic_ink": {"name": "반격 충전재", "price": 20, "desc": "전투 6번 동안 막기 반격의 피해가 50% 늘어납니다.", "encounters": 6, "stats": [{"stat": "magic_damage", "add": 0.5}]},
+	"magic_ink": {"name": "반격 충전재", "price": 20, "desc": "전투 6번 동안 막을 때 나가는 공격의 피해가 50% 늘어납니다.", "encounters": 6, "stats": [{"stat": "magic_damage", "add": 0.5}]},
 	"spare_heart": {"name": "빈 생명 카트리지", "price": 100, "desc": "최대 체력이 25 늘어납니다. 체력이 회복되지는 않습니다.", "stats": [{"stat": "max_hp", "flat": {"stack": 25}}], "no_heal": true},
 	"q_jerky": {"name": "매운 육포", "price": 35, "desc": "전투 6번 동안 {Q}의 피해가 40% 늘어납니다.", "encounters": 6, "stats": [{"stat": "q_damage", "add": 0.4}]},
 	"attack_jerky": {"name": "질긴 육포", "price": 40, "desc": "전투 6번 동안 기본 공격의 피해가 30% 늘어납니다.", "encounters": 6, "stats": [{"stat": "attack_damage", "add": 0.3}]},

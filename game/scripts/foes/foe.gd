@@ -74,7 +74,14 @@ func wants_attack() -> bool:
 func begin_attack() -> void:
 	var pool := usable()
 	if not pool.is_empty():
-		start_attack(pool[game.fight_rng.randi_range(0, pool.size() - 1)])
+		if is_boss:
+			# 보스는 아직 보여 주지 않은 공격부터 쓴다
+			var fresh := pool.filter(func(a: FoeAttack) -> bool: return not a.has_meta("used"))
+			if not fresh.is_empty():
+				pool = fresh
+		var picked: FoeAttack = pool[game.fight_rng.randi_range(0, pool.size() - 1)]
+		picked.set_meta("used", true)
+		start_attack(picked)
 
 
 func start_attack(which: FoeAttack) -> void:

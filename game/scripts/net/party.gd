@@ -7,7 +7,7 @@ const LEAST := 2
 const MOST := 4
 const NAME_LENGTH := 12
 ## 인원에 따라 곱하는 적의 체력과 수, 주는 피해 [제안]. Game.crowd가 읽는다
-const SCALE := {1: {"hp": 1.0, "count": 1.0, "hurt": 1.0}, 2: {"hp": 1.85, "count": 1.35, "hurt": 1.4}, 3: {"hp": 2.5, "count": 1.65, "hurt": 1.7}, 4: {"hp": 3.2, "count": 1.95, "hurt": 1.95}}
+const SCALE := {1: {"hp": 1.0, "count": 1.0, "hurt": 1.0}, 2: {"hp": 2.2, "count": 1.4, "hurt": 1.7}, 3: {"hp": 3.1, "count": 1.75, "hurt": 2.2}, 4: {"hp": 4.0, "count": 2.05, "hurt": 2.7}}
 
 ## [{id, name, hero, ready}]. 첫 사람이 방장이다
 var members: Array[Dictionary] = []
