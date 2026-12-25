@@ -34,6 +34,7 @@ func build() -> void:
 		grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		scroll = ScrollContainer.new()
 		scroll.follow_focus = true
+		scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.add_child(grid)
 		box.add_child(scroll)

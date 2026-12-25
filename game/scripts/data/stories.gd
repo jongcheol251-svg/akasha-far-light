@@ -76,5 +76,5 @@ static func pick(region: String, runs: int) -> Dictionary:
 static func price(choice: Dictionary) -> String:
 	var cost: Dictionary = choice.get("cost", {})
 	if cost.has("credits"):
-		return "%d 크레딧" % cost["credits"]
-	return "체력 %d" % cost["hp"] if cost.has("hp") else ""
+		return "대가: %d 크레딧" % cost["credits"]
+	return "대가: 체력 %d" % cost["hp"] if cost.has("hp") else ""

@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_screens]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_screens]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1085,6 +1085,28 @@ func _story_options() -> Array:
 	ui.asked.clear()
 	game.props.filter(func(p: Prop) -> bool: return p.data.get("role", "") == "story")[0].use()
 	return ui.asked[0]["options"]
+
+
+# --- 배경 음악 ---
+
+func _m_music() -> void:
+	for title: String in ["ship", "boss"] + Regions.ALL.map(func(r: Dictionary) -> String: return r["id"]):
+		var stream := Music.stream_of(title)
+		_check(stream != null, "곡이 있음: " + title)
+		if stream is AudioStreamSynchronized:
+			_near(stream.get_sync_stream(0).get_length(), stream.get_sync_stream(1).get_length(), "평소와 전투의 길이가 같음: " + title, 0.001)
+			for i in 2:
+				_check((stream.get_sync_stream(i) as AudioStreamWAV).loop_end > 22050 * 20, "되풀이: %s %d" % [title, i])
+	_check(Music.choose(null, null) == ["ship", false], "타이틀과 탐사선")
+	await _room(_fresh())
+	game.waves.plan = [[], []]
+	game.waves.wave = 1
+	game.phase = Game.Phase.FIGHT
+	_check(Music.choose(run, game) == ["starfall", true], "싸우는 동안")
+	run.state.room["kind"] = "boss"
+	_check(Music.choose(run, game) == ["boss", true], "보스")
+	game.waves.plan = [[]]
+	_check(Music.choose(run, game) == ["starfall", false], "싸움이 끝나면 평소로")
 
 
 # --- 화면: 키보드와 마우스 ---

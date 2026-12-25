@@ -19,6 +19,9 @@ func _ready() -> void:
 	screens.app = self
 	add_child(screens)
 	Input.joy_connection_changed.connect(_pad_changed)
+	var music := Music.new()
+	music.app = self
+	add_child(music)
 	show_title()
 
 
