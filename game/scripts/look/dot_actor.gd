@@ -14,6 +14,9 @@ var _middle: float = 0.0
 
 
 static func sheet_of(enemy: Enemy) -> String:
+	# 해룡은 몸이 길어 그림 한 장이 아니라 입체로 그린다
+	if enemy is Leviathan:
+		return ""
 	var title := enemy.kind
 	if enemy is Foe and (enemy as Foe).data.get("mid_boss", false):
 		title += "_mid"

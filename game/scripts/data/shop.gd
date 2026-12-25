@@ -41,7 +41,7 @@ const VENDING := {
 	"tailwind": {"name": "가속 주스", "price": 10, "desc": "전투 8번 동안 이동 속도가 20% 빨라집니다.", "encounters": 8, "stats": [{"stat": "move_speed", "add": 0.2}]},
 	"revive": {"name": "긴급 소생권", "price": 200, "desc": "긴급 소생을 1번 더 쓸 수 있습니다.", "give": {"type": "revive", "amount": 1}},
 	"snack": {"name": "응급 간식", "price": 22, "desc": "체력을 30% 회복합니다.", "give": {"type": "heal", "ratio": 0.3}},
-	"link_map": {"name": "연결 지대 지도", "price": 40, "desc": "다음 전투 구역에서 연결 지대로 가는 문을 반드시 찾습니다.", "give": {"type": "promise", "what": "link"}},
+	"link_map": {"name": "균열 탐지기", "price": 40, "desc": "다음 전투 구역에 공간의 균열이 반드시 나타납니다. 너머에는 먼 빛의 유물이 있습니다.", "give": {"type": "promise", "what": "link"}},
 	"breaker": {"name": "절단 공구", "price": 65, "desc": "전투 6번 동안 방어구에 주는 피해가 50% 늘어납니다.", "encounters": 6, "stats": [{"stat": "armor_damage", "add": 0.5}]},
 	"back_guide": {"name": "뒷길 안내서", "price": 60, "desc": "전투 6번 동안 적의 등 뒤에서 주는 피해가 50% 늘어납니다.", "encounters": 6, "stats": [{"stat": "damage", "add": 0.5, "when": {"back": true}}]},
 	"support_ticket": {"name": "지원 요청권", "price": 40, "desc": "지원 게이지가 2칸 찹니다.", "give": {"type": "call", "amount": 2}},

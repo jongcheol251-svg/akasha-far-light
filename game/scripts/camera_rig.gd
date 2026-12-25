@@ -8,6 +8,16 @@ var shake_strength: float = 0.0
 var shake_time: float = 0.0
 var shake_total: float = 1.0
 var pitch: float = Balance.CAMERA_PITCH
+## 큰 적을 함께 보일 때: 물러난 배율과 그쪽으로 기운 거리. 요청(ask)이 끊기면 천천히 돌아온다
+var wide: float = 1.0
+var pull: Vector3 = Vector3.ZERO
+var _ask_wide: float = 1.0
+var _ask_pull: Vector3 = Vector3.ZERO
+
+
+func ask(new_wide: float, new_pull: Vector3) -> void:
+	_ask_wide = new_wide
+	_ask_pull = new_pull
 
 
 func setup() -> void:
@@ -26,11 +36,14 @@ func set_pitch(value: float) -> void:
 
 func offset() -> Vector3:
 	var lean := deg_to_rad(pitch)
-	return Vector3(0, sin(lean), cos(lean)) * Balance.CAMERA_DISTANCE
+	return Vector3(0, sin(lean), cos(lean)) * Balance.CAMERA_DISTANCE * wide
 
 
 func reset(target: Vector3) -> void:
 	focus = target
+	wide = 1.0
+	pull = Vector3.ZERO
+	ask(1.0, Vector3.ZERO)
 	shake_time = 0.0
 	shake_strength = 0.0
 	camera.position = focus + offset()
@@ -47,7 +60,10 @@ func shake(strength: float, time: float) -> void:
 
 
 func tick(delta: float, target: Vector3) -> void:
-	focus = focus.lerp(target, 1.0 - exp(-delta / Balance.CAMERA_LAG))
+	wide = lerpf(wide, _ask_wide, 1.0 - exp(-delta * 2.5))
+	pull = pull.lerp(_ask_pull, 1.0 - exp(-delta * 2.5))
+	ask(1.0, Vector3.ZERO)
+	focus = focus.lerp(target + pull, 1.0 - exp(-delta / Balance.CAMERA_LAG))
 	var jitter := Vector3.ZERO
 	if shake_time > 0.0:
 		shake_time -= delta

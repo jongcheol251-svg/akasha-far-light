@@ -6,6 +6,8 @@ extends Node3D
 ## 싸우는 동안에만 위험하다. 조각이 없는 훈련실에서는 아무 일도 하지 않는다.
 
 const PILLAR_HITS := 3
+## 보스가 세울 수 있는 만큼 세웠을 때의 기둥 수
+const RAISE_MOST := 5
 const COLLAPSE_DAMAGE := 25.0
 const COLLAPSE_REACH := 1.8
 const CRASH_STUN := 1.2
@@ -50,12 +52,7 @@ func build(list: Array, new_seed: int = 0) -> void:
 	_fall.clear()
 	_safe.clear()
 	for pillar in Arena.pillars:
-		var node := Node3D.new()
-		node.position = Vector3(pillar.x, 0, pillar.z)
-		var mesh := Shapes.cylinder(pillar.y, 1.4, Color(0.48, 0.51, 0.57), Vector3(0, 0.7, 0))
-		node.add_child(mesh)
-		add_child(node)
-		_pillars.append({"node": node, "mesh": mesh, "hits": 0})
+		_stand(pillar)
 	for spec: Dictionary in list:
 		var patch := spec.duplicate()
 		patch["home"] = patch["at"]
@@ -88,6 +85,34 @@ func build(list: Array, new_seed: int = 0) -> void:
 				_pools.append({"parts": [patch], "left": float(patch["shift"]), "next": [], "marks": []})
 			else:
 				same[0]["parts"].append(patch)
+
+
+func _stand(pillar: Vector3) -> Node3D:
+	var node := Node3D.new()
+	node.position = Vector3(pillar.x, 0, pillar.z)
+	var mesh := Shapes.cylinder(pillar.y, 1.4, Color(0.48, 0.51, 0.57), Vector3(0, 0.7, 0))
+	node.add_child(mesh)
+	add_child(node)
+	_pillars.append({"node": node, "mesh": mesh, "hits": 0})
+	return node
+
+
+## 싸우는 도중에 기둥이 하나 선다. 그 자리에 있던 사람과 적은 옆으로 밀려난다
+func raise(at: Vector3, size: float) -> void:
+	if Arena.pillars.size() >= RAISE_MOST:
+		return
+	Arena.pillars.append(Vector3(at.x, size, at.z))
+	var node := _stand(Arena.pillars[-1])
+	for who in game.seats:
+		who.hero.position = Shapes.clamp_room(who.hero.position, who.hero.radius)
+	for enemy: Enemy in game.enemies:
+		if enemy.targetable and not enemy.dead:
+			enemy.position = Shapes.clamp_room(enemy.position, enemy.radius)
+	if game.stage != null and game.stage.active:
+		game.stage._dress_pillars()
+	node.scale.y = 0.05
+	node.create_tween().tween_property(node, "scale:y", 1.0, 0.18)
+	game.sfx.play("break")
 
 
 static func _sheet(loop: PackedVector2Array) -> ArrayMesh:

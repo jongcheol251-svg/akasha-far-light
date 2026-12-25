@@ -1,6 +1,6 @@
 """임시 배경 음악을 만든다. 표준 라이브러리만 쓴다(음원 파일을 쓰지 않으므로 권리 문제가 없다).
 실행: python studio/tools/make-music.py [곡 …]   결과: game/assets/music/*.wav
-곡마다 길이가 딱 맞게 되풀이된다. 지역 곡은 평소(_calm)와 전투(_fight)를 겹쳐 틀 수 있게 빠르기와 길이가 같다."""
+곡마다 길이가 딱 맞게 되풀이된다. 지역 곡(지역, 지역_2, 지역_3)은 평소(_calm)와 전투(_fight)를 겹쳐 틀 수 있게 빠르기와 길이가 같다."""
 import array, math, os, random, sys, wave
 from multiprocessing import Pool
 
@@ -23,6 +23,10 @@ TONES = {
     "square": table([(k, 1 / k) for k in range(1, 10, 2)]),
     "bell": table([(1, 1), (3, .35), (4, .5), (9, .12)]),
     "wood": table([(1, 1), (4, .3), (10, .08)]),
+    "fiddle": table([(k, 1 / k ** 1.1 * (1.5 if k in (3, 4) else 1)) for k in range(1, 12)]),
+    "flute": table([(1, 1), (2, .22), (3, .1)]),
+    "pluck": table([(k, 1 / k * abs(math.sin(k * math.pi * .22))) for k in range(1, 13)]),
+    "choir": table([(1, 1), (2, .7), (3, .25), (4, .4), (5, .3), (6, .08)]),
     "string": table([(k, 1 / k ** 1.3) for k in range(1, 12)]),
 }
 
@@ -66,7 +70,7 @@ class Song:
                 ph += (lo + (hi - lo) * math.exp(-t * 28)) / RATE
                 buf[(start + i) % N] += math.sin(2 * math.pi * ph) * math.exp(-t * k) * vol * min(1.0, (long - t) * 40)
             return
-        long, k, low = {"snare": (.2, 20, .55), "hat": (.05, 70, 0.0), "shaker": (.09, 34, .1), "clap": (.16, 24, .4)}[kind]
+        long, k, low = {"snare": (.2, 20, .55), "hat": (.05, 70, 0.0), "shaker": (.09, 34, .1), "clap": (.16, 24, .4), "crash": (1.1, 4.5, .05)}[kind]
         last = 0.0
         for i in range(int(long * RATE)):
             t = i / RATE
@@ -169,108 +173,182 @@ def ship():
     s.save("ship", .13)
 
 
-def starfall(fight):
-    c = ["A:C E G", "F:A C E", "C:E G B", "G:B D A"] * 2 + ["D:F A C", "F:A C E", "A:C E G", "E:Ab B D"] + ["F:A C E", "G:B D A", "A:C E G", "A:C E G"]
-    s = Song(112, 16)
+# --- 지역 곡 ---
+# 지역마다 빠르기, 화음, 악기가 다른 곡을 여러 개 두고 구역마다 바꿔 튼다.
+# 한 곡은 24마디: 가(8) 나(8) 다(8). 다의 앞 네 마디는 북을 덜어 숨을 고르고, 뒤 네 마디에서 다시 몰아친다
+
+def lead(s, chords, motifs, vol, tone, octave=5, first=0, fall=1.4, wet=.35, double=None):
+    """motifs의 하나는 화음 하나(네 박)의 가락: [(화음의 몇째 음, 박)]. 음이 None이면 쉼. 화음 음만 쓰므로 어긋나지 않는다"""
+    for i, c in enumerate(chords):
+        root, rest = chord(c)
+        tones, at_ = [root] + rest, (first + i) * 4.0
+        for k, long in motifs[i % len(motifs)]:
+            if k is not None:
+                n = tones[k % len(tones)]
+                o = octave + k // len(tones) + (1 if NOTE[n] < NOTE[root] else 0) - (1 if NOTE[root] > 6 else 0)
+                s.note(at_, long * .96, hz(n, o), tone, vol, attack=.012, fall=fall, wet=wet, bend=.003)
+                if double:
+                    s.note(at_, long * .96, hz(n, o - 1) * 1.003, double, vol * .6, attack=.012, fall=fall, wet=wet)
+            at_ += long
+
+
+def power(s, chords, steps, vol, first=0, tone="saw", long=.42, octave=3):
+    """근음과 5도를 겹친 두꺼운 화음을 박자에 맞춰 끊어 친다"""
+    for i, c in enumerate(chords):
+        root, rest = chord(c)
+        f = hz(root, octave - (1 if NOTE[root] > 6 else 0))
+        for p in steps:
+            for m, v in ((1, 1), (1.498, .8), (2.004, .7)):
+                s.note((first + i) * 4 + p, long, f * m, tone, vol * v, attack=.005, fall=3.5, wet=.12)
+
+
+def drums(s, first, bars, kit, kick, snare, hat, vol=1.0, fill=True):
+    """kit: (낮은북, 맞받는 북, 잔북). 네 마디마다 마지막 두 박을 몰아친다"""
+    for b in range(bars):
+        at_ = (first + b) * 4
+        last = fill and b % 4 == 3
+        for p in kick:
+            s.drum(at_ + p, kit[0], .95 * vol)
+        for p in snare:
+            if not last or p < 2:
+                s.drum(at_ + p, kit[1], .62 * vol)
+        for i, p in enumerate(hat):
+            s.drum(at_ + p, kit[2], (.24 if i % 2 == 0 else .15) * vol)
+        if last:
+            for k in range(8):
+                s.drum(at_ + 2 + k * .25, "tom" if k % 3 else kit[1], (.32 + .05 * k) * vol)
+        if b % 8 == 0:
+            s.drum(at_, "crash", .5 * vol)
+
+
+# 북을 치는 자리
+DRIVE = ([0, 1, 2, 3], [1, 3], SIXTEENTH)
+BREAK = ([0, .75, 1.5, 2.5], [1, 3], EIGHTH + [1.75, 3.75])
+GALLOP = ([0, .5, .75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3, 3.5, 3.75], [1, 3], EIGHTH)
+ROLL = ([0, .75, 1.5, 2, 2.75, 3.5], [1, 2.25, 3], SIXTEENTH)
+HALF = ([0, 1.5], [2], EIGHTH)
+JIG = ([0, 1.5, 2, 3.5], [1, 3], [i / 3 for i in range(12)])
+
+# 가락의 틀(한 마디씩)
+M1 = [[(4, 1), (3, .5), (4, .5), (5, 1), (3, 1)], [(4, 1.5), (3, .5), (2, 1), (1, 1)], [(3, .5), (4, .5), (5, 1), (6, 1), (4, 1)], [(5, 1.5), (4, .5), (3, 2)]]
+M2 = [[(3, .75), (3, .75), (4, .5), (5, 1), (4, 1)], [(3, .75), (3, .75), (2, .5), (1, 2)], [(4, .75), (4, .75), (5, .5), (7, 1), (5, 1)], [(6, 1), (5, 1), (4, 2)]]
+M3 = [[(1, .5), (2, .5), (3, .5), (4, .5), (5, 2)], [(4, .5), (3, .5), (4, .5), (2, .5), (3, 2)], [(1, .5), (2, .5), (4, .5), (5, .5), (6, 2)], [(7, 1), (5, .5), (6, .5), (4, 2)]]
+M4 = [[(5, 2), (4, 1), (3, 1)], [(4, 3), (None, 1)], [(6, 2), (5, 1), (4, 1)], [(5, 3), (3, 1)]]
+M5 = [[(4, .25), (4, .25), (5, .5), (4, .5), (3, .5), (4, 1), (None, 1)], [(3, .25), (3, .25), (4, .5), (3, .5), (2, .5), (3, 1), (None, 1)],
+      [(5, .25), (5, .25), (6, .5), (5, .5), (4, .5), (5, 1), (6, 1)], [(7, .5), (6, .5), (5, .5), (4, .5), (3, 2)]]
+M6 = [[(3, 1 / 3), (4, 1 / 3), (5, 1 / 3), (6, 1), (5, 2 / 3), (4, 1 / 3), (3, 1)], [(4, 1 / 3), (3, 1 / 3), (4, 1 / 3), (2, 1), (3, 2 / 3), (2, 1 / 3), (1, 1)],
+      [(3, 1 / 3), (4, 1 / 3), (5, 1 / 3), (7, 1), (6, 2 / 3), (5, 1 / 3), (4, 1)], [(5, 2 / 3), (4, 1 / 3), (3, 2 / 3), (4, 1 / 3), (3, 2)]]
+
+A8 = ["A:C E G", "F:A C E", "C:E G B", "G:B D G"] * 2
+# 곡마다: 빠르기, 가·나·다의 화음, 북, 낮은음 자리, 가락 세 개
+SONGS = {
+    # 스타폴 시티: 전자 악기. 네온 거리를 달린다
+    "starfall": [
+        (134, A8, ["D:F A C", "F:A C E", "A:C E G", "E:Ab B D"] * 2, ["F:A C E", "G:B D F", "A:C E G", "A:C E G"] * 2, (DRIVE, DRIVE), (M1, M3, M2)),
+        (146, ["E:G B E", "C:E G B", "D:Gb A D", "B:D Gb A"] * 2, ["C:E G B", "D:Gb A D", "E:G B E", "G:B D G"] * 2, ["A:C E A", "C:E G B", "B:Eb Gb A", "E:G B E"] * 2, (BREAK, DRIVE), (M5, M1, M3)),
+        (124, ["D:F A D", "Bb:D F A", "G:Bb D F", "A:Db E G"] * 2, ["Bb:D F A", "C:E G C", "D:F A D", "F:A C F"] * 2, ["G:Bb D G", "A:Db E G", "Bb:D F A", "A:Db E G"] * 2, (ROLL, BREAK), (M2, M5, M4)),
+    ],
+    # 오숀: 현악기와 피리. 셋으로 쪼개지는 뱃노래의 박자
+    "ohsone": [
+        (120, ["E:G B E", "D:Gb A D", "C:E G C", "D:Gb A D"] * 2, ["G:B D G", "D:Gb A D", "A:C E A", "E:G B E"] * 2, ["C:E G C", "D:Gb A D", "E:G B E", "E:G B E"] * 2, (JIG, JIG), (M6, M4, M6)),
+        (132, ["B:D Gb B", "G:B D G", "A:Db E A", "Gb:A Db Gb"] * 2, ["D:Gb A D", "A:Db E A", "E:G B E", "B:D Gb B"] * 2, ["G:B D G", "A:Db E A", "B:D Gb B", "B:D Gb B"] * 2, (GALLOP, JIG), (M1, M6, M3)),
+        (112, ["A:C E A", "G:B D G", "F:A C F", "E:Ab B E"] * 2, ["F:A C F", "C:E G C", "G:B D G", "D:F A D"] * 2, ["D:F A D", "F:A C F", "E:Ab B D", "A:C E A"] * 2, (JIG, GALLOP), (M4, M6, M2)),
+    ],
+    # 아키츠: 뜯는 현과 큰북. 반음이 섞인 다섯 음
+    "akitsu": [
+        (138, ["D:G A D", "D:Eb G Bb", "G:Bb D G", "A:D Eb A"] * 2, ["Eb:G Bb D", "D:G A D", "Bb:D Eb G", "A:D Eb G"] * 2, ["G:Bb D G", "Eb:G Bb D", "A:D Eb A", "D:G A D"] * 2, (ROLL, GALLOP), (M5, M3, M5)),
+        (152, ["E:F A B", "E:A B E", "A:B E F", "B:E F A"] * 2, ["F:A B E", "E:A B E", "A:B E A", "E:F A B"] * 2, ["A:B E F", "F:A B E", "B:E F A", "E:A B E"] * 2, (GALLOP, ROLL), (M2, M5, M1)),
+        (126, ["G:Ab C D", "G:C D G", "C:D G Ab", "D:G Ab C"] * 2, ["Ab:C D G", "G:C D G", "Eb:G Ab C", "D:G Ab C"] * 2, ["C:D G Ab", "Ab:C D G", "D:G Ab C", "G:C D G"] * 2, (HALF, ROLL), (M3, M2, M5)),
+    ],
+    # 외우주: 합창과 종, 낮은 현. 넓고 무겁다
+    "outer": [
+        (128, ["C:Eb G C", "Ab:C Eb G", "F:Ab C F", "G:B D G"] * 2, ["Ab:C Eb Ab", "Bb:D F Bb", "C:Eb G C", "Eb:G Bb Eb"] * 2, ["F:Ab C F", "Ab:C Eb G", "G:B D F", "C:Eb G C"] * 2, (BREAK, GALLOP), (M4, M3, M1)),
+        (140, ["Gb:A Db Gb", "D:Gb A D", "E:Ab B E", "Db:F Ab B"] * 2, ["A:Db E A", "E:Ab B E", "B:D Gb B", "Gb:A Db Gb"] * 2, ["D:Gb A D", "E:Ab B E", "Db:F Ab B", "Gb:A Db Gb"] * 2, (GALLOP, DRIVE), (M2, M4, M3)),
+    ],
+}
+# 지역의 악기: 가락, 가락을 받치는 소리, 끊어 치는 화음, 낮은음, 잘게 구르는 소리, 평소의 화음, 평소의 가락, 북
+BANDS = {
+    "starfall": ("saw", "square", "saw", "saw", "square", "pad", "square", ("kick", "snare", "hat")),
+    "ohsone": ("fiddle", "flute", "string", "bass", "wood", "string", "flute", ("taiko", "clap", "shaker")),
+    "akitsu": ("pluck", "fiddle", "pluck", "saw", "wood", "flute", "pluck", ("taiko", "clap", "shaker")),
+    "outer": ("choir", "string", "string", "saw", "bell", "choir", "bell", ("taiko", "snare", "hat")),
+}
+
+
+def title(name, number):
+    """첫 곡은 번호 없이 지역 이름만 쓴다"""
+    return name if number == 0 else "%s_%d" % (name, number + 1)
+
+
+def region(name, number, fight):
+    bpm, a, b, d, beats, tunes_ = SONGS[name][number]
+    top, under, chug, low, roll, bed, calm_top, kit = BANDS[name]
+    c = a + b + d
+    s = Song(bpm, 24)
+    third = 1 / 3 if JIG in beats else .25
     if not fight:
-        pads(s, c, .18)
-        bass(s, c, [(0, 0), (1.5, 0), (3, 0)], .3)
-        arp(s, c, [0, None, None, 2, None, None, 3, None], .5, .12, "square", 5, fall=4, wet=.6)
-        s.save("starfall_calm", .13)
+        pads(s, c, .17, 4 if name != "outer" else 3, bed)
+        bass(s, c, [(0, 0), (2.5, 0)], .28, long=1.3)
+        arp(s, c, [0, None, 2, None, 3, None, 1, 4], .5, .1, calm_top, 5, fall=3.5, wet=.6)
+        lead(s, b, M4, .09, calm_top, 5, 8, fall=1.0, wet=.7)
+        drums(s, 0, 24, kit, [0], [], [1.5, 3.5], .35, False)
+        s.save(title(name, number) + "_calm", .125)
         return
-    beat(s, 16, [0, 1, 2, 3], [1, 3], [x + .5 for x in range(4)] + [.25, 2.25])
-    bass(s, c, [(x, int(i % 2)) for i, x in enumerate(EIGHTH)], .34, tone="saw", long=.4)
-    arp(s, c, [0, 2, 3, 2, 1, 2, 3, 4], .25, .09, "square", 5, fall=9)
-    lead = [("E", 0, 1.5), ("D", 0, .5), ("C", 0, 1), ("E", 0, 1), ("A", 0, 1.5), ("G", 0, .5), ("E", 0, 2), ("G", 0, 1.5), ("E", 0, .5), ("D", 0, 1), ("C", 0, 1), ("D", 0, 3), (None, 0, 1)]
-    tune(s, lead, .13, "saw", 5, 16)
-    tune(s, [("F", 0, 2), ("A", 0, 2), ("C", 1, 2), ("A", 0, 2), ("E", 0, 2), ("A", 0, 2), ("Ab", 0, 2), ("B", 0, 2)], .13, "saw", 5, 32)
-    tune(s, [("A", 0, 1.5), ("C", 1, .5), ("A", 0, 2), ("B", 0, 1.5), ("D", 1, .5), ("B", 0, 2), ("A", 0, 6), (None, 0, 2)], .13, "saw", 5, 48)
-    s.save("starfall_fight", .16)
+    drums(s, 0, 8, kit, *beats[0])
+    drums(s, 8, 8, kit, *beats[1])
+    drums(s, 16, 4, kit, *HALF, .85)
+    drums(s, 20, 4, kit, *beats[1], 1.08)
+    steps = [i * third for i in range(round(4 / third))]
+    bass(s, c, [(p, 1 if i % 8 == 6 else 0) for i, p in enumerate(steps) if third < .3 or i % 3 != 1], .4, tone=low, long=third * .92)
+    power(s, a, [0, 1.5, 3], .1, 0, chug)
+    power(s, b, [0, .75, 1.5, 2.5, 3.25], .1, 8, chug)
+    power(s, d, [0, 1, 2, 3], .1, 16, chug, .5)
+    arp(s, c, [0, 2, 3, 4, 3, 2] if third > .3 else [0, 2, 3, 4, 2, 3, 4, 5], third, .055, roll, 5, fall=10, wet=.3)
+    lead(s, a, tunes_[0], .15, top, 5, 0, double=under)
+    lead(s, b, tunes_[1], .16, top, 5, 8, double=under)
+    lead(s, d, tunes_[2], .16, top, 5, 16, double=under)
+    s.save(title(name, number) + "_fight", .21)
 
 
-def ohsone(fight):
-    c = ["E:G B D", "A:Db E G", "C:E G B", "D:Gb A E"] * 2 + ["B:D Gb A", "C:E G B", "G:B D Gb", "D:Gb A E"]
-    s = Song(92, 12)
-    if not fight:
-        pads(s, c, .2)
-        arp(s, c, [0, 2, 3, 4, 3, 2], 1 / 3, .1, "wood", 5, fall=6, wet=.6)
-        bass(s, c, [(0, 0), (2.5, 0)], .28, long=1.2)
-        s.save("ohsone_calm", .13)
-        return
-    beat(s, 12, [0, 1.5, 2.5], [1, 3], EIGHTH, 1.0, ("kick", "tom", "shaker"))
-    bass(s, c, [(0, 0), (.75, 0), (1.5, 1), (2, 0), (2.75, 0), (3.5, 1)], .38)
-    arp(s, c, [4, 3, 2, 3, 1, 2], 1 / 3, .1, "bell", 5, fall=8)
-    tune(s, [("B", 0, 2), ("D", 1, 1), ("B", 0, 1), ("Db", 1, 2), ("A", 0, 2), ("B", 0, 1), ("G", 0, 1), ("E", 0, 2), ("Gb", 0, 3), (None, 0, 1)], .14, "string", 5, 16)
-    tune(s, [("D", 1, 2), ("B", 0, 2), ("C", 1, 2), ("B", 0, 1), ("G", 0, 1), ("B", 0, 2), ("D", 1, 2), ("A", 0, 3), (None, 0, 1)], .14, "string", 5, 32)
-    s.save("ohsone_fight", .16)
+# 지역 보스: 지역의 악기를 그대로 쓰되 더 빠르고 화음이 어둡다
+BOSSES = {
+    "starfall": (156, ["A:C E A", "A:C Eb Gb", "F:A C F", "E:Ab B D"] * 2, ["D:F A D", "F:Ab B D", "A:C E A", "E:Ab B D"] * 2, ["F:A C F", "G:B D F", "Ab:B D F", "A:C E A"] * 2, (DRIVE, GALLOP), (M5, M3, M2)),
+    "ohsone": (144, ["E:G B E", "F:A C E", "E:G Bb Db", "B:Eb Gb A"] * 2, ["C:E G C", "B:Eb Gb A", "E:G B E", "G:Bb Db E"] * 2, ["A:C E A", "F:A C E", "B:Eb Gb A", "E:G B E"] * 2, (GALLOP, ROLL), (M2, M1, M3)),
+    "akitsu": (164, ["D:Eb G A", "D:G A D", "Bb:D Eb G", "A:Bb D Eb"] * 2, ["G:Bb D Eb", "Eb:G A D", "A:D Eb G", "D:Eb G A"] * 2, ["Bb:D Eb A", "A:Bb D G", "Eb:G A D", "D:G A D"] * 2, (GALLOP, ROLL), (M5, M2, M3)),
+    "outer": (150, ["C:Eb G C", "C:Eb Ab C", "F:Ab C F", "G:B D F"] * 2, ["Ab:C Eb Ab", "Bb:D F Ab", "C:Eb Gb A", "G:B D F"] * 2, ["Db:F Ab Db", "C:Eb G C", "B:D F Ab", "G:B D F"] * 2, (ROLL, GALLOP), (M3, M4, M1)),
+}
 
 
-def akitsu(fight):
-    c = ["D:G A D", "D:G A Bb", "Bb:D G A", "A:D Eb G"] * 2 + ["G:Bb D A", "Eb:G Bb D", "A:D Eb G", "D:G A D"] * 2
-    s = Song(118, 16)
-    pluck = [("D", 0, 1), ("Eb", 0, .5), ("D", 0, .5), ("Bb", -1, 1), ("A", -1, 1), ("G", -1, 1.5), ("A", -1, .5), ("D", 0, 2),
-             ("G", 0, 1), ("A", 0, .5), ("G", 0, .5), ("Eb", 0, 1), ("D", 0, 1), ("A", -1, 1), ("Bb", -1, 1), ("A", -1, 2)]
-    if not fight:
-        pads(s, c, .15, 3, "string")
-        for k in (0, 32):
-            tune(s, pluck, .2, "wood", 5, k, fall=3.2, wet=.6, bend=0)
-        for b in range(0, 16, 2):
-            s.drum(b * 4, "taiko", .4)
-        s.save("akitsu_calm", .13)
-        return
-    beat(s, 16, [0, .75, 1.5, 2, 3, 3.5], [1, 3], SIXTEENTH[::2] + [1.75, 3.75], .9, ("taiko", "clap", "shaker"))
-    bass(s, c, [(0, 0), (.5, 0), (1.5, 0), (2, 0), (2.5, 0), (3.5, 1)], .36, tone="saw", long=.35)
-    for k in (0, 16, 32, 48):
-        tune(s, pluck, .17, "string", 5, k, fall=2.6, bend=.003)
-    arp(s, c, [0, 1, 2, 3, 2, 1, 2, 3], .25, .06, "wood", 6, fall=12)
-    s.save("akitsu_fight", .16)
+def boss(name):
+    bpm, a, b, d, beats, tunes_ = BOSSES[name]
+    top, under, chug, low, roll, _bed, _calm, kit = BANDS[name]
+    c = a + b + d
+    s = Song(bpm, 24)
+    drums(s, 0, 8, kit, *beats[0])
+    drums(s, 8, 8, kit, *beats[1])
+    drums(s, 16, 4, kit, *HALF)
+    drums(s, 20, 4, kit, *beats[0], 1.1)
+    bass(s, c, [(x, 1 if i % 8 == 7 else 0) for i, x in enumerate(SIXTEENTH)], .42, tone=low, long=.22)
+    pads(s, c, .08, 4, "choir")
+    power(s, c, [0, .75, 1.5, 2, 2.75, 3.5], .11, 0, chug)
+    arp(s, c, [0, 1, 2, 3, 2, 1, 2, 4], .25, .06, roll, 5, fall=9)
+    for k, (part, motif) in enumerate(((a, tunes_[0]), (b, tunes_[1]), (d, tunes_[2]))):
+        lead(s, part, motif, .17, top, 5, k * 8, double=under)
+    s.save("boss" if name == "starfall" else "boss_" + name, .22)
 
 
-def outer(fight):
-    c = ["C:Eb G Bb", "Ab:C Eb G", "F:Ab C G", "G:C D G"] * 2 + ["Ab:C Eb Bb", "Bb:D F C", "C:Eb G D", "C:Eb G Bb"]
-    s = Song(84, 12)
-    if not fight:
-        pads(s, c, .2, 3, "string")
-        pads(s, c, .1, 5)
-        arp(s, c, [3, None, None, None, 2, None, 4, None], .5, .1, "bell", 6, fall=1.5, wet=.8)
-        s.save("outer_calm", .13)
-        return
-    beat(s, 12, [0, .5, 2, 2.75], [1, 3], SIXTEENTH, 1.0)
-    bass(s, c, [(x, 0) for x in SIXTEENTH if x % 1 != .75], .3, tone="saw", long=.22)
-    arp(s, c, [0, 3, 2, 4, 1, 3, 2, 5], .25, .07, "bell", 5, fall=7, wet=.6)
-    tune(s, [("G", 0, 3), ("Ab", 0, 1), ("G", 0, 2), ("Eb", 0, 2), ("F", 0, 3), ("G", 0, 1), ("D", 0, 4)], .15, "string", 5, 16)
-    tune(s, [("C", 1, 3), ("Bb", 0, 1), ("D", 1, 2), ("Bb", 0, 2), ("G", 0, 3), ("Eb", 0, 1), ("C", 0, 4)], .15, "string", 5, 32)
-    s.save("outer_fight", .16)
-
-
-def boss():
-    c = ["C:Eb G C", "C:Eb Ab C", "F:Ab C F", "G:B D F"] * 2 + ["Ab:C Eb G", "Bb:D F Ab", "C:Eb G Bb", "G:B D F"] * 2
-    s = Song(138, 16)
-    beat(s, 16, [0, .5, 1.5, 2, 2.5, 3.25], [1, 3], SIXTEENTH)
-    for b in range(3, 16, 4):
-        for k, p in enumerate((2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75)):
-            s.drum(b * 4 + p, "tom", .3 + .03 * k)
-    bass(s, c, [(x, 0) for x in SIXTEENTH if x not in (.25, 2.25)], .3, tone="saw", long=.22)
-    pads(s, c, .1, 4, "string")
-    arp(s, c, [0, 1, 2, 3, 2, 1, 2, 4], .25, .08, "square", 5, fall=9)
-    a = [("G", 0, 1), ("C", 1, 1), ("Eb", 1, 1.5), ("D", 1, .5), ("C", 1, 2), ("Ab", 0, 2), ("F", 0, 1), ("Ab", 0, 1), ("C", 1, 1.5), ("Ab", 0, .5), ("B", 0, 2), ("G", 0, 2)]
-    d = [("Eb", 1, 1.5), ("C", 1, .5), ("Ab", 0, 2), ("F", 1, 1.5), ("D", 1, .5), ("Bb", 0, 2), ("Eb", 1, 1), ("D", 1, 1), ("C", 1, 2), ("B", 0, 2), ("D", 1, 2)]
-    for k, line in ((0, a), (16, a), (32, d), (48, d)):
-        tune(s, line, .15, "saw", 5, k)
-    s.save("boss", .17)
-
-
-ALL = {"ship": ship, "boss": boss}
-for f in (starfall, ohsone, akitsu, outer):
-    ALL[f.__name__ + "_calm"] = (f, False)
-    ALL[f.__name__ + "_fight"] = (f, True)
+ALL = {"ship": (ship,)}
+for place, songs in SONGS.items():
+    ALL["boss" if place == "starfall" else "boss_" + place] = (boss, place)
+    for i in range(len(songs)):
+        ALL[title(place, i) + "_calm"] = (region, place, i, False)
+        ALL[title(place, i) + "_fight"] = (region, place, i, True)
 
 
 def run(name):
-    f = ALL[name]
-    f[0](f[1]) if isinstance(f, tuple) else f()
+    ALL[name][0](*ALL[name][1:])
 
 
 if __name__ == "__main__":
-    with Pool(5) as pool:
+    with Pool(9) as pool:
         pool.map(run, sys.argv[1:] or list(ALL), chunksize=1)

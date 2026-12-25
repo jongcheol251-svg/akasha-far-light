@@ -29,6 +29,8 @@ func build() -> void:
 		if entries.is_empty():
 			continue
 		add_label(GROUPS[source], 20, Chart.GOLD, list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if source == "relic":
+			_add_lines(list, entries)
 		for entry in entries:
 			var text := "%s  " % entry["data"]["name"]
 			if source == "relic":
@@ -41,7 +43,7 @@ func build() -> void:
 				holder = HBoxContainer.new()
 				holder.add_theme_constant_override("separation", 12)
 				list.add_child(holder)
-				holder.add_child(Chart.Medal.new(entry["data"]["line"], Offers.icon(app.save.data["hero"] if app.run == null else app.run.state.hero, entry["data"].get("slot", ""))))
+				holder.add_child(Chart.Medal.new(entry["data"]["line"], Offers.icon(app.save.data["hero"] if app.run == null else app.run.state.hero, entry["data"])))
 			var label := add_label(Words.whole(text), 17, Color.WHITE, holder)
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -49,6 +51,18 @@ func build() -> void:
 	if list.get_child_count() == 0:
 		add_label("아직 모은 유물이 없습니다.", 18, Color(0.7, 0.72, 0.78), list)
 	add_button("닫기 (I)", close)
+
+
+## 가진 계열마다 무엇을 하는 계열인지 한 줄
+func _add_lines(list: Container, entries: Array[Dictionary]) -> void:
+	var seen := []
+	for entry in entries:
+		for key: String in [entry["data"]["line"], entry["data"].get("line2", "")]:
+			if key == "" or key in seen:
+				continue
+			seen.append(key)
+			var line: Dictionary = Relics.LINES[key]
+			add_label("%s 계열:  %s" % [line["name"], line["about"]], 15, (line["color"] as Color).lightened(0.25), list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _open_map() -> void:

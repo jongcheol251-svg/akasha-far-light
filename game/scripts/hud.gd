@@ -14,6 +14,11 @@ var _pictures: Dictionary = {}
 ## 칸마다 [직전 대기, 빛남]
 var _cooling: Dictionary = {}
 var _trail: float = 1.0
+## 공격에 맞지 않았는데 줄어든 체력(저주, 기술의 대가, 독). 머리 위로 떠오른다: [수, 남은 시간]
+var _losses: Array[Array] = []
+var _last_hp: float = -1.0
+var _lost: float = 0.0
+var _lost_rest: float = 0.0
 ## 대화창이나 넓은 화면이 떠 있는 동안에는 아무것도 그리지 않는다
 var quiet: bool = false
 var _quits: Array[Button] = []
@@ -100,11 +105,37 @@ func show_result(won: bool) -> void:
 
 func _process(delta: float) -> void:
 	_canvas.queue_redraw()
+	_watch_hp(delta)
 	if quiet or Keys.pad or result_panel.visible:
 		_tip.hide_now()
 		return
 	var busy := game.phase == Game.Phase.FIGHT and not game.enemies.is_empty() and not pause_panel.visible
 	_tip.follow(self, _spots, _canvas.get_local_mouse_position(), busy, delta)
+
+
+const LOSS_TIME := 0.9
+
+func _watch_hp(delta: float) -> void:
+	var hero := game.me.hero
+	for item in _losses:
+		item[1] -= delta
+	_losses = _losses.filter(func(i: Array) -> bool: return i[1] > 0.0)
+	var fell := _last_hp - hero.hp
+	_last_hp = hero.hp
+	_lost_rest = maxf(_lost_rest - delta, 0.0)
+	# 맞아서 줄어든 것은 화면과 소리로 이미 안다
+	if fell > 0.0 and hero.state != Hero.State.HURT and not hero.dead and game.phase == Game.Phase.FIGHT:
+		_lost += fell
+	if _lost >= 1.0 and _lost_rest <= 0.0:
+		_losses.append([roundi(_lost), LOSS_TIME])
+		_lost = 0.0
+		_lost_rest = 0.2
+
+
+func _draw_losses() -> void:
+	for item in _losses:
+		var gone := 1.0 - float(item[1]) / LOSS_TIME
+		_text(_screen_pos(game.me.hero.position + Vector3(0, 2.2 + gone * 0.9, 0)), "체력 -%d" % item[0], 20, Color(0.9, 0.55, 1.0, minf(2.0 - gone * 2.0, 1.0)))
 
 
 ## pos는 글자의 가운데 아래. side가 -1이면 pos에서 오른쪽으로, 1이면 왼쪽으로 쓴다
@@ -134,6 +165,7 @@ func _draw_hud() -> void:
 		return
 	var size := _canvas.size
 	_draw_world_labels(size)
+	_draw_losses()
 	if game.seats.size() > 1:
 		_draw_party(size)
 	_draw_body(size)
@@ -328,6 +360,8 @@ func _draw_world_labels(size: Vector2) -> void:
 		_bar(Rect2(at - Vector2(width * 0.5, 4), Vector2(width, 7)), enemy.hp / enemy.max_hp, Color(1.0, 0.45, 0.2))
 		if enemy.max_armor > 0.0:
 			_bar(Rect2(at - Vector2(width * 0.5, 11), Vector2(width, 6)), enemy.armor / enemy.max_armor, Color(1.0, 0.85, 0.3))
+		if enemy is Foe and enemy.attack == Enemy.Attack.WINDUP and (enemy as Foe).current != null and (enemy as Foe).current.purple() and Lesson.purple_help:
+			_text(at - Vector2(0, 26), "막을 수 없음! SPACE로 피하기", 16, Color(0.85, 0.6, 1.0))
 		if not enemy.statuses.is_empty():
 			_text(at + Vector2(0, 20), Status.summary(enemy), 14, Color(0.8, 0.7, 1.0))
 		var mark := game.hero.mark_of(enemy)

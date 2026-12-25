@@ -95,6 +95,8 @@ const BOSSES := {
 			"doors": [Vector2(-10.5, -12.5), Vector2(0, -8.5), Vector2(10.5, -12.5)], "center": Vector2(0, -3), "start": Vector2(0, 8.5)},
 	],
 	"ohsone": [
+		{"name": "폭풍 방파제", "outer": [Vector2(-14, -11), Vector2(14, -11), Vector2(19, -7), Vector2(19, 6), Vector2(13, 11), Vector2(-13, 11), Vector2(-19, 6), Vector2(-19, -7)],
+			"doors": [Vector2(-19, -1), Vector2(0, -11), Vector2(19, -1)], "center": Vector2(0, -4), "start": Vector2(0, 7)},
 		{"name": "세계뱀의 신전", "outer": [Vector2(-8, -15), Vector2(8, -15), Vector2(15, -10), Vector2(19, -4), Vector2(19, 5), Vector2(15, 11), Vector2(8, 15), Vector2(-8, 15), Vector2(-15, 11), Vector2(-19, 5), Vector2(-19, -4), Vector2(-15, -10)],
 			"shallows": [[Vector2(-14.5, -6), Vector2(-11, -9), Vector2(-8.5, -8), Vector2(-8, -3), Vector2(-7, 1), Vector2(-8, 5), Vector2(-10, 8.5), Vector2(-13, 7), Vector2(-14.5, 1)], [Vector2(14.5, 1), Vector2(13, 7), Vector2(10, 8.5), Vector2(8, 5), Vector2(7, 1), Vector2(8, -3), Vector2(8.5, -8), Vector2(11, -9), Vector2(14.5, -6)]],
 			"doors": [Vector2(-19, 0), Vector2(0, -15), Vector2(19, 0)], "center": Vector2(0, -5), "start": Vector2(0, 10.5)},

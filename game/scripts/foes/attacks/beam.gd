@@ -9,21 +9,21 @@ var _rays: Array[Voxel] = []
 
 func build() -> void:
 	for i in int(spec.get("arms", 1)):
-		add_strip(spec["width"] * 2.0, 0.45)
+		add_filling(spec["width"] * 2.0)
 
 
 func _dirs() -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for i in marks.size():
-		out.append(foe.attack_dir.rotated(Vector3.UP, TAU * i / marks.size()))
+	var arms := int(spec.get("arms", 1))
+	for i in arms:
+		out.append(foe.attack_dir.rotated(Vector3.UP, TAU * i / arms))
 	return out
 
 
 func place_marks(progress: float) -> void:
 	var dirs := _dirs()
-	for i in marks.size():
-		place_strip(marks[i], dirs[i], Arena.ray_length(foe.position, dirs[i], spec["length"]))
-		marks[i].scale.x = 0.25 if progress < 1.0 else 1.0
+	for i in dirs.size():
+		place_filling(i, dirs[i], Arena.ray_length(foe.position, dirs[i], spec["length"]), progress)
 
 
 func fire() -> void:
@@ -33,7 +33,7 @@ func fire() -> void:
 
 func flare() -> void:
 	if _rays.is_empty():
-		for i in marks.size():
+		for i in int(spec.get("arms", 1)):
 			var ray := Voxel.steady("beam", [spec["width"], ceilf(spec["length"])], color(1.0))
 			foe.add_child(ray)
 			_rays.append(ray)

@@ -19,6 +19,10 @@ var speed: float = Balance.POD["ring_speed"]
 var width: float = Balance.POD["ring_width"]
 var damage: float = Balance.POD["ring_damage"]
 var attacker: Object = null
+## 해일이면 밀려가는 방향. 고리 대신 물의 벽으로 보인다
+var flood: Vector3 = Vector3.ZERO
+var _wall: MultiMeshInstance3D
+const WALL := 72
 var _mesh: MeshInstance3D
 ## 2.5D: 바닥의 고리 위에 선 물결
 var _surge: Voxel
@@ -31,7 +35,9 @@ func setup(owner_game: Game, center: Vector3) -> void:
 	_mesh = Shapes.sector(reach, 360.0, Color(0.7, 0.2, 1.0, 0.85), _inner())
 	_mesh.position.y = 0.08
 	add_child(_mesh)
-	if Voxel.ready():
+	if flood != Vector3.ZERO:
+		_raise_wall()
+	elif Voxel.ready():
 		_surge = Voxel.make("surge", [start, limit], Color(0.62, 0.2, 1.0))
 		_surge.set_instance_shader_parameter("even", 1.0)
 		# 기둥 뒤를 비우는 값이 고리마다 다르다
@@ -56,7 +62,10 @@ func _shade() -> Array[Vector2]:
 func tick(delta: float) -> void:
 	reach = minf(reach + speed * delta, limit)
 	var shade := _shade()
-	_mesh.mesh = Shapes.sector_mesh(reach, 360.0, _inner(), shade)
+	if _wall == null:
+		_mesh.mesh = Shapes.sector_mesh(reach, 360.0, _inner(), shade)
+	if _wall != null:
+		_roll_wall(shade)
 	if _surge != null:
 		_surge.at_time((reach - width * 0.5 - start) / maxf(limit - start, 0.1))
 		var mat := _surge.material_override as ShaderMaterial
@@ -68,7 +77,44 @@ func tick(delta: float) -> void:
 	if near and _mesh.material_overlay == null and reach > start + 0.5:
 		game.sfx.play("cue")
 	_mesh.material_overlay = FoeAttack.glow() if near else null
+	if _wall != null:
+		_wall.material_overlay = _mesh.material_overlay
 	done = reach >= limit - Balance.EPS
+
+
+func _raise_wall() -> void:
+	_mesh.visible = false
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
+	multi.mesh = BoxMesh.new()
+	multi.instance_count = WALL * 2
+	var mat := Shapes.material(Color.WHITE)
+	mat.vertex_color_use_as_albedo = true
+	mat.emission_enabled = true
+	mat.emission = Color(0.2, 0.1, 0.45)
+	_wall = MultiMeshInstance3D.new()
+	_wall.multimesh = multi
+	_wall.material_override = mat
+	add_child(_wall)
+	for i in WALL * 2:
+		multi.set_instance_color(i, Color(0.42, 0.3, 0.95) if i < WALL else Color(0.93, 0.95, 1.0))
+	_roll_wall([])
+
+
+## 물마루. 기둥 뒤는 비어 있다
+func _roll_wall(shade: Array[Vector2]) -> void:
+	var middle := Shapes.yaw(flood)
+	var step := deg_to_rad(140.0) / WALL
+	for i in WALL:
+		var turn := middle + (i - WALL * 0.5 + 0.5) * step
+		var at := Vector3(sin(turn), 0, cos(turn)) * (reach - width * 0.5)
+		var spot := position + at
+		var hidden := absf(spot.x) > Arena.half.x + 1.0 or absf(spot.z) > Arena.half.y + 1.0 or shade.any(func(s: Vector2) -> bool: return absf(angle_difference(s.x, turn)) < s.y)
+		var tall := 0.0 if hidden else 1.5 + 0.35 * sin(i * 1.9 + reach * 2.0)
+		var turned := Basis(Vector3.UP, turn)
+		_wall.multimesh.set_instance_transform(i, Transform3D(turned.scaled_local(Vector3(reach * step * 1.05, maxf(tall, 0.001), width)), at + Vector3(0, tall * 0.5, 0)))
+		_wall.multimesh.set_instance_transform(WALL + i, Transform3D(turned.scaled_local(Vector3(reach * step * 0.9, 0.3 if tall > 0.0 else 0.001, width * 0.7)), at + Vector3(0, tall, 0) + turned.z * width * 0.35))
 
 
 ## 몸에 닿는 순간 한 번만 판정한다. 그때 무적이면 피한 것이다.

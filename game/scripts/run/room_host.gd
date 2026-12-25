@@ -53,7 +53,7 @@ func draw_props(hud: Hud) -> void:
 			var size := hud.get_viewport().get_visible_rect().size
 			hud.edge_arrow(prop.position, size, Color(1.0, 0.85, 0.35), 10.0)
 			at = Vector2(clampf(at.x, 150.0, size.x - 150.0), minf(at.y, size.y - 210.0))
-			while tags.any(func(other: Vector2) -> bool: return absf(other.x - at.x) < 200.0 and absf(other.y - at.y) < 66.0):
+			while tags.any(func(other: Vector2) -> bool: return absf(other.x - at.x) < 200.0 and absf(other.y - at.y) < 84.0):
 				at.y += 12.0
 		if is_door:
 			tags.append(at)
@@ -65,3 +65,5 @@ func draw_props(hud: Hud) -> void:
 		hud._text(at, mark + ("F  " if on else "") + prop.label, 20, Color(1.0, 0.85, 0.35) if mark != "" else color)
 		if prop.sub != "":
 			hud._text(at + Vector2(0, 22), prop.sub, 15, color.darkened(0.1))
+		if prop.data.has("about"):
+			hud._text(at + Vector2(0, 22 if prop.sub == "" else 42), prop.data["about"][0], 14, (prop.data["about"][1] as Color).lightened(0.35))

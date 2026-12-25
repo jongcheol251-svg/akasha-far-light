@@ -35,6 +35,7 @@ const ALL := {
 	"spirit": {"cell": Vector2i(60, 84), "middle": 0.709, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"seeker": {"cell": Vector2i(68, 104), "middle": 0.906, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"seeker_mid": {"cell": Vector2i(100, 152), "middle": 1.340, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
+	"leviathan": {"cell": Vector2i(196, 260), "middle": 2.128, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"serpent_mystic": {"cell": Vector2i(148, 192), "middle": 1.537, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"serpent_head": {"cell": Vector2i(84, 116), "middle": 0.985, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"navigator": {"cell": Vector2i(44, 80), "middle": 0.768, "rows": {"idle": [0, 2]}},

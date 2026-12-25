@@ -709,6 +709,26 @@ func make_serpent_head() -> void:
 		add("horn%d" % int(side), box(Vector3(0.1, 0.12, 0.5)), GOLD, Vector3(0.24 * side, 0.26, -0.44), Vector3(24, 0, 0), head)
 
 
+## 대결 장면과 기록에 쓰는 해룡. 싸움터에서는 leviathan.gd가 입체로 그린다
+func make_leviathan() -> void:
+	for i in 14:
+		var a := i * TAU / 14.0
+		add("splash%d" % i, box(Vector3(0.6, 0.3 + 0.2 * (i % 2), 0.25)), Color(0.75, 0.95, 1.0), Vector3(sin(a) * 1.5, 0.15, cos(a) * 1.5), Vector3(0, rad_to_deg(a), 0), null, 0.4)
+	var body := add("body", tube(1.15, 0.95, 1.6), SCALE.darkened(0.1), Vector3(0, 0.8, -0.5), Vector3(-14, 0, 0))
+	var up := add("neck", tube(0.95, 0.75, 1.9), SCALE, Vector3(0, 1.6, 0.05), Vector3(12, 0, 0), body)
+	add("belly", box(Vector3(0.95, 1.7, 0.2)), Color(0.86, 0.88, 0.6), Vector3(0, 0, 0.78), Vector3.ZERO, up)
+	for i in 4:
+		add("fin%d" % i, box(Vector3(0.16, 0.6, 0.8)), Color(0.98, 0.5, 0.32), Vector3(0, -0.7 + i * 0.6, -1.05), Vector3(20, 0, 0), up)
+	var head := add("head", box(Vector3(1.5, 0.85, 1.7)), SCALE.lightened(0.1), Vector3(0, 1.35, 0.5), Vector3(8, 0, 0), up)
+	add("snout", box(Vector3(1.1, 0.55, 0.9)), SCALE.lightened(0.2), Vector3(0, -0.08, 1.15), Vector3.ZERO, head)
+	add("jaw", box(Vector3(1.1, 0.24, 1.8)), Color(0.86, 0.88, 0.6), Vector3(0, -0.6, 0.6), Vector3(18, 0, 0), head)
+	for side: float in [-1.0, 1.0]:
+		add("eye%d" % int(side), box(Vector3(0.14, 0.26, 0.36)), Color(1.0, 0.85, 0.2), Vector3(0.74 * side, 0.2, 0.42), Vector3.ZERO, head, 2.0)
+		add("fang%d" % int(side), box(Vector3(0.13, 0.42, 0.13)), Color(1.0, 1.0, 0.92), Vector3(0.4 * side, -0.4, 1.4), Vector3.ZERO, head)
+		add("horn%d" % int(side), box(Vector3(0.2, 0.22, 1.2)), GOLD, Vector3(0.5 * side, 0.6, -0.8), Vector3(26, 0, 0), head)
+		add("frill%d" % int(side), box(Vector3(1.2, 1.1, 0.12)), Color(0.98, 0.5, 0.32), Vector3(1.1 * side, 0.1, -0.5), Vector3(0, 24 * side, 14 * side), head)
+
+
 # --- 아키츠와 외우주의 적 ---
 
 ## 두 다리와 두 팔이 있는 사람꼴. 돌려주는 값은 몸

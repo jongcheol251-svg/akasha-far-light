@@ -5,7 +5,7 @@ extends Node3D
 
 const SETS := {"starfall": preload("res://scripts/look/starfall_set.gd"), "ohsone": preload("res://scripts/look/ohsone_set.gd"),
 	"akitsu": preload("res://scripts/look/akitsu_set.gd"), "outer": preload("res://scripts/look/outer_set.gd"),
-	"ship": preload("res://scripts/look/ship_set.gd"), "harbor": preload("res://scripts/look/harbor_set.gd")}
+	"ship": preload("res://scripts/look/ship_set.gd"), "harbor": preload("res://scripts/look/harbor_set.gd"), "cosmos": preload("res://scripts/look/cosmos_set.gd")}
 const GRID := 16.0
 const MAX_BURSTS := 20
 ## 상태 이상의 조각: 색, 솟는 빠르기, 중력
@@ -47,6 +47,9 @@ func open_room() -> void:
 	if game.host is RunDirector:
 		var id: String = Regions.ALL[(game.host as RunDirector).state.region]["id"]
 		theme = id if SETS.has(id) else ""
+		# 균열 너머는 어느 지역에서 들어가도 같은 우주다
+		if (game.host as RunDirector).state.room.get("kind", "") == "link":
+			theme = "cosmos"
 	elif game.host is Home:
 		theme = (game.host as Home).side()
 	apply()
@@ -109,6 +112,8 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	var camera := game.camera_rig.camera
+	_lens.dof_blur_far_distance = Balance.CAMERA_DISTANCE * game.camera_rig.wide + 9.0
+	_lens.dof_blur_near_distance = Balance.CAMERA_DISTANCE * game.camera_rig.wide - 7.5
 	for who in game.seats:
 		_follow(who.hero, who.hero._body, who.hero.sheet(), delta, camera)
 		who.shield._disc.visible = not who.shield.in_hand()
@@ -185,7 +190,7 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 	if not prop.has_meta("skin"):
 		var plain := prop.get_children()
 		var person := plain.size() == 1 and plain[0] is MeshInstance3D and (plain[0] as MeshInstance3D).mesh is CapsuleMesh
-		var made: Node3D = null if door or person else _set.dress(prop)
+		var made: Node3D = null if door or person else (Crack.new() if prop.data.get("role", "") == "link" else _set.dress(prop))
 		var console := made != null
 		if not door and not person and not console:
 			_shine(prop, 0.45)

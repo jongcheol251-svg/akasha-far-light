@@ -196,24 +196,35 @@ static func fill(text: String, values: Dictionary = {}) -> String:
 	return Words.josa(text.format(values).format(Words.names()))
 
 
-static func describe(data: Dictionary, entry: Dictionary = {}) -> String:
+## next를 주면 바뀌는 수치를 "20% → 26%"처럼 함께 적는다(레벨 올리기)
+static func describe(data: Dictionary, entry: Dictionary = {}, next: Dictionary = {}) -> String:
 	var values := {}
 	var empty := data.has("zero")
 	for key: String in data.get("show", {}):
 		var spec: Variant = data["show"][key]
 		var number := value(spec, entry)
 		empty = empty and is_zero_approx(number)
-		# abs: 낮추는 수치(음수)를 설명에서 크기만 보여 준다
-		if spec is Dictionary and spec.get("abs", false):
-			number = absf(number)
-		if spec is Dictionary and spec.get("flat", false):
-			number *= FLAT_SCALE
-		if spec is Dictionary and spec.get("percent", false):
-			values[key] = "%s%%" % String.num(number * 100.0, 1).trim_suffix(".0")
-		else:
-			values[key] = String.num(number, 1).trim_suffix(".0")
+		values[key] = _written(spec, number)
+		if not next.is_empty():
+			var after := _written(spec, value(spec, next))
+			if after != values[key]:
+				values[key] += " → " + after
 	# 아직 강화하지 않은 장비는 "0% 늘어납니다" 대신 zero를 보여 준다
 	return fill(String(data["zero"] if empty else data.get("desc", "")), values)
+
+
+static func _written(spec: Variant, number: float) -> String:
+	if not spec is Dictionary:
+		return String.num(number, 1).trim_suffix(".0")
+	# abs: 낮추는 수치(음수)를 설명에서 크기만 보여 준다
+	if spec.get("abs", false):
+		number = absf(number)
+	if spec.get("flat", false):
+		number *= FLAT_SCALE
+	if spec.get("percent", false):
+		return "%s%%" % String.num(number * 100.0, 1).trim_suffix(".0")
+	# 1보다 작은 수는 레벨마다 조금씩 오르므로 둘째 자리까지 적는다
+	return String.num(number, 2 if number < 1.0 and spec.has("pom") else 1).trim_suffix(".0")
 
 
 # --- 사건 ---

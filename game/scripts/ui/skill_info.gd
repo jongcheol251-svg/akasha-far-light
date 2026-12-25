@@ -62,7 +62,7 @@ static func _item(hero: Hero, source: String, entry: Dictionary) -> Dictionary:
 			note += " · %s" % Offers.RARITY_NAMES[entry["rarity"]]
 		if entry["level"] > 1:
 			note += " · 레벨 %d" % entry["level"]
-		return {"name": data["name"], "note": note, "text": Mods.describe(data, entry), "color": Relics.LINES[data["line"]]["color"], "line": data["line"], "icon": Offers.icon(hero.id, data.get("slot", ""))}
+		return {"name": data["name"], "note": note, "text": Mods.describe(data, entry), "color": Relics.LINES[data["line"]]["color"], "line": data["line"], "icon": Offers.icon(hero.id, data)}
 	var text := Mods.describe(data, entry) if source != "pact" else Pacts.describe(entry["id"]).replace("\n\n", "  ")
 	return {"name": data["name"], "note": SOURCES[source], "text": text, "color": Chart.GOLD, "line": "part", "icon": ""}
 

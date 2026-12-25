@@ -212,6 +212,16 @@ ICONS = {
     "line_venom": ("common", [at(drop("#e2a6ff"), 64, 62, 1.6), circle(54, 76, 8, W)]),
     "line_frost": ("common", [line("M64 12 V116 M19 38 L109 90 M109 38 L19 90", W, 12), circle(64, 64, 14, "#a8e6ff")]),
     "line_swift": ("common", [path("M20 24 L58 64 L20 104 L38 64 Z", "#ffcf7a"), path("M58 24 L112 64 L58 104 L78 64 Z")]),
+    # 기술에 붙지 않는 유물이 하는 일(offers.gd의 MARKS)
+    "mark_power": ("common", [at(sword(96, W, "#ffd27a", 9), 48, 70, 1, 0), line("M92 104 V40", "#ffb054", 13), path("M92 14 L118 48 H66 Z", "#ffb054")]),
+    "mark_burst": ("common", [path("M64 6 L76 40 L106 20 L92 52 L124 62 L92 76 L108 108 L76 90 L64 122 L52 90 L20 108 L36 76 L4 62 L36 52 L22 20 L52 40 Z", "#ffb054"), circle(64, 64, 19)]),
+    "mark_foe": ("common", [path("M64 14 C98 14 110 38 108 62 C107 76 98 82 96 88 V104 H32 V88 C30 82 21 76 20 62 C18 38 30 14 64 14 Z"), circle(46, 60, 12, "#5a2a78"), circle(82, 60, 12, "#5a2a78"), line("M54 90 V104 M74 90 V104", "#5a2a78", 6)]),
+    "mark_guard": ("common", [at(shield(W, "#5cc6ff"), 64, 63, 1.35)]),
+    "mark_heart": ("common", [path("M64 112 C20 80 12 60 14 42 C17 20 48 14 64 38 C80 14 111 20 114 42 C116 60 108 80 64 112 Z", "#ff6b7d"), line("M34 44 C36 34 42 32 48 34", W, 8)]),
+    "mark_speed": ("common", [path("M44 16 H78 V62 L112 78 C120 82 120 98 112 100 H44 Z"), path("M44 90 H118 V104 H44 Z", "#ffcf7a"), line("M8 36 H32 M4 60 H30 M10 84 H32", "#ffcf7a", 9)]),
+    "mark_call": ("common", [at(path("M0 -34 L10 -11 L35 -9 L16 8 L22 33 L0 20 L-22 33 L-16 8 L-35 -9 L-10 -11 Z", "#ffd95e"), 64, 64, 1.5)]),
+    "mark_coin": ("common", [at(coin("#ffd95e", "#7a5200"), 44, 78, 1.35), at(coin("#ffe9a0", "#7a5200"), 88, 48, 1.1)]),
+    "mark_curse": ("common", [path("M64 10 C104 10 118 44 112 74 C106 104 84 118 64 118 C44 118 22 104 16 74 C10 44 24 10 64 10 Z", "#8a5cff"), line("M64 10 L54 40 L74 58 L56 82 L66 118", "#ffd0ff", 8)]),
     # 개조 부품 카드: 톱니바퀴
     "line_part": ("common", [at(gear(50, 8, W, "#0e2433"), 64, 64), circle(64, 64, 9, "#ffd27a")]),
     "line_far": ("common", [path("M64 6 L76 52 L122 64 L76 76 L64 122 L52 76 L6 64 L52 52 Z")]),

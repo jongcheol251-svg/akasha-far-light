@@ -227,13 +227,13 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	var at: Vector3 = foe.position
 	var distance := Shapes.flat_distance(at, p)
 	match spec["type"]:
-		"summon", "ring", "bomb", "shot":
+		"summon", "ring", "bomb", "shot", "tide", "raise":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
 		"leap":
 			return distance < spec["start"] + 1.0
 		"fan":
 			return distance < spec["range"] + 0.9
-		"beam", "charge":
+		"beam", "charge", "slam":
 			var reach: float = spec["length"] if spec.has("length") else spec["speed"] * spec["active"]
 			var to := p - at
 			to.y = 0.0
@@ -258,7 +258,7 @@ func _avoid_attack(p: Vector3) -> bool:
 		_hold(&"guard", false)
 		_hold(&"attack", false)
 		var away := _away_from(foe.position)
-		if spec["type"] in ["beam", "charge"]:
+		if spec["type"] in ["beam", "charge", "slam"]:
 			away = foe.attack_dir.rotated(Vector3.UP, PI * 0.5)
 			if away.dot(p - foe.position) < 0.0:
 				away = -away

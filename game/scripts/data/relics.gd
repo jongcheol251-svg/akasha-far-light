@@ -6,16 +6,16 @@ extends RefCounted
 ## 자료가 범위로만 준 등급 값(예: 희귀 1.3~1.5배)은 가운데 값을 썼다  # 자체
 
 const LINES := {
-	"storm": {"name": "번개", "color": Color(1.0, 0.92, 0.35)},
-	"tide": {"name": "파도", "color": Color(0.3, 0.6, 1.0)},
-	"bond": {"name": "결속", "color": Color(0.9, 0.9, 1.0)},
-	"mirage": {"name": "환영", "color": Color(1.0, 0.55, 0.8)},
-	"debt": {"name": "채무", "color": Color(0.9, 0.25, 0.25)},
-	"edge": {"name": "검기", "color": Color(0.5, 0.95, 0.6)},
-	"venom": {"name": "독주", "color": Color(0.7, 0.35, 0.9)},
-	"frost": {"name": "서리", "color": Color(0.6, 0.9, 1.0)},
-	"swift": {"name": "신속", "color": Color(1.0, 0.75, 0.3), "special": true},
-	"far": {"name": "먼 빛", "color": Color(0.75, 0.6, 1.0), "special": true},
+	"storm": {"name": "번개", "about": "여러 적에게 튀는 번개", "color": Color(1.0, 0.92, 0.35)},
+	"tide": {"name": "파도", "about": "적을 밀쳐 벽에 부딪히게", "color": Color(0.3, 0.6, 1.0)},
+	"bond": {"name": "결속", "about": "피해를 막고 탄환을 튕기기", "color": Color(0.9, 0.9, 1.0)},
+	"mirage": {"name": "환영", "about": "적을 약화시키고 체력 채우기", "color": Color(1.0, 0.55, 0.8)},
+	"debt": {"name": "채무", "about": "잠시 뒤 터지는 큰 피해", "color": Color(0.9, 0.25, 0.25)},
+	"edge": {"name": "검기", "about": "치명타와 따라붙는 화살", "color": Color(0.5, 0.95, 0.6)},
+	"venom": {"name": "독주", "about": "맞을수록 쌓이는 독", "color": Color(0.7, 0.35, 0.9)},
+	"frost": {"name": "서리", "about": "적을 느리게 얼리기", "color": Color(0.6, 0.9, 1.0)},
+	"swift": {"name": "신속", "about": "더 빠른 움직임과 공격", "color": Color(1.0, 0.75, 0.3), "special": true},
+	"far": {"name": "먼 빛", "about": "저주를 견디면 축복이 되는 유물", "color": Color(0.75, 0.6, 1.0), "special": true},
 }
 const SLOTS := {"attack": "기본 공격", "q": "Q 기술", "magic": "막기 반격", "dash": "대쉬", "call": "지원 요청"}
 
@@ -70,7 +70,7 @@ const ALL := {
 		"on": [{"event": "call", "do": "grant", "data": {"time": 15.0, "stats": [{"stat": "damage", "add": "d"}]}}]},
 	"storm_bounce": {"line": "storm", "tier": 2, "name": "번개 가지", "needs": [["storm_attack", "storm_magic"]],
 		"desc": "튀는 번개가 적 {d}명에게 더 옮겨 갑니다.",
-		"show": {"d": {"rarity": [2, 4, 6, 8], "rank": [0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4]}},
+		"show": {"d": {"rarity": [2, 4, 6, 8], "level": 1}},
 		"stats": [{"stat": "chain_jumps", "flat": "d"}]},
 	"storm_double": {"line": "storm", "tier": 2, "name": "메아리 낙뢰", "needs": [["storm_q", "storm_dash", "storm_call"]],
 		"desc": "낙뢰가 {c}의 확률로 한 번 더 떨어져 {d}의 피해를 줍니다.",
@@ -418,7 +418,7 @@ const ALL := {
 		"stats": [{"stat": "damage_taken", "add": "d", "when": {"hp_below": 0.4}}]},
 	"venom_drink": {"line": "venom", "tier": 2, "name": "샘가의 건배",  # 자체
 		"desc": "치료 장치가 체력을 {d} 더 회복시켜 줍니다. 치료 장치나 휴식 구역에 들를 때마다 모든 피해가 3%씩 늘어납니다.",
-		"show": {"d": {"rarity": [0.5, 0.65, 0.8, 0.95], "percent": true}},
+		"show": {"d": {"rarity": [0.5, 0.65, 0.8, 0.95], "level": 0.1, "percent": true}},
 		"stats": [{"stat": "fountain_heal", "add": "d"}, {"stat": "damage", "add": {"base": -0.03, "stack": 0.03}}],
 		"on": [{"event": "room_start", "when": {"room": ["fountain", "rest"]}, "do": "stack"}]},
 	"venom_vintage": {"line": "venom", "tier": 2, "name": "잘 익은 비축주",  # 자체
@@ -476,7 +476,7 @@ const ALL := {
 		"desc": "{나감} 모든 피해가 {d} 늘어나고, 받는 피해가 10% 줄어듭니다.",
 		"show": {"d": {"rarity": [0.1, 0.2, 0.3, 0.4], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"shield_out": true}}, {"stat": "damage_taken", "add": -0.1, "when": {"shield_out": true}}]},
-	"frost_touch": {"line": "frost", "tier": 2, "name": "살얼음 외피",
+	"frost_touch": {"line": "frost", "tier": 2, "name": "살얼음 외피", "levels": false,
 		"desc": "피해를 준 적에게 서리를 한꺼번에 10번 입힙니다.",
 		"show": {},
 		"on": [{"event": "hurt", "cooldown": 0.5, "do": "status", "who": "attacker", "status": "chill", "stacks": 10}]},
@@ -711,36 +711,36 @@ const ALL := {
 		"desc": "모든 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.1, 0.15, 0.2, 0.25], "level": 0.03, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d"}]},
 	"far_attack_bless": {"line": "far", "tier": 1, "name": "별의 날", "pickable": false,  # 자체
-		"desc": "기본 공격의 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.35, 0.52, 0.7, 0.7], "percent": true}},
+		"desc": "기본 공격의 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.35, 0.52, 0.7, 0.7], "level": 0.05, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}]},
 	"far_q_bless": {"line": "far", "tier": 1, "name": "별의 궤적", "pickable": false,  # 자체
-		"desc": "{Q}의 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.45, 0.67, 0.9, 0.9], "percent": true}},
+		"desc": "{Q}의 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.45, 0.67, 0.9, 0.9], "level": 0.07, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}]},
 	"far_magic_bless": {"line": "far", "tier": 1, "name": "별의 메아리", "pickable": false,  # 자체
-		"desc": "막기 반격의 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.35, 0.52, 0.7, 0.7], "percent": true}},
+		"desc": "막기 반격의 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.35, 0.52, 0.7, 0.7], "level": 0.05, "percent": true}},
 		"stats": [{"stat": "magic_damage", "add": "d"}]},
 	"far_dash_bless": {"line": "far", "tier": 1, "name": "별의 꼬리", "pickable": false,  # 자체
-		"desc": "대쉬로 주는 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.5, 0.75, 1.0, 1.0], "percent": true}},
+		"desc": "대쉬로 주는 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.5, 0.75, 1.0, 1.0], "level": 0.08, "percent": true}},
 		"stats": [{"stat": "dash_damage", "add": "d"}]},
 	"far_fresh_bless": {"line": "far", "tier": 1, "name": "첫 별빛", "pickable": false,  # 자체
-		"desc": "다치지 않은 적에게 주는 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.4, 0.6, 0.8, 0.8], "percent": true}},
+		"desc": "다치지 않은 적에게 주는 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.4, 0.6, 0.8, 0.8], "level": 0.06, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"undamaged": true}}]},
 	"far_back_bless": {"line": "far", "tier": 1, "name": "뒤편의 빛", "pickable": false,  # 자체
-		"desc": "적의 등 뒤에서 주는 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.7, 1.05, 1.4, 1.4], "percent": true}},
+		"desc": "적의 등 뒤에서 주는 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.7, 1.05, 1.4, 1.4], "level": 0.1, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"back": true}}]},
 	"far_vital_bless": {"line": "far", "tier": 1, "name": "차오르는 별", "pickable": false,  # 자체
-		"desc": "최대 체력이 {d} 늘어납니다.", "show": {"d": {"rarity": [35, 52, 70, 70]}},
+		"desc": "최대 체력이 {d} 늘어납니다.", "show": {"d": {"rarity": [35, 52, 70, 70], "level": 6}},
 		"stats": [{"stat": "max_hp", "flat": "d"}]},
 	"far_fortune_bless": {"line": "far", "tier": 1, "name": "길잡이 별", "pickable": false,  # 자체
-		"desc": "희귀 등급 유물이 나올 확률이 {d}, 영웅 등급이 나올 확률이 10% 늘어납니다.", "show": {"d": {"rarity": [0.15, 0.2, 0.25, 0.25], "percent": true}},
+		"desc": "희귀 등급 유물이 나올 확률이 {d}, 영웅 등급이 나올 확률이 10% 늘어납니다.", "show": {"d": {"rarity": [0.15, 0.2, 0.25, 0.25], "level": 0.03, "percent": true}},
 		"stats": [{"stat": "rare_chance", "flat": "d"}, {"stat": "epic_chance", "flat": 0.1}]},
 	"far_riches_bless": {"line": "far", "tier": 1, "name": "금빛 성운", "pickable": false,  # 자체
-		"desc": "크레딧과 기록 조각, 부품을 {d} 더 많이 얻습니다.", "show": {"d": {"rarity": [0.4, 0.6, 0.8, 0.8], "percent": true}},
+		"desc": "크레딧과 기록 조각, 부품을 {d} 더 많이 얻습니다.", "show": {"d": {"rarity": [0.4, 0.6, 0.8, 0.8], "level": 0.06, "percent": true}},
 		"stats": [{"stat": "credit_gain", "add": "d"}, {"stat": "shard_gain", "add": "d"}, {"stat": "part_gain", "add": "d"}]},
 	"far_rest_bless": {"line": "far", "tier": 1, "name": "잔잔한 빛", "pickable": false,  # 자체
-		"desc": "전투를 마칠 때마다 체력을 {d} 회복합니다.", "show": {"d": {"rarity": [5, 7.5, 10, 10]}},
+		"desc": "전투를 마칠 때마다 체력을 {d} 회복합니다.", "show": {"d": {"rarity": [5, 7.5, 10, 10], "level": 1}},
 		"stats": [{"stat": "room_heal", "flat": "d"}]},
-	"far_revive_bless": {"line": "far", "tier": 1, "name": "되돌아오는 빛", "pickable": false, "needs_blessing": true,  # 자체
+	"far_revive_bless": {"line": "far", "tier": 1, "name": "되돌아오는 빛", "pickable": false, "levels": false, "needs_blessing": true,  # 자체
 		"desc": "긴급 소생을 1번 더 쓸 수 있습니다.",
 		"on": [{"event": "room_start", "do": "reward", "revive": 1, "once": true}]},
 }

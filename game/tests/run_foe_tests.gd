@@ -88,7 +88,7 @@ func _t_purple() -> void:
 	_check(specs.size() >= 15, "보라색 공격을 모두 찾음: %d" % specs.size())
 	for item: Array in specs:
 		var spec: Dictionary = item[1]
-		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0]}[spec["type"]]
+		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0], "tide": [3.0, 7.0]}[spec["type"]]
 		for distance: float in spots:
 			for pace: float in [1.0, 1.4]:
 				for dodge: bool in [true, false]:
@@ -126,7 +126,7 @@ func _purple_case(kind: String, spec: Dictionary, distance: float, pace: float, 
 			game.input.pressed[&"dash"] = true
 		elif i == press + 12:
 			game.input.held.clear()
-			if spec["type"] == "ring":
+			if spec["type"] in ["ring", "tide"]:
 				game.lisha.position = spot
 		_step()
 		var on: bool = foe.attacks[0]._cued
@@ -167,8 +167,8 @@ func _ready_attack(kind: String, index: int, mid: bool) -> Foe:
 	var spec: Dictionary = data["attacks"][index]
 	var distance := 2.5
 	match spec["type"]:
-		"leap", "vanish", "bomb", "blink", "shelter", "summon":
-			distance = 4.0
+		"leap", "vanish", "bomb", "blink", "shelter", "summon", "raise":
+			distance = 5.0 if spec["type"] == "raise" else 4.0
 		"charge", "shot", "beam":
 			distance = 3.5
 		"explode":

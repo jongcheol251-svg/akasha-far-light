@@ -1,10 +1,12 @@
 class_name Music
 extends Node
-## 배경 음악. 지금 어디에 있는지 보고 곡을 고른다. 지역 곡은 평소와 전투를 함께 틀어 두고 소리 크기만 옮긴다.
+## 배경 음악. 지금 어디에 있는지 보고 곡을 고른다. 지역마다 곡이 여러 개라 구역을 옮길 때마다 바뀐다. 지역 곡은 평소와 전투를 함께 틀어 두고 소리 크기만 옮긴다.
 ## 곡은 studio/tools/make-music.py가 만든다(임시). 화면이 없는 시험에서는 소리를 내지 않는다
 
 const FOLDER := "res://assets/music/%s.wav"
 const LOUD := -9.0
+## 지역마다 준비된 곡의 수
+const SONGS := {"starfall": 3, "ohsone": 3, "akitsu": 3, "outer": 2}
 const QUIET := -60.0
 ## 곡이 바뀌는 시간과 전투로 넘어가는 시간(초)
 const SWAP := 1.4
@@ -34,10 +36,12 @@ func _ready() -> void:
 static func choose(run: RunDirector, game: Game) -> Array:
 	if game == null or run == null:
 		return ["ship", false]
+	var region: String = Regions.ALL[run.state.region]["id"]
 	var fighting := game.phase == Game.Phase.FIGHT and not game.waves.is_cleared()
 	if run.state.room.get("kind", "") == "boss" and (fighting or game.phase == Game.Phase.STARTING):
-		return ["boss", true]
-	return [Regions.ALL[run.state.region]["id"], fighting]
+		return ["boss" if run.state.region == 0 else "boss_" + region, true]
+	var number: int = run.state.visited % int(SONGS[region]) + 1
+	return [region if number == 1 else "%s_%d" % [region, number], fighting]
 
 
 func _process(delta: float) -> void:

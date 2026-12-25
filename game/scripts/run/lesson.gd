@@ -7,6 +7,10 @@ const DONE_TIME := 0.9
 const READ_TIME := 8.0
 const WIDTH := 326.0
 
+## 보라색 공격을 준비하는 적 위에 '막을 수 없음'을 띄우는가. PURPLE_RUNS번째 탐사까지만
+static var purple_help: bool = false
+const PURPLE_RUNS := 5
+
 var game: Game
 var save: Save
 var steps: Array[Dictionary] = []
@@ -21,6 +25,7 @@ var _walked: float = 0.0
 func _init(owner_game: Game, owner_save: Save) -> void:
 	game = owner_game
 	save = owner_save
+	purple_help = int(save.data["stats"]["runs"]) < PURPLE_RUNS
 	var seen: Dictionary = save.data["seen"]
 	# 이 안내가 생기기 전부터 하던 사람은 이미 안다
 	if int(save.data["stats"]["runs"]) > 0 and not seen.has("lesson"):

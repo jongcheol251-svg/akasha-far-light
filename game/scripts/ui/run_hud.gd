@@ -13,9 +13,10 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	var lines: Array[String] = []
 	if state.debt > 0:
 		var pledge := run.collateral()
-		lines.append("%s 보스 뒤 갚을 외상 %d" % [Regions.ALL[state.debt_due]["name"], state.debt])
+		lines.append("외상 %d 크레딧" % state.debt)
+		lines.append("%s의 보스를 쓰러뜨리면 갚습니다" % run.due_name(state.debt_due))
 		if state.credits < state.debt and not pledge.is_empty():
-			lines.append("담보: %s" % pledge["data"]["name"])
+			lines.append("모자라면 잃을 유물: %s" % pledge["data"]["name"])
 	for pact in state.mods.of_source("pact"):
 		lines.append("계약: %s" % Pacts.gain_of(pact["id"])["name"])
 		lines.append("대가: %s" % Pacts.cost_of(pact["id"])["name"])
@@ -35,6 +36,7 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	hud._text(Vector2(corner - much - 34, 41), "크레딧", 15, Chart.SOFT, null, 1)
 	for i in lines.size():
 		hud._text(Vector2(corner, 68 + i * 23), lines[i], 16, Chart.TITLE, null, 1)
+	_draw_curses(hud, state, Vector2(corner, 80 + lines.size() * 23))
 	if run.can_call():
 		var at := Vector2(size.x * 0.5 + 232, size.y - 112)
 		hud.draw_slot(at, "common", {"key": "R", "name": "지원 요청", "icon": "call", "left": 0.0, "full": 1.0, "off": state.call < 1.0, "bright": state.call >= 4.0})
@@ -62,6 +64,33 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		var parts := run.notice.split("\n")
 		for i in parts.size():
 			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + down + i * 34), parts[i], 27, Chart.TITLE, Chart.serif())
+
+
+## 먼 빛의 저주: 무엇을 견디는 중인지, 전투가 몇 번 남았는지, 끝나면 무엇이 되는지
+static func _draw_curses(hud: Hud, state: RunState, at: Vector2) -> void:
+	for entry in state.mods.of_source("relic"):
+		if entry["data"]["line"] != "far" or entry["left"] <= 0:
+			continue
+		var tone: Color = Relics.LINES["far"]["color"]
+		var what := Mods.fill(entry["data"]["desc"])
+		what = what.substr(what.find("동안 ") + 3)
+		var then: Dictionary = Relics.ALL.get(entry.get("then", entry["data"].get("then", "")), {})
+		var rows: Array = [["저주  " + String(entry["data"]["name"]), 17, tone.lightened(0.3)], [what, 14, Color.WHITE],
+			["전투 %d번 뒤 축복 '%s'(으)로" % [entry["left"], then.get("name", "")], 14, Chart.SOFT]]
+		var wide := 0.0
+		for row: Array in rows:
+			wide = maxf(wide, hud.font.get_string_size(row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, row[1]).x)
+		hud.plate(Rect2(at.x - wide - 14, at.y - 6, wide + 24, 86), Color(0.09, 0.05, 0.2, 0.82), Color(tone, 0.8))
+		for i in rows.size():
+			hud._text(Vector2(at.x, at.y + 15 + i * 21), Words.josa(rows[i][0]), rows[i][1], rows[i][2], null, 1)
+		# 남은 전투마다 별 하나. 견딘 것은 빈 자리로 남는다
+		for i in int(entry["data"]["encounters"]):
+			var spot := Vector2(at.x - 6 - i * 17, at.y + 70)
+			if i < entry["left"]:
+				Chart.star(hud._canvas, spot, 7.0)
+			else:
+				hud._canvas.draw_arc(spot, 4.0, 0.0, TAU, 12, Color(tone, 0.5), 1.2, true)
+		at.y += 98
 
 
 ## 왼쪽 위: 지역 이름과 지나온 구역. 지역의 층마다 별 하나, 마지막 붉은 별이 보스다

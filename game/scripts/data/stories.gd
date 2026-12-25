@@ -42,7 +42,7 @@ const ALL := {
 		{"who": "오래된 구조 신호", "shape": "box", "text": "떠내려온 부표가 구조 신호를 되풀이합니다. 신호가 출발한 날짜는 수십 년 전입니다.", "choices": [
 			{"title": "신호에 답한다", "text": "지원 게이지가 2칸 차고, 다음에 얻는 유물의 등급이 오릅니다.", "give": [{"type": "call", "amount": 2}, {"type": "mod", "id": "bright_thread"}]},
 			{"title": "부표를 뜯어 쓴다", "text": "부품 35개를 받습니다.", "give": {"type": "part", "amount": 35}},
-			{"title": "좌표를 적어 둔다", "text": "80 크레딧을 받고, 다음 전투 구역에서 연결 지대로 가는 문을 반드시 찾습니다.", "give": [{"type": "credits", "amount": 80}, {"type": "promise", "what": "link"}]},
+			{"title": "좌표를 적어 둔다", "text": "80 크레딧을 받고, 다음 전투 구역에 먼 빛으로 가는 공간의 균열이 반드시 나타납니다.", "give": [{"type": "credits", "amount": 80}, {"type": "promise", "what": "link"}]},
 			{"title": "바람에 답장을 싣는다", "text": "지원 게이지가 4칸 차고, 60 크레딧을 받습니다.", "hero": "robin", "give": [{"type": "call", "amount": 4}, {"type": "credits", "amount": 60}]}]}],
 	"akitsu": [
 		{"who": "은퇴한 항해사", "text": "낡은 간판 아래에서 항해사가 옛 지도를 접고 있습니다.", "choices": [

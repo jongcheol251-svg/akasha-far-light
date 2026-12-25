@@ -27,6 +27,7 @@ const LIST := [
 	["cook", "make_person", [Color(0.36, 0.22, 0.16), Color(0.86, 0.84, 0.78), Color(0.95, 0.45, 0.2), "cook"], PERSON, 1.0, 0.6, 1.95],
 	["crab", "make_crab", [], FOE, 1.0, 1.35, 1.2], ["crab_mid", "make_crab", [], FOE, 1.5, 2.05, 1.8], ["corpse", "make_corpse", [], FOE, 1.0, 0.95, 1.9],
 	["spirit", "make_spirit", [], FOE, 1.0, 0.85, 1.8], ["seeker", "make_seeker", [], FOE, 1.0, 1.0, 2.3], ["seeker_mid", "make_seeker", [], FOE, 1.5, 1.5, 3.4],
+	["leviathan", "make_leviathan", [], FOE, 1.0, 3.0, 5.4],
 	["serpent_mystic", "make_mystic", [], FOE, 1.0, 2.2, 3.9], ["serpent_head", "make_serpent_head", [], FOE, 1.0, 1.2, 2.5],
 	["navigator", "make_person", [Color(0.82, 0.82, 0.84), Color(0.2, 0.3, 0.5), Color(0.92, 0.75, 0.35), "navigator"], PERSON, 1.0, 0.6, 1.95],
 	["katana", "make_katana", [], FOE, 1.0, 1.5, 1.9], ["katana_mid", "make_katana", [], FOE, 1.5, 2.2, 2.8],

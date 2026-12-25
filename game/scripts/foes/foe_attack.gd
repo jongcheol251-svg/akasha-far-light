@@ -169,6 +169,19 @@ func place_strip(mark: MeshInstance3D, dir: Vector3, length: float) -> void:
 	mark.scale = Vector3(1, 1, maxf(length, 0.01))
 
 
+## 옅은 띠(닿는 범위 그대로)와, 그 안에서 앞으로 차오르는 진한 띠 한 쌍. 끝까지 차면 공격이 나온다
+func add_filling(width: float) -> void:
+	add_strip(width, 0.22)
+	add_strip(width, 0.6)
+
+
+## i번째 쌍을 놓는다
+func place_filling(i: int, dir: Vector3, length: float, progress: float) -> void:
+	place_strip(marks[i * 2], dir, length)
+	place_strip(marks[i * 2 + 1], dir, length * clampf(progress, 0.0, 1.0))
+	marks[i * 2 + 1].position.y = 0.07
+
+
 func hurt(from: Vector3, kind: String = "melee") -> String:
 	var tags: Array[String] = [kind]
 	if spec.get("unblockable", false):

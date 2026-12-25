@@ -204,6 +204,8 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 		color = LEGEND_COLOR
 	if data.get("slot", "") != "":
 		note += " · " + Relics.SLOTS[data["slot"]]
+	else:
+		note += " · " + MARKS[mark(data)]
 	var text := Mods.describe(data, offer.merged({"data": data}))
 	if offer.has("then"):
 		var bless: Dictionary = Relics.ALL[offer["then"]]
@@ -212,13 +214,47 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 		text += "\n지금 가진 '%s'을(를) 대신합니다." % Relics.ALL[offer["replace"]]["name"]
 	if offer["level"] > 1:
 		text += "\n레벨 %d" % offer["level"]
-	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "kind": data["line"], "icon": icon(state.hero, data.get("slot", ""))}
+	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "kind": data["line"], "icon": icon(state.hero, data)}
 
 
-## 유물이 바꾸는 기술의 그림. 막기 반격은 막기, 칸이 없는 유물은 빈 문자열
-static func icon(hero: String, slot: String) -> String:
+## 기술에 붙지 않는 유물이 하는 일. 그림(glyph/mark_이름)과 카드의 글에 쓴다
+const MARKS := {"power": "항상 피해 증가", "burst": "저절로 나가는 공격", "foe": "적을 약하게", "guard": "항상 방어", "heart": "체력",
+	"speed": "항상 빠르게", "call": "지원 요청", "coin": "보상", "curse": "저주"}
+const MARK_STATS := {
+	"heart": ["heal", "max_hp", "revive_ratio", "fountain_heal", "room_heal"], "guard": ["damage_taken", "dodge", "hurt_invuln"],
+	"coin": ["credit_gain", "shard_gain", "part_gain", "rare_chance", "epic_chance"], "call": ["call_gain", "call_start"],
+	"speed": ["move_speed", "dash_count", "dash_distance", "attack_speed", "throw_cooldown", "guard_cooldown", "hover_time", "throw_speed"],
+	"foe": ["weak_time", "weak_dealt", "hangover_speed", "hangover_max", "hangover_interval", "chill_speed", "jolt_keep", "debt_repeat", "debt_power"],
+}
+const MARK_WORKS := {
+	"heart": ["heal", "rally"], "guard": ["cancel", "slow_shots"], "coin": ["reward", "extra_level", "crop"], "call": ["gauge"],
+	"foe": ["status", "spread", "shove", "echo"], "burst": ["area", "arrows", "field", "chain", "shatter", "collect"],
+}
+
+
+static func mark(data: Dictionary) -> String:
+	if data["line"] == "far" and data.get("pickable", true):
+		return "curse"
+	for spec: Dictionary in data.get("stats", []):
+		for name: String in MARK_STATS:
+			if spec["stat"] in MARK_STATS[name]:
+				return name
+	for spec: Dictionary in data.get("on", []):
+		if spec["event"] == "death":
+			return "heart"
+		if spec["event"] == "call" or spec["event"] == "dash_end":
+			return "call" if spec["event"] == "call" else "speed"
+		for name: String in MARK_WORKS:
+			if spec["do"] in MARK_WORKS[name]:
+				return "heart" if spec.has("revive") else name
+	return "power"
+
+
+## 유물의 그림: 바꾸는 기술의 그림(막기 반격은 막기), 기술에 붙지 않으면 하는 일의 그림
+static func icon(hero: String, data: Dictionary) -> String:
+	var slot: String = data.get("slot", "")
 	if slot == "":
-		return ""
+		return "res://assets/icons/glyph/mark_%s.png" % mark(data)
 	return "res://assets/icons/glyph/%s_%s.png" % ["common" if slot in ["dash", "call"] else hero, "guard" if slot == "magic" else slot]
 
 

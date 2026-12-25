@@ -3,6 +3,7 @@ extends Enemy
 ## 감염 경비 드론: 거리를 유지하며 직선탄
 
 var _aim: Node3D
+var _fill: MeshInstance3D
 
 
 func build() -> void:
@@ -12,15 +13,17 @@ func build() -> void:
 	body.add_child(paint(Shapes.box(Vector3(0.15, 0.15, 0.3), Color(0.2, 0.2, 0.2), Vector3(0, 1.0, 0.42))))
 	_aim = Node3D.new()
 	var length: float = Balance.DRONE["range"]
-	_aim.add_child(Shapes.instance(_line_mesh(length), Shapes.material(Color(1, 0.1, 0.1, 0.7), true),
-		Vector3(0, 0.8, length * 0.5)))
+	_aim.add_child(Shapes.instance(_line_mesh(length), Shapes.material(Color(1, 0.1, 0.1, 0.22), true),
+		Vector3(0, 0.05, length * 0.5)))
+	_fill = Shapes.instance(_line_mesh(1.0), Shapes.material(Color(1, 0.1, 0.1, 0.6), true))
+	_aim.add_child(_fill)
 	add_child(_aim)
 	update_telegraph()
 
 
 func _line_mesh(length: float) -> BoxMesh:
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.08, 0.04, length)
+	mesh.size = Vector3(float(Balance.DRONE["shot_radius"]) * 2.0, 0.03, length)
 	return mesh
 
 
@@ -69,3 +72,7 @@ func react(_hit: Combat.Hit) -> void:
 func update_telegraph() -> void:
 	_aim.visible = not dead and attack == Attack.WINDUP
 	_aim.rotation.y = Shapes.yaw(attack_dir)
+	# 띠가 끝까지 차오르면 쏜다
+	var reach: float = float(Balance.DRONE["range"]) * clampf(attack_time / float(Balance.DRONE["windup"]), 0.02, 1.0)
+	_fill.scale.z = reach
+	_fill.position = Vector3(0, 0.07, reach * 0.5)

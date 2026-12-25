@@ -129,8 +129,11 @@ func _apply_to_hero(hit: Hit) -> String:
 		if hit.tags.has("fire") and lisha.statuses.has("wet"):
 			hit.amount *= WET_FIRE
 		hit.amount = game.mods.stat("damage_taken", game.world_stat("enemy_damage", hit.amount, ctx), ctx)
+	var guarding := lisha.is_blocking()
 	var outcome := lisha.receive(hit)
 	var result: String = outcome["result"]
+	if watched and result == "hit" and guarding and hit.tags.has("unblockable"):
+		game.event("unguarded", ctx)
 	# 회피와 무효는 때린 쪽에서 맞힌 것으로 센다(같은 공격이 다시 판정되지 않는다)
 	if result == "ignored" or result == "dodged":
 		return result
