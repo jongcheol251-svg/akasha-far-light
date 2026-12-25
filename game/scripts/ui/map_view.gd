@@ -5,8 +5,8 @@ extends Control
 signal hovered(id: int)
 signal picked(id: int)
 
-const BACK := Color(0.09, 0.08, 0.16)
-const LINE := Color(0.42, 0.4, 0.58)
+const BACK := Chart.NIGHT
+const LINE := Color(0.62, 0.58, 0.62)
 const GOAL := Color(1.0, 0.85, 0.35)
 const PLACE := 15.0
 
@@ -55,6 +55,10 @@ func place(node: Dictionary) -> Vector2:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACK)
+	for i in 90:
+		var a := absi(hash(i * 11 + 3))
+		draw_circle(Vector2(float(a % 1009) / 1009.0, float(a / 1009 % 997) / 997.0) * size, 0.7 + float(a % 3) * 0.3, Color(0.85, 0.88, 1.0, 0.18 + 0.25 * float(a % 7) / 7.0))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(Chart.GOLD, 0.4), false, 1.2)
 	if run.state.region == 3:
 		_draw_outer()
 		return

@@ -14,7 +14,7 @@ func build() -> void:
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 18)
 	box.add_child(head)
-	add_label("%s  %d번 구역" % [Regions.ALL[run.state.region]["name"], run.state.number], 24, Color(1.0, 0.9, 0.55), head)
+	add_label("%s  %d번 구역" % [Regions.ALL[run.state.region]["name"], run.state.number], 24, Chart.TITLE, head)
 	add_button("가진 유물 (I)", _open_mods, head)
 	add_button("닫기 (M)", close, head)
 	var body := HBoxContainer.new()
@@ -30,8 +30,8 @@ func build() -> void:
 	side.custom_minimum_size = Vector2(300, 0)
 	side.add_theme_constant_override("separation", 10)
 	body.add_child(side)
-	_title = add_label("", 21, Color(1.0, 0.9, 0.55), side)
-	_about = add_label("", 17, Color(0.85, 0.88, 0.95), side)
+	_title = add_label("", 22, Chart.TITLE, side)
+	_about = add_label("", 17, Chart.SOFT, side)
 	for label: Label in [_title, _about]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -41,6 +41,11 @@ func build() -> void:
 
 
 func _describe(id: int) -> void:
+	_tell(id)
+	_about.text = Words.whole(_about.text)
+
+
+func _tell(id: int) -> void:
 	var state := run.state
 	if state.region == 3:
 		_title.text = "외우주"

@@ -124,7 +124,7 @@ func draw(hud: Hud, size: Vector2, chat: bool) -> void:
 	for i in feed.size():
 		var line: Dictionary = feed[i]
 		var fade: float = minf(line["left"], 1.0)
-		var at := Vector2(24, size.y - 130 - (feed.size() - 1 - i) * 24)
+		var at := Vector2(24, size.y - 138 - (feed.size() - 1 - i) * 24)
 		var who := "%s  " % line["who"]
 		hud._canvas.draw_string_outline(hud.font, at, who + line["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.8 * fade))
 		hud._canvas.draw_string(hud.font, at, who, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.75, 0.4, fade))

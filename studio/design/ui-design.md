@@ -1,6 +1,6 @@
 # 화면 디자인 기준과 시안
 
-작성: 2026-12-25. 사용자 요청으로 실제 게임의 대화창과 화면을 조사하고 시안 네 가지를 만들었다. **어떤 시안으로 갈지는 사용자가 정한다. 정하기 전에는 게임에 넣지 않는다.**
+작성: 2026-12-25. 사용자 요청으로 실제 게임의 대화창과 화면을 조사하고 시안 네 가지를 만들었다. **[확정] B 별자리 항해도에 C의 인물 색을 더한다**(2026-12-25 사용자). 게임에 넣은 모습은 5절.
 
 ## 1. 지금 화면의 문제
 | 문제 | 보이는 곳 |
@@ -54,13 +54,37 @@
 ### 총책임자의 추천
 **B를 바탕으로 하고, 이름표와 고른 선택지에 C처럼 인물의 색을 쓴다.** 제목과 뜻이 이어지는 것은 B뿐이고, 약한 부분인 인물의 개성을 C의 색이 채운다. 모두 선과 면으로 그리므로 그림을 따로 기다리지 않아도 된다.
 
-## 5. 고른 뒤에 할 일
-1. 글꼴. 지금은 Windows에 든 맑은 고딕을 빌려 쓴다. 다른 컴퓨터에서 모양이 바뀔 수 있어 게임에 넣어 나눌 수 있는 글꼴이 필요하다. 시안에는 본고딕과 본명조(둘 다 무료, 게임에 넣을 수 있는 OFL 사용권)를 썼다. 내려받으려면 사용자의 승인이 필요하다.
-2. 공용 모양(`scripts/ui/screen.gd`)을 바꾸고 대화 → 전투 → 유물 → 제목 → 나머지 화면 순서로 옮긴다.
-3. 화면마다 시험(`run_meta_tests`, `run_flow_tests`)과 촬영으로 확인한다. 겉모습만 바꾸므로 균형은 바뀌지 않는다. 유물 카드를 읽는 순서가 달라지면 고르는 데 걸리는 시간은 플레이로 본다.
+## 5. 게임에 넣은 모습
+### 글꼴
+무료이고 게임에 넣어 나눠 줄 수 있는 한글 글꼴 11가지를 남색 바탕에서 비교했다(`ui-mockups/compare_fonts.jpg`).
+
+| 쓰는 곳 | 글꼴 | 고른 까닭 |
+|---|---|---|
+| 제목, 이름, 큰 글 | **함렛** | 옛 활자 느낌이면서 가는 획도 두꺼워 어두운 바탕에서 끊기지 않는다. 본명조와 나눔명조는 가로획이 가늘어 작은 화면에서 흐려진다 |
+| 대사, 설명, 숫자 | **프리텐다드** | 12~14px에서 가장 또렷하고 폭이 좁아 설명이 덜 길어진다. 본고딕을 바탕으로 숫자와 영문을 다듬은 글꼴이다 |
+
+마루 부리는 모양이 좋지만 사용권 원문을 확인하지 못했고 드문 글자가 빠져 있어 뺐다. 오르빗도 드문 글자가 깨진다. 두 글꼴의 사용권(OFL)은 `game/assets/fonts/`에 함께 두고 만든 사람들 화면에서도 볼 수 있다.
+
+### 규칙
+| 항목 | 내용 |
+|---|---|
+| 색 | `scripts/ui/chart.gd`에 모았다. 바탕은 남색, 선과 제목은 금색. 새 화면은 색을 직접 적지 않고 여기서 가져온다 |
+| 인물의 색 | 이름표, 초상화 뒤의 고리, 고른 선택지, 전투 화면의 초상화 테두리에만 쓴다. 넓은 면에는 쓰지 않는다 |
+| 고른 것 | 색이 차고, 선이 밝아지고, 별이 붙는다 |
+| 대화 | 인물은 왼쪽 아래에 크게, 이름표는 창의 위쪽 선에, 선택지는 창 오른쪽 위에 쌓는다. 화면 아무 곳이나 눌러 넘긴다. 대화 중에는 전투 정보를 숨긴다 |
+| 유물 카드 | 별자리와 기술 아이콘, 이름, 종류, 효과 순서. 어느 기술에 붙는지 그림으로 먼저 보인다 |
+| 전투 | 체력은 왼쪽 아래, 기술은 가운데 아래의 둥근 칸, 지나온 구역은 왼쪽 위의 별자리, 크레딧은 오른쪽 위. 기술 이름은 싸우지 않을 때만 보인다 |
+
+겉모습만 바꿨다. 피해, 시간, 확률은 그대로라 균형은 다시 재지 않았다.
+
+### 직접 보고 정할 것
+- 유물 셋을 견주는 속도가 전보다 빠른지
+- 전투 중 기술 이름을 숨긴 것이 괜찮은지
+- 1080p보다 작은 창에서 가장 작은 글이 읽히는지
 
 ## 6. 출처
 - 게임 화면: [Hades의 Steam 상점](https://store.steampowered.com/app/1145360/Hades/)과 표에 적은 다른 게임들의 Steam 상점 공식 화면. 보기만 했고 프로젝트에 저장하지 않았다.
 - [Hades II의 읽기 문제를 다룬 글](https://nex-3.com/blog/hades-ii-has-a-legibility-problem/)
 - 페르소나와 메타포의 감독이 말한 메뉴 제작의 어려움: [GamesRadar](https://www.gamesradar.com/games/jrpg/persona-director-and-jrpg-veteran-says-the-amazing-menus-in-metaphor-refantazio-were-really-annoying-to-make-just-as-persona-5s-were-impossible-to-read-at-first), [PC Gamer](https://www.pcgamer.com/games/rpg/persona-series-director-says-atluss-flashy-menus-are-actually-really-annoying-to-design)
 - 접근성 지침: [XAG 101 글](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101), [XAG 102 밝기 차이](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102), [XAG 104 자막](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/104)
+- 글꼴: [함렛](https://fonts.google.com/specimen/Hahmlet), [함렛 원본](https://github.com/hyper-type/hahmlet), [프리텐다드](https://github.com/orioncactus/pretendard)

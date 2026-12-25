@@ -8,15 +8,15 @@ var _note: Label
 
 
 func build() -> void:
-	add_label("조작 바꾸기", 30, Color(1.0, 0.9, 0.55))
-	_note = add_label("", 18, Color(0.85, 0.88, 0.95))
+	add_title("조작 바꾸기")
+	_note = add_label("", 18, Chart.SOFT)
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 8)
 	box.add_child(grid)
 	for title: String in ["", "키보드·마우스", "게임패드", "", "키보드·마우스", "게임패드"]:
-		add_label(title, 15, Color(0.65, 0.7, 0.8), grid)
+		add_label(title, 15, Chart.DIM, grid)
 	for item: Array in Keys.LIST:
 		add_label(item[1], 19, Color.WHITE, grid).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var button := add_button("", _wait.bind(item[0]), grid)

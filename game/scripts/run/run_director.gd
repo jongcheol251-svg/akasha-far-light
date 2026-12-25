@@ -1174,7 +1174,7 @@ func _pick_upgrade(done: Callable) -> void:
 		give({"type": "credits"}, done)
 		return
 	ui.ask({"title": "개조 부품", "guard": PICK_GUARD, "options": ids.map(func(id: String) -> Dictionary:
-			return {"title": Upgrades.ALL[id]["name"], "note": "개조", "text": Mods.describe(Upgrades.ALL[id])}),
+			return {"title": Upgrades.ALL[id]["name"], "note": "개조", "line": Portraits.color("louis"), "text": Mods.describe(Upgrades.ALL[id])}),
 		"on_pick": func(i: int) -> void:
 			Companions.count(save, "louis", 1)
 			change_mods(func() -> void: state.mods.attach("upgrade", ids[i]))
@@ -1192,7 +1192,7 @@ func _pick_level(amount: int, done: Callable) -> void:
 		owned.append(pool.pop_at(state.rng.randi_range(0, pool.size() - 1)))
 	ui.ask({"title": "공명석: 레벨을 %d 올릴 유물을 고르세요" % amount, "guard": PICK_GUARD, "options": owned.map(func(e: Dictionary) -> Dictionary:
 			var next := e.merged({"level": e["level"] + amount}, true)
-			return {"title": e["data"]["name"], "note": "레벨 %d → %d" % [e["level"], next["level"]], "text": Mods.describe(e["data"], next)}),
+			return {"title": e["data"]["name"], "note": "레벨 %d → %d" % [e["level"], next["level"]], "line": Relics.LINES[e["data"]["line"]]["color"], "icon": Offers.icon(state.hero, e["data"].get("slot", "")), "text": Mods.describe(e["data"], next)}),
 		"on_pick": func(i: int) -> void:
 			change_mods(func() -> void: owned[i]["level"] += amount)
 			if done.is_valid():

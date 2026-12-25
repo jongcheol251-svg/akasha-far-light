@@ -26,4 +26,4 @@ func fill() -> void:
 					changed()],
 				["사용", level > 0 and not on, func() -> void:
 					MetaRules.equip_form(save, id)
-					changed()]], Color(1.0, 0.9, 0.55) if on else Color.WHITE)
+					changed()]], Chart.TITLE if on else Color.WHITE)

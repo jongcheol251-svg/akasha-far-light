@@ -38,7 +38,7 @@ func _companion(who: String) -> void:
 	var level := Companions.level(save, who)
 	var bar := "●".repeat(level) + "○".repeat(Companions.MAX_LEVEL - level)
 	add_label("호감도 %s" % bar, 20, Color(1.0, 0.65, 0.7))
-	add_label("지금: %s" % Companions.PERKS[who][level], 17, Color(0.85, 0.88, 0.95))
+	add_label("지금: %s" % Companions.PERKS[who][level], 17, Chart.SOFT)
 	if level < Companions.MAX_LEVEL:
 		add_label("다음: %s" % Companions.PERKS[who][level + 1], 17, MetaScreen.DIM)
 		add_label(Companions.DEEDS[who], 15, MetaScreen.DIM)
@@ -106,9 +106,6 @@ func _gift(who: String) -> void:
 		return
 	save.write()
 	received = Keepsakes.ALL[item]["name"] if item != "" else ""
-	for child in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
-	buttons.clear()
+	clear()
 	build()
 	focus_first()

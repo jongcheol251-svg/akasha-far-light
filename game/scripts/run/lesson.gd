@@ -134,7 +134,7 @@ func draw(hud: Hud) -> void:
 		wide = maxf(wide, hud.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x)
 	var good := _done > 0.0
 	var tone := Color(0.5, 1.0, 0.65) if good else Color(1.0, 0.86, 0.45)
-	hud.plate(Rect2(16, 16, wide + 32, 48 + lines.size() * 26), Color(0.05, 0.06, 0.11, 0.85), Color(tone, 0.8))
-	hud._canvas.draw_string(hud.font, Vector2(32, 42), "잘하셨습니다" if good else "조작 안내  %d / %d" % [at + 1, steps.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tone)
+	hud.plate(Rect2(16, 100, wide + 32, 48 + lines.size() * 26), Color(0.05, 0.06, 0.11, 0.85), Color(tone, 0.8))
+	hud._canvas.draw_string(hud.font, Vector2(32, 126), "잘하셨습니다" if good else "조작 안내  %d / %d" % [at + 1, steps.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tone)
 	for i in lines.size():
-		hud._canvas.draw_string(hud.font, Vector2(32, 68 + i * 26), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19)
+		hud._canvas.draw_string(hud.font, Vector2(32, 152 + i * 26), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19)

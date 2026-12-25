@@ -55,7 +55,7 @@ func show_title() -> void:
 		body += "\n더 새로운 버전에서 저장한 기록이라, 이번에는 저장되지 않습니다."
 	elif save.restored:
 		body += "\n저장 파일이 손상되어 바로 전 기록으로 되돌렸습니다."
-	screens.ask({"title": "AKASHA", "title_size": 64, "body": body, "options": options, "focus": 1, "on_pick": func(i: int) -> void: options[i]["do"].call()})
+	screens.ask({"title": "AKASHA", "look": "title", "body": body, "options": options, "focus": 1, "on_pick": func(i: int) -> void: options[i]["do"].call()})
 
 
 func _new_game() -> void:

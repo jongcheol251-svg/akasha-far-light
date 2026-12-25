@@ -5,6 +5,8 @@ extends Screen
 const MAX_WIDTH := 960.0
 ## 카드 말고 제목, 설명, 아래 단추가 차지하는 높이
 const REST_HEIGHT := 280.0
+const CARD_MARGIN := 18
+const CARD_EDGE := 12
 
 var request: Dictionary = {}
 
@@ -15,13 +17,25 @@ func build() -> void:
 	guard = request.get("guard", 0.0)
 	if request.has("who"):
 		speak(request["who"], request.get("mood", "neutral"), request["title"], request["body"])
+	elif request.get("look", "") == "title":
+		_lay_title()
 	else:
-		add_label(request.get("title", ""), request.get("title_size", 30), Color(1.0, 0.9, 0.55))
+		add_title(request.get("title", ""))
 	if request.get("body", "") != "" and not request.has("who"):
-		var body := add_label(request["body"], 20, Color(0.85, 0.88, 0.95))
-		if body.get_combined_minimum_size().x > MAX_WIDTH:
+		var body := add_label(request["body"], 20, Chart.SOFT)
+		if request.get("look", "") == "title":
+			body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			body.add_theme_font_override("font", Chart.serif())
+			body.add_theme_font_size_override("font_size", 24)
+			var gap := Control.new()
+			gap.custom_minimum_size.y = 22
+			box.add_child(gap)
+		elif body.get_combined_minimum_size().x > MAX_WIDTH:
 			body.custom_minimum_size.x = MAX_WIDTH
 			body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if request.get("talk", false):
+		_lay_talk()
+		return
 	var options: Array = request.get("options", [])
 	var cards := options.any(func(o: Dictionary) -> bool: return o.get("text", "") != "" or o.get("note", "") != "")
 	var holder: Container = box
@@ -36,23 +50,84 @@ func build() -> void:
 		scroll.follow_focus = true
 		scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		scroll.add_child(grid)
+		# 고른 카드의 빛이 잘리지 않을 만큼 둘레를 비운다
+		var edge := MarginContainer.new()
+		for side: String in ["left", "right", "top", "bottom"]:
+			edge.add_theme_constant_override("margin_" + side, CARD_EDGE)
+		edge.add_child(grid)
+		scroll.add_child(edge)
 		box.add_child(scroll)
 		holder = grid
+	elif _side != null:
+		holder = _side
 	for i in options.size():
 		_add_option(options[i], i, cards, holder)
 	if scroll != null:
 		# 카드가 많으면 카드만 굴리고, 아래 단추는 언제나 화면 안에 둔다
-		var need := holder.get_combined_minimum_size()
+		var need := holder.get_combined_minimum_size() + Vector2.ONE * CARD_EDGE * 2.0
 		var room := get_viewport_rect().size.y - REST_HEIGHT
 		scroll.custom_minimum_size = Vector2(need.x + (16.0 if need.y > room else 0.0), minf(need.y, room))
+	if cards:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 14)
+		box.add_child(row)
+		_add_rest(row)
+		for button: Button in row.get_children():
+			button.custom_minimum_size.x = 260
+	else:
+		_add_rest(null)
+
+
+## 이야기만 이어지는 대화: 단추 대신 창 아래 구석의 작은 안내. 창 아무 곳이나 눌러도 넘어간다
+func _lay_talk() -> void:
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_END
+	line.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	line.add_theme_constant_override("separation", 10)
+	box.add_child(line)
+	add_button(request["options"][0]["title"], _pick.bind(0), line)
+	_add_rest(line)
+	for button in buttons:
+		button.add_theme_font_size_override("font_size", 16)
+		for state: String in ["normal", "hover", "focus", "pressed"]:
+			var style: ChartBox = button.get_theme_stylebox(state).duplicate()
+			style.content_margin_left = 34
+			style.content_margin_right = 20
+			style.content_margin_top = 4
+			style.content_margin_bottom = 4
+			if state == "normal":
+				style.top.a = 0.0
+				style.bottom.a = 0.0
+				style.edge.a = 0.0
+			button.add_theme_stylebox_override(state, style)
+	for part: Control in [_shade, _panel]:
+		part.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and guard <= 0.0:
+				_pick(0))
+
+
+## 제목 화면: 밤하늘 왼쪽에 게임 이름과 차림표
+func _lay_title() -> void:
+	_shade.color.a = 0.0
+	_panel.reparent(self, false)
+	_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_panel.resized.connect(func() -> void: _panel.position = Vector2(92, (size.y - _panel.size.y) * 0.5))
+	_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	box.add_theme_constant_override("separation", 5)
+	var label := add_label(request["title"], 96, Chart.TITLE)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.add_theme_constant_override("line_spacing", 0)
+
+
+func _add_rest(parent: Container) -> void:
 	if request.has("reroll"):
 		add_button(request.get("reroll_text", "다시 뽑기"), func() -> void:
 			var action: Callable = request["reroll"]
 			screens.close()
-			action.call())
+			action.call(), parent)
 	if can_cancel:
-		add_button(request["cancel"], close)
+		add_button(request["cancel"], close, parent)
 
 
 func focus_first() -> void:
@@ -68,34 +143,59 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 	button.disabled = not option.get("enabled", true)
 	if not card:
 		button.custom_minimum_size = Vector2(320, 0)
+		if _side != null or request.get("look", "") == "title":
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.add_theme_font_override("font", Chart.serif())
+			button.add_theme_font_size_override("font_size", 19)
+		if request.get("look", "") == "title":
+			button.add_theme_stylebox_override("normal", ChartBox.line(Color(0, 0, 0, 0), Color(0, 0, 0, 0)))
+			button.add_theme_stylebox_override("disabled", ChartBox.line(Color(0, 0, 0, 0), Color(0, 0, 0, 0)))
 		return
+	var many: int = request["options"].size()
+	var relic := option.has("line")
 	# 얼굴 그림이 왼쪽을 차지하는 대화창에서는 카드 넷이 한 줄에 들어가게 좁힌다
-	button.custom_minimum_size = Vector2(186 if request.has("who") and request["options"].size() > 3 else 230, 250)
+	button.custom_minimum_size = Vector2(180 if request.has("who") and many > 3 else (264 if relic and many < 5 else (212 if many > 4 else 236)), 396 if relic else 214)
+	var tone: Color = Portraits.color(request["who"]) if request.has("who") else Chart.GOLD
+	button.add_theme_stylebox_override("normal", ChartBox.plate(Color(Chart.GOLD, 0.42), 16, false))
+	button.add_theme_stylebox_override("disabled", ChartBox.plate(Color(Chart.GOLD, 0.16), 16, false))
+	var over := ChartBox.plate(Color(tone, 0.85), 16, false)
+	button.add_theme_stylebox_override("hover", over)
+	button.add_theme_stylebox_override("pressed", over)
+	var chosen := ChartBox.plate(tone, 16)
+	chosen.glow = true
+	chosen.top = chosen.top.lerp(tone, 0.12)
+	button.add_theme_stylebox_override("focus", chosen)
 	var inner := VBoxContainer.new()
-	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, CARD_MARGIN)
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_theme_constant_override("separation", 8)
+	inner.add_theme_constant_override("separation", 7)
 	button.add_child(inner)
-	var dim := Color(0.55, 0.57, 0.62) if button.disabled else Color.WHITE
-	var parts := [[option.get("note", ""), 15, option.get("color", Color(1.0, 0.85, 0.45)) * dim],
-		[option["title"], 22, dim], [option.get("text", ""), 16, Color(0.8, 0.84, 0.9) * dim],
-		["\n".join(Words.notes(option.get("text", ""))), 13, Color(0.6, 0.66, 0.78) * dim]]
+	var dim := Color(0.58, 0.58, 0.66) if button.disabled else Color.WHITE
+	if relic:
+		inner.add_child(Chart.Emblem.new(option["title"], option["line"], option.get("icon", "")))
+	var parts := _parts(option)
 	for part: Array in parts:
-		if part[0] == "":
-			continue
-		var label := add_label(Words.whole(part[0]), part[1], part[2], inner)
+		var label := add_label(Words.whole(part[0]), part[1], part[2] * dim, inner)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if part[3]:
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# 카드의 높이를 글에 맞춘다
-	button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, _height(parts, button.custom_minimum_size.x - 24.0) + 36.0)
+	button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, _height(parts, button.custom_minimum_size.x - CARD_MARGIN * 2.0) + CARD_MARGIN * 2.0 + (155.0 if relic else 0.0))
+
+
+## 카드에 들어갈 글 [글, 크기, 색, 왼쪽 맞춤인가]
+func _parts(option: Dictionary) -> Array:
+	var out := [[option["title"], 22, Chart.TEXT, false], [option.get("note", ""), 15, option.get("color", Chart.GOLD), false],
+		[option.get("text", ""), 16, Chart.SOFT, true], ["\n".join(Words.notes(option.get("text", ""))), 14, Chart.DIM, true]]
+	return out.filter(func(part: Array) -> bool: return part[0] != "")
 
 
 static func _height(parts: Array, width: float) -> float:
-	var font := shared_theme().default_font
 	var out := 0.0
 	for part: Array in parts:
-		if part[0] != "":
-			out += font.get_multiline_string_size(Words.whole(part[0]), HORIZONTAL_ALIGNMENT_CENTER, width, part[1]).y + 10.0
+		var font := Chart.serif() if part[1] >= 22 else Chart.body()
+		out += font.get_multiline_string_size(Words.whole(part[0]), HORIZONTAL_ALIGNMENT_LEFT, width, part[1]).y + 10.0
 	return out
 
 

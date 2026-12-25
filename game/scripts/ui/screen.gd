@@ -10,16 +10,21 @@ var buttons: Array[Button] = []
 var _shade: ColorRect
 var _panel: PanelContainer
 var _face: TextureRect = null
+var _ring: Ring = null
+var _name: PanelContainer = null
+## 대화창의 오른쪽 위에 쌓이는 선택지
+var _side: VBoxContainer = null
 ## Esc로 닫을 수 있는가. 닫을 때 부를 것
 var can_cancel: bool = true
 var on_close: Callable = Callable()
 ## 전투 중에 저절로 뜨는 화면에서, 연타하던 입력이 바로 고르지 않도록 막는 시간(초)
 var guard: float = 0.0
-static var _theme: Theme
-## 대화창이 화면 옆과 아래에서 떨어진 거리, 얼굴 그림의 크기
-const TALK_SIDE := 48.0
-const TALK_BOTTOM := 24.0
-const FACE_SIZE := 360.0
+## 대화창이 화면 옆과 아래에서 떨어진 거리, 얼굴 그림의 크기, 얼굴이 있을 때 창이 시작하는 곳
+const TALK_SIDE := 56.0
+const TALK_BOTTOM := 40.0
+const FACE_SIZE := 348.0
+const FACE_LEFT := 34.0
+const TALK_LEFT := 322.0
 
 
 func build() -> void:
@@ -28,56 +33,41 @@ func build() -> void:
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	theme = shared_theme()
+	theme = Chart.theme()
 	_shade = ColorRect.new()
-	_shade.color = Color(0.02, 0.03, 0.05, 0.72)
+	_shade.color = Color(0.015, 0.02, 0.07, 0.68)
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_shade)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	_panel = PanelContainer.new()
 	center.add_child(_panel)
 	box = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 12)
 	_panel.add_child(box)
 
 
-static func shared_theme() -> Theme:
-	if _theme != null:
-		return _theme
-	_theme = Theme.new()
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Malgun Gothic", "맑은 고딕"])
-	_theme.default_font = font
-	_theme.default_font_size = 20
-	_theme.set_stylebox("panel", "PanelContainer", _style(Color(0.08, 0.09, 0.13, 0.97), 24))
-	_theme.set_stylebox("normal", "Button", _style(Color(0.17, 0.2, 0.28), 12))
-	_theme.set_stylebox("hover", "Button", _style(Color(0.26, 0.31, 0.43), 12))
-	_theme.set_stylebox("pressed", "Button", _style(Color(0.12, 0.14, 0.2), 12))
-	_theme.set_stylebox("disabled", "Button", _style(Color(0.12, 0.13, 0.16), 12))
-	var focus := _style(Color(0, 0, 0, 0), 12)
-	focus.set_border_width_all(3)
-	focus.border_color = Color(1.0, 0.85, 0.35)
-	_theme.set_stylebox("focus", "Button", focus)
-	return _theme
-
-
-static func _style(color: Color, margin: float) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_content_margin_all(margin)
-	style.set_corner_radius_all(6)
-	return style
-
-
-func add_label(text: String, size_value: int = 20, color: Color = Color.WHITE, parent: Container = null) -> Label:
+func add_label(text: String, size_value: int = 20, color: Color = Chart.TEXT, parent: Container = null) -> Label:
 	var label := Label.new()
 	label.text = Keys.say(Words.josa(text.replace("(임시) ", "")))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", size_value)
 	label.add_theme_color_override("font_color", color)
+	if size_value >= 22:
+		label.add_theme_font_override("font", Chart.serif())
 	(parent if parent != null else box).add_child(label)
+	return label
+
+
+## 화면의 제목과 그 아래의 별 장식
+func add_title(text: String, size_value: int = 30) -> Label:
+	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation", 2)
+	box.add_child(group)
+	var label := add_label(text, size_value, Chart.TITLE, group)
+	group.add_child(Chart.Divider.new())
 	return label
 
 
@@ -85,50 +75,112 @@ func add_button(text: String, action: Callable, parent: Container = null) -> But
 	var button := Button.new()
 	button.text = Keys.say(text)
 	button.pressed.connect(action)
+	if parent == null and _side != null:
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		parent = _side
 	(parent if parent != null else box).add_child(button)
 	buttons.append(button)
 	return button
 
 
-## 대화창 모양으로 바꾸고 이름과 말을 넣는다. 화면 아래의 넓은 창, 왼쪽에 창 밖으로 솟은 얼굴 그림
+## 대화창 모양으로 바꾸고 이름과 말을 넣는다. 화면 아래의 넓은 창, 왼쪽에 창 밖으로 솟은 얼굴 그림.
+## 이 뒤에 add_button으로 만든 단추는 창의 오른쪽 위에 선택지로 쌓인다
 func speak(who: String, mood: String, title: String, text: String) -> void:
 	var tint := Portraits.color(who)
 	var face := Portraits.face(who, mood)
 	if _panel.get_parent() != self:
-		_shade.color.a = 0.45
+		theme = Chart.theme(tint)
+		_shade.color.a = 0.42
+		if face != null:
+			_ring = Ring.new(tint)
+			add_child(_ring)
 		_panel.reparent(self, false)
 		_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		_panel.offset_left = TALK_SIDE
+		_panel.offset_left = TALK_LEFT if face != null else TALK_SIDE
 		_panel.offset_right = -TALK_SIDE
 		_panel.offset_top = -TALK_BOTTOM
 		_panel.offset_bottom = -TALK_BOTTOM
-		var style := _style(Color(0.05, 0.06, 0.13, 0.96), 24)
-		style.set_border_width_all(2)
-		style.border_color = tint.lerp(Color(0.5, 0.52, 0.6), 0.35)
+		var style := ChartBox.plate(Chart.GOLD.lerp(tint, 0.35), 28)
+		style.content_margin_top = 34
+		style.content_margin_bottom = 22
 		if face != null:
-			style.content_margin_left = FACE_SIZE + 8.0
+			style.content_margin_left = FACE_LEFT + FACE_SIZE - TALK_LEFT + 26.0
 		_panel.add_theme_stylebox_override("panel", style)
-		box.custom_minimum_size.y = 150.0
-	if face != null:
-		if _face == null:
+		box.custom_minimum_size.y = 92.0
+		if face != null:
 			_face = TextureRect.new()
 			_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(_face)
 			_face.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-			_face.offset_left = TALK_SIDE + 2.0
-			_face.offset_right = TALK_SIDE + 2.0 + FACE_SIZE
-			_face.offset_top = -TALK_BOTTOM - 2.0 - FACE_SIZE
-			_face.offset_bottom = -TALK_BOTTOM - 2.0
+			_face.offset_left = FACE_LEFT
+			_face.offset_right = FACE_LEFT + FACE_SIZE
+			_face.offset_top = -TALK_BOTTOM + 8.0 - FACE_SIZE
+			_face.offset_bottom = -TALK_BOTTOM + 8.0
+		_name = PanelContainer.new()
+		_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tag := ChartBox.plate(tint.lightened(0.35), 4, false)
+		tag.top = tint.lightened(0.12)
+		tag.bottom = tint.darkened(0.08)
+		tag.content_margin_left = 24
+		tag.content_margin_right = 24
+		_name.add_theme_stylebox_override("panel", tag)
+		add_child(_name)
+		_side = VBoxContainer.new()
+		_side.add_theme_constant_override("separation", 8)
+		_side.custom_minimum_size.x = 400
+		add_child(_side)
+		for part: Control in [_panel, _side, _name]:
+			part.resized.connect(_settle)
+	if _face != null and face != null:
 		_face.texture = face
 	screens.hear(who, title, text)
-	add_label(title, 26, tint).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var label := add_label(text, 21, Color(0.95, 0.96, 1.0))
+	for old in _name.get_children():
+		_name.remove_child(old)
+		old.queue_free()
+	add_label(title, 22, Color(0.05, 0.05, 0.12), _name)
+	var label := add_label(text, 21)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = 400.0
+	label.add_theme_constant_override("line_spacing", 7)
+
+
+## 이름표는 창의 위쪽 선에 걸치고, 선택지는 창 위에 쌓는다
+func _settle() -> void:
+	_name.position = _panel.position + Vector2(78.0 if _face != null else 30.0, -_name.size.y * 0.62)
+	_side.position = Vector2(_panel.position.x + _panel.size.x - _side.size.x, _panel.position.y - _side.size.y - 18.0)
+
+
+## 얼굴 뒤의 별자리 고리
+class Ring extends Control:
+	var tone: Color
+
+	func _init(color: Color) -> void:
+		tone = color
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var center := Vector2(FACE_LEFT + FACE_SIZE * 0.5, size.y - TALK_BOTTOM - FACE_SIZE * 0.52)
+		draw_circle(center, 176.0, Color(tone.darkened(0.6), 0.3))
+		draw_arc(center, 176.0, 0.0, TAU, 96, Color(tone, 0.75), 1.5, true)
+		for i in 60:
+			draw_circle(center + Vector2.from_angle(TAU * i / 60.0) * 187.0, 1.2, Color(Chart.GOLD, 0.7))
+		for item: Array in [[-90.0, 10.0], [-168.0, 7.0], [-28.0, 7.0]]:
+			Chart.star(self, center + Vector2.from_angle(deg_to_rad(item[0])) * 181.0, item[1])
+
+
+## 내용을 모두 비운다. 같은 화면을 다시 그릴 때 쓴다
+func clear() -> void:
+	for holder: Container in [box, _side]:
+		if holder != null:
+			for child in holder.get_children():
+				holder.remove_child(child)
+				child.queue_free()
+	buttons.clear()
 
 
 func focus_first() -> void:
@@ -146,6 +198,7 @@ func close() -> void:
 
 func _process(delta: float) -> void:
 	guard = maxf(guard - delta, 0.0)
+	modulate.a = minf(modulate.a + delta * 8.0, 1.0)
 
 
 func _input(event: InputEvent) -> void:

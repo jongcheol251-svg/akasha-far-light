@@ -3,11 +3,16 @@ extends Screen
 
 
 func build() -> void:
-	add_label("설정", 30, Color(1.0, 0.9, 0.55))
-	_slider("전체 음량", "volume")
-	_slider("음악", "music")
-	_slider("효과음", "sfx")
-	_slider("화면 흔들림", "shake")
+	add_title("설정")
+	box.add_theme_constant_override("separation", 5)
+	var sliders := GridContainer.new()
+	sliders.columns = 2
+	sliders.add_theme_constant_override("h_separation", 36)
+	box.add_child(sliders)
+	_slider("전체 음량", "volume", sliders)
+	_slider("음악", "music", sliders)
+	_slider("효과음", "sfx", sliders)
+	_slider("화면 흔들림", "shake", sliders)
 	var flash := CheckButton.new()
 	flash.text = "피해를 받을 때 화면 번쩍임"
 	flash.button_pressed = app.save.data["settings"]["flash"]
@@ -31,16 +36,22 @@ func build() -> void:
 		choice.button_pressed = app.save.data["settings"][item[0]]
 		choice.toggled.connect(func(on: bool) -> void: _change(item[0], on))
 		box.add_child(choice)
-	add_button("조작 바꾸기", _open_keys)
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 12)
+	box.add_child(line)
+	add_button("조작 바꾸기", _open_keys, line)
 	# 문제가 생겼을 때 보내 줄 기록(godot.log)과 저장 파일이 있는 곳
-	add_button("저장과 오류 기록 폴더 열기", func() -> void: OS.shell_open(ProjectSettings.globalize_path("user://")))
-	add_button("닫기", close)
+	add_button("저장과 오류 기록 폴더 열기", func() -> void: OS.shell_open(ProjectSettings.globalize_path("user://")), line)
+	add_button("닫기", close, line)
 
 
-func _slider(title: String, key: String) -> void:
+func _slider(title: String, key: String, holder: Container) -> void:
 	var row := HBoxContainer.new()
-	box.add_child(row)
-	add_label(title, 20, Color.WHITE, row).custom_minimum_size.x = 150
+	holder.add_child(row)
+	var label := add_label(title, 20, Chart.TEXT, row)
+	label.custom_minimum_size.x = 110
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var slider := HSlider.new()
 	slider.max_value = 1.0
 	slider.step = 0.05

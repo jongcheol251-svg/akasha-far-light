@@ -4,9 +4,9 @@ extends Screen
 
 
 func build() -> void:
-	add_label("지난 대화", 30, Color(1.0, 0.9, 0.55))
+	add_title("지난 대화")
 	if screens.spoken.is_empty():
-		add_label("아직 나눈 대화가 없습니다.", 19, Color(0.85, 0.88, 0.95))
+		add_label("아직 나눈 대화가 없습니다.", 19, Chart.SOFT)
 	else:
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size = Vector2(860, 440)

@@ -23,7 +23,7 @@ func fill() -> void:
 		var item: Dictionary = save.data["keepsakes"][id]
 		var level := int(item.get("level", 1))
 		row("%s  %d등급 (전투 %d번)  · %s" % [data["name"], level, int(item.get("battles", 0)), giver], Mods.describe(data, {"level": level}),
-			[["지니는 중" if held == id else "지니기", held != id, _take.bind(id)]], Color(1.0, 0.9, 0.55) if held == id else Color.WHITE)
+			[["지니는 중" if held == id else "지니기", held != id, _take.bind(id)]], Chart.TITLE if held == id else Color.WHITE)
 
 
 func _take(id: String) -> void:

@@ -60,8 +60,10 @@ func _draw_greeting(hud: Hud, size: Vector2) -> void:
 	var line := Texts.pick_for(app.save, who, true).replace("(임시) ", "")
 	var width := hud.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	var rect := Rect2(size.x * 0.5 - (width + 124.0) * 0.5, 42, width + 124.0, 66)
-	hud._canvas.draw_rect(rect, Color(0.05, 0.06, 0.13, 0.92))
-	hud._canvas.draw_rect(rect, Portraits.color(who).lerp(Color(0.5, 0.52, 0.6), 0.35), false, 2.0)
+	hud.plate(rect, Color(0.05, 0.075, 0.21, 0.94), Chart.GOLD.lerp(Portraits.color(who), 0.35))
+	for x: float in [rect.position.x, rect.end.x]:
+		for y: float in [rect.position.y, rect.end.y]:
+			Chart.star(hud._canvas, Vector2(x, y), 7.0, Chart.GOLD.lerp(Portraits.color(who), 0.35))
 	var mood := Texts.mood_for(app.save, who, true)
 	if mood != _face_mood:
 		_face_mood = mood
@@ -69,7 +71,7 @@ func _draw_greeting(hud: Hud, size: Vector2) -> void:
 	if _face != null:
 		# 머리만 잘라 창 위로 조금 솟게 그린다
 		hud._canvas.draw_texture_rect_region(_face, Rect2(rect.position + Vector2(8, -16), Vector2(81, 81)), Rect2(220, 40, 620, 620))
-	hud._canvas.draw_string(hud.font, rect.position + Vector2(104, 25), Texts.NAMES[who], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Portraits.color(who))
+	hud._canvas.draw_string(Chart.serif(), rect.position + Vector2(104, 25), Texts.NAMES[who], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Portraits.color(who))
 	hud._canvas.draw_string(hud.font, rect.position + Vector2(104, 50), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.96, 1.0))
 
 
@@ -85,10 +87,10 @@ func draw(hud: Hud, size: Vector2) -> void:
 			continue
 		var on := game.focus_prop == prop
 		hud._text(at, ("F  " if on else "") + ("▲ " if depart and not on else "") + prop.label, 20 if on or depart else 17, Color(1.0, 0.9, 0.4) if on else (Color(0.6, 1.0, 0.95) if depart else Color.WHITE))
-	hud._text(Vector2(size.x * 0.5, 30), "탐사선", 22)
+	hud._text(Vector2(size.x * 0.5, 30), "탐사선", 23, Chart.TITLE, Chart.serif())
 	if greets:
 		_draw_greeting(hud, size)
 	var parts: PackedStringArray = []
 	for id: String in Save.CURRENCIES:
 		parts.append("%s %d" % [Save.CURRENCIES[id], app.save.data["money"][id]])
-	hud._text(Vector2(size.x * 0.5, size.y - 140), "   ".join(parts), 16, Color(1.0, 0.85, 0.45))
+	hud._text(Vector2(size.x * 0.5, size.y - 140), "   ".join(parts), 16, Chart.TITLE)

@@ -205,7 +205,14 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 		text += "\n지금 가진 '%s'을(를) 대신합니다." % Relics.ALL[offer["replace"]]["name"]
 	if offer["level"] > 1:
 		text += "\n레벨 %d" % offer["level"]
-	return {"title": data["name"], "note": note, "text": text, "color": color}
+	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "icon": icon(state.hero, data.get("slot", ""))}
+
+
+## 유물이 바꾸는 기술의 그림. 막기 반격은 막기, 칸이 없는 유물은 빈 문자열
+static func icon(hero: String, slot: String) -> String:
+	if slot == "":
+		return ""
+	return "res://assets/icons/%s_%s.svg" % ["common" if slot in ["dash", "call"] else hero, "guard" if slot == "magic" else slot]
 
 
 ## 아직 가지지 않은 개조 부품 최대 3개

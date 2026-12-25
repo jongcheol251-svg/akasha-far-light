@@ -9,7 +9,7 @@ var chosen: String = ""
 func build() -> void:
 	if chosen == "":
 		chosen = app.save.data["hero"]
-	add_label("누구와 떠날까요?", 28, Color(1.0, 0.9, 0.55))
+	add_title("누구와 떠날까요?")
 	var open := MetaRules.heroes(app.save)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -42,10 +42,13 @@ func _card(id: String, open: bool) -> Button:
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	button.add_theme_font_size_override("font_size", 16)
 	button.modulate = Color.WHITE if open else Color(0.42, 0.42, 0.5)
-	var style := _style(tone.darkened(0.7), 6)
-	style.set_border_width_all(3 if id == chosen else 1)
-	style.border_color = tone if id == chosen else tone.darkened(0.35)
-	button.add_theme_stylebox_override("normal", style)
+	button.add_theme_font_override("font", Chart.serif())
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		var style := ChartBox.plate(tone if id == chosen or state != "normal" else Color(tone, 0.35), 6, id == chosen and state == "normal")
+		style.top = tone.darkened(0.55 if id == chosen else 0.78)
+		style.top.a = 0.0 if state == "focus" else 1.0
+		style.bottom.a = 0.0 if state == "focus" else 1.0
+		button.add_theme_stylebox_override(state, style)
 	button.pressed.connect(func() -> void:
 		chosen = id
 		_redraw())
@@ -89,10 +92,7 @@ func _details(id: String, open: bool) -> void:
 
 
 func _redraw() -> void:
-	for child in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
-	buttons.clear()
+	clear()
 	build()
 	focus_first()
 

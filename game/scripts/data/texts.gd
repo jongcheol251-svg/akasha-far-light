@@ -186,7 +186,7 @@ static func mood_for(save: Save, who: String, self_talk: bool = false) -> String
 ## 여러 쪽짜리 이야기를 말하는 화면의 요청. 마지막 쪽을 넘기면 then을 부른다. skip이면 Esc로 끝까지 넘길 수 있다
 static func pages(who: String, texts: Array, moods: Array, then: Callable, asker: Callable, last_word: String = "알겠다", skip: bool = false, page: int = 0) -> void:
 	var last := page == texts.size() - 1
-	var request := {"title": NAMES[who], "who": who, "mood": moods[page] if page < moods.size() else "neutral", "body": texts[page], "guard": 0.15,
+	var request := {"title": NAMES[who], "who": who, "talk": true, "mood": moods[page] if page < moods.size() else "neutral", "body": texts[page], "guard": 0.15,
 		"options": [{"title": last_word if last else "계속"}], "on_pick": func(_i: int) -> void:
 			if last:
 				then.call()

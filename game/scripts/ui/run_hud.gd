@@ -6,20 +6,19 @@ extends RefCounted
 static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	var state := run.state
 	run.draw_props(hud)
-	hud._text(Vector2(size.x * 0.5, 30), "%s  %d번 구역" % [Regions.ALL[state.region]["name"], state.number], 20, Color(0.85, 0.88, 0.95))
+	_draw_route(hud, state)
 	for coin in run.coins:
 		var fade: float = coin["left"] / RunDirector.COIN_TIME
 		hud._text(hud._screen_pos(coin["pos"] + Vector3(0, 1.2 + (1.0 - fade) * 0.8, 0)), "+%d" % coin["amount"], 17, Color(1.0, 0.85, 0.4, minf(fade * 2.0, 1.0)))
-	var lines: Array[String] = ["크레딧 %d" % state.credits]
+	var lines: Array[String] = []
 	if state.debt > 0:
 		var pledge := run.collateral()
 		lines.append("%s 보스 뒤 갚을 외상 %d" % [Regions.ALL[state.debt_due]["name"], state.debt])
 		if state.credits < state.debt and not pledge.is_empty():
 			lines.append("담보: %s" % pledge["data"]["name"])
 	for pact in state.mods.of_source("pact"):
-		# 아래에서 위로 쌓이므로 대가를 먼저 넣는다
-		lines.append("대가: %s" % Pacts.cost_of(pact["id"])["name"])
 		lines.append("계약: %s" % Pacts.gain_of(pact["id"])["name"])
+		lines.append("대가: %s" % Pacts.cost_of(pact["id"])["name"])
 	if state.revives > 0:
 		lines.append("긴급 소생 %d" % state.revives)
 	if state.dice > 0:
@@ -29,18 +28,18 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		var left := int(ceilf(maxf(limit - state.region_time, 0.0)))
 		@warning_ignore("integer_division")
 		lines.append("남은 시간 %d:%02d" % [left / 60, left % 60])
-	var wide := 0.0
-	for text in lines:
-		wide = maxf(wide, hud.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x)
-	hud.plate(Rect2(size.x - wide - 44, size.y - 22 - lines.size() * 25, wide + 28, lines.size() * 25 + 10))
+	# 오른쪽 위: 크레딧과 그 아래의 작은 줄들
+	var corner := size.x - 28.0
+	var much := hud._text(Vector2(corner, 42), str(state.credits), 23, Chart.TITLE, Chart.strong(), 1)
+	Chart.star(hud._canvas, Vector2(corner - much - 17, 34), 10.0)
+	hud._text(Vector2(corner - much - 34, 41), "크레딧", 15, Chart.SOFT, null, 1)
 	for i in lines.size():
-		hud._canvas.draw_string(hud.font, Vector2(size.x - 30 - hud.font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, size.y - 24 - i * 25), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1.0, 0.85, 0.45))
+		hud._text(Vector2(corner, 68 + i * 23), lines[i], 16, Chart.TITLE, null, 1)
 	if run.can_call():
-		var at := Vector2(size.x * 0.5 + 220, size.y - 106)
-		hud.plate(Rect2(at - Vector2(14, 10), Vector2(94, 104)))
+		var at := Vector2(size.x * 0.5 + 232, size.y - 112)
 		hud.draw_slot(at, "common", {"key": "R", "name": "지원 요청", "icon": "call", "left": 0.0, "full": 1.0, "off": state.call < 1.0, "bright": state.call >= 4.0})
 		for i in 4:
-			hud._bar(Rect2(at + Vector2(1 + i * 16.5, -5), Vector2(14, 6)), state.call - i, Color(1.0, 0.85, 0.3))
+			hud._bar(Rect2(at + Vector2(1 + i * 16.5, -13), Vector2(14, 5)), state.call - i, Color(1.0, 0.85, 0.3))
 	var row := 0
 	for enemy: Enemy in run.game.enemies:
 		if enemy.targetable:
@@ -48,14 +47,43 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		if not enemy.is_boss:
 			continue
 		var boss := enemy as Boss
-		var rect := Rect2(size.x * 0.5 - 260, 44 + row * 34, 520, 18)
-		hud._bar(rect, boss.hp / boss.max_hp, Color(0.45, 0.45, 0.5) if boss.is_warded() else Color(0.9, 0.25, 0.25))
+		var rect := Rect2(size.x * 0.5 - 260, 50 + row * 50, 520, 11)
+		hud._bar(rect, boss.hp / boss.max_hp, Color(0.45, 0.45, 0.55) if boss.is_warded() else Color(0.9, 0.24, 0.32))
+		hud._canvas.draw_rect(rect.grow(3.0), Color(Chart.GOLD, 0.85), false, 1.2)
+		for x: float in [rect.position.x - 3, rect.end.x + 3]:
+			Chart.star(hud._canvas, Vector2(x, rect.get_center().y), 9.0)
 		var title: String = boss.data["name"] + ("  ×%d" % (boss.bars.size() - boss.bar) if boss.bars.size() - boss.bar > 1 else "")
-		hud._text(rect.get_center() + Vector2(0, 6), title + ("  (불러낸 적을 먼저 쓰러뜨리세요)" if boss.is_warded() else ""), 15)
+		hud._text(rect.position + Vector2(260, -11), title + ("  (불러낸 적을 먼저 쓰러뜨리세요)" if boss.is_warded() else ""), 19, Chart.TITLE, Chart.serif())
 		row += 1
 	if not run.chest.is_empty():
 		hud._text(Vector2(size.x * 0.5, 130), "보급 상자가 닫히기까지 %.1f초" % run.chest["left"], 26, Color(1.0, 0.85, 0.3))
 	if run.notice_time > 0.0:
 		var parts := run.notice.split("\n")
 		for i in parts.size():
-			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + i * 34), parts[i], 26, Color(1.0, 0.92, 0.6))
+			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + i * 34), parts[i], 27, Chart.TITLE, Chart.serif())
+
+
+## 왼쪽 위: 지역 이름과 지나온 구역. 지역의 층마다 별 하나, 마지막 붉은 별이 보스다
+static func _draw_route(hud: Hud, state: RunState) -> void:
+	hud._text(Vector2(28, 42), Regions.ALL[state.region]["name"], 23, Chart.TITLE, Chart.serif(), -1)
+	if state.region == 3 or state.map.is_empty():
+		hud._text(Vector2(28, 68), "%d번 구역" % state.number, 16, Chart.SOFT, null, -1)
+		return
+	var nodes: Array = state.map["nodes"]
+	var last: int = nodes[-1]["row"]
+	var now: int = nodes[state.node]["row"] if state.node >= 0 else 0
+	var points := PackedVector2Array()
+	for row in range(1, last + 1):
+		points.append(Vector2(36 + (row - 1) * minf(30.0, 290.0 / last), 70 + (absi(hash([state.region, row])) % 17 - 8)))
+	hud._canvas.draw_polyline(points, Color(0.01, 0.015, 0.06, 0.6), 4.0, true)
+	hud._canvas.draw_polyline(points, Color(Chart.GOLD, 0.75), 1.4, true)
+	for i in points.size():
+		if i + 1 == now:
+			hud._canvas.draw_circle(points[i], 10.0, Color(Chart.NIGHT, 0.85))
+			hud._canvas.draw_arc(points[i], 10.0, 0.0, TAU, 28, Color.WHITE, 1.4, true)
+			Chart.star(hud._canvas, points[i], 9.0, Color.WHITE)
+		elif i == points.size() - 1:
+			Chart.star(hud._canvas, points[i], 10.0, Color(1.0, 0.42, 0.48))
+		else:
+			hud._canvas.draw_circle(points[i], 4.5, Chart.GOLD if i + 1 < now else Chart.DUSK)
+			hud._canvas.draw_arc(points[i], 4.5, 0.0, TAU, 20, Chart.GOLD, 1.2, true)

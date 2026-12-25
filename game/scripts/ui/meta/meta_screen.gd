@@ -3,8 +3,8 @@ extends Screen
 ## 탐사선 화면의 공통 모양: 제목, 가진 재화, 굴러가는 목록, 닫기. 사거나 고른 뒤에는 같은 자리를 보며 다시 그린다.
 ## 새 화면은 title_text, money_ids, fill()을 정한다.
 
-const DIM := Color(0.6, 0.63, 0.7)
-const HEAD := Color(0.6, 0.8, 1.0)
+const DIM := Chart.DIM
+const HEAD := Chart.GOLD
 const WIDTH := 1100
 
 var scroll: ScrollContainer
@@ -35,7 +35,7 @@ var save: Save:
 
 
 func build() -> void:
-	add_label(title_text(), 28, Color(1.0, 0.9, 0.55))
+	add_title(title_text())
 	var money: PackedStringArray = []
 	for id: String in money_ids():
 		money.append("%s %d" % [Save.CURRENCIES[id], save.data["money"][id]])
@@ -85,7 +85,9 @@ func row(title: String, detail: String, actions: Array, color: Color = Color.WHI
 
 
 func heading(text: String) -> void:
-	add_label(text, 19, HEAD, list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var label := add_label(text, 20, HEAD, list)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.add_theme_font_override("font", Chart.serif())
 
 
 ## 바꾼 것을 남기고 다시 그린다. 판 중에는 쓰지 않는다(다음 구역에 들어갈 때 함께 저장된다)
@@ -98,10 +100,7 @@ func changed() -> void:
 func rebuild() -> void:
 	var focused := buttons.find(get_viewport().gui_get_focus_owner())
 	var at := scroll.scroll_vertical
-	for child in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
-	buttons.clear()
+	clear()
 	build()
 	# 눌렀던 단추가 잠겼으면 그 다음의 누를 수 있는 단추
 	for i in buttons.size():

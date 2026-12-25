@@ -14,3 +14,5 @@
 | 배경 음악 10개 | 소리, WAV | 직접 제작. `studio/tools/make-music.py`가 계산으로 만든다(외부 음원 없음) | 자체 제작 | 아니요 | 코드와 가락을 AI가 작성 | `game/assets/music/`. 임시이며 사람이 들어 보지 않았다 |
 | 기술 아이콘 42개 | 그림, SVG | 직접 제작. `studio/tools/make-icons.py`가 도형으로 그린다 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/icons/` |
 | 여덟 모험가와 세 정령의 임시 도트 | 그림, 투명 PNG | 직접 제작. `game/tools/doll.gd`의 도형 인형을 `bake_dots.gd`로 변환 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/dots/`의 `hero_*`, `spirit_*`. 최종 도트로 바꿀 때까지 쓴다 |
+| 함렛 (Hahmlet) | 글꼴, TTF | Hypertype. [Google Fonts](https://fonts.google.com/specimen/Hahmlet) | SIL Open Font License 1.1 | 사용권 글을 함께 넣어야 함(넣었음) | 아니요 | `game/assets/fonts/Hahmlet.ttf`, `Hahmlet-OFL.txt` |
+| 프리텐다드 (Pretendard) Medium, Bold | 글꼴, TTF | 길형진(orioncactus). [GitHub](https://github.com/orioncactus/pretendard) | SIL Open Font License 1.1 | 사용권 글을 함께 넣어야 함(넣었음) | 아니요 | `game/assets/fonts/Pretendard-*.ttf`, `Pretendard-LICENSE.txt` |

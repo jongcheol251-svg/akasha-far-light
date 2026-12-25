@@ -14,7 +14,7 @@ func build() -> void:
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 18)
 	box.add_child(head)
-	add_label("가진 유물과 효과", 28, Color(1.0, 0.9, 0.55), head)
+	add_label("가진 유물과 효과", 28, Chart.TITLE, head)
 	add_button("지도 (M)", _open_map, head)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
@@ -28,7 +28,7 @@ func build() -> void:
 		var entries := mods.of_source(source)
 		if entries.is_empty():
 			continue
-		add_label(GROUPS[source], 20, Color(0.6, 0.8, 1.0), list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		add_label(GROUPS[source], 20, Chart.GOLD, list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		for entry in entries:
 			var text := "%s  " % entry["data"]["name"]
 			if source == "relic":
