@@ -16,5 +16,5 @@ git -C "$root" fast-export main | git -C "$copy" fast-import --quiet
 all() { git -C "$1" -c core.autocrlf=false archive --format=tar --mtime='2000-01-01T00:00:00Z' 'main^{tree}' | sha256sum; }
 [ "$(all "$root")" = "$(all "$copy")" ] || { echo '파일의 내용이 다릅니다.'; exit 1; }
 GIT_TERMINAL_PROMPT=0 git -C "$copy" push "$url" main
-git -C "$copy" log -1 --format='올림: %s'
+git -C "$copy" log -1 --format='올림: %s' main
 rm -rf "$copy"
