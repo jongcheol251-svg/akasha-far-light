@@ -45,6 +45,8 @@ var q_fail: float = 0.0
 ## 몸을 던져 가는 곳과 그 성질
 var leap_target: Vector3 = Vector3.ZERO
 var leap_speed: float = Balance.LEAP_SPEED
+## 이 시간을 넘기면 어디서든 내린다
+var leap_limit: float = 0.0
 var leap_damage: float = 0.0
 ## 단단한 적에 막히면 멈추는가
 var leap_stops: bool = true
@@ -691,6 +693,7 @@ func e_over() -> float:
 func leap_to(target: Vector3, damage: float, speed: float = Balance.LEAP_SPEED, stops: bool = true) -> void:
 	leap_target = Shapes.clamp_room(Vector3(target.x, 0, target.z), radius)
 	leap_speed = speed
+	leap_limit = Shapes.flat_distance(position, leap_target) / maxf(speed, 1.0) + 0.2
 	leap_damage = damage
 	leap_stops = stops
 	facing = Shapes.flat_dir(position, leap_target, facing)
@@ -782,9 +785,9 @@ func _leap(delta: float) -> void:
 			if leap_damage > 0.0:
 				game.combat.apply(enemy, leap_damage, "heavy", from, self, ["q", "leap"])
 			_grazed(enemy)
-	# 가장자리나 적에게 밀려 더 다가갈 수 없으면 그 자리에 내린다. 아니면 영원히 달려들게 된다
+	# 가장자리나 적에게 밀려 더 다가갈 수 없거나, 걸릴 시간을 넘기면 그 자리에 내린다. 아니면 영원히 달려들게 된다
 	var left := Shapes.flat_distance(position, leap_target)
-	if state == State.LEAP and (blocker != null or left <= Balance.EPS or left > gap - step * 0.05):
+	if state == State.LEAP and (blocker != null or left <= Balance.EPS or left > gap - step * 0.05 or state_time > leap_limit):
 		_arrive(blocker)
 
 

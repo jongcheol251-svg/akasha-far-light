@@ -355,4 +355,13 @@ func _own(id: String) -> void:
 	_step(180)
 	_check(hero.state != Hero.State.LEAP, "막힌 자리로 달려들어도 멈추지 않고 내림")
 	hero.reset()
+	# 나아간 만큼 계속 되밀려도 끝난다
+	hero.position = Vector3.ZERO
+	hero.leap_to(Vector3(0, 0, 3), 0.0)
+	for i in 120:
+		if hero.state == Hero.State.LEAP:
+			hero.position = Vector3.ZERO
+		_step()
+	_check(hero.state != Hero.State.LEAP, "계속 밀려나도 내림")
+	hero.reset()
 	await _close()

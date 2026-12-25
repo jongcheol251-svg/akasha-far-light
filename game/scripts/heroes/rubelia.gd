@@ -79,7 +79,7 @@ func _strike_began(data: Dictionary) -> void:
 		_help(1.0 if attack_step == 3 else 0.6)
 
 
-## 앞에 나온 정령이 함께 때린다
+## 앞에 나온 정령이 함께 때린다. 내 세 번째 타격이 이미 유물을 부르므로 정령의 타격은 부르지 않는다(light)
 func _help(power: float) -> void:
 	var friend := pet()
 	var target := nearest_foe(friend.global_position, 6.5)
@@ -89,7 +89,7 @@ func _help(power: float) -> void:
 	friend.strike = 0.3
 	var strong := (1.0 + bond * 0.005) * _m("spirit_damage", 1.0) * power
 	if spirit == "onyx":
-		shoot(friend.global_position, friend.facing, {"speed": 22.0, "range": 9.0, "size": 0.35, "damage": 9.0 * strong, "kind": "shot", "tags": ["attack", "step3"], "color": Color(0.4, 0.8, 1.0), "look": "orb",
+		shoot(friend.global_position, friend.facing, {"speed": 22.0, "range": 9.0, "size": 0.35, "damage": 10.0 * strong, "kind": "shot", "tags": ["attack", "light"], "color": Color(0.4, 0.8, 1.0), "look": "orb",
 			"homing": 200.0, "pierce": 1, "hit": func(enemy: Enemy) -> void:
 				if not enemy.dead:
 					Status.soak(enemy)})
@@ -99,7 +99,7 @@ func _help(power: float) -> void:
 		var at := target.position
 		friend.global_position = Shapes.clamp_room(at - friend.facing * (target.radius + 0.6), 0.4)
 		game.feedback.area(at, 2.0, Color(0.95, 0.7, 0.4, 0.7))
-		for enemy in blast(at, 2.0, 11.0 * strong, "heavy", ["attack", "step3"]):
+		for enemy in blast(at, 2.0, 12.0 * strong, "heavy", ["attack", "light"]):
 			if not enemy.dead:
 				Status.add(game, enemy, "rupture", 0.6)
 	add_bond(5.0)
