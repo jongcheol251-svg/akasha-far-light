@@ -13,7 +13,8 @@ copy="$(mktemp -d)"
 git init -q --bare --object-format=sha256 "$copy"
 git -C "$root" fast-export main | git -C "$copy" fast-import --quiet
 [ "$(git -C "$root" rev-list --count main)" = "$(git -C "$copy" rev-list --count main)" ] || { echo '이력의 수가 다릅니다.'; exit 1; }
-[ "$(git -C "$root" ls-tree -r --format='%(objectmode) %(objectsize) %(path)' main | sha256sum)" = "$(git -C "$copy" ls-tree -r --format='%(objectmode) %(objectsize) %(path)' main | sha256sum)" ] || { echo '파일이 다릅니다.'; exit 1; }
+all() { git -C "$1" -c core.autocrlf=false archive --format=tar --mtime='2000-01-01T00:00:00Z' 'main^{tree}' | sha256sum; }
+[ "$(all "$root")" = "$(all "$copy")" ] || { echo '파일의 내용이 다릅니다.'; exit 1; }
 GIT_TERMINAL_PROMPT=0 git -C "$copy" push "$url" main
 git -C "$copy" log -1 --format='올림: %s'
 rm -rf "$copy"
