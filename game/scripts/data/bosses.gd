@@ -14,7 +14,7 @@ const SPIN := {"type": "fan", "start": 3.0, "windup": 0.85, "active": 0.15, "rec
 const RAIDER_PHASES: Array = [{"at": 0.75, "summon": {"robot": 2}}, {"at": 0.5, "summon": {"drone": 2}, "attacks": [0, 1, 2, 3, 4, 5]}, {"at": 0.25, "summon": {"robot": 3}}]
 
 const ALL := {
-	"raider_red": {"name": "지즈 강습 기체 · 붉은", "hp": 1500.0, "speed": 3.8, "radius": 1.1, "keep": 2.5, "rest": 0.8, "height": 2.4,
+	"raider_red": {"title": "도시를 덮친 붉은 강습대의 선봉", "name": "지즈 강습 기체 · 붉은", "hp": 1500.0, "speed": 3.8, "radius": 1.1, "keep": 2.5, "rest": 0.8, "height": 2.4,
 		"color": Color(0.8, 0.15, 0.15), "shape": "capsule", "tags": ["machine"],
 		"parts": [{"s": "box", "size": Vector3(1.6, 0.2, 0.9), "at": Vector3(-1.5, 1.6, -0.3), "c": Color(0.5, 0.08, 0.08), "rot": Vector3(0, 0, 15)},
 			{"s": "box", "size": Vector3(1.6, 0.2, 0.9), "at": Vector3(1.5, 1.6, -0.3), "c": Color(0.5, 0.08, 0.08), "rot": Vector3(0, 0, -15)},
@@ -23,7 +23,7 @@ const ALL := {
 			# 고유: 내리꽂기
 			{"type": "leap", "start": 14.0, "min": 3.0, "windup": 1.0, "active": 0.4, "recovery": 1.2, "interval": 8.0, "radius": 3.0, "damage": 18.0, "unblockable": true}], # 자체
 		"open": [0, 1, 2, 4, 5], "phases": RAIDER_PHASES},
-	"raider_blue": {"name": "지즈 강습 기체 · 푸른", "hp": 1600.0, "speed": 3.6, "radius": 1.1, "keep": 3.0, "rest": 0.8, "height": 2.4,
+	"raider_blue": {"title": "하늘을 가로막은 푸른 저격수", "name": "지즈 강습 기체 · 푸른", "hp": 1600.0, "speed": 3.6, "radius": 1.1, "keep": 3.0, "rest": 0.8, "height": 2.4,
 		"color": Color(0.15, 0.35, 0.85), "shape": "box", "tags": ["machine"],
 		"parts": [{"s": "ring", "size": Vector3(1.8, 0, 0), "at": Vector3(0, 2.7, 0), "c": Color(0.4, 0.8, 1.0)},
 			{"s": "cylinder", "size": Vector3(0.3, 1.4, 0), "at": Vector3(-1.2, 2.0, -0.4), "c": Color(0.6, 0.85, 1.0)},
@@ -32,7 +32,7 @@ const ALL := {
 			# 고유: 도는 십자 광선
 			{"type": "beam", "start": 12.0, "windup": 1.0, "active": 2.0, "recovery": 1.2, "interval": 9.0, "length": 16.0, "width": 0.35, "arms": 4, "sweep": 34.0, "again": 0.9, "damage": 14.0, "unblockable": true}], # 자체
 		"open": [0, 1, 2, 4, 5], "phases": RAIDER_PHASES},
-	"raider_green": {"name": "지즈 강습 기체 · 초록", "hp": 1750.0, "speed": 3.4, "radius": 1.2, "keep": 3.0, "rest": 0.9, "height": 2.0,
+	"raider_green": {"title": "무너진 거리에 뿌리내린 초록 포대", "name": "지즈 강습 기체 · 초록", "hp": 1750.0, "speed": 3.4, "radius": 1.2, "keep": 3.0, "rest": 0.9, "height": 2.0,
 		"color": Color(0.15, 0.6, 0.3), "shape": "cylinder", "tags": ["machine"],
 		"parts": [{"s": "sphere", "size": Vector3(0.7, 0, 0), "at": Vector3(-1.1, 2.1, -0.3), "c": Color(0.55, 0.85, 0.2)},
 			{"s": "sphere", "size": Vector3(0.7, 0, 0), "at": Vector3(1.1, 2.1, -0.3), "c": Color(0.55, 0.85, 0.2)},
@@ -43,7 +43,7 @@ const ALL := {
 				"pool": {"radius": 1.6, "time": 3.0, "interval": 0.5, "damage": 3.0}}],
 		"open": [0, 1, 2, 4, 5], "phases": RAIDER_PHASES},
 
-	"serpent_mystic": {"name": "요르문간드르 신비술사", "hp": 2300.0, "speed": 2.6, "radius": 0.9, "keep": 5.0, "rest": 1.0, "height": 2.6,
+	"serpent_mystic": {"title": "물뱀을 부려 바다를 가두는 수색자", "name": "요르문간드르 신비술사", "hp": 2300.0, "speed": 2.6, "radius": 0.9, "keep": 5.0, "rest": 1.0, "height": 2.6,
 		"color": Color(0.1, 0.5, 0.55), "shape": "cylinder", "tags": [], "script": "res://scripts/foes/serpent.gd",
 		"parts": [{"s": "sphere", "size": Vector3(0.6, 0, 0), "at": Vector3(0, 3.0, 0), "c": Color(0.8, 0.95, 0.9)},
 			{"s": "ring", "size": Vector3(1.6, 0, 0), "at": Vector3(0, 1.4, 0), "c": Color(0.3, 0.9, 1.0)},
@@ -61,7 +61,7 @@ const ALL := {
 		"attacks": [{"type": "shot", "start": 12.0, "min": 2.5, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 4.0, "speed": 8.0, "damage": 9.0}, # 자체
 			{"type": "fan", "start": 2.4, "windup": 0.7, "active": 0.15, "recovery": 0.8, "interval": 2.5, "range": 2.6, "angle": 120.0, "damage": 12.0}]}, # 자체
 
-	"pack_spear": {"name": "블러드팩 창잡이", "hp": 2000.0, "speed": 3.2, "radius": 0.8, "keep": 4.0, "rest": 1.1, "height": 2.2,
+	"pack_spear": {"title": "피 냄새를 쫓는 흡혈종 용병대", "name": "블러드팩 창잡이", "hp": 2000.0, "speed": 3.2, "radius": 0.8, "keep": 4.0, "rest": 1.1, "height": 2.2,
 		"color": Color(0.7, 0.55, 0.15), "shape": "capsule", "tags": [], "script": "res://scripts/foes/pack_spear.gd",
 		"front": 0.2, "turn": 120.0, "open_recovery": true,
 		"parts": [{"s": "cylinder", "size": Vector3(0.08, 3.4, 0), "at": Vector3(0.95, 1.4, 0.6), "c": Color(0.95, 0.95, 1.0), "rot": Vector3(90, 0, 0)},
@@ -73,7 +73,7 @@ const ALL := {
 			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 0.1, "recovery": 1.0, "interval": 7.0, "damage": 14.0, "unblockable": true}, # 자체
 			{"type": "shot", "start": 14.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 7.0, "count": 8, "spread": 360.0, "speed": 6.0, "damage": 10.0}], # 자체
 		"open": [0, 1], "support": [2, 3, 4], "phases": [{"at": 0.5}]},
-	"pack_axe": {"name": "블러드팩 도끼잡이", "hp": 2600.0, "speed": 3.0, "radius": 1.0, "keep": 2.0, "rest": 1.2, "height": 2.2,
+	"pack_axe": {"title": "피 냄새를 쫓는 흡혈종 용병대", "name": "블러드팩 도끼잡이", "hp": 2600.0, "speed": 3.0, "radius": 1.0, "keep": 2.0, "rest": 1.2, "height": 2.2,
 		"color": Color(0.55, 0.12, 0.45), "shape": "box", "tags": [], "phases": [],
 		"parts": [{"s": "box", "size": Vector3(0.16, 0.16, 1.8), "at": Vector3(1.3, 1.3, 0.5), "c": Color(0.4, 0.25, 0.15)},
 			{"s": "box", "size": Vector3(0.9, 0.15, 0.7), "at": Vector3(1.3, 1.3, 1.3), "c": Color(0.85, 0.85, 0.9)},
@@ -82,7 +82,7 @@ const ALL := {
 			{"type": "fan", "start": 3.0, "windup": 0.75, "active": 0.15, "recovery": 1.1, "interval": 1.8, "range": 3.2, "angle": 130.0, "damage": 18.0}, # 자체
 			{"type": "leap", "start": 9.0, "min": 3.0, "windup": 0.9, "active": 0.4, "recovery": 1.2, "interval": 6.0, "radius": 2.4, "damage": 18.0}]}, # 자체
 
-	"light_source": {"name": "빛의 근원", "hp": 3600.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.9, "height": 2.6,
+	"light_source": {"title": "돌아가고 싶은 마음이 모여 태어난 빛", "name": "빛의 근원", "hp": 3600.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.9, "height": 2.6,
 		"color": Color(0.95, 0.9, 0.7), "shape": "capsule", "tags": [],
 		"parts": [{"s": "ring", "size": Vector3(1.9, 0, 0), "at": Vector3(0, 2.9, 0), "c": Color(1.0, 0.8, 0.2)},
 			{"s": "box", "size": Vector3(0.18, 0.1, 2.6), "at": Vector3(1.2, 1.3, 1.0), "c": Color(1.0, 1.0, 1.0)},

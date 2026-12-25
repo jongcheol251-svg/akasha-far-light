@@ -198,7 +198,10 @@ func enter(room: Dictionary) -> void:
 		"mid":
 			_fight(EncounterBuilder.mid(state.region, game.fight_rng))
 		"boss":
-			_fight(EncounterBuilder.boss(state.region, game.fight_rng, state.map.get("boss", -1)))
+			var plan := EncounterBuilder.boss(state.region, game.fight_rng, state.map.get("boss", -1))
+			_fight(plan)
+			if BossIntro.wanted():
+				ui.open(BossIntro.meet(save, state.hero, Regions.ALL[state.region]["bosses"][int(state.map.get("boss", 0))]))
 		"trial":
 			_setup_trial(room["reward"]["lines"])
 		_:
