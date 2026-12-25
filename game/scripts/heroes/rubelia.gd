@@ -11,6 +11,8 @@ const E_RADIUS := 6.0
 const E_DAMAGE := 52.0
 ## 엇갈림: 자리를 바꾸는 처음 이 시간에 공격이 스치면 성공
 const CROSS := 0.34
+## 정령의 보살핌(회복, 보호막)은 이만큼 쉬었다가 나온다. 엇갈림에 성공하면 바로 나온다
+const CARE := 15.0
 
 var bond: float = 0.0
 ## 지금 나와 있는 정령
@@ -19,6 +21,7 @@ var out_time: float = 0.0
 var _pets: Dictionary = {}
 var _leap_age: float = 9.0
 var _crossed: bool = false
+var care: float = 0.0
 var _swap_from: Vector3 = Vector3.ZERO
 var _ring: MeshInstance3D
 
@@ -49,6 +52,7 @@ func pet() -> Pet:
 func _reset_own() -> void:
 	bond = 0.0
 	out_time = 0.0
+	care = 0.0
 	_crossed = false
 	_leap_age = 9.0
 	for title: String in _pets:
@@ -148,6 +152,12 @@ func _landed(_blocker: Enemy) -> void:
 	_greet(_swap_from)
 	if has("rubelia_both"):
 		_greet(here)
+	if game.phase == Game.Phase.FIGHT and (care <= 0.0 or _crossed):
+		care = CARE
+		if spirit == "onyx":
+			heal(_m("onyx_heal", 0.25) * 6.0)
+		else:
+			_gain_over(_m("pebbles_guard", 5.0))
 	if _crossed:
 		q_cooldown = minf(q_cooldown, _m("throw_cooldown", 4.5) * 0.3)
 
@@ -160,15 +170,11 @@ func _greet(at: Vector3) -> void:
 		for enemy in blast(at, 2.8, 11.0 * strong, "slash", ["q", "throw"]):
 			if not enemy.dead:
 				Status.soak(enemy)
-		if game.phase == Game.Phase.FIGHT:
-			heal(_m("onyx_heal", 0.25) * 3.0)
 	else:
 		game.feedback.area(at, 2.4, Color(0.95, 0.7, 0.4, 0.8))
 		for enemy in blast(at, 2.4, 14.0 * strong, "heavy", ["q", "throw"]):
 			if not enemy.dead:
 				Status.add(game, enemy, "rupture", 1.0)
-		if game.phase == Game.Phase.FIGHT:
-			_gain_over(_m("pebbles_guard", 4.0))
 
 
 func is_out() -> bool:
@@ -232,6 +238,7 @@ func _tick_own(delta: float) -> void:
 
 
 func _tick_props(delta: float) -> void:
+	care = maxf(care - delta, 0.0)
 	for title: String in _pets:
 		(_pets[title] as Pet).tick(delta)
 	var other: Pet = _pets["pebbles" if spirit == "onyx" else "onyx"]

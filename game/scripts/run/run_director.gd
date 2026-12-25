@@ -28,6 +28,8 @@ var trial_wait: float = 0.0
 var trial_line: String = ""
 var hurt_here: bool = false
 var over: bool = false
+## 처음 하는 사람과 처음 쓰는 모험가의 조작 안내
+var lesson: Lesson = null
 
 
 func _init(owner_state: RunState, owner_save: Save, owner_ui: Object) -> void:
@@ -52,6 +54,8 @@ func begin() -> void:
 		state.room = first
 		state.hp = state.mods.stat("max_hp", Balance.HP_MAX)
 	enter(state.room)
+	if save.data["settings"]["lesson"]:
+		lesson = Lesson.new(game, save)
 
 
 func _open_region(region: int) -> void:
@@ -309,6 +313,8 @@ func _fight(plan: Array) -> void:
 
 func tick(delta: float) -> void:
 	notice_time = maxf(notice_time - delta, 0.0)
+	if lesson != null:
+		lesson.tick(delta)
 	for coin in coins.duplicate():
 		coin["left"] -= delta
 		if coin["left"] <= 0.0:
@@ -1183,3 +1189,5 @@ func say(text: String) -> void:
 
 func draw(hud: Hud, size: Vector2) -> void:
 	RunHud.draw(hud, self, size)
+	if lesson != null:
+		lesson.draw(hud)

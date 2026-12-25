@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_screens]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_screens]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -946,6 +946,66 @@ func _m_input() -> void:
 	Keys.apply({})
 	app.queue_free()
 	await process_frame
+
+
+# --- 조작 배우기 ---
+
+func _m_lesson() -> void:
+	var save := _fresh()
+	await _room(save)
+	var lesson := run.lesson
+	_check(lesson != null and lesson.steps.size() == 8, "처음 하는 사람: 여덟 단계 %d" % lesson.steps.size())
+	# 싸움이 끝난 구역에서는 보상 안내가 먼저
+	var clear := func(on: bool) -> void:
+		game.waves.plan = [[]] if on else [[], []]
+		game.waves.wave = 1
+	clear.call(true)
+	_check(lesson.current()["what"] == "reward", "싸움이 끝나면 보상 안내가 먼저")
+	clear.call(false)
+	_check(lesson.current()["what"] == "move", "싸우는 동안은 움직이기부터")
+	for i in 60:
+		game.hero.position.x += 0.1
+		lesson.tick(1.0 / 60.0)
+	var order: Array = [lesson.steps[0]["what"]]
+	for i in 60 * 30:
+		var step := lesson.current()
+		if step.is_empty():
+			break
+		if order[-1] != step["what"]:
+			order.append(step["what"])
+		if step["what"] == "reward":
+			break
+		game.input.end_tick()
+		if step["what"] != "read":
+			game.input.pressed[StringName(step["what"])] = true
+			game.input.held[StringName(step["what"])] = true
+		lesson.tick(1.0 / 60.0)
+	game.input.release_all()
+	_check(order == ["move", "dash", "attack", "guard", "skill_q", "skill_e", "read", "reward"], "해 보면 다음으로: %s" % str(order))
+	_check(save.data["seen"].has("lesson_lisha") and not save.data["seen"].has("lesson"), "기술은 배움, 보상은 아직")
+	# 보상을 받으면 끝
+	game.focus_prop = game.add_prop(Vector3.ZERO, {"label": "시험"})
+	game.input.pressed[&"interact"] = true
+	lesson.tick(1.0 / 60.0)
+	for i in 70:
+		lesson.tick(1.0 / 60.0)
+	_check(lesson.is_over() and save.data["seen"].has("lesson"), "모두 배우면 끝")
+	await _room(save)
+	_check(run.lesson.steps.is_empty(), "다시 나오지 않음")
+	# 처음 쓰는 모험가는 기술 네 가지와 요령만
+	save.data["hero"] = "boden"
+	save.data["settings"]["open_all"] = true
+	await _room(save)
+	_check(run.lesson.steps.map(func(s: Dictionary) -> String: return s["what"]) == ["attack", "guard", "skill_q", "skill_e", "read"], "새 모험가: 기술과 요령")
+	# 예전부터 하던 저장, 끈 설정
+	save = _fresh()
+	save.data["stats"]["runs"] = 5
+	await _room(save)
+	_check(run.lesson.steps.is_empty(), "하던 사람에게는 나오지 않음")
+	save = _fresh()
+	save.data["settings"]["lesson"] = false
+	await _room(save)
+	_check(run.lesson == null, "설정에서 끄기")
 
 
 # --- 화면: 키보드와 마우스 ---
