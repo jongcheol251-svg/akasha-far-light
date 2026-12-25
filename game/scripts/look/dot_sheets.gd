@@ -52,6 +52,7 @@ const ALL := {
 	"priest_mid": {"cell": Vector2i(100, 164), "middle": 1.537, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"angel": {"cell": Vector2i(108, 140), "middle": 1.103, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"angel_mid": {"cell": Vector2i(160, 208), "middle": 1.655, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
+	"devourer": {"cell": Vector2i(72, 104), "middle": 0.906, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"mote": {"cell": Vector2i(52, 68), "middle": 0.552, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"light_source": {"cell": Vector2i(172, 208), "middle": 1.576, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"raider_red": {"cell": Vector2i(172, 188), "middle": 1.261, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},

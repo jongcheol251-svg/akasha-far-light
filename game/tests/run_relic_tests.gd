@@ -1007,7 +1007,7 @@ func _swift() -> void:
 	for i in 200:
 		_step()
 		hover += int(game.shield.state == Shield.State.HOVER)
-	_between(hover / 60.0, 0.8, 0.88, "머무는 시간 0.84초")
+	_between(hover / 60.0, 1.5, 1.62, "머무는 시간 1.56초")
 	await _arm("swift_flight")
 	game.lisha.position = Vector3(0, 0, -6)
 	game.input.cursor_override = Vector3(0, 0, 9)
@@ -1221,7 +1221,7 @@ func _fits_all() -> void:
 				# 상태 이상과 돈은 이름을 이어 붙여 읽는다(debt + _time, shard + _gain)
 				known = known or Status.DEFS.has(stat.get_slice("_", 0)) or stat in ["credit_gain", "shard_gain", "part_gain"]
 				_check(known, "%s에게 통하지 않는 유물: %s (%s)" % [hero, id, stat])
-				# 머무는 시간이 짧아져서 이로운 것은 돌아오는 방패뿐이다
+				# 머무는 시간을 말하는 유물은 방패의 것뿐이다
 				_check(stat != "hover_time" or hero == "lisha", "%s에게 해로운 유물: %s" % [hero, id])
 			var text: String = data["name"] + " " + Mods.describe(data, {"level": 1, "data": data})
 			for foreign: String in ["방패", "볼트", "덩굴", "드론", "어검", "실프", "실피"]:

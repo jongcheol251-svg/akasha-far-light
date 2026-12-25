@@ -3,6 +3,8 @@ extends RefCounted
 ## 전투 한 칸(Game)을 빌려 쓰는 진행자의 공통. 한 판은 RunDirector, 항구와 탐사선은 Home
 
 var game: Game
+## 화면에서 이미 다른 글이 차지한 자리
+var busy: Array[Rect2] = []
 
 
 ## 누가 걸어 다니는가
@@ -55,6 +57,9 @@ func draw_props(hud: Hud) -> void:
 			at = Vector2(clampf(at.x, 150.0, size.x - 150.0), minf(at.y, size.y - 210.0))
 			while tags.any(func(other: Vector2) -> bool: return absf(other.x - at.x) < 200.0 and absf(other.y - at.y) < 84.0):
 				at.y += 12.0
+		for taken in busy:
+			if taken.intersects(Rect2(at - Vector2(110, 46), Vector2(220, 96))):
+				at.y = taken.end.y + 50.0
 		if is_door:
 			tags.append(at)
 		var on := game.focus_prop == prop

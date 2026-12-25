@@ -439,9 +439,9 @@ func _t_boss() -> void:
 	_check(_hit(boss, 50.0) == 0.0, "바뀌는 동안 피해 없음")
 	_secs(1.1)
 	_check(boss.targetable, "1초 뒤 다시 맞음")
-	_check(not boss.attacks[3].enabled, "고리는 아직 쓰지 않음")
+	_check(not boss.attacks[5].enabled, "뛰어내리기는 아직 쓰지 않음")
 	_hit(boss, 1.0e6)
-	_check(boss.attacks[3].enabled, "50%부터 새 공격")
+	_check(boss.attacks[5].enabled, "50%부터 새 공격")
 	# 부른 적이 있는 동안 무적, 막대 2개
 	var two := Boss.new()
 	game.add_child(two)
@@ -811,11 +811,12 @@ func _t_companions() -> void:
 	_check(run.state.credits == 10 and Companions.counted(save, "sirius") == 50, "상점에서 쓴 크레딧을 셈")
 	var copy := RunState.from_dict(run.state.to_dict())
 	_check(copy.debt == 163, "외상도 저장됨")
-	_check(copy.debt_due == run.state.region + 1, "갚는 지역도 저장됨")
+	_check(copy.debt_due == run.state.region, "갚는 지역도 저장됨")
 	run.state.credits = 200
+	run.state.debt_due += 1
 	run._settle_debt()
-	_check(run.state.debt == 163 and run.state.credits == 200, "이 지역의 보스로는 갚지 않음")
-	run.state.region += 1
+	_check(run.state.debt == 163 and run.state.credits == 200, "다음 지역에서 갚기로 한 외상은 아직 갚지 않음")
+	run.state.debt_due -= 1
 	run._settle_debt()
 	_check(run.state.debt == 0 and run.state.credits == 37 and Companions.points(save, "sirius") == 1, "제때 갚으면 호감도")
 	_check(Companions.counted(save, "sirius") == 213, "갚은 외상도 쓴 크레딧")
@@ -851,7 +852,7 @@ func _t_companions() -> void:
 		if i < Texts.LOAN.size() - 1:
 			_check(ui.asked[-1]["cancel"] == "건너뛰기", "설명은 건너뛸 수 있음")
 			ui.asked[-1]["on_pick"].call(0)
-	_check(told.contains("오숀") and told.contains("유물 하나") and told.contains("130%") and not told.contains("%d") and not told.contains("%s") and faces.size() > 2, "외상 설명과 바뀌는 표정")
+	_check(told.contains("이 지역의 보스") and told.contains("유물 하나") and told.contains("130%") and not told.contains("%d") and not told.contains("%s") and faces.size() > 2, "외상 설명과 바뀌는 표정")
 	ui.asked[-1]["on_pick"].call(0)
 	_check(ui.asked[-1]["title"] == "시리우스 상점" and ui.asked[-1].has("reroll"), "설명 뒤에 상점")
 	save.data["seen"].erase("loan")
@@ -863,6 +864,10 @@ func _t_companions() -> void:
 	_check(ui.asked.size() == before + 1 and ui.asked[-1]["title"] == "시리우스 상점", "두 번째부터는 바로 상점")
 	ui.asked[-1]["reroll"].call()
 	_check(ui.asked[-1]["body"] == Texts.LOAN[0] and ui.asked[-1]["who"] == "sirius", "설명을 첫 쪽부터 다시 듣기")
+	for item: Array in [[0, "shop", 0], [0, "rest", 1], [1, "shop", 1], [1, "rest", 2]]:
+		run.state.region = item[0]
+		run.state.room = run._spec(item[1], 5)
+		_check(run._due_region() == item[2] and run.due_name(item[2]) == ("이 지역" if item[1] == "shop" else "다음 지역"), "외상을 갚는 때: %s" % str(item))
 	run.state.region = 2
 	run.state.room = run._spec("shop", 5)
 	_check(run._due_region() == 2, "아키츠의 외상은 아키츠 보스 뒤")

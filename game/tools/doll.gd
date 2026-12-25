@@ -875,6 +875,23 @@ func make_angel() -> void:
 			add("feather%s%d" % [side[0], i], box(Vector3(1.05 - i * 0.22, 0.24, 0.07)), Color(1.0, 0.93, 0.68).darkened(i * 0.07), Vector3((0.72 - i * 0.08) * side[1], 0.62 - i * 0.26, -0.26), Vector3(0, 10 * side[1], (30 - i * 20) * side[1]), body, 0.3)
 
 
+func make_devourer() -> void:
+	var skin := Color(0.2, 0.12, 0.36)
+	for i in 9:
+		var a := i * TAU / 9.0
+		add("rubble%d" % i, box(Vector3(0.3, 0.16 + 0.08 * (i % 3), 0.22)), Color(0.34, 0.3, 0.5), Vector3(sin(a) * 0.66, 0.08, cos(a) * 0.66), Vector3(0, rad_to_deg(a), 0))
+	add("root", tube(0.5, 0.44, 0.6), skin.darkened(0.15), Vector3(0, 0.3, -0.1))
+	var body := add("body", tube(0.46, 0.38, 0.7), skin, Vector3(0, 0.85, -0.08))
+	add("band", tube(0.5, 0.48, 0.16), Color(0.45, 0.3, 0.75), Vector3(0, 0.0, 0), Vector3.ZERO, body)
+	var head := add("head", tube(0.4, 0.56, 0.6), skin.lightened(0.08), Vector3(0, 0.58, 0.12), Vector3(38, 0, 0), body)
+	add("maw", tube(0.44, 0.44, 0.06), Color(0.45, 0.95, 1.0), Vector3(0, 0.3, 0), Vector3.ZERO, head, 1.8)
+	for i in 8:
+		var a := i * TAU / 8.0
+		add("tooth%d" % i, box(Vector3(0.12, 0.34, 0.1)), Color(0.95, 0.93, 1.0), Vector3(sin(a) * 0.5, 0.42, cos(a) * 0.5), Vector3(0, rad_to_deg(a), 0), head)
+	for i in 5:
+		add("star%d" % i, ball(0.07), Color(0.85, 0.9, 1.0), Vector3(sin(i * 1.7) * 0.46, -0.25 + i * 0.13, cos(i * 1.7) * 0.44), Vector3.ZERO, body, 2.0)
+
+
 func make_mote() -> void:
 	var gold := Color(1.0, 0.92, 0.4)
 	var body := add("body", ball(0.24), Color(1.0, 0.98, 0.8), Vector3(0, 0.76, 0), Vector3.ZERO, null, 1.0)

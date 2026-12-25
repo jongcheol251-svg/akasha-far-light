@@ -88,7 +88,7 @@ func _t_purple() -> void:
 	_check(specs.size() >= 15, "보라색 공격을 모두 찾음: %d" % specs.size())
 	for item: Array in specs:
 		var spec: Dictionary = item[1]
-		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0], "tide": [3.0, 7.0]}[spec["type"]]
+		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0], "tide": [3.0, 7.0], "pull": [5.0]}[spec["type"]]
 		for distance: float in spots:
 			for pace: float in [1.0, 1.4]:
 				for dodge: bool in [true, false]:
@@ -143,7 +143,7 @@ func _purple_case(kind: String, spec: Dictionary, distance: float, pace: float, 
 		if not dodge or spec["type"] != "beam" or struck < 0 or i < struck + 24:
 			hurt = maxf(hurt, 100.0 - game.lisha.hp)
 		game.lisha.hp = 100.0
-	var seen: float = longest if spec["type"] == "bomb" else struck / 60.0
+	var seen: float = longest if spec["type"] in ["bomb", "pull"] else struck / 60.0
 	_check(seen >= 1.08, tag + ": 예고 %.2f초" % seen)
 	if dodge:
 		_check(press > 0, tag + ": 신호가 켜짐")
@@ -167,7 +167,7 @@ func _ready_attack(kind: String, index: int, mid: bool) -> Foe:
 	var spec: Dictionary = data["attacks"][index]
 	var distance := 2.5
 	match spec["type"]:
-		"leap", "vanish", "bomb", "blink", "shelter", "summon", "raise":
+		"leap", "vanish", "bomb", "blink", "shelter", "summon", "raise", "burrow", "pull":
 			distance = 5.0 if spec["type"] == "raise" else 4.0
 		"charge", "shot", "beam":
 			distance = 3.5
@@ -211,7 +211,7 @@ func _attack_run(kind: String, index: int, mid: bool, guard: bool, dash_at: int)
 			out["first"] = i
 		if dash_at >= 0 and i == out.get("expect", -1):
 			break
-		if not is_instance_valid(foe) or foe.dead or (foe.attack == Enemy.Attack.NONE and game.zones.is_empty() and game.rings.is_empty() and game.projectiles.is_empty()):
+		if not is_instance_valid(foe) or foe.dead or (foe.attack == Enemy.Attack.NONE and game.terrain.gimmicks.is_empty() and game.zones.is_empty() and game.rings.is_empty() and game.projectiles.is_empty()):
 			out["done"] = true
 			break
 	return out

@@ -5,7 +5,6 @@ extends RefCounted
 
 static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	var state := run.state
-	run.draw_props(hud)
 	_draw_route(hud, state)
 	for coin in run.coins:
 		var fade: float = coin["left"] / RunDirector.COIN_TIME
@@ -34,12 +33,18 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	var much := hud._text(Vector2(corner, 42), str(state.credits), 23, Chart.TITLE, Chart.strong(), 1)
 	Chart.star(hud._canvas, Vector2(corner - much - 17, 34), 10.0)
 	hud._text(Vector2(corner - much - 34, 41), "크레딧", 15, Chart.SOFT, null, 1)
+	var wide := 170.0
 	for i in lines.size():
-		hud._text(Vector2(corner, 68 + i * 23), lines[i], 16, Chart.TITLE, null, 1)
-	_draw_curses(hud, state, Vector2(corner, 80 + lines.size() * 23))
-	if run.can_call():
-		var at := Vector2(size.x * 0.5 + 232, size.y - 112)
-		hud.draw_slot(at, "common", {"key": "R", "name": "지원 요청", "icon": "call", "left": 0.0, "full": 1.0, "off": state.call < 1.0, "bright": state.call >= 4.0})
+		wide = maxf(wide, hud._text(Vector2(corner, 68 + i * 23), lines[i], 16, Chart.TITLE, null, 1))
+	var end := _draw_curses(hud, state, Vector2(corner, 80 + lines.size() * 23))
+	# 문과 물건의 이름표는 네 귀퉁이의 글을 피해 그린다
+	run.busy = [Rect2(corner - maxf(wide, 260.0 if end > 81.0 + lines.size() * 23 else 0.0) - 8, 0, 400, end), Rect2(0, 0, 360, 92)]
+	run.draw_props(hud)
+	# 지원 요청 유물이 없어도 칸은 보여 준다. 나중에 채울 자리가 있다는 것을 처음부터 알 수 있게
+	var ready := run.can_call()
+	var at := Vector2(size.x * 0.5 + 232, size.y - 112)
+	hud.draw_slot(at, "common", {"key": "R", "name": "지원 요청" if ready else "빈 칸", "icon": "call", "left": 0.0, "full": 1.0, "off": state.call < 1.0 or not ready, "empty": not ready, "bright": ready and state.call >= 4.0})
+	if ready:
 		for i in 4:
 			hud._bar(Rect2(at + Vector2(1 + i * 16.5, -13), Vector2(14, 5)), state.call - i, Color(1.0, 0.85, 0.3))
 	var row := 0
@@ -67,7 +72,7 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 
 
 ## 먼 빛의 저주: 무엇을 견디는 중인지, 전투가 몇 번 남았는지, 끝나면 무엇이 되는지
-static func _draw_curses(hud: Hud, state: RunState, at: Vector2) -> void:
+static func _draw_curses(hud: Hud, state: RunState, at: Vector2) -> float:
 	for entry in state.mods.of_source("relic"):
 		if entry["data"]["line"] != "far" or entry["left"] <= 0:
 			continue
@@ -91,6 +96,7 @@ static func _draw_curses(hud: Hud, state: RunState, at: Vector2) -> void:
 			else:
 				hud._canvas.draw_arc(spot, 4.0, 0.0, TAU, 12, Color(tone, 0.5), 1.2, true)
 		at.y += 98
+	return at.y
 
 
 ## 왼쪽 위: 지역 이름과 지나온 구역. 지역의 층마다 별 하나, 마지막 붉은 별이 보스다

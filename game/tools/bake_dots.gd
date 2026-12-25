@@ -36,6 +36,7 @@ const LIST := [
 	["pack_spear", "make_spear", [], FOE, 1.0, 2.5, 3.0], ["pack_axe", "make_axe", [], FOE, 1.0, 2.5, 3.2],
 	["priest", "make_priest", [], FOE, 1.0, 1.0, 2.6], ["priest_mid", "make_priest", [], FOE, 1.5, 1.5, 3.9],
 	["angel", "make_angel", [], FOE, 1.0, 1.6, 2.8], ["angel_mid", "make_angel", [], FOE, 1.5, 2.4, 4.2],
+	["devourer", "make_devourer", [], FOE, 1.0, 1.05, 2.3],
 	["mote", "make_mote", [], FOE, 1.0, 0.7, 1.4], ["light_source", "make_light", [], FOE, 1.0, 2.6, 4.0],
 	["raider_red", "make_raider", [0], FOE, 1.0, 2.6, 3.2], ["raider_blue", "make_raider", [1], FOE, 1.0, 2.2, 3.4], ["raider_green", "make_raider", [2], FOE, 1.0, 1.9, 3.2],
 ]

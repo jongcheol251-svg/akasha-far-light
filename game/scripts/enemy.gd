@@ -34,6 +34,8 @@ var max_armor: float = 0.0
 ## 깨져도 기절하지 않는 얇은 보호막
 var barrier: float = 0.0
 var elite: bool = false
+## 정예의 특성(Affixes). 없으면 null
+var affix: Affix = null
 ## 차례와 상관없이 스스로 공격하는 적(보스)
 var is_boss: bool = false
 ## 행동 속도와 주는 피해의 배율

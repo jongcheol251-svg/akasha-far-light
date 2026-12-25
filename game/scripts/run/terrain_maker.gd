@@ -63,6 +63,18 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 					_gap(out, blocked, rng)
 			"vents":
 				_vents(out, blocked, rng)
+			"flood":
+				# 바다는 하나뿐이다
+				if i < picked.size():
+					var sides: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]
+					var side := sides[rng.randi_range(0, 3)]
+					out.get_or_add("gimmicks", []).append({"type": "flood", "side": side, "reach": minf(half.x, half.y) * rng.randf_range(0.75, 0.95), "first": rng.randf_range(2.0, 4.0)})
+			"belts":
+				_belt(out, blocked, rng)
+			"wells":
+				var at := spot(blocked, half, cut, 1.8, rng, 0.6, floor)
+				if at != NOWHERE:
+					out.get_or_add("gimmicks", []).append({"type": "well", "at": at, "first": 3.0 + 2.5 * i})
 			"geyser":
 				for k in 2:
 					_trap(out, what, spot(blocked, half, cut, 1.6, rng, 0.3, floor), CYCLE + k * CYCLE * 0.5, true)
@@ -124,6 +136,34 @@ static func _gap(out: Dictionary, blocked: Array[Vector3], rng: RandomNumberGene
 		out["patches"].append({"type": "gap", "at": at, "size": size, "axis": Vector3.RIGHT if along_x else Vector3.BACK,
 			"travel": travel, "period": rng.randf_range(6.0, 8.0), "offset": rng.randf_range(0.0, TAU)})
 		blocked.append(Vector3(at.x, lane.length(), at.z))
+		return
+
+
+## 가로나 세로로 놓인 운반대. 기둥, 웅덩이, 시작 자리를 피한다
+static func _belt(out: Dictionary, blocked: Array[Vector3], rng: RandomNumberGenerator) -> void:
+	var half: Vector2 = out["half"]
+	var floor: RoomFloor = out.get("floor")
+	for i in 60:
+		var along_x := rng.randf() < 0.6
+		var long := rng.randf_range(3.2, 4.8) * (1.0 if i < 40 else 0.7)
+		var size := Vector2(long, 1.1) if along_x else Vector2(1.1, long)
+		var room := half - size - Vector2(0.8, 0.8)
+		if room.x <= 0.0 or room.y <= 0.0:
+			continue
+		var at := Vector3(rng.randf_range(-room.x, room.x), 0, rng.randf_range(-room.y, room.y))
+		if absf(at.x) + size.x + absf(at.z) + size.y > half.x + half.y - float(out["cut"]) - 0.5:
+			continue
+		var clear := func(b: Vector3) -> bool:
+			return Vector2(maxf(absf(b.x - at.x) - size.x, 0.0), maxf(absf(b.z - at.z) - size.y, 0.0)).length() >= b.y + 0.3
+		var fits := true
+		if floor != null:
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(0, 0), Vector2(0.5, 0), Vector2(-0.5, 0), Vector2(0, 0.5), Vector2(0, -0.5)]:
+				var p := at + Vector3(corner.x * size.x, 0, corner.y * size.y)
+				fits = fits and floor.contains(p, 0.3) and not floor.is_wet(p, 0.3)
+		if not fits or not blocked.all(clear):
+			continue
+		out.get_or_add("gimmicks", []).append({"type": "belt", "at": at, "size": size, "dir": Vector3.RIGHT if along_x else Vector3.BACK, "flip": rng.randf_range(8.0, 11.0)})
+		blocked.append(Vector3(at.x, size.length(), at.z))
 		return
 
 

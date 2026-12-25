@@ -2,7 +2,7 @@ class_name Zone
 extends Node3D
 ## 바닥 장판, 폭탄, 함정. 예고(delay) 뒤 time 동안 interval마다 원 안을 때린다.
 ## spec: radius, damage, delay, time(0이면 한 번), interval, cycle(>0이면 그만큼 쉬고 되풀이),
-##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec)
+##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), from(막을 때의 방향. 없으면 장판의 자리), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec)
 
 var game: Game
 ## 깔아 놓은 사람(적이 깐 것은 그때 노리던 사람). 적에게 주는 피해는 이 사람의 유물을 따른다
@@ -51,7 +51,7 @@ func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 
 
 func _dress(color: Color) -> void:
-	if spec.has("plume"):
+	if spec.has("plume") and not spec.get("bare", false):
 		_vent = Vent.new()
 		add_child(_vent)
 		_vent.setup(radius, spec["plume"], spec.get("roam", false))
@@ -157,7 +157,7 @@ func _pulse() -> void:
 func _scald(damage: float, status: Dictionary, from: Object, tags: Array[String]) -> void:
 	if Shapes.flat_distance(position, game.hero.position) > radius + game.hero.radius:
 		return
-	if game.combat.apply(game.hero, damage, "hurt", position, from, tags) != "ignored" and not status.is_empty():
+	if game.combat.apply(game.hero, damage, "hurt", spec.get("from", position), from, tags) != "ignored" and not status.is_empty():
 		Status.add(game, game.hero, status["id"], status["power"])
 	if spec.get("wet", false):
 		Status.soak(game.hero)

@@ -125,7 +125,7 @@ func _build_room(layout: Dictionary) -> void:
 	var line := floor_color.lightened(0.1)
 	if Arena.floor != null:
 		RoomView.build(room_root, Arena.floor, floor_color, line, layout.get("sea", false))
-		terrain.build(layout.get("patches", []), layout.get("terrain_seed", 0))
+		terrain.build(layout.get("patches", []), layout.get("terrain_seed", 0), layout.get("gimmicks", []))
 		return
 	room_root.add_child(Shapes.box(Vector3(half.x * 2, 0.2, half.y * 2), floor_color, Vector3(0, -0.1, 0)))
 	# 거리감을 위한 바닥 선
@@ -146,7 +146,7 @@ func _build_room(layout: Dictionary) -> void:
 				Vector3(corner.x * (half.x - Arena.cut * 0.5 + 0.17), 0.25, corner.y * (half.y - Arena.cut * 0.5 + 0.17)))
 			block.rotation.y = corner.x * corner.y * PI * 0.25
 			room_root.add_child(block)
-	terrain.build(layout.get("patches", []), layout.get("terrain_seed", 0))
+	terrain.build(layout.get("patches", []), layout.get("terrain_seed", 0), layout.get("gimmicks", []))
 	if layout.get("device", false):
 		room_root.add_child(Shapes.box(Vector3(1.0, 0.8, 1.0), Color(0.2, 0.7, 0.65), Balance.DEVICE_POS + Vector3(0, 0.4, 0)))
 
@@ -478,6 +478,8 @@ func _tick(delta: float) -> void:
 	for enemy: Enemy in enemies.duplicate():
 		face(enemy)
 		enemy.tick(delta)
+		if enemy.affix != null and not enemy.dead:
+			enemy.affix.tick(delta)
 	take(me)
 	_separate_enemies()
 	turns.tick(delta)
@@ -611,6 +613,8 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 		enemy.pace = world_stat("enemy_pace", 1.0)
 		if mark == "+":
 			enemy.make_elite()
+			if host is RunDirector:
+				enemy.affix = Affix.new(enemy, Affixes.roll((host as RunDirector).state.region, fight_rng))
 		event_world("spawn", {"target": enemy, "pos": pos})
 	return enemy
 
@@ -661,4 +665,6 @@ func _prune() -> void:
 	for enemy: Enemy in enemies.duplicate():
 		if enemy.dead:
 			enemies.erase(enemy)
+			if enemy.affix != null:
+				enemy.affix.fall()
 			enemy.queue_free()

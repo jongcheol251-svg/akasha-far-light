@@ -203,7 +203,7 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 		note = "%s · 전설" % Relics.LINES[data["line"]]["name"]
 		color = LEGEND_COLOR
 	if data.get("slot", "") != "":
-		note += " · " + Relics.SLOTS[data["slot"]]
+		note += " · %s (%s)" % [Relics.SLOTS[data["slot"]], Relics.SLOT_KEYS[data["slot"]]]
 	else:
 		note += " · " + MARKS[mark(data)]
 	var text := Mods.describe(data, offer.merged({"data": data}))
@@ -212,6 +212,8 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 		text += "\n그 뒤로는 " + Mods.describe(bless, offer.merged({"data": bless}, true))
 	if offer["replace"] != "" and offer["replace"] != offer["id"]:
 		text += "\n지금 가진 '%s'을(를) 대신합니다." % Relics.ALL[offer["replace"]]["name"]
+	if data.get("slot", "") == "call" and in_slot(state, "call").is_empty():
+		text += "\n지금 비어 있는 R 칸이 열립니다. 게이지는 적과 싸우는 동안 찹니다."
 	if offer["level"] > 1:
 		text += "\n레벨 %d" % offer["level"]
 	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "kind": data["line"], "icon": icon(state.hero, data)}

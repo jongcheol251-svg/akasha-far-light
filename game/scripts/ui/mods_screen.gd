@@ -24,6 +24,8 @@ func build() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	var mods := app.game.mods
+	if app.run != null:
+		_add_slots(list, mods)
 	for source: String in GROUPS:
 		var entries := mods.of_source(source)
 		if entries.is_empty():
@@ -51,6 +53,19 @@ func build() -> void:
 	if list.get_child_count() == 0:
 		add_label("아직 모은 유물이 없습니다.", 18, Color(0.7, 0.72, 0.78), list)
 	add_button("닫기 (I)", close)
+
+
+## 유물이 붙는 다섯 칸. 빈 칸도 보여 준다
+func _add_slots(list: Container, mods: Mods) -> void:
+	add_label("기술에 붙는 유물  (칸마다 하나)", 20, Chart.GOLD, list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var held := {}
+	for entry in mods.of_source("relic"):
+		if entry["data"].get("slot", "") != "":
+			held[entry["data"]["slot"]] = entry["data"]
+	for slot: String in Relics.SLOTS:
+		var has: bool = held.has(slot)
+		var text := "%s  (%s)    %s" % [Relics.SLOTS[slot], Relics.SLOT_KEYS[slot], held[slot]["name"] if has else "빈 칸"]
+		add_label(text, 17, (Relics.LINES[held[slot]["line"]]["color"] as Color).lightened(0.35) if has else Chart.DIM, list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 ## 가진 계열마다 무엇을 하는 계열인지 한 줄

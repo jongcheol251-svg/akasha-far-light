@@ -31,7 +31,9 @@ const ALL := {
 		"parts": [{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(-0.65, 0.4, 0.7), "c": Color(0.95, 0.5, 0.35)},
 			{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(0.65, 0.4, 0.7), "c": Color(0.95, 0.5, 0.35)},
 			{"s": "box", "size": Vector3(2.0, 0.1, 0.15), "at": Vector3(0, 0.15, -0.3), "c": Color(0.55, 0.2, 0.15)}],
-		"attacks": [{"type": "charge", "start": 6.0, "windup": 0.7, "active": 0.4, "recovery": 0.9, "interval": 2.5, "speed": 13.0, "width": 0.7, "damage": 14.0}], # 자체
+		"attacks": [{"type": "charge", "start": 6.0, "windup": 0.7, "active": 0.4, "recovery": 0.9, "interval": 2.5, "speed": 13.0, "width": 0.7, "damage": 14.0}, # 자체
+			# 집게로 바닥을 쳐 물줄기를 줄지어 솟게 한다
+			{"type": "march", "start": 8.0, "min": 3.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 5, "gap": 1.6, "step": 0.14, "radius": 0.9, "damage": 11.0, "plume": Color(0.5, 0.8, 1.0, 0.75)}], # 자체
 		"mid": [{"type": "leap", "start": 9.0, "windup": 0.9, "active": 0.4, "recovery": 1.0, "interval": 6.0, "radius": 2.6, "damage": 16.0, "unblockable": true}]}, # 자체
 	"corpse": {"name": "걷는 시체", "cost": 1.0, "regions": [2], "hp": 70.0, "speed": 1.5, "radius": 0.45, "keep": 5.0, # 자체
 		"color": Color(0.45, 0.58, 0.3), "shape": "capsule", "height": 1.5, "tags": [], "ranged": true,
@@ -64,7 +66,9 @@ const ALL := {
 		"color": Color(0.22, 0.28, 0.34), "shape": "box", "height": 1.7, "tags": [], "front": 0.1, "turn": 100.0, "open_recovery": true,
 		"parts": [{"s": "box", "size": Vector3(1.5, 1.5, 0.16), "at": Vector3(0, 0.85, 0.8), "c": Color(0.95, 0.75, 0.25)},
 			{"s": "sphere", "size": Vector3(0.28, 0, 0), "at": Vector3(0, 1.95, 0), "c": Color(0.85, 0.7, 0.55)}],
-		"attacks": [{"type": "fan", "start": 2.4, "windup": 0.75, "active": 0.15, "recovery": 1.2, "interval": 2.2, "range": 2.6, "angle": 100.0, "damage": 16.0}], # 자체
+		"attacks": [{"type": "fan", "start": 2.4, "windup": 0.75, "active": 0.15, "recovery": 1.2, "interval": 2.2, "range": 2.6, "angle": 100.0, "damage": 16.0}, # 자체
+			# 방패로 바닥을 내리쳐 불길을 보낸다
+			{"type": "march", "start": 8.0, "min": 3.2, "windup": 0.8, "active": 0.1, "recovery": 1.3, "interval": 6.5, "count": 5, "gap": 1.7, "step": 0.15, "radius": 1.0, "damage": 14.0, "plume": Color(1.0, 0.55, 0.15, 0.8)}], # 자체
 		"mid": [{"type": "charge", "start": 10.0, "min": 3.0, "windup": 0.9, "active": 0.6, "recovery": 1.2, "interval": 5.0, "speed": 14.0, "width": 1.1, "damage": 18.0}]}, # 자체
 	"sniper": {"name": "저격 용병", "cost": 1.5, "regions": [3], "max": 3, "hp": 75.0, "speed": 2.6, "radius": 0.4, "keep": 8.0, "light": true, # 자체
 		"color": Color(0.5, 0.5, 0.22), "shape": "capsule", "height": 1.3, "tags": [], "ranged": true,
@@ -87,7 +91,9 @@ const ALL := {
 		"parts": [{"s": "cylinder", "size": Vector3(0.3, 0.8, 0.02), "at": Vector3(0, 2.0, 0), "c": Color(0.9, 0.75, 0.2)},
 			{"s": "box", "size": Vector3(0.08, 2.0, 0.08), "at": Vector3(0.65, 1.0, 0.2), "c": Color(0.6, 0.9, 0.2)}],
 		"attacks": [{"type": "shot", "start": 11.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 2.8, "count": 3, "spread": 30.0, "speed": 9.0, "damage": 8.0, # 자체
-			"status": {"id": "venom", "power": 3.0}}],
+			"status": {"id": "venom", "power": 3.0}},
+			# 작은 별을 던져 끌어당긴다
+			{"type": "pull", "start": 11.0, "windup": 0.8, "active": 0.1, "recovery": 0.9, "interval": 9.0, "damage": 12.0, "unblockable": true}], # 자체
 		"mid": [{"type": "bomb", "start": 12.0, "windup": 0.8, "active": 0.1, "recovery": 1.0, "interval": 6.0, "count": 4, "scatter": 3.5, "radius": 1.6, "fuse": 1.0, "damage": 14.0}]}, # 자체
 	"angel": {"name": "빛의 천사", "cost": 3.0, "regions": [4], "max": 2, "hp": 170.0, "speed": 2.4, "radius": 0.6, "keep": 4.0, # 자체
 		"color": Color(0.96, 0.96, 1.0), "shape": "capsule", "height": 1.8, "tags": [], "ranged": true,
@@ -95,8 +101,16 @@ const ALL := {
 			{"s": "box", "size": Vector3(1.1, 0.7, 0.08), "at": Vector3(0.95, 1.4, -0.2), "c": Color(1.0, 0.92, 0.6), "rot": Vector3(0, 0, -25)},
 			{"s": "ring", "size": Vector3(0.45, 0, 0), "at": Vector3(0, 2.2, 0), "c": Color(1.0, 0.85, 0.2)}],
 		"attacks": [{"type": "beam", "start": 8.0, "windup": 0.9, "active": 1.4, "recovery": 1.0, "interval": 3.5, "length": 10.0, "width": 0.3, "sweep": 60.0, "damage": 14.0}, # 자체
-			{"type": "blink", "start": 16.0, "min": 6.0, "windup": 0.5, "active": 0.1, "recovery": 0.3, "interval": 5.0, "distance": 4.0}], # 자체
+			{"type": "blink", "start": 16.0, "min": 6.0, "windup": 0.5, "active": 0.1, "recovery": 0.3, "interval": 5.0, "distance": 4.0}, # 자체
+			# 빛기둥 세 줄
+			{"type": "march", "start": 9.0, "windup": 0.8, "active": 0.1, "recovery": 0.9, "interval": 5.5, "count": 5, "gap": 1.7, "step": 0.12, "radius": 0.85, "arms": 3, "spread": 38.0, "damage": 13.0, "plume": Color(1.0, 0.92, 0.6, 0.85)}], # 자체
 		"mid": [{"type": "ring", "start": 8.0, "windup": 1.0, "active": 2.4, "count": 2, "recovery": 1.0, "interval": 7.0, "damage": 14.0, "limit": 12.0, "unblockable": true}]}, # 자체
+	"devourer": {"name": "별먹이", "cost": 2.0, "regions": [4], "from": 2, "max": 2, "hp": 130.0, "speed": 3.0, "radius": 0.55, "keep": 2.0, # 자체
+		"color": Color(0.2, 0.1, 0.35), "shape": "cylinder", "height": 1.5, "tags": [],
+		"parts": [{"s": "ring", "size": Vector3(0.6, 0, 0), "at": Vector3(0, 1.6, 0), "c": Color(0.6, 0.9, 1.0)}],
+		# 바닥 밑으로 쫓아와 솟아오르고, 가까우면 문다
+		"attacks": [{"type": "burrow", "start": 13.0, "windup": 0.5, "active": 1.7, "recovery": 1.1, "interval": 4.0, "radius": 1.6, "speed": 5.0, "damage": 15.0}, # 자체
+			{"type": "fan", "start": 2.2, "windup": 0.6, "active": 0.15, "recovery": 0.8, "interval": 2.0, "range": 2.3, "angle": 90.0, "damage": 13.0}]}, # 자체
 	"mote": {"name": "빛무리", "cost": 0.5, "regions": [4], "hp": 30.0, "speed": 4.2, "radius": 0.3, "keep": 1.0, "light": true, # 자체
 		"color": Color(1.0, 0.95, 0.35), "shape": "sphere", "height": 0.9, "tags": [],
 		"parts": [{"s": "box", "size": Vector3(0.9, 0.06, 0.06), "at": Vector3(0, 0.75, 0), "c": Color(1.0, 1.0, 0.8)},

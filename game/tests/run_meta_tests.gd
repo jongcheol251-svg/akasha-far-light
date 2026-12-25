@@ -529,6 +529,8 @@ func _m_contracts() -> void:
 	var changed := true
 	for i in 12:
 		var elite := game.spawn_enemy("robot+", Vector3(i - 6, 0, 5))
+		if elite.affix.id == "swift":
+			continue
 		var count := int(elite.speed > speed * 1.01) + int(elite.pace > 1.01) + int(elite.power > 1.01) + int(elite.max_armor > elite.max_hp * 1.01)
 		changed = changed and count == 2
 	_check(changed, "perks: 정예마다 특성 2개")
@@ -563,6 +565,21 @@ func _m_contracts() -> void:
 	_check(shielded.hp == full, "barriers: 처음 2번 무효")
 	_hit(shielded, 10.0)
 	_check(shielded.hp == full - 10.0 and shielded.barrier == 0.0, "barriers: 3번째부터 맞음")
+	# 이미 찬 칸의 유물을 고르면 지금 것과 견주고 한 번 더 고른다
+	await _room(_fresh())
+	ui.hold = true
+	run.state.mods.attach("relic", "storm_call")
+	var swap := {"id": "tide_call", "rarity": 1, "level": 1, "replace": "storm_call"}
+	run._show_offers("tide", false, Callable(), [swap])
+	ui.asked[-1]["on_pick"].call(0)
+	var asked: Dictionary = ui.asked[-1]
+	_check(asked.get("kind", "") == "swap" and asked["options"].size() == 2 and asked["options"][0]["title"] == "낙뢰 지원" and asked["options"][1]["title"] == "대해일 지원", "교체: 나란히 비교")
+	_check(not run.state.mods.find("relic", "storm_call").is_empty(), "교체: 아직 바꾸지 않음")
+	asked["on_pick"].call(0)
+	_check(ui.asked[-1]["title"] == "%s 유물" % Relics.LINES["tide"]["name"] and run.state.mods.find("relic", "tide_call").is_empty(), "교체: 지금 것을 고르면 되돌아감")
+	ui.asked[-1]["on_pick"].call(0)
+	ui.asked[-1]["on_pick"].call(1)
+	_check(run.state.mods.find("relic", "storm_call").is_empty() and not run.state.mods.find("relic", "tide_call").is_empty(), "교체: 한 번 더 고르면 바뀜")
 	await _contract("approval", 2)
 	ui.hold = true
 	run._pick_relic("storm", false, Callable())

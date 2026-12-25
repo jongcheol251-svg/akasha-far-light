@@ -6,6 +6,7 @@ extends RefCounted
 const KEYS: Array[String] = ["attack", "guard", "q", "e", "dash", "call"]
 const DASH := "빠르게 몸을 날립니다. 그동안에는 공격에 맞지 않습니다."
 const CALL := "지원 게이지를 써서 동료의 도움을 부릅니다. 게이지가 4칸 모두 찼을 때 쓰면 훨씬 강합니다."
+const CALL_EMPTY := "아직 비어 있습니다. 이름이 '지원'으로 끝나는 유물을 얻으면 이 칸이 열려, R로 동료의 도움을 부를 수 있습니다. 부르는 데 쓰는 게이지는 적과 싸우는 동안 찹니다."
 ## 붙어 있는 것을 보여 주는 차례와 이름
 const SOURCES := {"relic": "", "upgrade": "개조 부품", "form": "장비 형태", "pact": "계약", "vending": "자동 판매기", "keepsake": "소지품", "recorder": "항해 기록기"}
 ## 수치 이름과 사건이 어느 기술의 것인가
@@ -38,6 +39,8 @@ static func of(hero: Hero, slot: String) -> Dictionary:
 	if at < 5:
 		data = hero.slots()[at]
 	var say: String = DASH if slot == "dash" else (CALL if slot == "call" else Heroes.ALL[hero.id]["skills"][at][3])
+	if slot == "call" and not mods.of_source("relic").any(func(e: Dictionary) -> bool: return e["data"].get("slot", "") == "call"):
+		say = CALL_EMPTY
 	var items: Array[Dictionary] = []
 	var every: Array[String] = []
 	for source: String in SOURCES:

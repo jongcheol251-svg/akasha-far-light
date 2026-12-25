@@ -282,7 +282,11 @@ func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 	var art := picture("res://assets/icons/%s_%s.png" % ["common" if name_of in ["dash", "call"] else who, name_of])
 	var dim: bool = left > 0.0 or data.get("off", false)
 	if art != null:
-		_canvas.draw_texture_rect(art, Rect2(center - ART * 0.5, ART), false, Color(0.55, 0.56, 0.66) if dim else Color.WHITE)
+		_canvas.draw_texture_rect(art, Rect2(center - ART * 0.5, ART), false, Color(0.4, 0.42, 0.55, 0.45) if data.get("empty", false) else (Color(0.55, 0.56, 0.66) if dim else Color.WHITE))
+	if data.get("empty", false):
+		# 빈 칸: 점선 고리
+		for i in 12:
+			_canvas.draw_arc(center, r - 3.0, TAU * i / 12.0, TAU * (i + 0.55) / 12.0, 6, Color(Chart.GOLD, 0.8), 1.6, true)
 	if left > 0.0:
 		_wipe(center, clampf(left / maxf(data["full"], 0.01), 0.0, 1.0))
 		_text(center + Vector2(0, 9), "%.1f" % left if left < 10.0 else str(ceili(left)), 24, Color.WHITE, Chart.strong())
@@ -360,6 +364,8 @@ func _draw_world_labels(size: Vector2) -> void:
 		_bar(Rect2(at - Vector2(width * 0.5, 4), Vector2(width, 7)), enemy.hp / enemy.max_hp, Color(1.0, 0.45, 0.2))
 		if enemy.max_armor > 0.0:
 			_bar(Rect2(at - Vector2(width * 0.5, 11), Vector2(width, 6)), enemy.armor / enemy.max_armor, Color(1.0, 0.85, 0.3))
+		if enemy.affix != null:
+			_text(at - Vector2(0, 17), Affixes.ALL[enemy.affix.id]["name"], 14, Affixes.ALL[enemy.affix.id]["color"])
 		if enemy is Foe and enemy.attack == Enemy.Attack.WINDUP and (enemy as Foe).current != null and (enemy as Foe).current.purple() and Lesson.purple_help:
 			_text(at - Vector2(0, 26), "막을 수 없음! SPACE로 피하기", 16, Color(0.85, 0.6, 1.0))
 		if not enemy.statuses.is_empty():

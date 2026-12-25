@@ -36,14 +36,17 @@ var _side: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 ## 옮겨 다니는 웅덩이: {parts: 조각 2개, left, next(새 자리 2개), marks(예고 표시)}
 var _pools: Array[Dictionary] = []
+## 지역의 움직이는 장치(scripts/gimmicks/)
+var gimmicks: Array[Gimmick] = []
 
 
-func build(list: Array, new_seed: int = 0) -> void:
+func build(list: Array, new_seed: int = 0, devices: Array = []) -> void:
 	rng.seed = new_seed
 	_pools.clear()
 	for child in get_children():
 		child.queue_free()
 	patches.clear()
+	gimmicks.clear()
 	_pillars.clear()
 	_burn.clear()
 	_pushed.clear()
@@ -85,6 +88,16 @@ func build(list: Array, new_seed: int = 0) -> void:
 				_pools.append({"parts": [patch], "left": float(patch["shift"]), "next": [], "marks": []})
 			else:
 				same[0]["parts"].append(patch)
+	for spec: Dictionary in devices:
+		add_gimmick(spec)
+
+
+func add_gimmick(spec: Dictionary) -> Gimmick:
+	var out := Gimmick.make(game, spec)
+	add_child(out)
+	out.build()
+	gimmicks.append(out)
+	return out
 
 
 func _stand(pillar: Vector3) -> Node3D:
@@ -287,9 +300,16 @@ func _tick_pools(delta: float) -> void:
 # --- 갱신 ---
 
 func tick(delta: float) -> void:
+	var on := active()
+	for item: Gimmick in gimmicks.duplicate():
+		# 적이 던진 별은 적이 남아 있는 동안 움직인다
+		var live: bool = on or (item.spec.get("once", false) and not game.enemies.is_empty())
+		item.tick(delta, live)
+		if item.spec.get("once", false) and (item.get("gone") or not live):
+			gimmicks.erase(item)
+			item.queue_free()
 	if patches.is_empty():
 		return
-	var on := active()
 	if on:
 		clock += delta
 		_tick_pools(delta)

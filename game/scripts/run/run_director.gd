@@ -1410,18 +1410,46 @@ func _pick_relic(line: String, boost: bool, done: Callable) -> void:
 	if offers.is_empty():
 		give({"type": "credits"}, done)
 		return
+	_show_offers(line, boost, done, offers)
+
+
+func _show_offers(line: String, boost: bool, done: Callable, offers: Array) -> void:
+	var take := func(i: int) -> void:
+		change_mods(func() -> void: Offers.apply(state, offers[i]))
+		game.event("relic", {"id": offers[i]["id"]})
+		if done.is_valid():
+			done.call()
 	var request := {"title": "%s 유물" % Relics.LINES[line]["name"], "body": "%s 계열: %s" % [Relics.LINES[line]["name"], Relics.LINES[line]["about"]], "guard": PICK_GUARD, "options": offers.map(func(o: Dictionary) -> Dictionary: return Offers.card(state, o)),
 		"on_pick": func(i: int) -> void:
-			change_mods(func() -> void: Offers.apply(state, offers[i]))
-			game.event("relic", {"id": offers[i]["id"]})
-			if done.is_valid():
-				done.call()}
+			var old: String = offers[i]["replace"]
+			if old == "" or old == offers[i]["id"]:
+				take.call(i)
+			else:
+				_compare(offers[i], take.bind(i), _show_offers.bind(line, boost, done, offers))}
 	if state.pick_dice > 0:
 		request["reroll"] = func() -> void:
 			state.pick_dice -= 1
 			_pick_relic(line, boost, done)
 		request["reroll_text"] = "다시 뽑기 (%d번 남음)" % state.pick_dice
 	ui.ask(request)
+
+
+## 이미 찬 칸의 유물을 골랐을 때: 지금 것과 나란히 놓고 한 번 더 묻는다
+func _compare(offer: Dictionary, take: Callable, back: Callable) -> void:
+	var held := state.mods.find("relic", offer["replace"])
+	var now := Offers.card(state, {"id": held["id"], "rarity": held["rarity"], "level": held["level"], "replace": ""})
+	var new := Offers.card(state, offer.merged({"replace": ""}, true))
+	now["note"] = "지금 쓰는 유물\n" + String(now["note"])
+	new["note"] = "새 유물\n" + String(new["note"])
+	var slot: String = held["data"].get("slot", "")
+	ui.ask({"title": "유물을 바꿀까요?", "kind": "swap", "guard": PICK_GUARD, "focus": 1, "options": [now, new],
+		"body": "%s에는 유물을 하나만 붙일 수 있습니다. 새 유물을 고르면 지금 쓰는 유물은 사라집니다." % Relics.SLOTS.get(slot, "이 칸"),
+		"cancel": "다른 유물 보기", "on_cancel": back,
+		"on_pick": func(i: int) -> void:
+			if i == 1:
+				take.call()
+			else:
+				back.call()})
 
 
 func _pick_upgrade(done: Callable) -> void:

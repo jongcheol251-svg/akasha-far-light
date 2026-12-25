@@ -227,7 +227,7 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	var at: Vector3 = foe.position
 	var distance := Shapes.flat_distance(at, p)
 	match spec["type"]:
-		"summon", "ring", "bomb", "shot", "tide", "raise":
+		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
 		"leap":
 			return distance < spec["start"] + 1.0
@@ -411,6 +411,9 @@ func answer(request: Dictionary) -> void:
 			var id := Pacts.make(Pacts.GAINS.keys()[n % 8], Pacts.COSTS.keys()[n / 8 % 8]) if pact == "mix" else pact
 			run._remove("garden")
 			run.sign_pact(id)
+		return
+	if request.get("kind", "") == "swap":
+		request["on_pick"].call(1)
 		return
 	var options: Array = request.get("options", [])
 	var best := -1

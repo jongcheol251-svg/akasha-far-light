@@ -18,6 +18,7 @@ const LINES := {
 	"far": {"name": "먼 빛", "about": "저주를 견디면 축복이 되는 유물", "color": Color(0.75, 0.6, 1.0), "special": true},
 }
 const SLOTS := {"attack": "기본 공격", "q": "Q 기술", "magic": "막기 반격", "dash": "대쉬", "call": "지원 요청"}
+const SLOT_KEYS := {"attack": "좌클릭", "q": "Q", "magic": "우클릭", "dash": "SPACE", "call": "R"}
 
 # 선행 조건에 쓰는 묶음
 const CALLS := ["storm_call", "tide_call", "bond_call", "mirage_call", "debt_call", "edge_call", "venom_call", "frost_call"]
@@ -653,10 +654,11 @@ const ALL := {
 		"desc": "피해를 받고 0.3초 안에 대쉬하면 잃은 체력의 {d}를 되찾습니다.",
 		"show": {"d": {"rarity": [0.3, 0.4, 0.5, 0.6], "percent": true}},
 		"on": [{"event": "hurt", "do": "rally", "ratio": "d"}, {"event": "dash_start", "do": "rally", "ratio": "d", "window": 0.3}]},
-	"swift_return": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha"], "name": "짧은 체공",  # 자체
-		"desc": "던진 방패가 공중에 머무는 시간이 {d} 짧아집니다.",
-		"show": {"d": {"abs": true, "rarity": [-0.3, -0.4, -0.5, -0.6], "percent": true}},
-		"stats": [{"stat": "hover_time", "add": "d"}]},
+	"swift_return": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha"], "name": "긴 체공",  # 자체
+		"desc": "던진 방패가 공중에 {d} 더 오래 머물며, 그동안 닿은 적을 0.4초마다 베어 {a}의 피해를 줍니다.",
+		"show": {"d": {"rarity": [0.3, 0.4, 0.5, 0.6], "percent": true}, "a": {"rarity": [6, 7, 8, 9]}},
+		"stats": [{"stat": "hover_time", "add": "d"}],
+		"on": [{"event": "tick", "do": "storm_disc", "damage": "a", "radius": 1.4, "interval": 0.4}]},
 	"swift_flight": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha", "bryn", "baekha", "louis"], "name": "바람 탄 궤적",  # 자체
 		"desc": "{Q}이(가) {d} 더 빠르고 멀리 나갑니다.",
 		"show": {"d": {"rarity": [0.15, 0.2, 0.25, 0.3], "percent": true}},
@@ -677,7 +679,7 @@ const ALL := {
 		"desc": "빨라진 이동 속도의 {d}만큼 모든 피해가 늘어납니다.",
 		"show": {"d": {"rarity": [0.5, 0.75, 1.0, 1.25], "percent": true}},
 		"on": [{"event": "tick", "do": "rush", "ratio": "d"}]},
-	"swift_recall_legend": {"line": "swift", "tier": 3, "levels": false, "heroes": ["lisha"], "name": "자석 손목", "needs": [["swift_throw", "swift_return", "swift_flight"]],  # 자체
+	"swift_recall_legend": {"line": "swift", "tier": 3, "levels": false, "heroes": ["lisha"], "name": "자석 손목", "needs": [["swift_throw", "swift_flight"]],  # 자체
 		"desc": "던진 방패가 공중에 머물지 않고 바로 돌아오며, 다시 던지기까지의 시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "base": -0.3, "percent": true}},
 		"stats": [{"stat": "hover_time", "mul": 0.0}, {"stat": "throw_cooldown", "add": "d"}]},
