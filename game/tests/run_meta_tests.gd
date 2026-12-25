@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_album, _m_screens]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_album, _m_voyage, _m_screens]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1126,6 +1126,85 @@ func _m_album() -> void:
 	_check(Album.met(save, foe.kind) == 1, "쓰러뜨리면 셈")
 	game.event("relic", {"id": "storm_attack"})
 	_check(save.data["album"]["relics"].has("storm_attack"), "고른 유물이 남음")
+
+
+# --- 본편 ---
+
+## 한 편을 끝까지 넘기고 넘긴 쪽의 수를 돌려준다
+func _turn(app: App) -> int:
+	var count := 0
+	while app.screens.current is ChoiceScreen and count < 40:
+		app.screens.current.buttons[0].pressed.emit()
+		count += 1
+		await process_frame
+	return count
+
+
+func _m_voyage() -> void:
+	for index in Voyage.CHAPTERS.size():
+		for page: Array in Voyage.CHAPTERS[index]["pages"]:
+			if page[0] != "":
+				_check(Texts.NAMES.has(page[0]) and Portraits.face(page[0], page[1]) != null, "%d편의 얼굴: %s %s" % [index + 1, page[0], page[1]])
+				_check((page[2] as String).length() <= 95, "%d편의 말이 두 줄 안: %d자" % [index + 1, (page[2] as String).length()])
+	var save := _fresh()
+	save.write()
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = save.path
+	root.add_child(app)
+	await process_frame
+	save = app.save
+	app.come_home()
+	await process_frame
+	_check(app.screens.current is ChoiceScreen and app.screens.current.buttons.size() == 2, "처음 탐사선에 오면 1편")
+	_check(await _turn(app) == Voyage.pages(save, 0).size() and Voyage.seen(save) == 1, "끝까지 보면 다음 편으로")
+	app.come_home()
+	await process_frame
+	_check(app.screens.current == null, "탐사를 마치기 전에는 2편이 나오지 않음")
+	save.data["stats"]["runs"] = 1
+	app.come_home()
+	await process_frame
+	app.screens.current.buttons[-1].pressed.emit()
+	await process_frame
+	_check(app.screens.current == null and Voyage.seen(save) == 2, "건너뛰어도 본 것으로")
+	_check(not Voyage.ready(save), "스타폴에서 돌아오면 3편은 아직")
+	Voyage.note(save, 1, false)
+	_check(Voyage.ready(save), "오숀에 다녀오면 3편")
+	Voyage.note(save, 0, false)
+	_check(Voyage.ready(save), "다시 스타폴에서 돌아와도 기록은 남음")
+	# 세 번 이기면 한 번에 한 편씩 결말까지
+	save.data["stats"]["wins"] = 3
+	for i in range(3, 10):
+		app.come_home()
+		await process_frame
+		_check(app.screens.current is ChoiceScreen, "%d편이 나옴" % i)
+		await _turn(app)
+	_check(Voyage.seen(save) == 9 and Voyage.ready(save), "9편까지 봄")
+	var alone := Voyage.pages(save, 9).size()
+	save.data["crew"] = {"bryn": true, "robin": true, "florain": true}
+	_check(Voyage.pages(save, 9).size() == alone + 3, "합류한 사람은 결말에서 말함")
+	app.come_home()
+	await process_frame
+	await _turn(app)
+	_check(Voyage.ended(save) and app.screens.current is CreditsScreen, "결말 다음에 만든 사람들")
+	app.screens.current.close()
+	await process_frame
+	app.come_home()
+	await process_frame
+	_check(app.screens.current == null, "결말 뒤에는 나오지 않음")
+	app.open_station("voyage", {})
+	await process_frame
+	_check(app.screens.current.buttons.size() == 11, "열 편을 다시 볼 수 있음")
+	app.screens.current.buttons[2].pressed.emit()
+	await process_frame
+	_check(app.screens.current is ChoiceScreen, "다시 보기")
+	await _turn(app)
+	_check(Voyage.seen(save) == 10 and not app.screens.current is ChoiceScreen and app.screens.current != null, "다시 본 뒤에는 목록으로")
+	app.open_station("album", {})
+	await process_frame
+	_check(app.screens.current.buttons.size() == 2, "탐사 기록에서 이야기로 갈 수 있음")
+	root.remove_child(app)
+	app.queue_free()
+	await process_frame
 
 
 # --- 화면: 키보드와 마우스 ---

@@ -1,6 +1,6 @@
 # 그림 요청문
 
-**세 사람의 표정 그림 21장은 2026-12-25에 받아 게임에 넣었다.** 표정 요청문은 다시 만들 때를 위해 남긴다. 남은 것은 맨 아래의 설계도와 분위기 그림이다.
+**세 사람의 표정 그림 21장은 2026-12-25에 받아 게임에 넣었다.** 표정 요청문은 다시 만들 때를 위해 남긴다. 남은 것은 아래의 설계도(아홉 명), 무기와 정령, 네 지역의 분위기, 적과 보스 그림이다. 12월 27일부터 **리샤의 설계도 한 장**으로 시작한다.
 
 NAI V5 Full(Anime)로 브린, 로빈, 플로레인의 표정 그림을 7장씩 만든다. 요청문은 [제안]이며 아직 실제로 만들어 보지 않았다. 첫 장의 결과를 보고 고친다.
 이미 있는 6명은 `studio/art/portraits/overview.png`에서 한눈에 볼 수 있다.
@@ -88,6 +88,64 @@ Character design reference sheet, the same character shown three times in full b
 ```
 no humans, scenery, high-angle view looking down at a rooftop platform of a futuristic city at night, wide open metal and concrete floor in the center, railings and broken edges, pink and teal neon signs without letters, warm orange lamps, thin steam from vents, dark indigo and violet sky glow, blurred city lights far below, detailed miniature diorama look, soft depth of field, strong light and shadow.
 ```
+
+## 나머지 여덟 명의 설계도 [제안]
+2026-12-25에 표정 그림을 보고 썼다. 아직 만들어 보지 않았다. **리샤를 먼저 만들어 도트까지 가 본 뒤에** 나머지를 만든다. 리샤에서 요청문의 약점이 드러나면 여기도 함께 고친다.
+
+쓰는 법: `설계도 공통` + `인물`을 이어 붙인다. NAI는 그 인물의 `neutral.png`를 Character Reference로 넣는다. ChatGPT는 `neutral.png`를 함께 올리고 앞에 `Use the attached portrait as the exact reference for the face, hair, colors and upper clothing.`을 붙인다. 허리 아래는 그림이 없어 지어낸 것이다. 소유자가 다르게 생각하면 그 말을 따른다.
+
+### 설계도 공통
+```
+Character design reference sheet, the same character shown three times in full body: front view, side view, back view, standing upright in a relaxed neutral pose, arms slightly away from the body, same height, evenly spaced, flat even lighting, clean lines, plain light gray background. No weapon, no text.
+```
+
+| 인물 | 파일 | 붙이는 문장 |
+|---|---|---|
+| 보든 | `boden_sheet.png` | `1boy, heavyset stocky man, 30 years old but looks middle-aged, tired face, short brown stubble beard. Red baseball cap, black headset with a microphone, open dark camouflage field jacket with many pockets, olive camouflage shirt over a navy collar, small blue glowing gadgets clipped to the chest, cargo pants, worn work boots.` |
+| 백하 | `baekha_sheet.png` | `1boy, anthropomorphic fox man with orange fur and white muzzle, tall pointed ears, messy orange hair, blue eyes, large fluffy fox tail with a white tip. Long blue scarf, dark brown tactical outfit with straps, pouches and small glowing blue lights, dark trousers, boots.` |
+| 시리우스 | `sirius_sheet.png` | `1boy, short slender android who looks fully human, expressionless. White short hair with yellow inner strands, golden eyes. Very high dark collar covering the mouth, oversized dark gray techwear coat with orange lines and white panels, dark trousers, heavy boots.` |
+| 루벨리아 | `rubelia_sheet.png` | `1girl, 21 years old half-dragon woman. Very long crimson hair, red eyes, two ridged red horns curving upward, long red dragon tail. Black hood with gold embroidery, dark long-sleeved robe with a cape over the shoulders and gold trim, small gold star brooch, full modest coverage, ankle-length skirt, dark boots.` |
+| 루이 | `louis_sheet.png` | `1boy, 20 years old, silver-white hair half tied back, green eyes, brass goggles with blue lenses on his head. Wide royal blue half-cape coat with gold embroidery, white shirt with a cravat and green gem, dark vest with leather belts, brass shoulder fittings, dark trousers, tall leather boots, tool case at the hip.` |
+| 로빈 | `robin_sheet.png` | `1boy, 25 years old, calm ranger, messy short blond hair, blue-violet eyes. Dark brown hood and long brown cloak, dark green high-collared shirt, leather chest strap with a metal buckle, quiver on the back, leather gloves, brown trousers, tall soft boots.` |
+| 브린 | `bryn_sheet.png` | `1boy, man in his early thirties, elegant and distant, messy short black hair, pointed ears, dark reddish-brown eyes, light stubble. Crown of black thorny vines with a small purple gem, floor-length dark plum high-collared robe, black thorn vines and dark grapes over one shoulder, purple gem brooch, dark boots.` |
+| 플로레인 | `florain_sheet.png` | `1girl, adult elf woman, long bright orange hair with one thick braid over the front of her right shoulder, long pointed ears, golden olive eyes. Green knee-length dress with short puffed sleeves, cream linen apron, small pouches of herbs on the belt, brown leather boots.` |
+
+### 무기와 함께 싸우는 것 → `weapons.png`, `spirits.png`
+도트에서는 무기의 윤곽이 인물을 구분해 준다. 한 장에 모아 만든다.
+```
+Weapon design sheet, side view, evenly spaced on a plain light gray background, clean lines, bold readable silhouettes, no text: a longsword and a dark hexagonal shield with red edges; a heavy six-shot revolver and a round metal shield; three slim katanas with glowing blue edges; a pair of heavy golden gauntlets; a one-handed sword with a red gem; a huge steampunk greatsword shaped like a screwdriver with brass gears; a slender recurve bow with green ribbons; a war scythe made of black thorny vines; a tall elegant longbow with leaf carvings.
+```
+```
+Creature design sheet, front view and side view of each, plain light gray background, simple bold shapes, no text: a small dog made of clear dark blue water; a small bear made of brown stones and moss; a small indigo fox made of lightning with a bolt mark on its forehead; a tiny pale green wind spirit shaped like a bird.
+```
+
+## 나머지 세 지역의 분위기 [제안]
+`starfall.png`처럼 배경 부품을 만들 때 보는 기준 그림이다. 색과 볼거리는 `art-direction.md`의 표를 따랐다.
+
+| 지역 | 파일 | 요청문 |
+|---|---|---|
+| 오숀 | `ohsone.png` | `no humans, scenery, high-angle view looking down at a ruined stone temple platform standing in a dark teal sea at night, cracked mossy flagstones, wide open floor in the center, broken pillars and lit braziers around the edge, distant waterfall with white foam, slanting light rays, mist, detailed miniature diorama look, soft depth of field.` |
+| 아키츠 콜로니 | `akitsu.png` | `no humans, scenery, high-angle view looking down at a riveted steel platform inside a colossal foundry, wide open floor in the center, rivers of molten orange metal below, turning gears, conveyor belts with glowing ingots, red paper lanterns without letters, red gate, red grass growing between plates, dark purple shadows, sparks, detailed miniature diorama look, soft depth of field.` |
+| 외우주 | `outer.png` | `no humans, scenery, high-angle view looking down at a floating stone altar engraved with star patterns, wide open floor in the center, cracks glowing with pale violet light, broken ancient ruins and slowly turning stone rings around it, floating rocks, deep navy starry void, one distant soft white light far below, detailed miniature diorama look, soft depth of field.` |
+
+## 적과 보스 [제안]
+한 장에 한 지역씩 모으면 같은 지역의 적이 한 무리로 보인다. 앞에 붙이는 문장은 같다.
+```
+Enemy design sheet, front view and side view of each, full body, evenly spaced on a plain light gray background, clean lines, bold silhouettes readable at small size, limited colors, no text:
+```
+
+| 파일 | 붙이는 문장 |
+|---|---|
+| `foes_starfall.png` | `an orange boxy maintenance robot with heavy arms; a small round security drone with one glowing eye; a dome-shaped drop pod with landing legs; a small rust-colored beetle robot with a circular saw on its back; a teal cylindrical gun turret; a red angular assault mech with a blade arm; a blue slim assault mech with a rifle; a bulky green artillery mech.` |
+| `foes_ohsone.png` | `a big red mutated crab with a thick shell and one oversized claw; a waterlogged shambling corpse with seaweed; a floating pale ghostly spirit orb with a trailing veil; a robed hooded diver with a lantern staff; a tall serpent-cult mystic in deep teal robes with a snake staff; a large water serpent head rising from a pool.` |
+| `foes_akitsu.png` | `a masked gang swordsman in a dark suit; a corporate guard in heavy armor with a tall riot shield; a lean mercenary sniper with a long rifle and red visor; a pale vampire mercenary in a long red-lined coat; a small bat; a tribal-futuristic spear warrior with a round shield and red war paint; a huge axe warrior with a wolf pelt.` |
+| `foes_outer.png` | `a faceless cult priest in white and gold robes with a halo-shaped collar; a tall armored angel made of pale light with four thin wings; a small floating mote of light; the final boss, a tall humanoid figure made of white light wearing a broken star crown and a long cloak of night sky, holding a sword of light.` |
+
+### 만들고 나서 볼 것
+- [ ] 세 방향의 옷, 머리 길이, 장식의 위치가 서로 맞는다. 다르면 앞모습을 기준으로 삼고 표시해 둔다
+- [ ] 엄지손톱 크기로 줄여도 누구인지 안다
+- [ ] 아홉 명을 나란히 놓았을 때 대표 색이 겹치지 않는다. 리샤와 루벨리아가 둘 다 붉으므로 방패와 뿔이 잘 보여야 한다
+- [ ] 알려진 작품의 인물, 상표, 글자가 섞이지 않았다
 
 ## 저장할 곳
 `studio/art/portraits/bryn/`, `robin/`, `florain/`. 폴더는 만들어 두었다. 그 밖의 그림은 `studio/art/design/`에 넣는다. 크기나 배경이 조금 달라도 그대로 넣으면 된다.

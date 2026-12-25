@@ -12,6 +12,22 @@ func note_text() -> String:
 	return "탐사 %d번 · 빛의 근원 도달 %d번 · 찾은 유물 %d / %d" % [stats["runs"], stats["wins"], found, Relics.ALL.size()]
 
 
+func build() -> void:
+	super.build()
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 14)
+	box.add_child(line)
+	var story := add_button("항로 이야기 보기", app.open_station.bind("voyage", {}), line)
+	var shut: Button = buttons[0]
+	shut.reparent(line)
+	# 다른 화면처럼 닫기가 마지막 단추다
+	buttons.erase(shut)
+	buttons.append(shut)
+	for button: Button in [shut, story]:
+		button.custom_minimum_size.x = 420
+
+
 func fill() -> void:
 	for table: Array in [["만난 적", Album.FOES], ["보스", Album.BOSSES]]:
 		heading(table[0])

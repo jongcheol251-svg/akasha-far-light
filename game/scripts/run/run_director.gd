@@ -140,6 +140,7 @@ func finished(won: bool) -> void:
 	MetaRules.finish_run(save, state, won)
 	save.data["run"] = null
 	save.data["stats"]["runs"] += 1
+	Voyage.note(save, state.region, state.region == 3 and state.room.get("kind", "") == "boss")
 	save.data["stats"]["wins" if won else "deaths"] += 1
 	save.data["stats"]["last"] = {"won": won, "region": state.region, "number": state.number, "bosses": state.record["bosses"].size(),
 		"boss": state.room.get("kind", "") == "boss"}

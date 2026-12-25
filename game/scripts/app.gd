@@ -68,14 +68,14 @@ func _new_game() -> void:
 
 func _wipe_and_go() -> void:
 	save.wipe()
-	go_ship()
+	come_home()
 
 
 func resume() -> void:
 	if save.has_run():
 		_open_run(RunState.from_dict(save.data["run"]))
 	else:
-		go_ship()
+		come_home()
 
 
 func open_settings(back: Callable = show_title) -> void:
@@ -160,6 +160,19 @@ func go_ship() -> void:
 	ship.enter()
 
 
+## 탐사선에 돌아온다. 본편의 다음 편을 볼 때가 되었으면 한 편을 보여 준다
+func come_home() -> void:
+	go_ship()
+	if not Voyage.ready(save):
+		return
+	var index := Voyage.seen(save)
+	Voyage.play(save, index, screens.ask, func() -> void:
+		save.data["voyage"]["seen"] = index + 1
+		save.write()
+		if Voyage.ended(save):
+			screens.open(CreditsScreen.new()))
+
+
 func start_run(seed_value: int = 0) -> void:
 	_open_run(Loadout.new_run(save, seed_value if seed_value != 0 else int(randi()) + 1))
 
@@ -183,7 +196,7 @@ func _show_result(won: bool) -> void:
 	var body := "%s, %d번째 구역까지 나아갔습니다.\n\n전투 시간  %d분 %02d초     쓰러뜨린 적  %d명\n입힌 피해  %d     받은 피해  %d\n모은 유물  %s" % [Regions.ALL[state.region]["name"], state.number,
 		minutes, int(record["time"]) % 60, record["kills"], roundi(record["dealt"]), roundi(record["taken"]), ", ".join(relics) if not relics.is_empty() else "없음"]
 	body += "\n\nTIP  " + Texts.tip(save, state.region)
-	screens.ask({"title": "빛의 근원에 도달했습니다" if won else "탐사선으로 긴급 회수되었습니다", "body": body, "options": [{"title": "탐사선으로 돌아가기"}], "guard": 0.8, "on_pick": func(_i: int) -> void: go_ship()})
+	screens.ask({"title": "빛의 근원에 도달했습니다" if won else "탐사선으로 긴급 회수되었습니다", "body": body, "options": [{"title": "탐사선으로 돌아가기"}], "guard": 0.8, "on_pick": func(_i: int) -> void: come_home()})
 
 
 # --- 탐사선의 자리 ---
