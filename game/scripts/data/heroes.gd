@@ -37,7 +37,7 @@ const ALL := {
 			["q", "Q", "검 꽂기", "검을 던져 꽂습니다. 다시 누르면 그 검으로 날아가며 벱니다."],
 			["e", "E", "청명검 해방", "강해지는 대신 잠식이 쌓입니다. 가득 차기 전에 다시 눌러 거두면 쌓인 만큼 크게 벱니다."]]},
 	"rubelia": {"name": "루벨리아", "words": {"Q": "정령 교대", "Q기술": "정령 교대", "E": "합동 공격", "나감": "정령이 교대한 뒤 4초 동안", "나간곳": "정령이 있는 자리"},
-		"script": "res://scripts/heroes/rubelia.gd", "forms": ["rubelia_basic", "rubelia_tide", "rubelia_stone", "rubelia_dance"],
+		"script": "res://scripts/heroes/rubelia.gd", "scale": {"damage": 0.68, "damage_taken": 1.28, "throw_cooldown": 1.3}, "forms": ["rubelia_basic", "rubelia_tide", "rubelia_stone", "rubelia_dance"],
 		"line": "두 정령과 자리를 바꿔 가며 함께 싸우는 정령사", "level": "보통", "timing": "엇갈림: 공격에 맞기 직전에 Q를 누르면, 정령이 대신 되받아치고 교대를 금방 다시 쓸 수 있습니다.",
 		"skills": [["attack", "좌클릭", "협공", "검을 세 번 휘두릅니다. 마지막 타격을 정령이 돕습니다."],
 			["guard", "우클릭", "반격 자세", "공격을 막아 내면 곧바로 주변을 벱니다."],

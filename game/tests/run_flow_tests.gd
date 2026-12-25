@@ -1184,7 +1184,7 @@ func _t_app() -> void:
 	Arena.use({"cut": 3.0})
 	root.add_child(app)
 	await process_frame
-	_check(app.screens.current is ChoiceScreen and app.screens.current.buttons.size() == 5, "타이틀의 단추 5개")
+	_check(app.screens.current is ChoiceScreen and app.screens.current.buttons.size() == 6, "타이틀의 단추 6개")
 	_check(app.screens.current.buttons[1].disabled, "저장이 없으면 이어하기를 누를 수 없음")
 	await _click(app.screens.current.buttons[2])
 	_check(app.game != null and app.game.host == null and app.game.mods.entries.is_empty() and app.game.phase == Game.Phase.READY, "훈련실: 진행자와 보정 없음")
@@ -1277,7 +1277,7 @@ func _t_app() -> void:
 	await process_frame
 	_key(KEY_ENTER)
 	await process_frame
-	_check(app.save.has_run() and app.screens.current.buttons.size() == 5, "새로 시작 확인에서 Enter는 돌아가기")
+	_check(app.save.has_run() and app.screens.current.buttons.size() == 6, "새로 시작 확인에서 Enter는 돌아가기")
 	app.screens.current.buttons[1].pressed.emit()
 	await process_frame
 	_check(app.run != null and app.run.state.number == 1, "이어하기")
