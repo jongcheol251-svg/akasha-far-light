@@ -257,7 +257,7 @@ func slots() -> Array[Dictionary]:
 	out[0]["name"] = "협공"
 	out[1]["name"] = "반격 자세"
 	out[2].merge({"name": "정령 교대", "sub": "→ 페블스" if spirit == "onyx" else "→ 오닉스"}, true)
-	out[3]["name"] = "오닉스와 페블스"
+	out[3]["name"] = "합동 공격"
 	return out
 
 

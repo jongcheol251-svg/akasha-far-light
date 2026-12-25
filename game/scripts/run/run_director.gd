@@ -674,10 +674,15 @@ func _add_doors(specs: Array) -> void:
 		_dress(door, specs[i])
 
 
+## 시리우스로 플레이하면 흑령회 상인이 가게를 본다
+func _shop_name() -> String:
+	return "흑령회 상점" if hero_id() == "sirius" else "시리우스 상점"
+
+
 func _dress(door: Prop, spec: Dictionary) -> void:
 	door.data["room"] = spec
 	var reward: Dictionary = spec["reward"]
-	var kinds := {"boss": "보스", "shop": "시리우스 상점", "mid": "중간 보스", "story": "이야기 구역", "garden": "가시 정원", "fountain": "치료 장치", "rest": "휴식 구역",
+	var kinds := {"boss": "보스", "shop": _shop_name(), "mid": "중간 보스", "story": "이야기 구역", "garden": "가시 정원", "fountain": "치료 장치", "rest": "휴식 구역",
 		"hub": "중앙 구역", "next_region": "다음 지역으로"}
 	var kind: String = spec["kind"]
 	door.label = kinds.get(kind, "")
@@ -785,7 +790,9 @@ func _furnish(kind: String) -> void:
 		"garden":
 			state.used["garden"] = true
 			save.data["seen"]["bryn"] = true
-			game.add_prop(Vector3.ZERO, {"label": "브린", "sub": "계약은 거절해도 됩니다", "shape": "person", "color": Color(0.35, 0.15, 0.45), "data": {"role": "garden"},
+			# 브린으로 플레이하면 자신이 예전에 심어 둔 덩굴과 계약한다
+			var alone := hero_id() == "bryn"
+			game.add_prop(Vector3.ZERO, {"label": "브린이 두고 간 덩굴" if alone else "브린", "sub": "계약은 거절해도 됩니다", "shape": "box" if alone else "person", "color": Color(0.35, 0.15, 0.45), "data": {"role": "garden"},
 				"action": _offer_pact.bind(_roll_pacts(), Companions.level(save, "bryn") >= 2)})
 		"story":
 			var story: Dictionary = Regions.ALL[state.region]["story"]
@@ -803,9 +810,10 @@ func _roll_pacts() -> Array:
 
 
 func _offer_pact(ids: Array, again: bool) -> void:
-	var request := {"title": "브린", "who": "bryn", "mood": "offer", "kind": "pact", "ids": ids, "body": "\"선택은 당신 몫입니다. 댓가도 마찬가지일 뿐\"\n계약은 하나만 맺을 수 있으며, 탐사가 끝날 때까지 이어집니다.",
+	var alone := hero_id() == "bryn"
+	var request := {"title": "브린이 두고 간 덩굴" if alone else "브린", "who": "" if alone else "bryn", "mood": "offer", "kind": "pact", "ids": ids, "body": ("예전에 심어 둔 덩굴에 열매가 맺혔습니다. 손을 대면 계약이 맺어집니다." if alone else "\"선택은 당신 몫입니다. 댓가도 마찬가지일 뿐\"") + "\n계약은 하나만 맺을 수 있으며, 탐사가 끝날 때까지 이어집니다.",
 		"options": ids.map(Pacts.card)
-				+ [{"title": "거절하기", "note": "대가 없음", "text": "브린이 배웅 선물로 %d 크레딧을 줍니다." % Pacts.FAREWELL["amount"]}],
+				+ [{"title": "거절하기", "note": "대가 없음", "text": ("덩굴 밑에 묻어 둔 %d 크레딧을 꺼냅니다." if alone else "브린이 배웅 선물로 %d 크레딧을 줍니다.") % Pacts.FAREWELL["amount"]}],
 		"cancel": "조금 더 생각하기", "on_pick": func(i: int) -> void:
 			_remove("garden")
 			if i == ids.size():
@@ -861,7 +869,7 @@ func _add_merchant(at: Vector3, last: bool) -> void:
 		stock.append(item)
 	if last:
 		stock.append_array(Shop.MERCHANT.filter(func(item: Dictionary) -> bool: return item.get("last", false)))
-	game.add_prop(at, {"label": "시리우스 상점", "shape": "person", "color": Color(0.85, 0.85, 0.9), "data": {"role": "shop", "stock": stock},
+	game.add_prop(at, {"label": _shop_name(), "shape": "person", "color": Color(0.85, 0.85, 0.9), "data": {"role": "shop", "stock": stock},
 		"action": _visit_sirius.bind(stock)})
 
 
@@ -899,7 +907,7 @@ func price_of(item: Dictionary) -> int:
 ## 상인과 판매기의 같은 화면. 살 때마다 다시 열린다
 func _sell(title: String, stock: Array) -> void:
 	var options: Array = []
-	var lender := title == "시리우스 상점" and can_borrow()
+	var lender := title == _shop_name() and can_borrow()
 	var body := "가진 크레딧  %d" % state.credits
 	if state.debt > 0:
 		body += "     갚을 외상  %d (%s의 보스를 쓰러뜨린 뒤)" % [state.debt, Regions.ALL[state.debt_due]["name"]]
@@ -917,7 +925,7 @@ func _sell(title: String, stock: Array) -> void:
 			return
 		if state.credits >= price_of(item):
 			state.credits -= price_of(item)
-			if title == "시리우스 상점":
+			if title == "시리우스 상점":  # 흑령회 상점에서 쓴 돈은 세지 않는다
 				Companions.count(save, "sirius", price_of(item))
 		elif lender and _on_credit(item):
 			state.debt = loan_of(item)
@@ -938,7 +946,7 @@ func _sell(title: String, stock: Array) -> void:
 
 ## 시리우스에게 말을 건다. 외상을 쓸 수 있는 상점을 처음 만나면 설명부터 한다
 func _visit_sirius(stock: Array) -> void:
-	var shop := _sell.bind("시리우스 상점", stock)
+	var shop := _sell.bind(_shop_name(), stock)
 	if can_borrow() and not save.data["seen"].has("loan"):
 		_explain_loan(shop)
 	else:
@@ -948,10 +956,11 @@ func _visit_sirius(stock: Array) -> void:
 func _explain_loan(then: Callable) -> void:
 	save.data["seen"]["loan"] = true
 	var rate := roundi(float(Companions.LOAN_RATES[Companions.level(save, "sirius")]) * 100.0)
-	var pages: Array = Texts.LOAN.duplicate()
+	var own := hero_id() == "sirius"
+	var pages: Array = (Texts.LOAN_TRADER if own else Texts.LOAN).duplicate()
 	pages[1] = pages[1] % rate
 	pages[2] = pages[2] % Regions.ALL[_due_region()]["name"]
-	Texts.pages("sirius", pages, Texts.LOAN_MOODS, then, ui.ask, "알겠다", true)
+	Texts.pages("trader" if own else "sirius", pages, Texts.LOAN_MOODS, then, ui.ask, "알겠다", true)
 
 
 ## 외상은 한 번에 하나. 갚을 보스가 남아 있지 않으면 빌려주지 않는다

@@ -202,7 +202,7 @@ func _draw_slots(size: Vector2) -> void:
 ## 칸 하나. data는 Hero.slots의 형식
 func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 	var key: String = data["key"]
-	var left: float = data["left"]
+	var left: float = data["left"] if data["left"] >= 0.05 else 0.0
 	if key == "Q" and game.hero.q_fail > 0.0:
 		at.x += sin(game.hero.q_fail * 80.0) * 7.0
 	var rect := Rect2(at, Vector2(SLOT, SLOT))
@@ -235,7 +235,11 @@ func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 	var tag := Rect2(rect.get_center().x - wide * 0.5, rect.end.y - 10, wide, 19)
 	plate(tag, Color(0.08, 0.09, 0.15, 0.95), Color(1.0, 0.86, 0.4, 0.9) if bright else Color(0.7, 0.74, 0.85, 0.7), 6)
 	_canvas.draw_string(font, Vector2(tag.position.x + 6.0 + (wide - 12.0 - font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) * 0.5, tag.end.y - 5), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
-	_text(Vector2(rect.get_center().x, rect.end.y + 23), data["name"], 13, Color(1.0, 0.92, 0.6) if bright else Color(0.82, 0.85, 0.92))
+	# 긴 이름은 옆 칸을 넘지 않게 줄인다
+	var letters := 13
+	while letters > 10 and font.get_string_size(data["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > SLOT + 10.0:
+		letters -= 1
+	_text(Vector2(rect.get_center().x, rect.end.y + 23), data["name"], letters, Color(1.0, 0.92, 0.6) if bright else Color(0.82, 0.85, 0.92))
 
 
 ## 남은 대기를 시계처럼 어둡게 덮는다
@@ -304,9 +308,9 @@ func _draw_world_labels(size: Vector2) -> void:
 			_text(at + Vector2(0, 20), Status.summary(enemy), 14, Color(0.8, 0.7, 1.0))
 		var mark := game.hero.mark_of(enemy)
 		if mark != "":
-			_text(at - Vector2(0, 14), mark, 18, Portraits.color(game.hero.id).lightened(0.25))
+			_text(at - Vector2(0, 14 if enemy.max_armor <= 0.0 else 18), mark, 18, Portraits.color(game.hero.id).lightened(0.25))
 		if enemy.stun > 0.0:
-			_text(at - Vector2(0, 8), "정지", 16, Color(0.6, 0.9, 1.0))
+			_text(at - Vector2(0, 8 if mark == "" else 34), "정지", 16, Color(0.6, 0.9, 1.0))
 	if game.phase == Game.Phase.READY and game.host == null:
 		_text(_screen_pos(Balance.DEVICE_POS + Vector3(0, 1.8, 0)), "F: 전투 시작", 22)
 	if game.hero.away():

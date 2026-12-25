@@ -56,7 +56,7 @@ func enter() -> void:
 ## 돌아온 모험가의 한마디: 화면 위의 얇은 창과 얼굴
 func _draw_greeting(hud: Hud, size: Vector2) -> void:
 	var who := hero_id()
-	var line := Texts.pick_for(app.save, who, true)
+	var line := Texts.pick_for(app.save, who, true).replace("(임시) ", "")
 	var width := hud.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	var rect := Rect2(size.x * 0.5 - (width + 124.0) * 0.5, 42, width + 124.0, 66)
 	hud._canvas.draw_rect(rect, Color(0.05, 0.06, 0.13, 0.92))
@@ -73,9 +73,19 @@ func _draw_greeting(hud: Hud, size: Vector2) -> void:
 
 
 func draw(hud: Hud, size: Vector2) -> void:
-	draw_props(hud)
+	var greets: bool = app.save.data["stats"]["runs"] > 0
+	for prop in game.props:
+		var at := hud._screen_pos(prop.position + Vector3(0, 2.2, 0))
+		var depart: bool = prop.data.get("id", "") == "depart"
+		if depart:
+			# 출발 장치는 화면 밖에 있어도 위쪽 끝에 이름이 보인다
+			at.y = maxf(at.y, 136.0 if greets else 66.0)
+		elif at.y < (124.0 if greets else 46.0) or at.y > size.y - 160.0:
+			continue
+		var on := game.focus_prop == prop
+		hud._text(at, ("F  " if on else "") + ("▲ " if depart and not on else "") + prop.label, 20 if on or depart else 17, Color(1.0, 0.9, 0.4) if on else (Color(0.6, 1.0, 0.95) if depart else Color.WHITE))
 	hud._text(Vector2(size.x * 0.5, 30), "탐사선", 22)
-	if app.save.data["stats"]["runs"] > 0:
+	if greets:
 		_draw_greeting(hud, size)
 	var parts: PackedStringArray = []
 	for id: String in Save.CURRENCIES:
