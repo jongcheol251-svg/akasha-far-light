@@ -23,9 +23,10 @@ const COLORS := {"water": Color(0.2, 0.5, 0.95, 0.5), "lava": Color(1.0, 0.32, 0
 var game: Game
 var patches: Array[Dictionary] = []
 var clock: float = 0.0
-var safe: Vector3 = Vector3.ZERO
+## 모험가 id → 마지막으로 안전했던 자리와, 틈 위에 떠 있은 시간
+var _safe: Dictionary = {}
 var _pillars: Array[Dictionary] = []
-var _fall: float = 0.0
+var _fall: Dictionary = {}
 ## 대상 id → 쇳물에 다시 닿을 때까지, 최근 밀쳐진 시간, 돌아가는 방향
 var _burn: Dictionary = {}
 var _pushed: Dictionary = {}
@@ -46,7 +47,8 @@ func build(list: Array, new_seed: int = 0) -> void:
 	_pushed.clear()
 	_side.clear()
 	clock = 0.0
-	_fall = 0.0
+	_fall.clear()
+	_safe.clear()
 	for pillar in Arena.pillars:
 		var node := Node3D.new()
 		node.position = Vector3(pillar.x, 0, pillar.z)
@@ -119,7 +121,7 @@ func hit_pillar(index: int) -> void:
 	(pillar["node"] as Node3D).queue_free()
 	_pillars.remove_at(index)
 	Arena.pillars.remove_at(index)
-	game.feedback.shockwave(at, reach)
+	game.feedback.plainly(game.feedback.shockwave.bind(at, reach))
 	var tags: Array[String] = ["effect", "collapse"]
 	for enemy: Enemy in game.enemies.duplicate():
 		if enemy.targetable and Shapes.flat_distance(at, enemy.position) <= reach + enemy.radius:
@@ -279,7 +281,7 @@ func tick(delta: float) -> void:
 			node.position = Vector3(patch["at"].x, 0.02, patch["at"].z)
 		elif patch["type"] == "lava":
 			Look.tint(node, COLORS["lava"].darkened(0.12 + 0.12 * sin(clock * 3.0)) if on else Color(0.25, 0.14, 0.12, 0.8))
-	_tick_lisha(delta, on)
+	game.each(_tick_lisha.bind(delta, on))
 	for enemy: Enemy in game.enemies.duplicate():
 		if enemy.targetable and not enemy.dead:
 			_tick_enemy(enemy, delta, on)
@@ -306,20 +308,21 @@ func _tick_lisha(delta: float, on: bool) -> void:
 				over_gap = over_gap or touching
 				near_gap = near_gap or inside(patch, lisha.position, 0.6)
 	_cool(lisha, delta)
+	var id := lisha.get_instance_id()
 	if not on or not near_gap:
-		safe = lisha.position
+		_safe[id] = lisha.position
 	if not on or not over_gap or airborne or lisha.dead:
-		_fall = 0.0
+		_fall[id] = 0.0
 		return
-	_fall += delta
-	if _fall < FALL_GRACE:
+	_fall[id] = float(_fall.get(id, 0.0)) + delta
+	if _fall[id] < FALL_GRACE:
 		return
-	_fall = 0.0
+	_fall[id] = 0.0
 	game.feedback.burst(lisha.position, lisha.radius)
 	var tags: Array[String] = ["status", "trap", "fall"]
 	game.combat.apply(lisha, FALL_DAMAGE, "hurt", lisha.position, null, tags)
 	if not lisha.dead:
-		lisha.land(push_out(safe, 0.7))
+		lisha.land(push_out(_safe.get(id, lisha.position), 0.7))
 		game.sfx.play("hurt")
 
 
@@ -336,7 +339,7 @@ func _tick_enemy(enemy: Enemy, delta: float, on: bool) -> void:
 			"lava":
 				if on and _burns(enemy, delta):
 					var tags: Array[String] = ["effect", "trap", "fire"]
-					game.combat.apply(enemy, game.mods.stat("trap_damage", LAVA_DAMAGE), "effect", patch["at"], null, tags)
+					game.combat.apply(enemy, game.world_stat("trap_damage", LAVA_DAMAGE), "effect", patch["at"], null, tags)
 			"gap":
 				if on:
 					_over_gap(enemy, _pushed.get(id, -1.0) >= clock)

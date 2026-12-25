@@ -5,6 +5,8 @@ extends Node3D
 ##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec)
 
 var game: Game
+## 깔아 놓은 사람(적이 깐 것은 그때 노리던 사람). 적에게 주는 피해는 이 사람의 유물을 따른다
+var by: Seat
 var spec: Dictionary = {}
 var radius: float = 1.0
 var delay: float = 0.0
@@ -27,6 +29,7 @@ var _leaving: bool = false
 
 func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 	game = owner_game
+	by = game.seat
 	spec = new_spec
 	position = Vector3(at.x, 0, at.z)
 	radius = spec.get("radius", 1.5)
@@ -132,16 +135,13 @@ func _pulse() -> void:
 	var status: Dictionary = spec.get("status", {})
 	var attacker: Variant = spec.get("attacker")
 	var from: Object = attacker if is_instance_valid(attacker) else null
-	if spec.get("lisha", false) and Shapes.flat_distance(position, game.hero.position) <= radius + game.hero.radius:
-		if game.combat.apply(game.hero, damage, "hurt", position, from, tags) != "ignored" and not status.is_empty():
-			Status.add(game, game.hero, status["id"], status["power"])
-		if spec.get("wet", false):
-			Status.soak(game.hero)
+	if spec.get("lisha", false):
+		game.each(_scald.bind(damage, status, from, tags))
 	if not spec.get("foes", false):
 		return
 	var hurt := damage
 	if tags.has("trap"):
-		hurt = game.mods.stat("trap_damage", damage)
+		hurt = game.world_stat("trap_damage", damage)
 	for enemy: Enemy in game.enemies.duplicate():
 		if enemy.targetable and Shapes.flat_distance(position, enemy.position) <= radius + enemy.radius:
 			var hit_tags: Array[String] = ["effect"]
@@ -151,3 +151,13 @@ func _pulse() -> void:
 				Status.add(game, enemy, status["id"], status["power"])
 			if spec.get("wet", false) and not enemy.dead:
 				Status.soak(enemy)
+
+
+## 원 안에 선 모험가를 때린다
+func _scald(damage: float, status: Dictionary, from: Object, tags: Array[String]) -> void:
+	if Shapes.flat_distance(position, game.hero.position) > radius + game.hero.radius:
+		return
+	if game.combat.apply(game.hero, damage, "hurt", position, from, tags) != "ignored" and not status.is_empty():
+		Status.add(game, game.hero, status["id"], status["power"])
+	if spec.get("wet", false):
+		Status.soak(game.hero)

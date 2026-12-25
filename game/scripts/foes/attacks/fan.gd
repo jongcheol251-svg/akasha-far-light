@@ -1,7 +1,6 @@
 extends FoeAttack
 ## 앞쪽 부채꼴. range, angle(360이면 회전 베기)
 
-var _struck: bool = false
 var _side: int = 1
 
 
@@ -18,8 +17,8 @@ func place_marks(progress: float) -> void:
 
 
 func fire() -> void:
-	_struck = false
-	_strike()
+	_met.clear()
+	foe.game.each(_strike)
 
 
 func flare() -> void:
@@ -33,12 +32,12 @@ func _next_side() -> int:
 
 
 func during(_delta: float) -> void:
-	_strike()
+	foe.game.each(_strike)
 
 
 func lands_in() -> float:
 	var hero := foe.game.hero
-	if _struck and foe.attack == Enemy.Attack.ACTIVE or not touches(foe.position, spec["range"]):
+	if met() and foe.attack == Enemy.Attack.ACTIVE or not touches(foe.position, spec["range"]):
 		return INF
 	if spec["angle"] < 360.0 and foe.attack_dir.angle_to(Shapes.flat_dir(foe.position, hero.position, foe.attack_dir)) > deg_to_rad(spec["angle"] * 0.5):
 		return INF
@@ -46,9 +45,9 @@ func lands_in() -> float:
 
 
 func _strike() -> void:
-	if _struck or not touches(foe.position, spec["range"]):
+	if met() or not touches(foe.position, spec["range"]):
 		return
 	var to := Shapes.flat_dir(foe.position, foe.game.hero.position, foe.attack_dir)
 	if spec["angle"] < 360.0 and foe.attack_dir.angle_to(to) > deg_to_rad(spec["angle"] * 0.5):
 		return
-	_struck = hurt(foe.position) != "ignored"
+	hurt_once(foe.position)

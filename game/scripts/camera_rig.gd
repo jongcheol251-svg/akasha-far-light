@@ -56,9 +56,9 @@ func tick(delta: float, target: Vector3) -> void:
 	camera.position = focus + offset() + camera.basis * jitter
 
 
-## 화면 크기와 무관하게 시야각으로 계산
-func is_on_screen(point: Vector3) -> bool:
-	var local := Transform3D(camera.basis, focus + offset()).affine_inverse() * point
+## 화면 크기와 무관하게 시야각으로 계산. center는 화면이 보는 자리(없으면 지금 카메라)
+func is_on_screen(point: Vector3, center: Vector3 = focus) -> bool:
+	var local := Transform3D(camera.basis, center + offset()).affine_inverse() * point
 	if local.z >= 0.0:
 		return false
 	var size := get_viewport().get_visible_rect().size

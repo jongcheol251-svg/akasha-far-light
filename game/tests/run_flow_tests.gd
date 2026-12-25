@@ -636,6 +636,7 @@ func _t_doors() -> void:
 	old["room"].erase("node")
 	old["room"]["index"] = 6
 	run.state = RunState.from_dict(old)
+	run.state.kits[0].save = run.lead_save
 	run.enter(run.state.room)
 	_check(run.state.map["nodes"][run.state.node]["row"] == 6 and not run.doors.is_empty(), "예전 저장도 이어짐")
 

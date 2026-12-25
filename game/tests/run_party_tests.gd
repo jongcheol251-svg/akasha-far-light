@@ -1,0 +1,364 @@
+extends SceneTree
+## 여러 명을 다루는 전투의 시험. 실패가 있으면 종료 코드 1.
+## 실행: Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game --script res://tests/run_party_tests.gd
+
+const DELTA := 1.0 / 60.0
+
+var checks: int = 0
+var failures: int = 0
+var section: String = ""
+var game: Game
+var run: RunDirector
+var ui: Asker
+
+
+## 고르지 않고 요청만 쌓는다
+class Asker extends RefCounted:
+	var asked: Array[Dictionary] = []
+
+	func station(_id: String, _info: Dictionary = {}) -> void:
+		pass
+
+	func ask(request: Dictionary) -> void:
+		asked.append(request)
+
+
+func _initialize() -> void:
+	RunRules.scale = {}
+	_go()
+
+
+func _go() -> void:
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root.content_scale_size = Vector2i(1280, 720)
+	await process_frame
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_down, _t_rewards, _t_doors, _t_save, _t_veil]:
+		section = test.get_method().trim_prefix("_t_")
+		await test.call()
+		await _drop()
+		print("[%s] 끝" % section)
+	print("검사 %d개, 실패 %d개" % [checks, failures])
+	OS.delay_msec(200)
+	await process_frame
+	quit(1 if failures > 0 else 0)
+
+
+func _check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		print("실패 [%s] %s" % [section, what])
+
+
+func _drop() -> void:
+	if game != null:
+		game.queue_free()
+		game = null
+		run = null
+	await process_frame
+
+
+## heroes의 사람들로 전투 구역을 연다
+func _start(heroes: Array, kind: String = "fight", index: int = 3) -> void:
+	await _drop()
+	var state := _party(heroes)
+	ui = Asker.new()
+	run = RunDirector.new(state, state.kits[0].save, ui)
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	game.host = run
+	run.attach_to(game)
+	root.add_child(game)
+	game.set_physics_process(false)
+	run.enter(run._spec(kind, index))
+	for enemy in game.enemies:
+		enemy.queue_free()
+	game.enemies.clear()
+
+
+func _party(heroes: Array) -> RunState:
+	var state: RunState = null
+	for i in heroes.size():
+		var save := Save.new("user://party_%d_%d.json" % [OS.get_process_id(), i])
+		save.locked = true
+		save.data["hero"] = heroes[i]
+		var made := Loadout.new_run(save, 7)
+		made.kit.hero = heroes[i]
+		if state == null:
+			state = made
+		else:
+			made.kit.name = "친구%d" % i
+			state.add(made.kit)
+	return state
+
+
+func _as(i: int, work: Callable) -> void:
+	run.as_seat(game.seats[i], work)
+
+
+func _step(count: int = 1) -> void:
+	for i in count:
+		game._tick(DELTA)
+		for who in game.seats:
+			who.input.end_tick()
+
+
+func _place(spots: Array) -> void:
+	for i in spots.size():
+		game.seats[i].hero.position = spots[i]
+		game.seats[i].hero.invuln = 0.0
+
+
+func _hero(i: int) -> Hero:
+	return game.seats[i].hero
+
+
+# --- 시험 ---
+
+func _t_alone() -> void:
+	await _start(["lisha"])
+	_check(game.seats.size() == 1 and game.seat == game.me and game.hero is Lisha, "혼자면 자리가 하나")
+	_check(game.mods == run.state.mods and run.state.mods == run.state.kits[0].mods, "유물 묶음은 하나를 함께 본다")
+	_check(game.crowd("hp") == 1.0 and game.crowd("count") == 1.0, "혼자면 적이 그대로")
+	_check(run.ui == ui, "선택 화면을 감싸지 않음")
+	_check(game.standing().size() == 1, "서 있는 사람 한 명")
+
+
+func _t_own() -> void:
+	await _start(["lisha", "robin"])
+	_check(_hero(0) is Lisha and _hero(1).id == "robin", "사람마다 고른 모험가")
+	_check(game.seats[0].shield.visible and not game.seats[1].shield.visible, "방패는 리샤만")
+	var before := game.seats[1].mods.stat("damage", 10.0)
+	_as(0, func() -> void:
+		run.state.credits += 50
+		run.change_mods(func() -> void: run.state.mods.attach_data("test", "strong", {"name": "시험", "stats": [{"stat": "damage", "add": 1.0}]})))
+	_check(run.state.kits[0].credits == run.state.kits[1].credits + 50, "크레딧은 따로")
+	_check(is_equal_approx(game.seats[1].mods.stat("damage", 10.0), before) and game.seats[0].mods.stat("damage", 10.0) > 10.0, "유물은 얻은 사람만 세진다")
+	_as(1, func() -> void: _check(game.hero.id == "robin" and run.state.hero == "robin", "차례를 바꾸면 그 사람의 것"))
+	_check(game.seat == game.me and run.state.kit == run.state.kits[0], "차례가 되돌아옴")
+	# 각자의 입력으로 따로 움직인다
+	_place([Vector3(-3, 0, 0), Vector3(3, 0, 0)])
+	game.seats[1].input.held[&"move_right"] = true
+	_step(20)
+	_check(_hero(1).position.x > 3.5 and absf(_hero(0).position.x + 3.0) < 0.01, "누른 사람만 움직임")
+	_check(run.state.kits[0].record["time"] == run.state.kits[1].record["time"], "전투 시간은 함께 흐름")
+
+
+func _t_prey() -> void:
+	await _start(["lisha", "robin", "louis"])
+	_place([Vector3(-6, 0, 0), Vector3(6, 0, 0), Vector3(0, 0, 7)])
+	var near := game.spawn_enemy("robot", Vector3(-3, 0, 0))
+	var far := game.spawn_enemy("robot", Vector3(3, 0, 0))
+	near.targetable = true
+	far.targetable = true
+	_step()
+	_check(near.prey == game.seats[0] and far.prey == game.seats[1], "가까운 사람을 노림")
+	# 몰리면 다른 사람에게도 간다
+	var crowd: Array[Enemy] = []
+	for i in 6:
+		crowd.append(game.spawn_enemy("robot", Vector3(-2, 0, -2.0 + i * 0.7)))
+	_step()
+	_check(crowd.any(func(e: Enemy) -> bool: return e.prey != game.seats[0]), "한 사람에게만 몰리지 않음")
+	game.take(game.seats[1])
+	game.taunt(30.0, 3.0)
+	game.take(game.me)
+	_step()
+	_check(near.prey == game.seats[1], "도발한 사람을 봄")
+	near.taunt = 0.0
+	_hero(1).dead = true
+	_step()
+	_check(game.enemies.all(func(e: Enemy) -> bool: return e.prey != game.seats[1]), "쓰러진 사람은 노리지 않음")
+
+
+func _t_strikes() -> void:
+	await _start(["boden", "robin"])
+	_place([Vector3(-1, 0, 0), Vector3(1, 0, 0)])
+	var hp := [_hero(0).hp, _hero(1).hp]
+	# 넓은 공격은 모두에게, 한 사람에게 한 번씩
+	game.add_zone(Vector3.ZERO, {"radius": 3.0, "damage": 5.0, "lisha": true})
+	_step(2)
+	_check(_hero(0).hp < hp[0] and _hero(1).hp < hp[1], "장판이 둘 다 때림")
+	_place([Vector3(-1, 0, 0), Vector3(1, 0, 0)])
+	hp = [_hero(0).hp, _hero(1).hp]
+	var ring := game.add_ring(Vector3(0, 0, -0.1))
+	for i in 60:
+		_step()
+	_check(_hero(0).hp < hp[0] and _hero(1).hp < hp[1], "고리가 둘 다 때림")
+	game.take(game.seats[1])
+	_check(not is_instance_valid(ring) or ring.passed, "고리는 사람마다 따로 지남")
+	game.take(game.me)
+	# 탄은 먼저 닿은 사람에게서 사라진다
+	for one in game.rings.duplicate():
+		one.queue_free()
+	game.rings.clear()
+	_place([Vector3(0, 0, 0), Vector3(0, 0, 3)])
+	hp = [_hero(0).hp, _hero(1).hp]
+	var shot := Projectile.new()
+	game.add_child(shot)
+	shot.setup(game, Vector3(0, 0, -4), Vector3.BACK)
+	game.projectiles.append(shot)
+	_step(60)
+	_check(_hero(0).hp < hp[0] and _hero(1).hp == hp[1], "탄은 앞사람이 막음")
+
+
+func _t_statuses() -> void:
+	await _start(["lisha", "robin"])
+	_place([Vector3(-8, 0, 0), Vector3(8, 0, 0)])
+	var enemy := game.spawn_enemy("robot", Vector3.ZERO)
+	enemy.targetable = true
+	enemy.max_hp = 9999.0
+	enemy.hp = 9999.0
+	_as(1, func() -> void: Status.add(game, enemy, "chill", 10.0))
+	_check(enemy.statuses["chill"]["by"] == game.seats[1], "상태 이상을 건 사람을 기억")
+	var dealt: float = run.state.kits[1].record["dealt"]
+	_as(1, func() -> void: game.combat.apply(enemy, 40.0, "slash", _hero(1).position, _hero(1), ["attack"]))
+	_check(run.state.kits[1].record["dealt"] > dealt and run.state.kits[0].record["dealt"] == 0.0, "입힌 피해는 때린 사람의 기록")
+	_check(enemy.striker == game.seats[1], "마지막으로 때린 사람")
+	var zone: Zone
+	game.take(game.seats[1])
+	zone = game.add_zone(Vector3.ZERO, {"radius": 2.0, "damage": 7.0, "foes": true, "tags": []})
+	game.take(game.me)
+	dealt = run.state.kits[1].record["dealt"]
+	_step(2)
+	_check(zone.by == game.seats[1] and run.state.kits[1].record["dealt"] > dealt, "장판의 피해도 깐 사람의 것")
+
+
+func _t_world() -> void:
+	await _start(["lisha"])
+	var one := game.spawn_enemy("robot", Vector3(5, 0, 0)).max_hp
+	for count: int in [2, 3, 4]:
+		await _start(["lisha", "robin", "louis", "bryn"].slice(0, count))
+		var enemy := game.spawn_enemy("robot", Vector3(5, 0, 0))
+		_check(is_equal_approx(enemy.max_hp, one * float(Party.SCALE[count]["hp"])), "%d명이면 적의 체력이 늘어남" % count)
+	# 방장의 계약: 적을 바꾸는 것은 한 번만, 받는 피해는 저마다
+	var state := _party(["lisha", "robin"])
+	var data := {"name": "시험", "stats": [{"stat": "enemy_hp", "mul": 2.0}, {"stat": "damage_taken", "mul": 1.5}]}
+	state.kits[0].mods.attach_data("contract", "test", data)
+	var other := state.kits[1].mods
+	var taken := other.stat("damage_taken", 10.0)
+	state.kits[1].follow(state.kits[0])
+	_check(is_equal_approx(other.stat("enemy_hp", 10.0), 10.0) and is_equal_approx(other.stat("damage_taken", 10.0), taken * 1.5), "계약은 한 번만 적을 바꾸고 모두가 더 아프다")
+
+
+func _t_down() -> void:
+	await _start(["boden", "robin"])
+	game.spawn_enemy("robot", Vector3(12, 0, 8)).hp = 9999.0
+	_place([Vector3.ZERO, Vector3(1.2, 0, 0)])
+	run.state.kits[1].revives = 0
+	_hero(1).hp = 0.0
+	game.take(game.seats[1])
+	_hero(1)._check_death()
+	game.take(game.me)
+	_step()
+	_check(_hero(1).dead and game.phase == Game.Phase.FIGHT, "한 사람이 쓰러져도 이어짐")
+	game.seats[0].input.held[&"interact"] = true
+	_step(60)
+	_check(game.seats[1].raised > 0.9 and _hero(1).dead, "일으키는 중")
+	game.seats[0].input.held.clear()
+	var half := game.seats[1].raised
+	_step(20)
+	_check(game.seats[1].raised < half, "손을 떼면 되돌아감")
+	game.seats[0].input.held[&"interact"] = true
+	_step(60 * 3)
+	_check(not _hero(1).dead and is_equal_approx(_hero(1).hp, _hero(1).max_hp() * RunRules.RAISE_HEAL), "3초면 체력 30%로 일어남")
+	game.seats[0].input.held.clear()
+	# 긴급 소생은 그 사람 것을 쓴다
+	run.state.kits[0].revives = 0
+	run.state.kits[1].revives = 1
+	_hero(1).hp = 0.0
+	game.take(game.seats[1])
+	_hero(1)._check_death()
+	game.take(game.me)
+	_check(not _hero(1).dead and run.state.kits[1].revives == 0, "제 긴급 소생으로 일어섬")
+	# 이기면 모두 일어난다
+	_hero(1).hp = 0.0
+	_hero(1).dead = true
+	run.as_lead(run._won_here)
+	run.as_seat(game.seats[1], run._won_here)
+	_check(not _hero(1).dead and _hero(1).hp > 0.0, "이기면 모두 일어남")
+	var ended := [0]
+	run.run_over.connect(func(_won: bool) -> void: ended[0] += 1)
+	for who in game.seats:
+		who.hero.dead = true
+	_step()
+	_check(game.phase != Game.Phase.FIGHT, "모두 쓰러지면 끝")
+	_step(60 * 6)
+	_check(ended[0] == 1 and run.state.kits.all(func(k: Kit) -> bool: return k.save.data["stats"]["runs"] == 1), "사람마다 자기 기록에 남음")
+
+
+func _t_rewards() -> void:
+	await _start(["lisha", "robin"])
+	var over := [0]
+	run._share({"type": "relic", "line": "storm"}, func() -> void: over[0] += 1)
+	_check(ui.asked.size() == 2, "저마다 고를 화면이 뜸")
+	# 늦게 고른 사람도 제 유물을 받는다
+	ui.asked[1]["on_pick"].call(0)
+	_check(over[0] == 0 and run.state.kits[1].mods.of_source("relic").size() == 1 and run.state.kits[0].mods.of_source("relic").is_empty(), "먼저 고른 사람만 받음")
+	ui.asked[0]["on_pick"].call(0)
+	_check(over[0] == 1 and run.state.kits[0].mods.of_source("relic").size() == 1 and game.seat == game.me, "모두 고르면 이어짐")
+	var before := [run.state.kits[0].credits, run.state.kits[1].credits]
+	run._share({"type": "credits", "amount": 60}, Callable())
+	_check(run.state.kits[0].credits > before[0] and run.state.kits[0].credits - before[0] == run.state.kits[1].credits - before[1], "크레딧은 저마다 같은 만큼")
+	# 상점: 같은 물건이 사람마다 한 벌
+	ui.asked.clear()
+	var stock: Array = [Shop.MERCHANT[2].duplicate(true)]
+	for i in 2:
+		run.state.kits[i].credits = 100
+		_hero(i).hp = 30.0
+		_as(i, func() -> void: run._sell("시험 상점", stock))
+	ui.asked[1]["on_pick"].call(0)
+	_check(run.state.kits[1].credits < 100 and run.state.kits[0].credits == 100 and _hero(1).hp > 30.0 and _hero(0).hp == 30.0, "산 사람만 값을 치르고 받음")
+	ui.asked[0]["on_pick"].call(0)
+	_check(run.state.kits[0].credits < 100 and _hero(0).hp > 30.0, "다른 사람도 같은 것을 살 수 있음")
+
+
+func _t_doors() -> void:
+	await _start(["lisha", "robin"])
+	_hero(0).hp = 70.0
+	_hero(1).hp = 40.0
+	var index := run.state.index
+	run._go_on(run._spec("fight", index + 1))
+	_check(run.state.index == index + 1 and is_equal_approx(_hero(0).hp, 70.0) and is_equal_approx(_hero(1).hp, 40.0), "다음 구역에 저마다의 체력으로 함께 감")
+	_check(_hero(0).position.distance_to(_hero(1).position) > 1.0, "나란히 섬")
+	_check(run.state.kits[0].record["rooms"] == run.state.kits[1].record["rooms"], "지난 구역 수도 함께")
+
+
+func _t_save() -> void:
+	var state := _party(["lisha", "robin"])
+	state.kits[0].credits = 11
+	state.kits[1].credits = 22
+	state.kits[1].mods.attach("relic", "storm_attack")
+	var data := state.to_dict()
+	var again := RunState.from_dict(JSON.to_native(JSON.parse_string(JSON.stringify(JSON.from_native(data)))))
+	_check(again.kits.size() == 2 and again.kits[0].credits == 11 and again.kits[1].credits == 22 and again.kits[1].hero == "robin" and again.kits[1].name == "친구1", "두 사람의 것을 그대로 불러옴")
+	_check(again.kits[1].mods.of_source("relic").size() == 1 and again.kits[0].mods.of_source("relic").is_empty(), "유물도 저마다")
+	var alone := _party(["lisha"]).to_dict()
+	_check(not alone.has("others") and RunState.from_dict(alone).kits.size() == 1, "혼자의 저장은 예전 모양 그대로")
+
+
+func _t_veil() -> void:
+	await _start(["lisha", "robin"])
+	var settings: Dictionary = Save.defaults()["settings"]
+	_check(settings["fx"] and settings["mate_fx"] and settings["fx_dim"] == 0.0, "처음에는 모두 보임")
+	Veil.apply(settings)
+	_check(Veil.of(game.seats[0], game) == 1.0 and Veil.of(game.seats[1], game) < 1.0 and Veil.of(game.seats[1], game) > 0.0 and Veil.of(null, game) == 1.0, "동료의 것만 조금 옅음")
+	var feedback := game.feedback
+	feedback.reset()
+	settings["fx"] = false
+	settings["mate_fx_dim"] = 0.9
+	Veil.apply(settings)
+	feedback.owned(game.seats[0], feedback.area.bind(Vector3.ZERO, 2.0, Color.WHITE))
+	_check(feedback._effects.is_empty(), "내 이펙트를 끄면 그리지 않음")
+	feedback.owned(game.seats[1], feedback.area.bind(Vector3.ZERO, 2.0, Color.WHITE))
+	_check(feedback._effects.size() == 1 and (feedback._effects[0]["node"] as GeometryInstance3D).transparency > 0.9, "동료의 것은 흐리게")
+	feedback.area(Vector3.ZERO, 2.0, Color.WHITE)
+	_check((feedback._effects[1]["node"] as GeometryInstance3D).transparency == 0.0, "적의 것은 그대로")
+	# 모험가의 차례에 적이 터져도 적의 이펙트다
+	feedback.reset()
+	settings["mate_fx"] = false
+	Veil.apply(settings)
+	var enemy := game.spawn_enemy("robot", Vector3(2, 0, 0))
+	enemy.targetable = true
+	feedback.owned(game.seats[0], game.combat.apply.bind(enemy, 9999.0, "slash", Vector3.ZERO, _hero(0), ["attack"] as Array[String]))
+	_check(enemy.dead and feedback._effects.size() >= 1, "적이 터지는 것은 꺼도 보임")
+	Veil.apply(Save.defaults()["settings"])
+	_check(Veil.own == 1.0, "되돌림")

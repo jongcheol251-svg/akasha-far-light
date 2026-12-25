@@ -34,8 +34,15 @@ func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker
 	hit.source = source
 	hit.attacker = attacker
 	hit.tags = tags
-	if target == game.hero:
-		return _apply_to_hero(hit)
+	if target is Hero:
+		var was := game.seat
+		game.take(game.seat_of(target as Hero))
+		var painter := game.feedback.by
+		game.feedback.by = game.seat
+		var result := _apply_to_hero(hit)
+		game.feedback.by = painter
+		game.take(was)
+		return result
 	return _apply_to_enemy(hit)
 
 
@@ -52,6 +59,7 @@ func _apply_to_enemy(hit: Hit) -> String:
 	if watched:
 		ctx = _boost(hit, enemy)
 		push = game.mods.stat("knockback", push, ctx)
+	enemy.striker = game.seat
 	enemy.receive(hit)
 	enemy.start_flash(Color.WHITE, Balance.FLASH_ENEMY)
 	if not enemy.immovable and not armored and push > 0.0:
@@ -61,7 +69,7 @@ func _apply_to_enemy(hit: Hit) -> String:
 	if enemy.dead:
 		stop += Balance.KILL_HITSTOP
 		game.sfx.play("kill")
-		game.feedback.burst(enemy.position, enemy.radius)
+		game.feedback.plainly(game.feedback.burst.bind(enemy.position, enemy.radius))
 	_stop(enemy, stop)
 	_stop(hit.attacker, stop)
 	game.feedback.shake(data["shake"], data["shake_time"])
@@ -120,7 +128,7 @@ func _apply_to_hero(hit: Hit) -> String:
 				hit.amount *= Status.factor(foe, "dealt")
 		if hit.tags.has("fire") and lisha.statuses.has("wet"):
 			hit.amount *= WET_FIRE
-		hit.amount = game.mods.stat("damage_taken", game.mods.stat("enemy_damage", hit.amount, ctx), ctx)
+		hit.amount = game.mods.stat("damage_taken", game.world_stat("enemy_damage", hit.amount, ctx), ctx)
 	var outcome := lisha.receive(hit)
 	var result: String = outcome["result"]
 	# 회피와 무효는 때린 쪽에서 맞힌 것으로 센다(같은 공격이 다시 판정되지 않는다)

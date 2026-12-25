@@ -48,6 +48,7 @@ func apply_settings() -> void:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(item[0]), linear_to_db(maxf(settings[item[1]], 0.0001)))
 	Feedback.shake_scale = settings["shake"]
 	Actor.flash_enabled = settings["flash"]
+	Veil.apply(settings)
 	Hero.timing_scale = 1.5 if settings["easy_timing"] else 1.0
 	Boden.chat_on = settings["chat"]
 	Keys.apply(settings["keys"])

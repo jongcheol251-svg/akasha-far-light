@@ -44,6 +44,12 @@ var tell: float = 1.0
 var _warned: bool = false
 ## 모험가가 붙인 표시(의혹, 외상, 가시 등): 이름 → {count, time, …}
 var marks: Dictionary = {}
+## 노리는 사람과, 다시 고를 틱. 고르는 일은 Game이 한다
+var prey: Seat = null
+var rethink: int = 0
+var taunter: Seat = null
+## 마지막으로 때린 사람
+var striker: Seat = null
 var _route: Dictionary = {}
 var _route_left: int = 0
 
@@ -191,6 +197,10 @@ func receive(hit: Combat.Hit) -> void:
 
 func react(_hit: Combat.Hit) -> void:
 	pass
+
+
+func forget_route() -> void:
+	_route.clear()
 
 
 ## 리샤에게 걸어가는 방향. 오목한 방에서는 모퉁이를 돌아간다. direct는 곧장 가는 방향

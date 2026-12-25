@@ -4,6 +4,7 @@ extends RefCounted
 
 var game: Game
 var wave: int = 0  # 1부터. 0은 시작 전
+var _around: Hero = null
 var group: int = 0  # 다음에 낼 조
 var pending: Array[Dictionary] = []
 var break_time: float = 0.0
@@ -93,6 +94,7 @@ func _group_needed() -> bool:
 func _spawn_group() -> void:
 	var spec: Dictionary = plan[wave - 1][group]
 	group += 1
+	_choose()
 	var points := _free_points()
 	var used := 0
 	for kind: String in spec:
@@ -109,10 +111,29 @@ func _spawn_group() -> void:
 			pending.append({"kind": kind, "pos": pos, "time": Balance.SPAWN_WARN, "marker": marker})
 
 
+## 이번 조가 둘러쌀 사람. 함께면 서 있는 사람 가운데 하나를 고른다
+func _who() -> Hero:
+	return _around if is_instance_valid(_around) else game.hero
+
+
+func _choose() -> void:
+	var up := game.standing()
+	_around = up[rng.randi_range(0, up.size() - 1)].hero if up.size() > 1 else null
+
+
+## 일행의 코앞에는 나타나지 않는다
+func _clear_of_all(points: Array[Vector3]) -> Array[Vector3]:
+	if game.seats.size() == 1:
+		return points
+	var out := points.filter(func(p: Vector3) -> bool:
+		return game.standing().all(func(s: Seat) -> bool: return Shapes.flat_distance(p, s.hero.position) >= Balance.SPAWN_MIN_DISTANCE))
+	return points if out.is_empty() else out
+
+
 ## 포드는 리샤가 서 있는 곳으로 떨어진다. 다른 포드와 겹치지 않고, 벽과의 사이에 리샤가 설 틈을 남긴다
 func _pod_point() -> Vector3:
 	var radius: float = Balance.POD["wall_gap"]
-	var point := Shapes.clamp_room(game.hero.position, radius)
+	var point := Shapes.clamp_room(_who().position, radius)
 	for enemy: Enemy in game.enemies:
 		if enemy is Pod and Shapes.flat_distance(point, enemy.position) < Balance.POD["gap"]:
 			var away := Shapes.flat_dir(enemy.position, point, Shapes.flat_dir(enemy.position, Vector3.ZERO, Vector3.BACK))
@@ -125,18 +146,18 @@ func _pod_point() -> Vector3:
 
 func _free_points() -> Array[Vector3]:
 	if Arena.floor != null:
-		var near := Arena.floor.spawn_points(game.hero.position, Balance.SPAWN_MIN_DISTANCE, RunRules.SPAWN_REACH, rng)
+		var near := Arena.floor.spawn_points(_who().position, Balance.SPAWN_MIN_DISTANCE, RunRules.SPAWN_REACH, rng)
 		if not near.is_empty():
-			return near
+			return _clear_of_all(near)
 	var points: Array[Vector3] = []
 	for point in Arena.spawn_points():
-		if Shapes.flat_distance(point, game.hero.position) >= Balance.SPAWN_MIN_DISTANCE:
+		if Shapes.flat_distance(point, _who().position) >= Balance.SPAWN_MIN_DISTANCE:
 			points.append(point)
 	if points.is_empty():
-		points.append(Shapes.clamp_room(-game.hero.position, 1.0))
+		points.append(Shapes.clamp_room(-_who().position, 1.0))
 	for i in range(points.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var swap := points[i]
 		points[i] = points[j]
 		points[j] = swap
-	return points
+	return _clear_of_all(points)

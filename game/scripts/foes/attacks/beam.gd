@@ -1,7 +1,8 @@
 extends FoeAttack
 ## 광선. length, width(반폭), sweep(active 동안 초당 도), arms(갈래 수), again(같은 광선에 다시 맞는 간격)
 
-var _wait: float = 0.0
+## 모험가 → 다시 맞을 때까지 남은 시간
+var _wait: Dictionary = {}
 ## 2.5D: 바닥의 띠 위로 지나는 입체 광선
 var _rays: Array[Voxel] = []
 
@@ -26,7 +27,7 @@ func place_marks(progress: float) -> void:
 
 
 func fire() -> void:
-	_wait = 0.0
+	_wait.clear()
 	show_mark(1.0)
 
 
@@ -62,17 +63,22 @@ func lands_in() -> float:
 
 
 func during(delta: float) -> void:
-	_wait -= delta
 	foe.attack_dir = foe.attack_dir.rotated(Vector3.UP, deg_to_rad(spec.get("sweep", 0.0)) * delta)
 	foe.body.rotation.y = Shapes.yaw(foe.attack_dir)
 	show_mark(1.0)
 	_aim_rays()
-	if _wait > 0.0:
+	foe.game.each(_burn.bind(delta))
+
+
+func _burn(delta: float) -> void:
+	var who := foe.game.hero
+	_wait[who] = float(_wait.get(who, 0.0)) - delta
+	if _wait[who] > 0.0:
 		return
 	for dir in _dirs():
 		var end: Vector3 = foe.position + dir * Arena.ray_length(foe.position, dir, spec["length"])
 		var closest := Geometry3D.get_closest_point_to_segment(foe.game.hero.position, foe.position, end)
 		if touches(closest, spec["width"]):
 			if hurt(foe.position, "projectile") != "ignored":
-				_wait = spec.get("again", 0.6)
+				_wait[who] = spec.get("again", 0.6)
 			return

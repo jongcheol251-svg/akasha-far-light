@@ -12,20 +12,32 @@ var paused: bool = false
 var tick_count: int = 0
 var stats: Dictionary = {}
 
-var input := PlayerInput.new()
+## 일행의 자리. 혼자면 하나다. 첫 자리가 방장이다
+var seats: Array[Seat] = [Seat.new()]
+## 이 화면의 사람
+var me: Seat = seats[0]
+## 지금 차례인 사람. take로만 바꾼다
+var seat: Seat = seats[0]
+var input: PlayerInput:
+	get:
+		return seat.input
 var combat: Combat
 var turns: Turns
 var waves: Waves
 var camera_rig: CameraRig
 var feedback: Feedback
 var sfx: Sfx
-## 지금 조작하는 모험가
-var hero: Hero
+## 지금 차례인 사람의 모험가
+var hero: Hero:
+	get:
+		return seat.hero
 ## 자동 플레이와 예전 시험이 쓰는 이름. hero와 같다
 var lisha: Hero:
 	get:
 		return hero
-var shield: Shield
+var shield: Shield:
+	get:
+		return seat.shield
 var hud: Hud
 var enemies: Array[Enemy] = []
 var projectiles: Array[Projectile] = []
@@ -33,10 +45,18 @@ var rings: Array[ShockRing] = []
 
 ## 훈련실에서는 비어 있다
 var host: RoomHost = null
-var mods := Mods.new()
+var mods: Mods:
+	get:
+		return seat.mods
+	set(value):
+		seat.mods = value
 var zones: Array[Zone] = []
 var props: Array[Prop] = []
-var focus_prop: Prop = null
+var focus_prop: Prop:
+	get:
+		return seat.focus_prop
+	set(value):
+		seat.focus_prop = value
 ## 적의 공격 선택 등 전투 안의 난수(한 판에서는 구역마다 시드가 정해진다)
 var fight_rng := RandomNumberGenerator.new()
 ## 선택 화면이 열려 전투가 멈췄다
@@ -69,18 +89,22 @@ func _ready() -> void:
 	camera_rig.setup()
 	feedback = Feedback.new()
 	feedback.camera_rig = camera_rig
+	feedback.game = self
 	add_child(feedback)
 	sfx = Sfx.new()
 	add_child(sfx)
-	hero = Heroes.make(host.hero_id() if host != null else "lisha")
+	for who in seats:
+		take(who)
+		who.hero = Heroes.make(host.hero_id() if host != null else "lisha")
+		add_child(hero)
+		who.shield = Shield.new()
+		add_child(shield)
+		hero.setup(self)
+		shield.setup(self)
+		# 방패는 리샤만 쓴다
+		shield.visible = hero is Lisha
+	take(me)
 	Words.hero = hero.id
-	add_child(hero)
-	shield = Shield.new()
-	add_child(shield)
-	hero.setup(self)
-	shield.setup(self)
-	# 방패는 리샤만 쓴다
-	shield.visible = hero is Lisha
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
@@ -158,12 +182,13 @@ func _clear_field() -> void:
 	for prop in props:
 		prop.queue_free()
 	props.clear()
-	focus_prop = null
+	for who in seats:
+		who.focus_prop = null
+		who.input.release_all()
 	waves.reset()
 	turns.reset()
 	feedback.reset()
 	sfx.stop_all()
-	input.release_all()
 
 
 ## host가 새 구역을 연다. layout: half, cut, pillars, color, start
@@ -173,8 +198,15 @@ func load_room(layout: Dictionary) -> void:
 	_build_room(layout)
 	phase = Phase.READY
 	phase_time = 0.0
-	hero.enter(Shapes.clamp_room(layout.get("start", Balance.LISHA_START), hero.radius))
-	shield.reset()
+	for i in seats.size():
+		take(seats[i])
+		# 함께면 나란히 선다
+		var aside := Vector3((i - (seats.size() - 1) * 0.5) * MATE_GAP, 0, 0)
+		hero.enter(Shapes.clamp_room(layout.get("start", Balance.LISHA_START) + aside, hero.radius))
+		shield.reset()
+		seat.focus = hero.position
+		seat.raised = 0.0
+	take(me)
 	if stage != null:
 		stage.open_room()
 	camera_rig.reset(hero.position)
@@ -201,6 +233,124 @@ func is_watched() -> bool:
 	return host != null or not mods.entries.is_empty()
 
 
+# --- 일행 ---
+
+const MATE_GAP := 1.5
+## 적이 노릴 사람을 다시 고르는 간격(초)과, 이미 노리는 적 하나마다 멀게 치는 거리, 노리던 사람을 가깝게 치는 거리
+const RETHINK := 0.8
+const CROWD := 1.6
+const LOYAL := 2.0
+
+
+## 차례를 바꾼다. 이 뒤로 game.hero, game.mods, game.input은 이 사람의 것이다
+func take(who: Seat) -> void:
+	if who == seat:
+		return
+	seat = who
+	if feedback != null:
+		feedback.mine = who == me
+	if host != null:
+		host.turn(who)
+
+
+func seat_of(who: Hero) -> Seat:
+	for item in seats:
+		if item.hero == who:
+			return item
+	return seat
+
+
+## 서 있는 사람들. 혼자면 언제나 그 한 사람이다
+func standing() -> Array[Seat]:
+	return seats if seats.size() == 1 else seats.filter(func(s: Seat) -> bool: return not s.hero.dead)
+
+
+## 서 있는 사람마다 차례를 주고 부른다. 넓은 공격이 일행 모두를 살필 때 쓴다
+func each(work: Callable) -> void:
+	if seats.size() == 1:
+		work.call()
+		return
+	var was := seat
+	for who in standing():
+		take(who)
+		work.call()
+	take(was)
+
+
+## 모두 쓰러졌는가
+func all_down() -> bool:
+	return seats.all(func(s: Seat) -> bool: return s.hero.dead)
+
+
+## 적의 차례: 그 적이 노리는 사람으로 바꾼다
+func face(enemy: Enemy) -> void:
+	if seats.size() > 1:
+		if enemy.rethink <= tick_count or enemy.prey == null or enemy.prey.hero.dead:
+			_pick_prey(enemy)
+		take(enemy.prey)
+
+
+## 가까운 사람을 노리되, 이미 몰린 사람은 멀게 친다. 도발하면 그 사람만 본다. 공격하는 도중에는 바꾸지 않는다
+func _pick_prey(enemy: Enemy) -> void:
+	var before := enemy.prey
+	var alive := standing()
+	if alive.is_empty():
+		enemy.prey = before if before != null else seats[0]
+		return
+	enemy.rethink = tick_count + int(RETHINK * 60.0)
+	if before != null and not before.hero.dead:
+		if enemy.attack != Enemy.Attack.NONE:
+			return
+	if enemy.taunt > 0.0 and enemy.taunter in alive:
+		enemy.prey = enemy.taunter
+	else:
+		var best := INF
+		for who in alive:
+			var away := Shapes.flat_distance(enemy.position, who.hero.position) - (LOYAL if who == before else 0.0)
+			for other in enemies:
+				away += CROWD if other != enemy and not other.dead and other.prey == who else 0.0
+			if away < best:
+				best = away
+				enemy.prey = who
+	if enemy.prey != before:
+		enemy.forget_route()
+
+
+## 적과 방을 바꾸는 수치: 방장의 것에 나머지 사람의 계약을 곱한다
+func world_stat(title: String, base: float, ctx: Dictionary = {}) -> float:
+	var out := seats[0].mods.stat(title, base, ctx)
+	for i in range(1, seats.size()):
+		out *= seats[i].mods.stat(title, 1.0, ctx) / float(seats[i].mods.scale.get(title, 1.0))
+	return out
+
+
+## 인원에 따라 적의 체력이나 수에 곱하는 값
+func crowd(what: String) -> float:
+	return Party.SCALE[clampi(seats.size(), 1, Party.MOST)][what]
+
+
+## 지금 차례인 사람의 화면 안인가. 적은 노리는 사람의 화면 안에서만 공격을 시작한다
+func sees(point: Vector3) -> bool:
+	return camera_rig.is_on_screen(point) if seat == me else camera_rig.is_on_screen(point, seat.focus)
+
+
+## 방 전체의 사건. 사람마다 자기 유물이 듣는다
+func event_all(title: String, make: Callable) -> void:
+	var was := seat
+	for who in seats:
+		take(who)
+		event(title, make.call())
+	take(was)
+
+
+## 적이 나타나는 일처럼 방장의 계약만 듣는 사건
+func event_world(title: String, ctx: Dictionary) -> void:
+	var was := seat
+	take(seats[0])
+	event(title, ctx)
+	take(was)
+
+
 ## 사건을 진행자와 보정에 알린다. 이름은 README의 목록
 func event(title: String, ctx: Dictionary) -> void:
 	if not is_watched():
@@ -208,12 +358,16 @@ func event(title: String, ctx: Dictionary) -> void:
 	ctx["game"] = self
 	if host != null:
 		host.notify(title, ctx)
+	var painter := feedback.by
+	feedback.by = seat
 	mods.emit(title, ctx)
+	feedback.by = painter
 
 
 func set_frozen(value: bool) -> void:
 	frozen = value
-	input.release_all()
+	for who in seats:
+		who.input.release_all()
 	if not value:
 		input.sync_held()
 
@@ -227,8 +381,11 @@ func restart() -> void:
 	phase = Phase.READY
 	phase_time = 0.0
 	won = false
-	hero.reset()
-	shield.reset()
+	for who in seats:
+		take(who)
+		hero.reset()
+		shield.reset()
+	take(me)
 	camera_rig.reset(hero.position)
 	hud.result_panel.visible = false
 	set_paused(false)
@@ -282,8 +439,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		input.stick = Vector2.ZERO
 		input.cursor = camera_rig.floor_point(get_viewport().get_mouse_position())
+	for who in seats:
+		if who != me and who.input.cursor_override != null:
+			who.input.cursor = who.input.cursor_override
 	_tick(delta)
-	input.end_tick()
+	for who in seats:
+		who.input.end_tick()
 
 
 func _tick(delta: float) -> void:
@@ -291,7 +452,8 @@ func _tick(delta: float) -> void:
 		return
 	if phase == Phase.ENDING:
 		phase_time -= delta
-		hero.tick_flash(delta)
+		for who in seats:
+			who.hero.tick_flash(delta)
 		feedback.tick(delta)
 		camera_rig.tick(delta, hero.position)
 		if phase_time <= Balance.EPS:
@@ -304,13 +466,19 @@ func _tick(delta: float) -> void:
 		return
 	if phase == Phase.READY and host == null:
 		_tick_device()
-	mods.tick(delta, self)
-	hero.tick(delta)
-	if hero is Lisha:
-		shield.tick(delta)
-	hero.tick_things(delta)
+	for who in seats:
+		take(who)
+		feedback.by = who
+		mods.tick(delta, self)
+		hero.tick(delta)
+		if hero is Lisha:
+			shield.tick(delta)
+		hero.tick_things(delta)
+	feedback.by = null
 	for enemy: Enemy in enemies.duplicate():
+		face(enemy)
 		enemy.tick(delta)
+	take(me)
 	_separate_enemies()
 	turns.tick(delta)
 	for shot: Projectile in projectiles.duplicate():
@@ -324,19 +492,29 @@ func _tick(delta: float) -> void:
 			rings.erase(ring)
 			ring.queue_free()
 	for zone: Zone in zones.duplicate():
+		take(zone.by)
+		feedback.by = null if zone.spec.get("lisha", false) else zone.by
 		zone.tick(delta)
 		if zone.done:
 			zones.erase(zone)
 			zone.queue_free()
+	feedback.by = null
+	take(me)
 	terrain.tick(delta)
 	if is_watched():
-		Status.tick(hero, delta, self)
+		for who in seats:
+			take(who)
+			Status.tick(hero, delta, self)
+		take(me)
 		for enemy: Enemy in enemies.duplicate():
 			Status.tick(enemy, delta, self)
 	_prune()
 	_tick_phase(delta)
+	take(me)
 	feedback.tick(delta)
 	camera_rig.tick(delta, hero.position)
+	for who in seats:
+		who.focus = who.focus.lerp(who.hero.position, 1.0 - exp(-delta / Balance.CAMERA_LAG))
 
 
 func _tick_device() -> void:
@@ -350,7 +528,7 @@ func _tick_props() -> void:
 	var best := INF
 	for prop in props:
 		var distance := Shapes.flat_distance(prop.position, hero.position)
-		if prop.enabled and distance <= prop.reach and distance < best:
+		if prop.enabled and not prop.done_by.has(seat.index) and distance <= prop.reach and distance < best:
 			best = distance
 			focus_prop = prop
 	if focus_prop == null:
@@ -365,10 +543,16 @@ func _tick_phase(delta: float) -> void:
 	if host != null:
 		host.tick(delta)
 		stats["wave"] = waves.wave
-		if hero.dead:
+		if all_down():
 			_finish(false)
-		else:
-			_tick_props()
+			return
+		var here := room_root
+		for who in seats:
+			# 앞사람이 문을 열어 방이 바뀌었으면 다음 틱에 본다
+			if room_root == here and not who.hero.dead:
+				take(who)
+				_tick_props()
+		take(me)
 		return
 	if phase == Phase.STARTING:
 		phase_time -= delta
@@ -384,7 +568,7 @@ func _tick_phase(delta: float) -> void:
 	# 같은 틱에 둘 다면 승리
 	if phase == Phase.FIGHT and waves.is_cleared():
 		_finish(true)
-	elif hero.dead:
+	elif all_down():
 		_finish(false)
 
 
@@ -421,13 +605,13 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 	enemy.position = Shapes.clamp_room(enemy.position, maxf(enemy.radius, 0.4))
 	enemies.append(enemy)
 	if is_watched():
-		enemy.max_hp = mods.stat("boss_hp" if enemy.is_boss else "enemy_hp", enemy.max_hp)
+		enemy.max_hp = world_stat("boss_hp" if enemy.is_boss else "enemy_hp", enemy.max_hp) * crowd("hp")
 		enemy.hp = enemy.max_hp
-		enemy.speed = mods.stat("enemy_speed", enemy.speed)
-		enemy.pace = mods.stat("enemy_pace", 1.0)
+		enemy.speed = world_stat("enemy_speed", enemy.speed)
+		enemy.pace = world_stat("enemy_pace", 1.0)
 		if mark == "+":
 			enemy.make_elite()
-		event("spawn", {"target": enemy, "pos": pos})
+		event_world("spawn", {"target": enemy, "pos": pos})
 	return enemy
 
 
@@ -450,6 +634,8 @@ func taunt(radius: float, time: float) -> void:
 	for enemy in enemies:
 		if Shapes.flat_distance(enemy.position, hero.position) <= radius + enemy.radius:
 			enemy.taunt = time
+			enemy.taunter = seat
+			enemy.rethink = 0
 
 
 func _separate_enemies() -> void:

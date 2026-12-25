@@ -134,6 +134,8 @@ func _draw_hud() -> void:
 		return
 	var size := _canvas.size
 	_draw_world_labels(size)
+	if game.seats.size() > 1:
+		_draw_party(size)
 	_draw_body(size)
 	_draw_slots(size)
 	game.hero.draw_extra(self, size)
@@ -337,6 +339,28 @@ func _draw_world_labels(size: Vector2) -> void:
 		_text(_screen_pos(Balance.DEVICE_POS + Vector3(0, 1.8, 0)), "F: 전투 시작", 22)
 	if game.hero.away():
 		edge_arrow(game.hero.away_point(), size, Color(0.9, 0.5, 1.0))
+
+
+## 동료의 이름과 체력, 쓰러진 사람의 일으키기
+func _draw_party(size: Vector2) -> void:
+	for who in game.seats:
+		var hero := who.hero
+		var tone := Portraits.color(hero.id)
+		if who != game.me:
+			var at := _screen_pos(hero.position + Vector3(0, 2.1, 0))
+			_text(at - Vector2(0, 9), who.name if who.name != "" else String(Texts.NAMES[hero.id]), 14, tone.lightened(0.35))
+			_bar(Rect2(at - Vector2(28, 4), Vector2(56, 6)), hero.hp / hero.max_hp(), Color(0.4, 0.85, 0.5))
+			edge_arrow(hero.position, size, tone, 11.0)
+		if not hero.dead:
+			continue
+		var spot := _screen_pos(hero.position + Vector3(0, 0.5, 0))
+		_canvas.draw_arc(spot, 34.0, 0.0, TAU, 48, Color(0.01, 0.015, 0.06, 0.8), 7.0, true)
+		_canvas.draw_arc(spot, 34.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(who.raised / RunRules.RAISE_TIME, 0.0, 1.0), 48, Color(0.6, 1.0, 0.75), 5.0, true)
+		if who == game.me:
+			_text(Vector2(size.x * 0.5, size.y * 0.3), "쓰러졌습니다", 34, Chart.TITLE, Chart.serif())
+			_text(Vector2(size.x * 0.5, size.y * 0.3 + 34), "동료가 곁에서 일으켜 주면 다시 싸울 수 있습니다.", 18, Chart.SOFT)
+		elif not game.me.is_down() and Shapes.flat_distance(hero.position, game.me.hero.position) <= RunRules.RAISE_REACH:
+			_text(spot + Vector2(0, 62), "F  누르고 있으면 일으킵니다", 17, Color(1.0, 0.9, 0.4))
 
 
 ## 화면 밖에 있으면 화면 끝에 방향을 표시한다

@@ -6,6 +6,8 @@ var label: String = ""
 var sub: String = ""
 var color: Color = Color.WHITE
 var reach: float = 2.2
+## 이미 쓴 사람의 자리 번호. 상점처럼 각자 쓰는 것에만 적힌다
+var done_by: Dictionary = {}
 var enabled: bool = true
 var action: Callable = Callable()
 var alt: Callable = Callable()

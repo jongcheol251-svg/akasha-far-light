@@ -1,7 +1,6 @@
 extends FoeAttack
 ## 직선 돌진. speed, width(반폭), wall_stun(벽에 부딪히면 기절하는 시간)
 
-var _struck: bool = false
 var _crashed: bool = false
 var _dust: CPUParticles3D
 
@@ -18,7 +17,7 @@ func place_marks(progress: float) -> void:
 
 
 func fire() -> void:
-	_struck = false
+	_met.clear()
 	_crashed = false
 	stop()
 
@@ -42,7 +41,7 @@ func lands_in() -> float:
 	var reach := maxf(spec["width"], foe.radius) + foe.game.hero.radius
 	var aside := absf(Vector3(to.x, 0, to.z).cross(foe.attack_dir).y)
 	var run: float = spec["speed"] * (float(spec["active"]) - (foe.attack_time if foe.attack == Enemy.Attack.ACTIVE else 0.0))
-	if _struck and foe.attack == Enemy.Attack.ACTIVE or ahead < 0.0 or aside > reach or ahead > run + reach:
+	if met() and foe.attack == Enemy.Attack.ACTIVE or ahead < 0.0 or aside > reach or ahead > run + reach:
 		return INF
 	return _left() + maxf(ahead - sqrt(reach * reach - aside * aside), 0.0) / float(spec["speed"])
 
@@ -52,8 +51,7 @@ func during(delta: float) -> void:
 	var next := Shapes.clamp_room(goal, foe.radius)
 	var blocked := Shapes.flat_distance(goal, next) > 0.05
 	foe.position = next
-	if not _struck and touches(foe.position, maxf(spec["width"], foe.radius)):
-		_struck = hurt(foe.position - foe.attack_dir) != "ignored"
+	foe.game.each(_ram)
 	if not blocked or _crashed:
 		return
 	_crashed = true
@@ -68,3 +66,8 @@ func during(delta: float) -> void:
 	if stun > 0.0:
 		foe.cancel_attack(spec.get("interval", 1.5))
 		foe.stun = maxf(foe.stun, stun)
+
+
+func _ram() -> void:
+	if not met() and touches(foe.position, maxf(spec["width"], foe.radius)):
+		hurt_once(foe.position - foe.attack_dir)

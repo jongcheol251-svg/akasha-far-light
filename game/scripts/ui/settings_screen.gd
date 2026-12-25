@@ -13,6 +13,8 @@ func build() -> void:
 	_slider("음악", "music", sliders)
 	_slider("효과음", "sfx", sliders)
 	_slider("화면 흔들림", "shake", sliders)
+	_effects("내 이펙트", "fx", "fx_dim", sliders)
+	_effects("동료 이펙트", "mate_fx", "mate_fx_dim", sliders)
 	var flash := CheckButton.new()
 	flash.text = "피해를 받을 때 화면 번쩍임"
 	flash.button_pressed = app.save.data["settings"]["flash"]
@@ -59,6 +61,35 @@ func _slider(title: String, key: String, holder: Container) -> void:
 	slider.custom_minimum_size = Vector2(260, 32)
 	slider.value_changed.connect(func(v: float) -> void: _change(key, v))
 	row.add_child(slider)
+
+
+## 켜고 끄는 단추와 흐림 정도. 끄면 흐림은 고를 수 없다
+func _effects(title: String, key: String, dim: String, holder: Container) -> void:
+	var choice := CheckButton.new()
+	choice.text = title
+	choice.button_pressed = app.save.data["settings"][key]
+	holder.add_child(choice)
+	var row := HBoxContainer.new()
+	holder.add_child(row)
+	var label := add_label("", 20, Chart.TEXT, row)
+	label.custom_minimum_size.x = 110
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var slider := HSlider.new()
+	slider.max_value = 0.9
+	slider.step = 0.1
+	slider.value = app.save.data["settings"][dim]
+	slider.custom_minimum_size = Vector2(260, 32)
+	row.add_child(slider)
+	var show_now := func() -> void:
+		slider.editable = choice.button_pressed
+		label.text = "흐림 %d%%" % roundi(slider.value * 100.0) if choice.button_pressed else "꺼짐"
+	show_now.call()
+	choice.toggled.connect(func(on: bool) -> void:
+		_change(key, on)
+		show_now.call())
+	slider.value_changed.connect(func(v: float) -> void:
+		_change(dim, v)
+		show_now.call())
 
 
 func _change(key: String, value: Variant) -> void:

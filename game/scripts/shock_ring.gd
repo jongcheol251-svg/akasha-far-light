@@ -5,8 +5,12 @@ extends Node3D
 var game: Game
 ## 고리의 바깥 반지름
 var reach: float = 0.0
-## 이미 맞았거나 무적으로 피했다
-var passed: bool = false
+## 이미 맞았거나 무적으로 피한 사람들
+var _met: Array[Hero] = []
+## 지금 차례인 사람이 이 고리를 지났는가
+var passed: bool:
+	get:
+		return _met.has(game.hero)
 var done: bool = false
 ## 새 적은 setup 전에 이 값들을 바꿔 쓴다
 var start: float = Balance.POD["ring_start"]
@@ -58,7 +62,7 @@ func tick(delta: float) -> void:
 		var mat := _surge.material_override as ShaderMaterial
 		mat.set_shader_parameter("shades", PackedVector2Array(shade.slice(0, 8)))
 		mat.set_shader_parameter("shade_count", mini(shade.size(), 8))
-	_strike()
+	game.each(_strike)
 	var gap := Shapes.flat_distance(position, game.hero.position) - game.hero.radius - reach
 	var near := not passed and gap >= 0.0 and gap / speed <= FoeAttack.PURPLE_CUE
 	if near and _mesh.material_overlay == null and reach > start + 0.5:
@@ -74,12 +78,12 @@ func _strike() -> void:
 		return
 	var lisha := game.hero
 	if lisha.dash.invuln > Balance.EPS and _touches(lisha.dash.origin, lisha.radius):
-		passed = true
+		_met.append(lisha)
 		game.event("evade", {"pos": lisha.position})
 		return
 	if not _touches(lisha.position, lisha.radius):
 		return
-	passed = true
+	_met.append(lisha)
 	var pillar := Arena.cover(position, lisha.position)
 	if pillar >= 0:
 		game.terrain.hit_pillar(pillar)

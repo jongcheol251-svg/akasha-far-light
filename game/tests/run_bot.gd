@@ -23,6 +23,8 @@ var just_on: bool = true
 var just_all: bool = false
 ## 막기를 푸는 때가 실제로 맞는 때보다 얼마나 늦은가
 var spare: float = 0.1
+## 이번 틱에 막을 수 없는 공격을 피하는 중이다
+var dodging: bool = false
 
 
 func _hp_ratio() -> float:
@@ -38,6 +40,38 @@ func tick(delta: float) -> void:
 		if (run.state.call >= 4.0 or _hp_ratio() < 0.35) and rng.randf() < profile["skill"]:
 			_tap(&"support")
 	super.tick(delta)
+	if game.seats.size() > 1:
+		_help()
+
+
+## 함께일 때: 쓰러진 동료에게 가장 가까운 사람이 가서 일으킨다
+func _help() -> void:
+	_hold(&"interact", false)
+	var me := game.seat
+	if me.is_down() or dodging or clock < guard_until:
+		return
+	var best: Seat = null
+	for who in game.seats:
+		if not who.is_down():
+			continue
+		var away := Shapes.flat_distance(who.hero.position, me.hero.position)
+		if game.seats.any(func(s: Seat) -> bool: return s != me and not s.is_down() and Shapes.flat_distance(s.hero.position, who.hero.position) < away):
+			continue
+		if best == null or away < Shapes.flat_distance(best.hero.position, me.hero.position):
+			best = who
+	if best == null:
+		return
+	_hold(&"attack", false)
+	_hold(&"guard", false)
+	var gap := Shapes.flat_distance(best.hero.position, me.hero.position)
+	if gap < RunRules.RAISE_REACH - 0.4:
+		_move(Vector3.ZERO)
+		_hold(&"interact", true)
+		return
+	var dir := Shapes.flat_dir(me.hero.position, best.hero.position, Vector3.ZERO)
+	if Arena.floor != null:
+		dir = Shapes.flat_dir(me.hero.position, Arena.floor.route(me.hero.position, best.hero.position, me.hero.radius)["goal"], dir)
+	_move(dir)
 
 
 func _away_from(point: Vector3) -> Vector3:
@@ -142,7 +176,8 @@ func _check_stuck(delta: float) -> void:
 		slide_until = clock + 0.7
 
 func _avoid_unblockable(p: Vector3) -> bool:
-	return _avoid_rings(p) or super(p) or _avoid_terrain(p) or _avoid_zone(p) or _avoid_attack(p)
+	dodging = _avoid_rings(p) or super(p) or _avoid_terrain(p) or _avoid_zone(p) or _avoid_attack(p)
+	return dodging
 
 
 ## 고리는 bot.gd 대신 여기서 본다. 훈련실의 봇은 고리가 생기는 순간 이미 알고 있어 사람보다 훨씬 잘 피한다.
@@ -279,17 +314,19 @@ func explore() -> bool:
 		used.clear()
 	var doors: Array[Prop] = []
 	for prop: Prop in game.props.duplicate():
-		if not prop.enabled:
+		if not prop.enabled or prop.done_by.has(game.seat.index):
 			continue
 		var role: String = prop.data.get("role", "")
 		if role == "door":
 			doors.append(prop)
+		elif game.seat != game.me and role in ["reward", "chest", "trial", "link", "sealed"]:
+			continue  # 모두의 것은 방장이 연다
 		elif role != "keepsakes" and not used.has(prop.get_instance_id()):
 			used[prop.get_instance_id()] = true
 			if _wants(role):
 				_use(prop)
 				return true
-	if doors.is_empty():
+	if doors.is_empty() or game.seat != game.me:
 		return false
 	var best: Prop = doors[0]
 	var top := -INF

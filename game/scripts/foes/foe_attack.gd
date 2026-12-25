@@ -19,6 +19,8 @@ var spec: Dictionary = {}
 var ready_in: float = 0.0
 var enabled: bool = true
 var marks: Array[MeshInstance3D] = []
+## 이번 공격에 이미 맞은 사람들
+var _met: Array[Hero] = []
 var _cued: bool = false
 static var _glow: Material
 
@@ -176,6 +178,17 @@ func hurt(from: Vector3, kind: String = "melee") -> String:
 	if result == "hit" and spec.has("status"):
 		Status.add(game, game.hero, spec["status"]["id"], spec["status"]["power"])
 	return result
+
+
+## 지금 차례인 사람이 이번 공격에 이미 맞았는가
+func met() -> bool:
+	return _met.has(foe.game.hero)
+
+
+## 때린다. 무적이 아니었으면 같은 공격에 다시 맞지 않는다
+func hurt_once(from: Vector3) -> void:
+	if hurt(from) != "ignored":
+		_met.append(foe.game.hero)
 
 
 func touches(center: Vector3, radius: float) -> bool:

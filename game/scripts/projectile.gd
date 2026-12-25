@@ -6,7 +6,9 @@ var game: Game
 var direction: Vector3 = Vector3.FORWARD
 var travelled: float = 0.0
 var done: bool = false
-var _warned: bool = false
+## 저스트 가드의 때를 알린 사람들
+var _gone: bool = false
+var _warned: Array[Hero] = []
 
 
 func setup(owner_game: Game, from: Vector3, dir: Vector3) -> void:
@@ -26,9 +28,9 @@ func _look(size: float, color: Color) -> void:
 
 ## 곧 닿을 탄이면 저스트 가드의 때를 한 번 알린다
 func warn(speed: float, size: float) -> void:
-	if _warned:
-		return
 	var hero := game.hero
+	if _warned.has(hero):
+		return
 	var lead := hero.parry_lead()
 	if lead <= 0.0:
 		return
@@ -39,7 +41,7 @@ func warn(speed: float, size: float) -> void:
 		return
 	var left := maxf(ahead - reach, 0.0) / maxf(speed, 0.1)
 	if left <= lead:
-		_warned = true
+		_warned.append(hero)
 		hero.parry_cue(left)
 
 
@@ -48,6 +50,17 @@ func tick(delta: float) -> void:
 	var step: float = Balance.DRONE["shot_speed"] * delta
 	position += direction * step
 	travelled += step
+	_gone = done
+	game.each(_reach.bind(before))
+	if travelled >= Balance.DRONE["range"] or Arena.outside(position):
+		done = true
+
+
+## 지금 차례인 사람에게 닿았는가
+func _reach(before: Vector3) -> void:
+	# 한 사람이 맞으면 끝이다. 유물이 이번 틱에 먼저 지운 탄은 예전처럼 한 번 더 본다
+	if done and not _gone:
+		return
 	var lisha := game.hero
 	var point := Vector3(lisha.position.x, position.y, lisha.position.z)
 	var closest := Geometry3D.get_closest_point_to_segment(point, before, position)
@@ -58,5 +71,3 @@ func tick(delta: float) -> void:
 			done = true
 	if not done:
 		warn(Balance.DRONE["shot_speed"], Balance.DRONE["shot_radius"])
-	if travelled >= Balance.DRONE["range"] or Arena.outside(position):
-		done = true

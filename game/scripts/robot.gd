@@ -4,7 +4,7 @@ extends Enemy
 
 var _outline: MeshInstance3D
 var _fill: MeshInstance3D
-var _struck: bool = false
+var _struck: Array[Hero] = []
 
 
 func build() -> void:
@@ -52,17 +52,17 @@ func behave(delta: float) -> void:
 			if attack_time >= Balance.ROBOT["windup"] - Balance.EPS:
 				attack = Attack.ACTIVE
 				attack_time = 0.0
-				_struck = false
+				_struck.clear()
 				if Voxel.ready():
 					game.feedback.slash(position, attack_dir, 1, Balance.ROBOT["range"] + Balance.LISHA_RADIUS, Balance.ROBOT["angle"], Color(1.0, 0.25, 0.12))
-				_strike()
+				game.each(_strike)
 		Attack.ACTIVE:
 			attack_time += delta
 			if attack_time >= Balance.ROBOT["active"] - Balance.EPS:
 				attack = Attack.RECOVER
 				attack_time = 0.0
 			else:
-				_strike()
+				game.each(_strike)
 		Attack.RECOVER:
 			attack_time += delta
 			if attack_time >= Balance.ROBOT["recovery"] - Balance.EPS:
@@ -71,9 +71,9 @@ func behave(delta: float) -> void:
 
 
 func _strike() -> void:
-	if _struck:
-		return
 	var lisha := game.hero
+	if _struck.has(lisha):
+		return
 	var distance := Shapes.flat_distance(position, lisha.position)
 	if distance > Balance.ROBOT["range"] + lisha.radius:
 		return
@@ -81,7 +81,7 @@ func _strike() -> void:
 		return
 	var tags_list: Array[String] = ["melee"]
 	if game.combat.apply(lisha, Balance.ROBOT["damage"], "hurt", position, self, tags_list) != "ignored":
-		_struck = true
+		_struck.append(lisha)
 
 
 func lands_in() -> float:

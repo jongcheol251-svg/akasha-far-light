@@ -9,16 +9,44 @@ const MOST := 48
 const LAMPS := 4
 
 var camera_rig: CameraRig
+## 지금이 이 화면 사람의 차례인가. 남의 타격에는 화면이 흔들리지 않는다
+var mine: bool = true
+var game: Game
+## 지금 그리는 이펙트의 주인. 없으면 적과 방의 것이라 흐리지 않는다
+var by: Seat = null
 var _effects: Array[Dictionary] = []
 var _count: int = 0
 var _lamps: int = 0
 
 
 func shake(strength: float, time: float) -> void:
-	camera_rig.shake(strength * shake_scale, time)
+	if mine:
+		camera_rig.shake(strength * shake_scale, time)
+
+
+## 모험가의 차례 도중에 생기는 적과 방의 이펙트(적이 터짐, 보스의 변화, 무너지는 기둥)
+func plainly(work: Callable) -> void:
+	var was := by
+	by = null
+	work.call()
+	by = was
+
+
+## who의 이펙트로 그린다
+func owned(who: Seat, work: Callable) -> void:
+	var was := by
+	by = who
+	work.call()
+	by = was
 
 
 func _add(node: Node3D, at: Vector3, time: float, grow_from: float) -> void:
+	var clear := Veil.of(by, game)
+	if clear <= 0.0:
+		node.free()
+		return
+	if not node is OmniLight3D:
+		Veil.put(node, clear)
 	node.position += at
 	add_child(node)
 	_effects.append({"node": node, "time": time, "total": time, "from": grow_from})
@@ -27,6 +55,8 @@ func _add(node: Node3D, at: Vector3, time: float, grow_from: float) -> void:
 
 
 func _voxel(kind: String, args: Array, color: Color, at: Vector3, turn: float, time: float) -> void:
+	if Veil.of(by, game) <= 0.0:
+		return
 	var node := Voxel.make(kind, args, color)
 	node.rotation.y = turn
 	_add(node, at, time, 1.0)
@@ -34,7 +64,8 @@ func _voxel(kind: String, args: Array, color: Color, at: Vector3, turn: float, t
 
 ## 큰 기술은 둘레의 바닥과 인물을 잠깐 비춘다
 func _flare(at: Vector3, color: Color, reach: float, energy: float) -> void:
-	if _lamps >= LAMPS:
+	var clear := Veil.of(by, game)
+	if _lamps >= LAMPS or clear <= 0.0:
 		return
 	_lamps += 1
 	var lamp := OmniLight3D.new()
@@ -42,7 +73,8 @@ func _flare(at: Vector3, color: Color, reach: float, energy: float) -> void:
 	lamp.omni_range = reach + 2.0
 	lamp.light_energy = energy
 	lamp.position.y = 1.2
-	lamp.set_meta("energy", energy)
+	lamp.light_energy *= clear
+	lamp.set_meta("energy", energy * clear)
 	_add(lamp, at, 0.3, 1.0)
 
 
@@ -166,3 +198,4 @@ func reset() -> void:
 		effect["node"].queue_free()
 	_effects.clear()
 	_lamps = 0
+	by = null

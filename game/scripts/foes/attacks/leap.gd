@@ -47,8 +47,7 @@ func during(_delta: float) -> void:
 		if Voxel.ready() and not _landed:
 			_landed = true
 			foe.game.feedback.area(foe.position, spec["radius"], color(1.0))
-		if touches(foe.position, spec["radius"]):
-			hurt(foe.position)
+		foe.game.each(_land)
 
 
 func lands_in() -> float:
@@ -60,3 +59,8 @@ func lands_in() -> float:
 func stop() -> void:
 	super.stop()
 	foe.body.position.y = 0.0
+
+
+func _land() -> void:
+	if touches(foe.position, spec["radius"]):
+		hurt(foe.position)

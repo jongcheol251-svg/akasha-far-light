@@ -1,6 +1,6 @@
 extends SceneTree
 ## 한 판 전체를 자동으로 여러 번 돌려 판마다 JSON 한 줄을 적는다. sim.gd(훈련실)의 한 판 버전.
-## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1]
+## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1]
 
 const DELTA := 1.0 / 60.0
 const LIMIT := 5400.0
@@ -12,6 +12,7 @@ var game: Game
 var tune: Dictionary = {}
 var progress: String = "none"
 var who: String = "lisha"
+var mates: PackedStringArray = []
 var choices: Dictionary = {}
 var taken: Dictionary = {}
 var last_hit: String = ""
@@ -24,7 +25,7 @@ class Meter extends Combat:
 		var before: float = game.stats["taken"]
 		var result := super.apply(target, amount, kind, source, attacker, tags)
 		var hurt := float(game.stats["taken"]) - before
-		if target == game.lisha and hurt > 0.0:
+		if target is Hero and hurt > 0.0:
 			var from := "field"
 			if attacker is Enemy:
 				var enemy := attacker as Enemy
@@ -63,6 +64,8 @@ func _go() -> void:
 			progress = pair[1]
 		elif pair[0] == "hero":
 			who = pair[1]
+		elif pair[0] == "mates":
+			mates = pair[1].split(",", false)
 		elif pair[0] == "just":
 			# just=off: 리샤의 자동 플레이가 저스트 가드를 노리지 않는다
 			choices["just_on"] = pair[1] != "off"
@@ -82,9 +85,9 @@ func _go() -> void:
 	quit()
 
 
-func _new_save(path: String) -> Save:
+func _new_save(path: String, id: String = who) -> Save:
 	if progress == "standard":
-		return MetaRules.standard_progress(path, who)
+		return MetaRules.standard_progress(path, id)
 	var save := Save.new(path)
 	save.wipe()
 	return save
@@ -103,6 +106,10 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 		stats.append({"stat": title, "mul": tune[title]})
 	if not stats.is_empty():
 		state.mods.attach_data("tune", "tune", {"name": "조정", "stats": stats})
+	for id in mates:
+		var mate := _new_save("", id)
+		mate.data["stats"]["runs"] = 25 + seed_value
+		state.add(Loadout.new_run(mate, seed_value).kit)
 	var ui := AutoUi.new()
 	var run := RunDirector.new(state, save, ui)
 	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -119,6 +126,18 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	for title: String in choices:
 		bot.set(title, choices[title])
 	ui.bot = bot
+	var bots: Array = [bot]
+	for i in range(1, game.seats.size()):
+		var other: Object = (BOT if mates[i - 1] == "lisha" else HERO_BOT).new(game, profile, seed_value + i * 1000)
+		other.run = run
+		var screen := AutoUi.new()
+		screen.bot = other
+		game.seats[i].ui = screen
+		bots.append(other)
+	var downs := []
+	downs.resize(bots.size())
+	downs.fill(0)
+	var was_down := downs.duplicate()
 	run.begin()
 	var ticks := 0
 	var lowest := 1.0
@@ -137,7 +156,10 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	while not run.over and problem == "":
 		var record: Dictionary = state.record
 		if game.phase == Game.Phase.FIGHT:
-			bot.tick(DELTA)
+			for i in bots.size():
+				game.take(game.seats[i])
+				bots[i].tick(DELTA)
+			game.take(game.me)
 			room_time += DELTA
 			idle = 0
 		elif game.phase == Game.Phase.READY:
@@ -145,10 +167,14 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 				fights.append([state.region, state.room["kind"], snappedf(room_time, 0.1)])
 				room_time = 0.0
 			idle += 1
-			if idle % 4 == 0 and not bot.explore() and idle > 600:
+			if idle % 4 == 0 and not _explore(bots) and idle > 600:
 				problem = "길이 없음: %s" % state.room["kind"]
 		game._physics_process(DELTA)
 		ticks += 1
+		for i in bots.size():
+			var down := int(game.seats[i].is_down())
+			downs[i] += maxi(down - int(was_down[i]), 0)
+			was_down[i] = down
 		var hits := int(game.stats.get("perfect", 0))
 		perfect += maxi(hits - (counted if hits >= counted else 0), 0)
 		counted = hits
@@ -177,6 +203,16 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	result["perfect"] = perfect
 	if who != "lisha":
 		result["hero"] = who
+	if not mates.is_empty():
+		result["party"] = []
+		for i in bots.size():
+			var kit: Kit = state.kits[i]
+			result["party"].append({"hero": kit.hero, "dealt": roundi(kit.record["dealt"]), "taken": roundi(kit.record["taken"]), "downs": downs[i], "earned": kit.record.get("earned", 0),
+				"relics": kit.mods.of_source("relic").size(), "upgrades": kit.mods.of_source("upgrade").size(), "credits": kit.credits, "money": kit.save.data["money"].duplicate()})
+	for i in bots.size():
+		bots[i].run = null
+		if game.seats[i].ui != null:
+			game.seats[i].ui.set("bot", null)
 	bot.run = null
 	ui.bot = null
 	game.sfx.stop_all()
@@ -186,3 +222,14 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	await process_frame
 	await process_frame
 	return result
+
+
+## 나머지 사람이 자기 몫의 가게와 장치를 쓰고 나면 방장이 문을 연다
+func _explore(bots: Array) -> bool:
+	for i in range(1, bots.size()):
+		game.take(game.seats[i])
+		var busy: bool = bots[i].explore()
+		game.take(game.me)
+		if busy:
+			return true
+	return bots[0].explore()

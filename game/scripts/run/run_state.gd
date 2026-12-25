@@ -6,10 +6,10 @@ const FIELDS: Array[String] = ["hero", "seed_value", "heat", "region", "number",
 	"revives_max", "dice", "pick_dice", "call", "visited", "last_link", "blue_streak", "bag_gold", "bag_blue", "map", "node", "trail", "goal", "tunnels",
 	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds"]
 
-var hero: String = "lisha":
-	set(value):
-		hero = value
-		mods.scale = Heroes.scaled(value, RunRules.scale)
+## 일행의 것. 혼자면 하나다
+var kits: Array[Kit] = [Kit.new()]
+## 지금 차례인 사람의 것. 전투에서는 Game.seat를 따라 바뀐다
+var kit: Kit = kits[0]
 var seed_value: int = 0
 var heat: int = 0
 ## 0~3
@@ -18,22 +18,6 @@ var region: int = 0
 var number: int = 0
 ## 지역 안 순번(1부터)
 var index: int = 0
-var hp: float = Balance.HP_MAX
-var over: float = 0.0
-var e_cooldown: float = 0.0
-var credits: int = 0:
-	set(value):
-		# 얻은 합계. 외상을 갚을 만큼 버는지 재는 데 쓴다
-		if value > credits:
-			record["earned"] = int(record.get("earned", 0)) + value - credits
-		credits = value
-var revives: int = 0
-var revives_max: int = 0
-## 문 보상 다시 뽑기 / 선택지 다시 뽑기
-var dice: int = 0
-var pick_dice: int = 0
-## 지원 요청 게이지(0~4)
-var call: float = 0.0
 var visited: int = 0
 var last_link: int = -99
 var blue_streak: int = 0
@@ -51,25 +35,99 @@ var tunnels: Dictionary = {}
 var promises: Array = []
 ## 지금(또는 이어할) 구역
 var room: Dictionary = {}
-var record: Dictionary = {"time": 0.0, "kills": 0, "dealt": 0.0, "taken": 0.0, "rooms": 0, "bosses": []}
-## 판에서 한 번만 쓰는 것을 적어 둔다(물건 id 등)
-var used: Dictionary = {}
-## 지역을 넘어 유물 하나를 내놓아야 한다
-var toll: bool = false
 ## 이 지역에서 흐른 시간(계약 '빠듯한 기한')
 var region_time: float = 0.0
-## 시리우스에게 갚을 크레딧과, 어느 지역의 보스를 이기면 갚는지
-var debt: int = 0
-var debt_due: int = 0
-## 이번 판에 호감도가 오른 횟수(인물 → 수)
-var deeds: Dictionary = {}
-var mods := Mods.new()
 ## 지도와 보상의 난수. 전투 안의 난수는 따로 쓰므로 싸우는 방식이 지도를 바꾸지 않는다
 var rng := RandomNumberGenerator.new()
 
 
-func _init() -> void:
-	mods.scale = Heroes.scaled(hero, RunRules.scale)
+# --- 지금 차례인 사람의 것(Kit) ---
+
+var hero: String:
+	get:
+		return kit.hero
+	set(value):
+		kit.hero = value
+var hp: float:
+	get:
+		return kit.hp
+	set(value):
+		kit.hp = value
+var over: float:
+	get:
+		return kit.over
+	set(value):
+		kit.over = value
+var e_cooldown: float:
+	get:
+		return kit.e_cooldown
+	set(value):
+		kit.e_cooldown = value
+var credits: int:
+	get:
+		return kit.credits
+	set(value):
+		kit.credits = value
+var revives: int:
+	get:
+		return kit.revives
+	set(value):
+		kit.revives = value
+var revives_max: int:
+	get:
+		return kit.revives_max
+	set(value):
+		kit.revives_max = value
+var dice: int:
+	get:
+		return kit.dice
+	set(value):
+		kit.dice = value
+var pick_dice: int:
+	get:
+		return kit.pick_dice
+	set(value):
+		kit.pick_dice = value
+var call: float:
+	get:
+		return kit.call
+	set(value):
+		kit.call = value
+var record: Dictionary:
+	get:
+		return kit.record
+	set(value):
+		kit.record = value
+var used: Dictionary:
+	get:
+		return kit.used
+	set(value):
+		kit.used = value
+var toll: bool:
+	get:
+		return kit.toll
+	set(value):
+		kit.toll = value
+var debt: int:
+	get:
+		return kit.debt
+	set(value):
+		kit.debt = value
+var debt_due: int:
+	get:
+		return kit.debt_due
+	set(value):
+		kit.debt_due = value
+var deeds: Dictionary:
+	get:
+		return kit.deeds
+	set(value):
+		kit.deeds = value
+var mods: Mods:
+	get:
+		return kit.mods
+	set(value):
+		kit.mods = value
 
 
 func start(new_seed: int) -> void:
@@ -81,10 +139,23 @@ func fight_seed() -> int:
 	return hash([seed_value, visited])
 
 
+## 함께할 사람을 더한다. 그 사람의 저장으로 만든 Kit를 준다(Loadout.new_run(...).kit)
+func add(mate: Kit) -> void:
+	if mate.save == null:
+		mate.save = Save.new("")
+	mate.follow(kits[0])
+	kits.append(mate)
+
+
 func to_dict() -> Dictionary:
+	var now := kit
+	kit = kits[0]
 	var out := {"rng": rng.state, "mods": mods.to_list()}
 	for field in FIELDS:
 		out[field] = get(field)
+	kit = now
+	if kits.size() > 1:
+		out["others"] = kits.slice(1).map(func(k: Kit) -> Dictionary: return k.to_dict())
 	return out.duplicate(true)
 
 
@@ -97,4 +168,6 @@ static func from_dict(saved: Dictionary) -> RunState:
 	out.rng.seed = out.seed_value
 	out.rng.state = data["rng"]
 	out.mods.from_list(data["mods"])
+	for other: Dictionary in data.get("others", []):
+		out.add(Kit.from_dict(other))
 	return out

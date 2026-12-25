@@ -87,7 +87,8 @@ func apply() -> void:
 		var dot: Variant = _dots[id]
 		if is_instance_valid(dot):
 			(dot as DotActor).show_dots(active)
-	game.shield._disc.visible = true
+	for who in game.seats:
+		who.shield._disc.visible = true
 	for prop in game.props:
 		if prop.has_meta("plain"):
 			for node: Node3D in prop.get_meta("plain"):
@@ -104,12 +105,15 @@ func apply() -> void:
 
 
 func _process(delta: float) -> void:
+	Veil.dress(game)
 	if not active:
 		return
 	var camera := game.camera_rig.camera
-	_follow(game.hero, game.hero._body, game.hero.sheet(), delta, camera)
-	game.shield._disc.visible = not game.shield.in_hand()
-	(_dots[game.hero.get_instance_id()] as DotActor).use_sheet(game.hero.sheet())
+	for who in game.seats:
+		_follow(who.hero, who.hero._body, who.hero.sheet(), delta, camera)
+		who.shield._disc.visible = not who.shield.in_hand()
+		(_dots[who.hero.get_instance_id()] as DotActor).use_sheet(who.hero.sheet())
+		_tend(who.hero)
 	for enemy in game.enemies:
 		var sheet := DotActor.sheet_of(enemy)
 		if sheet != "" and not enemy.dead:
@@ -128,10 +132,10 @@ func _process(delta: float) -> void:
 		if hit and not item["flash"]:
 			_burst(enemy.position, Color(1.0, 0.8, 0.45), 7, 3.2)
 			# 맞은 쪽(카메라 앞)에 빛살
-			game.feedback.spark(enemy.position + Vector3(0, 0.9, 0.35), game.hero.tone())
+			var by: Seat = enemy.striker if enemy.striker != null else game.me
+			game.feedback.owned(by, game.feedback.spark.bind(enemy.position + Vector3(0, 0.9, 0.35), by.hero.tone()))
 		item["flash"] = hit
 		_tend(enemy)
-	_tend(game.hero)
 	for shot in game.projectiles:
 		_shine(shot, 1.8)
 	for prop in game.props:

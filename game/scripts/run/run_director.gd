@@ -12,9 +12,19 @@ const FIGHTS: Array[String] = ["fight", "mid", "boss", "trial", "sealed"]
 const PICK_GUARD := 0.35
 
 var state: RunState
-var save: Save
+## 지금 차례인 사람의 저장. 혼자면 언제나 내 저장이다
+var save: Save:
+	get:
+		return state.kit.save
+## 모두 쓰러지거나 이길 때까지 파일에 쓰는 것은 방장의 저장뿐이다
+var lead_save: Save
 ## 선택 화면. ask(request) 하나만 쓴다. request는 scripts/ui/screens.gd 참고
-var ui: Object
+var ui: Object:
+	get:
+		return _screen if game == null or game.seats.size() == 1 else Desk.new(self, game.seat, game.seat.ui if game.seat.ui != null else _screen)
+var _screen: Object
+## 사람마다의 상점 물건: [가게, 자리 번호] → 품목
+var _stocks: Dictionary = {}
 var doors: Array[Prop] = []
 ## 적이 떨어뜨린 크레딧의 짧은 글자
 var coins: Array[Dictionary] = []
@@ -26,7 +36,11 @@ var pending_reward: Dictionary = {}
 var chest: Dictionary = {}
 var trial_wait: float = 0.0
 var trial_line: String = ""
-var hurt_here: bool = false
+var hurt_here: bool:
+	get:
+		return state.kit.hurt_here
+	set(value):
+		state.kit.hurt_here = value
 var over: bool = false
 ## 돌입 장면을 보여 준 지역
 var _shown_region: int = -1
@@ -39,15 +53,76 @@ var lesson: Lesson = null
 
 func _init(owner_state: RunState, owner_save: Save, owner_ui: Object) -> void:
 	state = owner_state
-	save = owner_save
-	ui = owner_ui
+	lead_save = owner_save
+	_screen = owner_ui
+	state.kits[0].save = owner_save
+
+
+## 함께일 때 선택 화면에 끼우는 껍데기. 늦게 고르더라도 고른 사람의 차례로 바꿔 준다
+class Desk:
+	var run: RunDirector
+	var who: Seat
+	var screen: Object
+
+	func _init(owner_run: RunDirector, owner: Seat, owner_screen: Object) -> void:
+		run = owner_run
+		who = owner
+		screen = owner_screen
+
+	func ask(request: Dictionary) -> void:
+		for key: String in ["on_pick", "on_cancel", "reroll"]:
+			if request.has(key):
+				var work: Callable = request[key]
+				request[key] = (func(i: int) -> void: run.as_seat(who, work.bind(i))) if key == "on_pick" else (func() -> void: run.as_seat(who, work))
+		screen.call("ask", request)
+
+	func open(what: Object) -> void:
+		if who == run.game.me:
+			screen.call("open", what)
+
+	func station(id: String, info: Dictionary = {}) -> void:
+		screen.call("station", id, info)
 
 
 # --- 시작과 끝 ---
 
 func attach_to(owner_game: Game) -> void:
 	game = owner_game
-	game.mods = state.mods
+	game.seats.clear()
+	for i in state.kits.size():
+		var who := Seat.new()
+		who.index = i
+		who.kit = state.kits[i]
+		who.name = who.kit.name
+		who.mods = who.kit.mods
+		game.seats.append(who)
+	game.me = game.seats[0]
+	game.seat = game.me
+	state.kit = state.kits[0]
+
+
+func turn(who: Seat) -> void:
+	if who.kit != null:
+		state.kit = who.kit
+
+
+## who의 차례로 하고 나서 되돌린다
+func as_seat(who: Seat, work: Callable) -> void:
+	var was := game.seat
+	game.take(who)
+	work.call()
+	game.take(was)
+
+
+## 방의 일은 방장의 차례로 한다
+func as_lead(work: Callable) -> void:
+	as_seat(game.seats[0], work)
+
+
+## 한 사람씩 차례로. 쓰러진 사람도 함께 한다
+func all_seats(work: Callable) -> void:
+	for who in game.seats:
+		as_seat(who, work)
 
 
 ## 새 판의 첫 구역, 또는 저장된 구역
@@ -57,7 +132,7 @@ func begin() -> void:
 		var first := _spec("fight", 1, {"node": 0})
 		first["reward"] = Rewards.draw(state, state.rng, [], true)
 		state.room = first
-		state.hp = state.mods.stat("max_hp", Balance.HP_MAX)
+		all_seats(func() -> void: state.hp = state.mods.stat("max_hp", Balance.HP_MAX))
 	enter(state.room)
 	if save.data["settings"]["lesson"]:
 		lesson = Lesson.new(game, save)
@@ -142,6 +217,13 @@ func finished(won: bool) -> void:
 	if over:
 		return
 	over = true
+	all_seats(_close_book.bind(won))
+	lead_save.write()
+	run_over.emit(won)
+
+
+## 한 사람의 저장에 이번 판을 적는다
+func _close_book(won: bool) -> void:
 	MetaRules.finish_run(save, state, won)
 	save.data["run"] = null
 	save.data["stats"]["runs"] += 1
@@ -149,8 +231,6 @@ func finished(won: bool) -> void:
 	save.data["stats"]["wins" if won else "deaths"] += 1
 	save.data["stats"]["last"] = {"won": won, "region": state.region, "number": state.number, "bosses": state.record["bosses"].size(),
 		"boss": state.room.get("kind", "") == "boss"}
-	save.write()
-	run_over.emit(won)
 
 
 # --- 구역 ---
@@ -169,34 +249,31 @@ func hero_id() -> String:
 func enter(room: Dictionary) -> void:
 	_locate(room)
 	state.room = room
-	save.data["run"] = state.to_dict()
-	save.write()
+	lead_save.data["run"] = state.to_dict()
+	lead_save.write()
 	state.region = room["region"]
 	state.index = room["index"]
 	state.number = room["number"]
 	game.fight_rng.seed = state.fight_seed()
-	state.mods.rng.seed = state.fight_seed() + 1
+	all_seats(func() -> void: state.mods.rng.seed = state.fight_seed() + 1 + game.seat.index * 7919)
+	_stocks.clear()
 	doors.clear()
 	coins.clear()
 	pending_reward = {}
 	chest = {}
 	trial_line = ""
-	hurt_here = false
-	game.hero.hp = state.hp
-	game.hero.over = state.over
-	game.hero.e_cooldown = state.e_cooldown
-	MetaRules.attach_ship_mods(save, state)
+	all_seats(_settle_in)
 	var kind: String = room["kind"]
 	var layout := _layout(kind)
 	game.load_room(layout)
-	state.record["rooms"] += 1
+	all_seats(func() -> void: state.record["rooms"] += 1)
 	extras = _roll_extras(kind)
 	_add_doors(_exits(room))
 	_mark_doors()
 	for item: Dictionary in layout["traps"]:
 		game.add_zone(item["at"], TerrainMaker.trap(item))
-	game.event("room_start", {"kind": kind})
-	state.call = maxf(state.call, state.mods.stat("call_start", 0.0))
+	game.event_all("room_start", func() -> Dictionary: return {"kind": kind})
+	all_seats(func() -> void: state.call = maxf(state.call, state.mods.stat("call_start", 0.0)))
 	match kind:
 		"fight", "sealed":
 			_fight(EncounterBuilder.build(state.region, state.index, _scale(room), 1 if room.get("skull", false) else 0, game.fight_rng))
@@ -212,8 +289,23 @@ func enter(room: Dictionary) -> void:
 		_:
 			_furnish(kind)
 			_open_doors()
-	if not _announce(kind) and state.toll:
-		_pay_toll()
+	if not _announce(kind):
+		_pay_tolls()
+
+
+## 앞 구역의 체력과 대기를 이어받고, 공사와 도움 모드의 보정을 새로 붙인다
+func _settle_in() -> void:
+	hurt_here = false
+	game.hero.hp = state.hp
+	game.hero.over = state.over
+	game.hero.e_cooldown = state.e_cooldown
+	MetaRules.attach_ship_mods(save, state)
+
+
+func _pay_tolls() -> void:
+	all_seats(func() -> void:
+		if state.toll:
+			_pay_toll())
 
 
 ## 새 지역이면 돌입 장면, 전투 구역이면 돌입 띠. 보스는 대결 장면이 맡는다.
@@ -229,8 +321,7 @@ func _announce(kind: String) -> bool:
 		intro.on_close = func() -> void:
 			if not words.is_empty():
 				FightBanner.enter(game, words, _entry_tone(kind), false)
-			if state.toll:
-				_pay_toll()
+			_pay_tolls()
 		ui.open(intro)
 		return true
 	if not words.is_empty():
@@ -281,18 +372,19 @@ func _pay_toll() -> void:
 
 ## 계약 '빠듯한 기한': 지역 제한 시간을 넘기면 1초마다 피해
 func _tick_deadline(delta: float) -> void:
-	var limit := state.mods.stat("time_limit", 0.0)
-	if limit <= 0.0 or game.hero.dead:
+	var limit := game.world_stat("time_limit", 0.0)
+	if limit <= 0.0 or game.all_down():
 		return
 	var before := state.region_time
 	state.region_time += delta
 	if state.region_time > limit and floorf(state.region_time) > floorf(before):
-		var tags: Array[String] = ["status"]
-		game.combat.apply(game.hero, 5.0, "hurt", game.hero.position, null, tags)
+		game.each(func() -> void:
+			var tags: Array[String] = ["status"]
+			game.combat.apply(game.hero, 5.0, "hurt", game.hero.position, null, tags))
 
 
 func _scale(room: Dictionary) -> float:
-	var out := state.mods.stat("enemy_count", 1.0)
+	var out := game.world_stat("enemy_count", 1.0) * game.crowd("count")
 	if room.get("skull", false):
 		out *= RunRules.SKULL_SCALE
 	return out * (RunRules.SEALED_SCALE if room["kind"] == "sealed" else 1.0)
@@ -383,16 +475,44 @@ func tick(delta: float) -> void:
 	_tick_deadline(delta)
 	if game.phase == Game.Phase.FIGHT:
 		game.stats["time"] += delta
-		state.record["time"] += delta
+		for kit in state.kits:
+			kit.record["time"] += delta
 		if not chest.is_empty():
 			chest["left"] = maxf(chest["left"] - delta, 0.0)
 		if trial_line != "":
 			_tick_trial(delta)
 		game.waves.tick(delta)
-		if game.waves.is_cleared() and not game.hero.dead:
+		if game.waves.is_cleared() and not game.all_down():
 			_cleared()
-	if game.input.was_pressed(&"support"):
-		_support()
+	for who in game.seats:
+		game.take(who)
+		if game.input.was_pressed(&"support"):
+			_support()
+	game.take(game.me)
+	if game.seats.size() > 1:
+		_tick_raise(delta)
+
+
+## 쓰러진 사람 곁에서 F를 누르고 있으면 일으킨다. 손을 떼면 같은 빠르기로 되돌아간다
+func _tick_raise(delta: float) -> void:
+	for who in game.seats:
+		if not who.is_down():
+			who.raised = 0.0
+			continue
+		var helped := game.seats.any(func(mate: Seat) -> bool: return helps(mate, who))
+		who.raised = maxf(who.raised + (delta if helped else -delta), 0.0)
+		if who.raised >= RunRules.RAISE_TIME - Balance.EPS:
+			who.raised = 0.0
+			game.take(who)
+			game.hero.stand_up(game.hero.max_hp() * RunRules.RAISE_HEAL)
+			game.feedback.area(game.hero.position, 1.8, Color(0.6, 1.0, 0.75, 0.8))
+			game.sfx.play("reward")
+	game.take(game.me)
+
+
+## mate가 쓰러진 who를 일으키는 중인가
+func helps(mate: Seat, who: Seat) -> bool:
+	return not mate.is_down() and mate.input.is_held(&"interact") and Shapes.flat_distance(mate.hero.position, who.hero.position) <= RunRules.RAISE_REACH
 
 
 func notify(event: String, ctx: Dictionary) -> void:
@@ -413,12 +533,13 @@ func notify(event: String, ctx: Dictionary) -> void:
 			state.record["taken"] += ctx["dealt"]
 			_charge(ctx["dealt"] / RunRules.CALL_TAKEN)
 		"kill":
-			state.record["kills"] += 1
-			Album.defeat(save, (ctx["target"] as Enemy).kind)
+			var foe: Enemy = ctx["target"]
 			if ctx.has("hit") and (ctx["hit"] as Combat.Hit).tags.has("trap"):
 				Companions.count(save, "robin", 1)
-			var foe: Enemy = ctx["target"]
-			_pay_for(foe)
+			all_seats(func() -> void:
+				state.record["kills"] += 1
+				Album.defeat(save, foe.kind)
+				_pay_for(foe))
 			if foe.is_boss and not game.enemies.any(func(e: Enemy) -> bool: return e.is_boss and not e.dead):
 				# 마지막 보스가 쓰러지면 부른 적도 멈춘다
 				for enemy in game.enemies:
@@ -447,7 +568,8 @@ func _pay_for(foe: Enemy) -> void:
 	var got := maxi(roundi(state.mods.stat("credit_gain", amount)), 1)
 	state.credits += got
 	state.record["bounty"] = int(state.record.get("bounty", 0)) + got
-	coins.append({"pos": foe.position, "amount": got, "left": COIN_TIME})
+	if game.seat == game.me:
+		coins.append({"pos": foe.position, "amount": got, "left": COIN_TIME})
 
 
 ## 지원 요청을 주는 것: 부름 유물, 없으면 지원 요청을 켜는 물건
@@ -502,24 +624,16 @@ func _cleared() -> void:
 	for zone in game.zones:
 		zone.queue_free()
 	game.zones.clear()
-	var hero := game.hero
-	if hero.hp < hero.max_hp() * 0.3:
-		Companions.count(save, "boden", 1)
-	if not hurt_here:
-		Companions.count(save, "baekha", 1)
-	hero.heal(state.mods.stat("room_heal", 0.0))
-	state.mods.encounter_done()
-	if chest.is_empty():
-		MetaRules.encounter(save, state)
+	all_seats(_won_here)
 	if not chest.is_empty():
 		var ratio := clampf(float(chest["left"]) / RunRules.CHEST_TIME, 0.2, 1.0)
 		var prize: Dictionary = chest["prize"].duplicate()
 		prize["amount"] = ceili(prize["amount"] * ratio)
 		chest = {}
 		say("보급 상자에서 %s을(를) 얻었습니다." % Rewards.title(prize))
-		give(prize, _open_doors)
+		_share(prize, _open_doors)
 		return
-	game.event("room_end", {"kind": state.room["kind"], "hurt": hurt_here})
+	game.event_all("room_end", func() -> Dictionary: return {"kind": state.room["kind"], "hurt": hurt_here})
 	var reward: Dictionary = state.room["reward"]
 	match state.room["kind"]:
 		"boss":
@@ -529,7 +643,7 @@ func _cleared() -> void:
 			reward = {"type": "relic", "line": trial_line}
 			trial_line = ""
 		"sealed":
-			if hurt_here:
+			if state.kits.any(func(k: Kit) -> bool: return k.hurt_here):
 				reward = {"type": "heal", "amount": 1}
 				say("피해를 받아 봉쇄 구역의 보상이 사라졌습니다.")
 	_check_tunnel()
@@ -544,6 +658,33 @@ func _cleared() -> void:
 		"action": _take_reward})
 
 
+## 한 사람이 전투를 이긴 뒤. 쓰러져 있었으면 먼저 일어난다
+func _won_here() -> void:
+	var hero := game.hero
+	if hero.dead:
+		hero.stand_up(hero.max_hp() * RunRules.RAISE_HEAL)
+	if hero.hp < hero.max_hp() * 0.3:
+		Companions.count(save, "boden", 1)
+	if not hurt_here:
+		Companions.count(save, "baekha", 1)
+	hero.heal(state.mods.stat("room_heal", 0.0))
+	state.mods.encounter_done()
+	if chest.is_empty():
+		MetaRules.encounter(save, state)
+
+
+## 보상을 각자 받는다. 모두 고르고 나면 done
+func _share(reward: Dictionary, done: Callable) -> void:
+	if game.seats.size() == 1:
+		give(reward, done)
+		return
+	var left := [game.seats.size()]
+	all_seats(func() -> void: give(reward.duplicate(true), func() -> void:
+		left[0] -= 1
+		if left[0] == 0 and done.is_valid():
+			as_lead(done)))
+
+
 ## 보상이 놓이는 자리
 func _center() -> Vector3:
 	return Arena.floor.center if Arena.floor != null else Vector3.ZERO
@@ -553,10 +694,20 @@ func _take_reward() -> void:
 	var reward := pending_reward
 	pending_reward = {}
 	_remove("reward")
-	give(reward, _after_reward)
+	_share(reward, _after_reward)
+
+
+## 각자 쓰는 것은 그 사람에게만 없어지고, 모두 쓰면 치운다
+const OWN: Array[String] = ["purge", "fountain", "garden", "story", "far"]
 
 
 func _remove(role: String) -> void:
+	if role in OWN and game.seats.size() > 1:
+		for prop in game.props:
+			if prop.data.get("role", "") == role:
+				prop.done_by[game.seat.index] = true
+				if prop.done_by.size() < game.seats.size():
+					return
 	for prop: Prop in game.props.duplicate():
 		if prop.data.get("role", "") == role:
 			game.props.erase(prop)
@@ -599,9 +750,18 @@ func _after_reward() -> void:
 
 
 func _boss_down() -> void:
-	var region := state.region
+	say("%s을(를) 돌파했습니다" % Regions.ALL[state.region]["name"])
+	all_seats(_boss_pay.bind(state.region))
+	if state.region == 3:
+		all_seats(func() -> void: state.hp = game.hero.hp)
+		game._finish(true)
+		return
+	_open_doors()
+
+
+## 보스를 이긴 한 사람의 몫
+func _boss_pay(region: int) -> void:
 	state.record["bosses"].append(region)
-	say("%s을(를) 돌파했습니다" % Regions.ALL[region]["name"])
 	var shards: int = save.data["money"]["shard"]
 	_settle_debt()
 	if state.used.has("early_pact"):
@@ -613,11 +773,6 @@ func _boss_down() -> void:
 		say(line)
 	_gained("shard", save.data["money"]["shard"] - shards)
 	state.credits += int(state.credits * state.mods.stat("region_interest", 0.0))
-	if region == 3:
-		state.hp = game.hero.hp
-		game._finish(true)
-		return
-	_open_doors()
 
 
 ## 갚기로 한 지역의 보스를 이기면 외상을 갚는다. 모자라면 가장 최근 유물을 담보로 내준다
@@ -821,15 +976,24 @@ func _leave(next: Dictionary) -> void:
 			say("체력이 부족합니다.")
 			return
 		game.hero.hp -= next["cost"]
-	game.event("room_exit", {"kind": state.room["kind"]})
-	state.hp = game.hero.hp
-	state.over = game.hero.over
-	state.e_cooldown = game.hero.e_cooldown
+		for who in game.seats:
+			if who != game.seat:
+				who.hero.hp = maxf(who.hero.hp - next["cost"], minf(who.hero.hp, 1.0))
+	as_lead(_go_on.bind(next))
+
+
+## 일행 모두 다음 구역으로
+func _go_on(next: Dictionary) -> void:
+	game.event_all("room_exit", func() -> Dictionary: return {"kind": state.room["kind"]})
+	all_seats(func() -> void:
+		state.hp = game.hero.hp
+		state.over = game.hero.over
+		state.e_cooldown = game.hero.e_cooldown)
 	state.visited += 1
 	if next["kind"] == "link":
 		state.last_link = state.visited
 	if next["kind"] == "next_region":
-		state.toll = state.mods.has_flag("region_toll")
+		all_seats(func() -> void: state.toll = state.mods.has_flag("region_toll"))
 		_open_region(state.region + 1)
 		next = _spec("hub", 1) if state.region == 3 else _spec("empty" if Regions.ALL[state.region]["first_empty"] else "fight", 1, {"node": 0})
 		if next["kind"] == "fight":
@@ -988,8 +1152,14 @@ func price_of(item: Dictionary) -> int:
 	return roundi(state.mods.stat("price", item["price"]))
 
 
+## 상점도 각자 산다: 같은 물건이 사람마다 한 벌씩 있다
+func _own_stock(title: String, stock: Array) -> Array:
+	return stock if game.seats.size() == 1 else _stocks.get_or_add([title, game.seat.index], stock.duplicate(true))
+
+
 ## 상인과 판매기의 같은 화면. 살 때마다 다시 열린다
 func _sell(title: String, stock: Array) -> void:
+	stock = _own_stock(title, stock)
 	var options: Array = []
 	var lender := title == _shop_name() and can_borrow()
 	var body := "가진 크레딧  %d" % state.credits
@@ -1095,7 +1265,7 @@ func _setup_trial(lines: Array) -> void:
 
 func _pick_trial(line: String, other: String) -> void:
 	_remove("trial")
-	give({"type": "relic", "line": line}, func() -> void:
+	_share({"type": "relic", "line": line}, func() -> void:
 		trial_line = other
 		trial_wait = RunRules.TRIAL_GAP
 		_fight(EncounterBuilder.build(state.region, state.index, _scale(state.room), 0, game.fight_rng))
@@ -1107,7 +1277,7 @@ func _tick_trial(delta: float) -> void:
 	trial_wait -= delta
 	if trial_wait <= 0.0:
 		trial_wait += RunRules.TRIAL_GAP
-		game.add_zone(game.hero.position, {"radius": 1.8, "damage": RunRules.TRIAL_DAMAGE, "delay": 1.0, "lisha": true, "color": Relics.LINES[trial_line]["color"]})
+		game.each(func() -> void: game.add_zone(game.hero.position, {"radius": 1.8, "damage": RunRules.TRIAL_DAMAGE, "delay": 1.0, "lisha": true, "color": Relics.LINES[trial_line]["color"]}))
 
 
 # --- 보상 주기 ---
@@ -1172,7 +1342,8 @@ func give(reward: Dictionary, done: Callable) -> void:
 			give(item["give"], done)
 			return
 		"promise":
-			state.promises.append(reward["what"])
+			if game.seats.size() == 1 or not state.promises.has(reward["what"]):
+				state.promises.append(reward["what"])
 		"revive":
 			if reward.get("fill", false):
 				state.revives = maxi(state.revives, state.revives_max)
@@ -1268,6 +1439,9 @@ func _pick_level(amount: int, done: Callable) -> void:
 # --- 화면 ---
 
 func say(text: String) -> void:
+	# 내 화면에는 내 소식만 뜬다
+	if game != null and game.seat != game.me:
+		return
 	text = Words.josa(text)
 	notice = text if notice_time <= 0.0 else notice + "\n" + text
 	notice_time = 3.0

@@ -6,7 +6,7 @@ extends RefCounted
 const LEAST := 2
 const MOST := 4
 const NAME_LENGTH := 12
-## 인원에 따라 곱하는 적의 체력과 수 [제안]. 아직 전투에 쓰지 않는다
+## 인원에 따라 곱하는 적의 체력과 수 [제안]. Game.crowd가 읽는다
 const SCALE := {1: {"hp": 1.0, "count": 1.0}, 2: {"hp": 1.5, "count": 1.25}, 3: {"hp": 1.9, "count": 1.5}, 4: {"hp": 2.2, "count": 1.75}}
 
 ## [{id, name, hero, ready}]. 첫 사람이 방장이다

@@ -52,5 +52,5 @@ void fragment() {
 		}
 	}
 	ALBEDO = color;
-	ALPHA = alpha;
+	ALPHA *= alpha;
 }

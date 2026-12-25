@@ -14,6 +14,11 @@ func tick(_delta: float) -> void:
 	pass
 
 
+## 차례가 바뀌었다(Game.take)
+func turn(_seat: Seat) -> void:
+	pass
+
+
 ## 전투의 사건(README의 목록)
 func notify(_event: String, _ctx: Dictionary) -> void:
 	pass

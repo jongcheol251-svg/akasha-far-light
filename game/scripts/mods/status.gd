@@ -37,6 +37,9 @@ static func add(game: Game, target: Actor, id: String, power: float, stacks: int
 	item["stacks"] = mini(item["stacks"] + stacks, int(mods.stat(id + "_max", def.get("max", 1))))
 	if not fresh:
 		power = maxf(item["power"], power) + mods.stat(id + "_repeat", 0.0)
+	# 더 세게 건 사람의 유물을 따른다
+	if fresh or power > item["power"]:
+		item["by"] = game.seat
 	item["power"] = maxf(item["power"], power)
 	# 늦게 터지는 피해는 다시 걸어도 터지는 때가 미뤄지지 않는다
 	if fresh or def["mode"] != "burst":
@@ -56,17 +59,20 @@ static func factor(target: Actor, stat: String) -> float:
 	for id: String in target.statuses:
 		var change: float = DEFS[id].get("stats", {}).get(stat, 0.0)
 		if game != null:
-			change += game.mods.stat("%s_%s" % [id, stat], 0.0)
+			var by: Seat = target.statuses[id].get("by", game.seat)
+			change += by.mods.stat("%s_%s" % [id, stat], 0.0)
 		if change != 0.0:
 			out *= maxf(1.0 + change * target.statuses[id]["stacks"], 0.1)
 	return out
 
 
 static func tick(target: Actor, delta: float, game: Game) -> void:
+	var was := game.seat
 	for id: String in target.statuses.keys():
 		var item: Dictionary = target.statuses.get(id, {})
 		if item.is_empty():
 			continue
+		game.take(item.get("by", was))
 		var def: Dictionary = DEFS[id]
 		item["time"] -= delta
 		match def["mode"]:
@@ -100,6 +106,7 @@ static func tick(target: Actor, delta: float, game: Game) -> void:
 				_hurt(game, target, item["power"])
 				if target is Enemy:
 					game.event("burst", {"target": target, "status": id, "power": item["power"], "pos": target.position})
+	game.take(was)
 
 
 static func _hurt(game: Game, target: Actor, amount: float) -> void:

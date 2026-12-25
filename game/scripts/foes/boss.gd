@@ -58,7 +58,7 @@ func tick(delta: float) -> void:
 
 func behave(delta: float) -> void:
 	if attack == Attack.NONE and cooldown <= 0.0 and shifting <= 0.0 and not usable().is_empty() \
-			and game.camera_rig.is_on_screen(position) and not _other_winding():
+			and game.sees(position) and not _other_winding():
 		begin_attack()
 	super.behave(delta)
 
@@ -89,7 +89,7 @@ func receive(hit: Combat.Hit) -> void:
 			_shift(phases[next_phase - 1])
 	elif bar + 1 < bars.size() and hp <= 1.01:
 		bar += 1
-		max_hp = game.mods.stat("boss_hp", bars[bar].get("hp", data["hp"]))
+		max_hp = game.world_stat("boss_hp", bars[bar].get("hp", data["hp"])) * game.crowd("hp")
 		hp = max_hp
 		_open(bars[bar])
 		_shift(bars[bar])
@@ -99,7 +99,7 @@ func _shift(spec: Dictionary) -> void:
 	cancel_attack(0.0)
 	shifting = SHIFT_TIME
 	targetable = false
-	game.feedback.shockwave(position, 4.0)
+	game.feedback.plainly(game.feedback.shockwave.bind(position, 4.0))
 	game.sfx.play("shock")
 	if spec.has("attacks") and spec["attacks"][0] is int:
 		_use(spec["attacks"])
@@ -108,7 +108,7 @@ func _shift(spec: Dictionary) -> void:
 		var called := call_in(spec["summon"])
 		if spec.get("invuln", false):
 			wards = called
-	game.event("boss_phase", {"target": self, "phase": next_phase, "bar": bar, "pos": position})
+	game.event_world("boss_phase", {"target": self, "phase": next_phase, "bar": bar, "pos": position})
 
 
 func react(_hit: Combat.Hit) -> void:

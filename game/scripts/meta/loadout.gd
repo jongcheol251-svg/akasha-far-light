@@ -5,6 +5,7 @@ extends RefCounted
 
 static func new_run(save: Save, seed_value: int) -> RunState:
 	var state := RunState.new()
+	state.kit.save = save
 	state.hero = save.data["hero"] if save.data["hero"] in MetaRules.heroes(save) else "lisha"
 	state.start(seed_value)
 	var data := save.data

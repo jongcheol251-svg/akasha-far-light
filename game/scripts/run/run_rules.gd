@@ -40,6 +40,10 @@ const SEALED_SCALE := 1.35
 const SKULL_SCALE := 1.35
 
 const FOUNTAIN_HEAL := 0.3
+## 쓰러진 동료를 일으키는 데 걸리는 시간(초), 닿는 거리, 일어났을 때의 체력 비율
+const RAISE_TIME := 3.0
+const RAISE_REACH := 2.0
+const RAISE_HEAL := 0.3
 const REVIVE_HEAL := 0.5
 const SELL := [30, 60, 120]
 const SHOP_COUNT := 3

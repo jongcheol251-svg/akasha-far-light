@@ -127,7 +127,7 @@ func behave(delta: float) -> void:
 			if attack_time >= current.spec.get("recovery", 0.5) - Balance.EPS:
 				current.ready_in = current.spec.get("interval", 1.5)
 				# 화면 밖에서는 이어지는 공격도 시작하지 않는다
-				if current.spec.has("then") and game.camera_rig.is_on_screen(position):
+				if current.spec.has("then") and game.sees(position):
 					start_attack(attacks[current.spec["then"]])
 				else:
 					attack = Attack.NONE

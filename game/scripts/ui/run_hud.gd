@@ -23,7 +23,7 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		lines.append("긴급 소생 %d" % state.revives)
 	if state.dice > 0:
 		lines.append("다시 뽑기 %d" % state.dice)
-	var limit := state.mods.stat("time_limit", 0.0)
+	var limit := run.game.world_stat("time_limit", 0.0)
 	if limit > 0.0:
 		var left := int(ceilf(maxf(limit - state.region_time, 0.0)))
 		@warning_ignore("integer_division")

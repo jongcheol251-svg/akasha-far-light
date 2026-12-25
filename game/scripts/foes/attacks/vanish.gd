@@ -19,8 +19,7 @@ func during(_delta: float) -> void:
 		foe.position = _to
 		_show_body()
 		show_mark(1.0)
-		if touches(foe.position, spec["radius"]):
-			hurt(foe.position)
+		foe.game.each(_land)
 
 
 func stop() -> void:

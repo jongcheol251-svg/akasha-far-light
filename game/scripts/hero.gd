@@ -938,6 +938,18 @@ func land(at: Vector3) -> void:
 	invuln = maxf(invuln, 1.0)
 
 
+## 쓰러졌다가 일어선다
+func stand_up(back: float) -> void:
+	dead = false
+	hp = clampf(back, 1.0, max_hp())
+	hitstop = 0.0
+	knock_time = 0.0
+	over = 0.0
+	statuses.clear()
+	invuln = maxf(invuln, 2.0)
+	_enter(State.FREE)
+
+
 func _check_death() -> void:
 	if hp > 0.0:
 		return
@@ -947,6 +959,9 @@ func _check_death() -> void:
 		invuln = 2.0
 	else:
 		dead = true
+		if _guard != null:
+			_guard.up = false
+			_streak.emitting = false
 
 
 ## 막는 자세가 이 방향의 공격을 막는가

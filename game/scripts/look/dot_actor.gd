@@ -109,6 +109,11 @@ func refresh(delta: float, camera: Camera3D) -> void:
 	_mat.set_shader_parameter("flash", Color(actor.flash_color, 0.75) if flashing else Color(0, 0, 0, 0))
 	global_basis = camera.global_basis * Basis.from_scale(body.scale)
 	global_position = actor.global_position + Vector3(0, body.position.y, 0) + camera.global_basis.y * _middle * body.scale.y
+	# 동료가 일으켜 주기를 기다리는 동안 누워 있다
+	if actor is Hero and (actor as Hero).dead and (actor as Hero).game.seats.size() > 1:
+		visible = true
+		global_basis = camera.global_basis * Basis(Vector3.BACK, PI * 0.5)
+		global_position = actor.global_position + camera.global_basis.y * 0.35
 
 
 func _loop(count: int, stride: float) -> int:
