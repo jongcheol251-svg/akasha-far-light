@@ -30,7 +30,7 @@ const ALL := {
 			["q", "Q", "덩굴 걸기", "가벼운 적은 끌어오고, 무거운 적에게는 자신이 날아갑니다."],
 			["e", "E", "금단의 열매", "체력을 내고 낙인을 새깁니다. 누른 채 좌클릭은 힘, 우클릭은 견딤, Q는 활력입니다."]]},
 	"baekha": {"name": "백하", "words": {"Q": "어검", "Q기술": "검 꽂기", "E": "청명검 해방", "나감": "던진 검이 돌아오기 전까지", "나간곳": "검이 꽂힌 자리"},
-		"script": "res://scripts/heroes/baekha.gd", "forms": ["baekha_basic", "baekha_five", "baekha_rush", "baekha_demon"],
+		"script": "res://scripts/heroes/baekha.gd", "scale": {"damage": 0.735, "damage_taken": 1.2}, "forms": ["baekha_basic", "baekha_five", "baekha_rush", "baekha_demon"],
 		"line": "검 세 자루를 띄워 부리며 마검의 유혹을 견디는 검객", "level": "어려움", "timing": "착검: 던진 검이 꽂히는 순간 Q를 누르면, 더 빠르고 강하게 날아갑니다.",
 		"skills": [["attack", "좌클릭", "검진 연격", "빠르게 세 번 벱니다. 마지막 타격에 띄운 검들이 따라붙습니다."],
 			["guard", "우클릭", "어검방진", "검이 둘레를 돌며 모든 방향의 공격을 막고 되받아칩니다."],

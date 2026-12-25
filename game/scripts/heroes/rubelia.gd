@@ -67,9 +67,9 @@ func add_bond(amount: float) -> void:
 
 func attacks() -> Array:
 	return [
-		{"windup": 0.06, "active": 0.08, "recovery": 0.08, "damage": 10.0, "range": 2.4, "angle": 120.0, "step": 0.3, "kind": "slash"},
-		{"windup": 0.06, "active": 0.08, "recovery": 0.08, "damage": 11.0, "range": 2.4, "angle": 120.0, "step": 0.3, "kind": "slash"},
-		{"windup": 0.12, "active": 0.09, "recovery": 0.18, "damage": 20.0, "range": 2.7, "angle": 140.0, "step": 0.5, "kind": "heavy"},
+		{"windup": 0.08, "active": 0.08, "recovery": 0.11, "damage": 10.0, "range": 2.4, "angle": 120.0, "step": 0.3, "kind": "slash"},
+		{"windup": 0.08, "active": 0.08, "recovery": 0.11, "damage": 11.0, "range": 2.4, "angle": 120.0, "step": 0.3, "kind": "slash"},
+		{"windup": 0.15, "active": 0.10, "recovery": 0.24, "damage": 20.0, "range": 2.7, "angle": 140.0, "step": 0.5, "kind": "heavy"},
 	]
 
 
@@ -94,7 +94,7 @@ func _help(power: float) -> void:
 				if not enemy.dead:
 					Status.soak(enemy)})
 		if _any_near(3.2):
-			heal(_m("onyx_heal", 0.5) * power)
+			heal(_m("onyx_heal", 0.25) * power)
 	else:
 		var at := target.position
 		friend.global_position = Shapes.clamp_room(at - friend.facing * (target.radius + 0.6), 0.4)
@@ -161,14 +161,14 @@ func _greet(at: Vector3) -> void:
 			if not enemy.dead:
 				Status.soak(enemy)
 		if game.phase == Game.Phase.FIGHT:
-			heal(_m("onyx_heal", 0.5) * 3.0)
+			heal(_m("onyx_heal", 0.25) * 3.0)
 	else:
 		game.feedback.area(at, 2.4, Color(0.95, 0.7, 0.4, 0.8))
 		for enemy in blast(at, 2.4, 14.0 * strong, "heavy", ["q", "throw"]):
 			if not enemy.dead:
 				Status.add(game, enemy, "rupture", 1.0)
 		if game.phase == Game.Phase.FIGHT:
-			_gain_over(_m("pebbles_guard", 9.0))
+			_gain_over(_m("pebbles_guard", 4.0))
 
 
 func is_out() -> bool:
