@@ -88,7 +88,7 @@ func _wants_q(hero: Hero, target: Enemy, _close: int, distance: float) -> bool:
 	if hero.away():
 		# 다시 누르기: 적 곁에 있을 때
 		return hero.can_again() and Shapes.flat_distance(hero.away_point(), target.position) < 3.0
-	if hero.q_cooldown > 0.0:
+	if hero.q_cooldown > 0.0 and not (hero is Boden and (hero as Boden).second_ride > 0.0):
 		return false
 	match hero.id:
 		"boden":
@@ -129,6 +129,9 @@ func tick(delta: float) -> void:
 	super(delta)
 	var hero := game.hero
 	match hero.id:
+		"boden":
+			if hero.is_blocking() and hero.has("boden_peek"):
+				_hold(&"attack", true)
 		"sirius":
 			if (hero as Sirius).claim_time > 0.0:
 				if once and rng.randf() < profile["skill"]:

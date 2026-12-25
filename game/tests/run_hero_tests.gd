@@ -1,0 +1,346 @@
+extends SceneTree
+## 리샤 말고 여덟 모험가의 시험. 실패가 있으면 종료 코드 1.
+## 자동 조종으로 같은 싸움을 되풀이해, 장비 형태와 개조 부품이 모두 실제로 무언가를 바꾸는지 본다.
+## 실행: ... --headless --fixed-fps 60 --path game --script res://tests/run_hero_tests.gd [-- boden sirius]
+
+const DELTA := 1.0 / 60.0
+const SECONDS := 45.0
+const BOT := preload("res://tests/hero_bot.gd")
+
+var checks: int = 0
+var failures: int = 0
+var section: String = ""
+var game: Game
+
+
+class Stand extends RoomHost:
+	var who: String
+	var state := {"call": 0.0}
+
+	func hero_id() -> String:
+		return who
+
+	func try_revive() -> float:
+		return 60.0
+
+
+func _initialize() -> void:
+	RunRules.scale = {}
+	_go()
+
+
+func _check(ok: bool, text: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		print("실패 [%s] %s" % [section, text])
+
+
+func _go() -> void:
+	await process_frame
+	var only := OS.get_cmdline_user_args()
+	for id: String in Heroes.ALL:
+		if id == "lisha" or (not only.is_empty() and not id in only):
+			continue
+		section = id
+		_data(id)
+		await _fight_all(id)
+		await _own(id)
+		print("[%s] 끝" % id)
+	print("검사 %d개, 실패 %d개" % [checks, failures])
+	OS.delay_msec(200)
+	await process_frame
+	quit(1 if failures > 0 else 0)
+
+
+func _open(id: String, seed_value: int = 7) -> void:
+	await _close()
+	seed(seed_value)
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var host := Stand.new()
+	host.who = id
+	game.host = host
+	host.game = game
+	root.add_child(game)
+	await process_frame
+	game.set_physics_process(false)
+	game.fight_rng.seed = seed_value
+	game.mods.rng.seed = seed_value
+	game.phase = Game.Phase.FIGHT
+
+
+func _close() -> void:
+	if game == null:
+		return
+	game.sfx.stop_all()
+	game.host = null
+	game.queue_free()
+	game = null
+	await process_frame
+
+
+func _step(count: int = 1) -> void:
+	for i in count:
+		game._physics_process(DELTA)
+
+
+func _dummy(at: Vector3, hp: float = 2000.0, kind: String = "robot") -> Enemy:
+	var enemy := game.spawn_enemy(kind, at)
+	enemy.max_hp = hp
+	enemy.hp = hp
+	enemy.cooldown = 999.0
+	return enemy
+
+
+# --- 자료 ---
+
+func _data(id: String) -> void:
+	var data: Dictionary = Heroes.ALL[id]
+	_check(data["skills"].size() == 4 and data["forms"].size() == 4, "기술 4개, 형태 4개")
+	_check(["Q", "Q기술", "E", "나감", "나간곳"].all(func(k: String) -> bool: return data["words"].has(k)), "설명에 들어갈 이름 다섯 개")
+	for key: String in ["attack", "guard", "q", "e"]:
+		_check(ResourceLoader.exists("res://assets/icons/%s_%s.svg" % [id, key]), "아이콘: " + key)
+	_check(DotSheets.ALL.has("hero_" + id), "도트 그림")
+	_check(Portraits.face(id) != null, "초상화")
+	var own := Upgrades.ALL.values().filter(func(u: Dictionary) -> bool: return u["hero"] == id)
+	_check(own.size() == 12, "개조 12개: %d" % own.size())
+	for item: Dictionary in own + data["forms"].map(func(f: String) -> Dictionary: return Heroes.FORMS[f]):
+		_check(not item["desc"].is_empty() and item["desc"].ends_with("."), "설명: " + item["name"])
+	_check(Companions.REQUESTS.has(id) and Texts.SELF.has(id), "의뢰서와 돌아온 뒤의 말")
+
+
+# --- 모든 형태와 개조가 싸움을 바꾸는가 ---
+
+## 싸움은 네 가지: 0은 E를 자주 쓰고 약한 적이 많음, 나머지는 E가 제 속도이고 적과 움직임이 다름
+func _fight(id: String, extra: Dictionary, way: int = 0) -> Dictionary:
+	await _open(id, 7 + way)
+	if not extra.is_empty():
+		game.mods.attach_data(extra["source"], extra["id"], extra["data"], extra["options"])
+	game.hero.reset()
+	var bot: Object = BOT.new(game, "expert", 11 + way)
+	bot.run = game.host
+	var trail := 0
+	var spawn := RandomNumberGenerator.new()
+	spawn.seed = 5 + way
+	for i in int(SECONDS / DELTA):
+		if i % 30 == 0:
+			while game.enemies.size() < 6:
+				var kind: String = ["robot", "robot", "drone", "katana", "robot+", "turret"][spawn.randi_range(0, 5)]
+				var foe := game.spawn_enemy(kind, Vector3(spawn.randf_range(-7, 7), 0, spawn.randf_range(-5, 5)))
+				foe.hp *= 4.0
+				foe.max_hp *= 4.0
+		# 다친 채로 싸우고 E를 자주 쓰게 해서 드문 효과도 보이게 한다
+		if i % 300 == 0:
+			game.hero.hp = 60.0
+		game.hero.hp = maxf(game.hero.hp, 25.0)
+		if way == 0:
+			game.hero.e_cooldown = maxf(game.hero.e_cooldown - DELTA * 3.0, 0.0)
+		bot.tick(DELTA)
+		_step()
+		game.hero.dead = false
+		if i % 10 == 0:
+			var total := 0.0
+			for enemy: Enemy in game.enemies:
+				total += enemy.hp + enemy.armor
+			trail = hash([trail, total, game.hero.hp, game.hero.over, game.hero.position, game.hero.q_cooldown, game.hero.e_cooldown])
+	var out := {"trail": trail, "taken": game.stats["taken"], "perfect": game.stats.get("perfect", 0), "actions": bot.actions.duplicate()}
+	_screen()
+	if OS.has_environment("SHOW"):
+		print(extra.get("id", "-"), " ", out, " ", game.hero.get("ammo"), game.enemies.map(func(e: Enemy) -> String: return "%s %s %.0f %.1f" % [e.kind, e.marks, e.hp, Shapes.flat_distance(e.position, game.hero.position)]))
+	bot.run = null
+	return out
+
+
+## 하단 칸과 자원 표시가 언제나 그려질 수 있는가
+func _screen() -> void:
+	var slots := game.hero.slots()
+	_check(slots.size() == 5 and slots.all(func(s: Dictionary) -> bool: return s["name"] != ""), "하단 칸 다섯 개")
+	var gauge := game.hero.gauge()
+	_check(["value", "max", "color", "text"].all(func(k: String) -> bool: return gauge.has(k)), "자원 표시")
+	_check(game.hero.guide().size() == 4, "조작 안내 네 줄")
+
+
+func _fight_all(id: String) -> void:
+	var plain := await _fight(id, {})
+	var plains := {0: plain["trail"]}
+	_check((await _fight(id, {}))["trail"] == plain["trail"], "같은 시드는 같은 싸움")
+	_check(plain["perfect"] > 0, "박자를 맞춘 적이 있음: %d" % plain["perfect"])
+	for key: StringName in [&"attack", &"guard", &"skill_q", &"skill_e"]:
+		_check(plain["actions"].get(key, 0) > 0, "쓴 적이 있음: " + key)
+	for up: String in Upgrades.ALL:
+		if Upgrades.ALL[up]["hero"] == id:
+			var changed := false
+			for way in 4:
+				if not plains.has(way):
+					plains[way] = (await _fight(id, {}, way))["trail"]
+				var got := await _fight(id, {"source": "upgrade", "id": up, "data": Upgrades.ALL[up], "options": {}}, way)
+				changed = got["trail"] != plains[way]
+				if changed:
+					break
+			_check(changed, "개조가 싸움을 바꿈: " + up)
+	for form: String in Heroes.ALL[id]["forms"]:
+		var data: Dictionary = Heroes.FORMS[form]
+		var got := await _fight(id, {"source": "form", "id": form, "data": data, "options": {"level": data["base"] + 4}})
+		_check(got["trail"] != plain["trail"], "형태가 싸움을 바꿈: " + form)
+
+
+# --- 모험가마다의 약속 ---
+
+func _tap(action: StringName) -> void:
+	game.input.pressed[action] = true
+
+
+func _hold(action: StringName, on: bool = true) -> void:
+	if on:
+		game.input.pressed[action] = true
+		game.input.held[action] = true
+	else:
+		game.input.held.erase(action)
+
+
+func _own(id: String) -> void:
+	await _open(id)
+	var hero := game.hero
+	hero.position = Vector3.ZERO
+	game.input.cursor_override = Vector3(0, 0, -5)
+	match id:
+		"boden":
+			var boden := hero as Boden
+			var one := _dummy(Vector3(0, 0, -3))
+			var two := _dummy(Vector3(0.6, 0, -4))
+			_tap(&"skill_q")
+			_step(40)
+			_check(boden.links.size() == 2, "드론을 타고 지나간 적 2명이 엮임: %d" % boden.links.size())
+			var before := two.hp
+			game.combat.apply(one, 40.0, "effect", Vector3.ZERO, null, ["effect"])
+			_check(is_equal_approx(before - two.hp, 10.0), "엮인 적이 25%%를 나눠 받음: %.1f" % (before - two.hp))
+			boden.ammo = 0.0
+			_hold(&"guard")
+			_step(4 + int(0.66 * 60))
+			_hold(&"guard", false)
+			_step(2)
+			_check(boden.ammo == boden.magazine() and boden.sharp == 6, "편집점: 밝은 칸에서 놓으면 바로 장전")
+		"sirius":
+			var sirius := hero as Sirius
+			var foe := _dummy(Vector3(0, 0, -1.4))
+			_hold(&"attack")
+			_step(60)
+			_hold(&"attack", false)
+			var owed := sirius.debt_of(foe)
+			_check(owed > 10.0, "때리면 외상이 쌓임: %.0f" % owed)
+			_step(60)
+			_check(sirius.debt_of(foe) > owed, "외상에 이자가 붙음")
+			_hold(&"guard")
+			_step(6)
+			var hp := hero.hp
+			game.combat.apply(hero, 20.0, "hurt", Vector3(0, 0, 5), null, ["melee"])
+			_check(hero.hp < hp and hp - hero.hp < 8.0, "버티기는 등 뒤의 공격도 줄임: %.1f" % (hp - hero.hp))
+			_hold(&"guard", false)
+			Status.add(game, hero, "venom", 3.0)
+			_check(not hero.statuses.has("venom"), "독에 걸리지 않음")
+			var light := _dummy(Vector3(0, 0, -4))
+			hero.position = Vector3.ZERO
+			foe.hp = 0.0
+			foe.dead = true
+			_step(2)
+			_tap(&"skill_q")
+			_step(60)
+			_check(light.position.z < -6.0, "붙잡아 던짐: %s" % light.position)
+		"bryn":
+			var bryn := hero as Bryn
+			var hp := hero.hp
+			for i in 4:
+				hero.e_cooldown = 0.0
+				_hold(&"skill_e")
+				_step(3)
+				_hold(&"skill_e", false)
+				_step(20)
+			_check(bryn.brands.size() == 3, "낙인은 최대 3개: %d" % bryn.brands.size())
+			_check(hero.hp < hp and hero.hp > 0.0, "열매마다 체력을 냄: %.0f" % hero.hp)
+			_check(game.mods.stat("damage", 10.0) > 15.0, "힘의 낙인 셋: %.1f" % game.mods.stat("damage", 10.0))
+			var foe := _dummy(Vector3(0, 0, -6))
+			_tap(&"skill_q")
+			_step(50)
+			_check(foe.position.z > -3.5, "가벼운 적은 끌려옴: %s" % foe.position)
+		"baekha":
+			var baekha := hero as Baekha
+			_tap(&"skill_q")
+			_step(45)
+			_check(baekha.planted != Vector3.INF and baekha.swords() == 2, "검이 꽂히고 띄운 검은 2자루")
+			var goal := baekha.planted
+			_tap(&"skill_q")
+			_step(30)
+			_check(Shapes.flat_distance(hero.position, goal) < 0.5 and baekha.swords() == 3, "그 검으로 날아가 되찾음")
+			_tap(&"skill_e")
+			_step(20)
+			_check(baekha.drawn, "청명검을 뽑음")
+			var hp := hero.hp
+			_step(60 * 10)
+			_check(not baekha.drawn and hero.hp < hp and hero.hp > 0.0, "거두지 않으면 체력을 잃음: %.0f" % hero.hp)
+		"rubelia":
+			var ruby := hero as Rubelia
+			var foe := _dummy(Vector3(0, 0, -5))
+			game.input.cursor_override = foe.position
+			_step(60)
+			var there := ruby.away_point()
+			_tap(&"skill_q")
+			_step(30)
+			_check(Shapes.flat_distance(hero.position, there) < 1.2 and ruby.spirit == "pebbles", "정령의 자리로 옮기고 정령이 바뀜: %s %s" % [hero.position, there])
+			_check(game.zones.is_empty() and foe.hp < 2000.0, "교대의 피해")
+		"louis":
+			var louis := hero as Louis
+			var foe := _dummy(Vector3(0, 0, -2))
+			_hold(&"attack")
+			_step(100)
+			_hold(&"attack", false)
+			_check(louis.charge > 10.0, "맞히면 전하가 모임: %.0f" % louis.charge)
+			_step(20)
+			_tap(&"skill_q")
+			_step(40)
+			_check(louis.volt_out and louis.gadgets.size() == 1, "볼트가 장치를 놓음")
+			var goal := louis.away_point()
+			_tap(&"skill_q")
+			_step(30)
+			_check(Shapes.flat_distance(hero.position, goal) < 0.6 and not louis.volt_out, "볼트에게 이동")
+			var hp := foe.hp
+			louis.charge = 100.0
+			hero.position = Vector3(0, 0, -1)
+			_tap(&"skill_e")
+			_step(30)
+			_check(hp - foe.hp > 60.0 and louis.charge < 5.0, "모든 톱니: %.0f" % (hp - foe.hp))
+		"robin":
+			var robin := hero as Robin
+			var foe := _dummy(Vector3(0, 0, -5))
+			_hold(&"attack")
+			_step(95)
+			_hold(&"attack", false)
+			_check(robin.last_spirit == "sala" and foe.marks.has("ember"), "네 번째 화살에 샐러맨더의 불")
+			var before := robin.favor
+			_tap(&"skill_q")
+			_step(30)
+			_check(robin.favor > before and robin.wind_shots == 3 and hero.position.z > 3.0, "실프: 물러나고 바람 화살 3발 %s" % hero.position)
+		"florain":
+			var cook := hero as Florain
+			var foe := _dummy(Vector3(0, 0, -4))
+			_hold(&"attack")
+			_step(150)
+			_hold(&"attack", false)
+			_check(cook.herbs.size() >= 3, "맞힌 자리에 향초: %d" % cook.herbs.size())
+			_check(cook.herbs[0]["taste"] == "spicy" and cook.herbs[1]["taste"] == "sweet" and cook.herbs[2]["taste"] == "bitter", "세 가지 맛이 차례로")
+			_step(20)
+			game.input.cursor_override = cook.herbs[0]["at"]
+			_tap(&"skill_q")
+			_step(40)
+			_check(cook.bag.size() >= 1, "바람을 타고 주움: %s" % str(cook.bag))
+			cook.bag.assign(["spicy", "sweet", "bitter"])
+			hero.hp = 50.0
+			hero.position = Vector3(0, 0, -2)
+			var hp := foe.hp
+			_hold(&"skill_e")
+			_step(int(0.7 * 60))
+			_hold(&"skill_e", false)
+			_step(3)
+			_check(game.stats.get("perfect", 0) == 1 and cook._dish == "특선 요리", "김이 오를 때 놓은 특선 요리")
+			_step(10)
+			_check(hp - foe.hp > 60.0 and hero.hp > 55.0 and cook.bag.is_empty() and foe.statuses.has("weak"), "불·회복·약화가 모두 나옴: %.0f, %.0f" % [hp - foe.hp, hero.hp])
+	await _close()

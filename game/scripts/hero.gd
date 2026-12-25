@@ -114,6 +114,10 @@ func away_point() -> Vector3:
 	return position
 
 
+func q_ready() -> bool:
+	return q_cooldown <= Balance.EPS
+
+
 ## 다시 누른 Q를 할 수 있는가. away()일 때만 묻는다
 func can_again() -> bool:
 	return true
@@ -467,7 +471,7 @@ func _read_input(input: PlayerInput) -> void:
 	for action in ACTIONS:
 		if not input.was_pressed(action) or _ignores(action):
 			continue
-		if action == &"skill_q" and not away() and q_cooldown > Balance.EPS:
+		if action == &"skill_q" and not away() and not q_ready():
 			q_fail = 0.3
 			game.sfx.play("fail")
 			continue
@@ -603,7 +607,7 @@ func _can_start(action: StringName) -> bool:
 		&"dash":
 			return dash.cooldown <= Balance.EPS
 		&"skill_q":
-			return can_again() if away() else q_cooldown <= Balance.EPS
+			return can_again() if away() else q_ready()
 		&"guard":
 			return _can_guard(open)
 		&"attack":

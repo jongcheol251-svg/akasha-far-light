@@ -158,7 +158,8 @@ func _t_relics() -> void:
 	await _far()
 	await _parts()
 	section = "relics"
-	for id: String in Relics.ALL.keys() + Upgrades.ALL.keys():
+	# 다른 모험가의 개조는 run_hero_tests.gd가 본다
+	for id: String in Relics.ALL.keys() + Upgrades.ALL.keys().filter(func(up: String) -> bool: return Upgrades.ALL[up]["hero"] == "lisha"):
 		_check(tested.has(id), "시험이 없는 항목: " + id)
 	var lines := {}
 	var count := {"slot": 0, "support": 0, "legend": 0, "duo": 0, "swift": 0, "curse": 0, "bless": 0}
@@ -179,7 +180,8 @@ func _t_relics() -> void:
 		count[key] += 1
 		_check(not Mods.describe(data, {"level": 1, "data": data}).contains("{"), "설명에 빈칸: " + id)
 	_check(count == {"slot": 40, "support": 64, "legend": 8, "duo": 28, "swift": 16, "curse": 10, "bless": 12} and lines.size() == 28, "개수: %s, 이중 짝 %d" % [count, lines.size()])
-	_check(Upgrades.ALL.size() == 12, "개조 12개")
+	var own := Upgrades.ALL.keys().filter(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == "lisha")
+	_check(own.size() == 12, "개조 12개")
 	print("  유물 %d (%s), 개조 %d" % [Relics.ALL.size(), count, Upgrades.ALL.size()])
 
 

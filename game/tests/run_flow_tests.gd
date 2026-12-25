@@ -1196,7 +1196,7 @@ func _t_app() -> void:
 	await process_frame
 	_check(app.game != null and app.game.host is Ship, "Enter로 새로 시작 → 탐사선")
 	var ship := app.game
-	_check(ship.props.size() == Ship.STATIONS.size() - 1, "탐사선의 자리")
+	_check(ship.props.size() == Ship.STATIONS.size() - 3, "탐사선의 자리(아직 만나지 못한 브린, 로빈, 플로레인은 없음)")
 	# 화면이 없는 자리는 준비 중. 화면이 생기면 그 화면이 열린다
 	var station := ship.props[4]
 	ship.lisha.position = station.position + Vector3(1.5, 0, 0)

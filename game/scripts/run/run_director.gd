@@ -345,7 +345,7 @@ func notify(event: String, ctx: Dictionary) -> void:
 			_charge(ctx["dealt"] / RunRules.CALL_TAKEN)
 		"kill":
 			state.record["kills"] += 1
-			if (ctx["hit"] as Combat.Hit).tags.has("trap"):
+			if ctx.has("hit") and (ctx["hit"] as Combat.Hit).tags.has("trap"):
 				Companions.count(save, "robin", 1)
 			var foe: Enemy = ctx["target"]
 			_pay_for(foe)
@@ -927,7 +927,7 @@ func _sell(title: String, stock: Array) -> void:
 		else:
 			return
 		item["sold"] = true
-		if item["id"] in Shop.FOODS:
+		if item.get("id", "") in Shop.FOODS:
 			Companions.count(save, "florain", 1)
 		give(item["give"], func() -> void: _sell(title, stock))}
 	if lender:

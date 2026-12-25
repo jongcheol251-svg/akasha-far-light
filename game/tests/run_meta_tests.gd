@@ -439,7 +439,7 @@ func _m_keepsakes() -> void:
 # --- 장비 형태 4종 ---
 
 func _m_forms() -> void:
-	_check(Heroes.FORMS.size() == 4, "형태 4종")
+	_check(Heroes.FORMS.size() == 4 * Heroes.ALL.size(), "모험가마다 형태 4종")
 	await _form("lisha_basic", 1)
 	_near(_hit(_foe(), 10.0), 10.0, "기본 0단계는 보정 없음")
 	await _form("lisha_basic", 6)
@@ -472,7 +472,7 @@ func _m_forms() -> void:
 	var save := _fresh()
 	_check(not MetaRules.equip_form(save, "lisha_rush"), "열지 않은 형태는 못 씀")
 	save.gain("antimatter", 100)
-	for id: String in Heroes.FORMS:
+	for id: String in Heroes.ALL["lisha"]["forms"]:
 		var before: int = save.data["money"]["antimatter"]
 		var count := 0
 		while MetaRules.buy_form(save, id):
@@ -778,7 +778,7 @@ func _m_save() -> void:
 	save.data["goals"] = {"first_city": true}
 	save.data["boss_first"] = {"lisha:0:0": true}
 	save.data["assist_deaths"] = 4
-	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true, "dots": false, "low_camera": false}
+	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true, "dots": false, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false}
 	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
 	_check(save.write() and save.write(), "저장")
 	var again := Save.new(save.path)
@@ -884,7 +884,7 @@ func _m_screens() -> void:
 		_press(&"pause")
 		await process_frame
 		_check(app.screens.current == null, title + ": Esc로 닫기")
-	_check(opened == Ship.STATIONS.size() - 1 and opened == 13, "화면 13곳: %d" % opened)
+	_check(opened == Ship.STATIONS.size() - 1 and opened == 15, "화면 15곳: %d" % opened)
 
 	# 마우스로 사기, 키보드로 사기
 	app.open_station("recorder")

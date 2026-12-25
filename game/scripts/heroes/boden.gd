@@ -234,15 +234,9 @@ func _fire_q() -> void:
 	leap_to(position + dir * _m("throw_range", RIDE), 9.0, 19.0)
 
 
-func _ignores(action: StringName) -> bool:
-	return super(action) and second_ride <= 0.0
-
-
-func _can_start(action: StringName) -> bool:
-	# 드론 두 대: 짧은 시간 안에 한 번 더 탈 수 있다
-	if action == &"skill_q" and second_ride > 0.0 and state in [State.FREE, State.ATTACK, State.THROW_RECOVER, State.GUARD_RECOVER]:
-		return true
-	return super(action)
+## 드론 두 대: 짧은 시간 안에 한 번 더 탈 수 있다
+func q_ready() -> bool:
+	return second_ride > 0.0 or super()
 
 
 func _grazed(enemy: Enemy) -> void:

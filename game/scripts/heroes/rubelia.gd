@@ -10,14 +10,14 @@ const COUNTER := 18.0
 const E_RADIUS := 6.0
 const E_DAMAGE := 52.0
 ## 엇갈림: 자리를 바꾸는 처음 이 시간에 공격이 스치면 성공
-const CROSS := 0.28
+const CROSS := 0.34
 
 var bond: float = 0.0
 ## 지금 나와 있는 정령
 var spirit: String = "onyx"
 var out_time: float = 0.0
 var _pets: Dictionary = {}
-var _leap_age: float = 0.0
+var _leap_age: float = 9.0
 var _crossed: bool = false
 var _swap_from: Vector3 = Vector3.ZERO
 var _ring: MeshInstance3D
@@ -50,6 +50,7 @@ func _reset_own() -> void:
 	bond = 0.0
 	out_time = 0.0
 	_crossed = false
+	_leap_age = 9.0
 	for title: String in _pets:
 		(_pets[title] as Pet).global_position = position + Vector3(0.9, 0, 0.6)
 
@@ -121,6 +122,10 @@ func _blocked(hit: Combat.Hit) -> void:
 
 # --- Q: 정령 교대 ---
 
+func q_windup() -> float:
+	return 0.02
+
+
 func _fire_q() -> void:
 	q_cooldown = _m("throw_cooldown", 4.5)
 	_swap_from = position
@@ -144,7 +149,7 @@ func _landed(_blocker: Enemy) -> void:
 	if has("rubelia_both"):
 		_greet(here)
 	if _crossed:
-		q_cooldown *= 0.3
+		q_cooldown = minf(q_cooldown, _m("throw_cooldown", 4.5) * 0.3)
 
 
 ## 새로 나온 정령의 인사
@@ -176,8 +181,11 @@ func away_point() -> Vector3:
 
 ## 엇갈림: 막 자리를 바꾸는 순간 공격이 스치면 정령이 되받아친다
 func receive(hit: Combat.Hit) -> Dictionary:
-	if state == State.LEAP and not _crossed and _leap_age <= timing(CROSS) and not hit.tags.has("status") and not hit.tags.has("zone"):
+	if _leap_age <= timing(CROSS) and not hit.tags.has("status") and not hit.tags.has("zone"):
+		if _crossed:
+			return {"result": "ignored", "dealt": 0.0}
 		_crossed = true
+		q_cooldown = minf(q_cooldown, _m("throw_cooldown", 4.5) * 0.3)
 		perfect()
 		var foe := hit.attacker as Enemy
 		if foe == null or foe.dead:
@@ -185,6 +193,7 @@ func receive(hit: Combat.Hit) -> Dictionary:
 		if foe != null:
 			game.feedback.line(position, foe.position, Color(1.0, 0.6, 0.75))
 			game.combat.apply(foe, _m("counter_damage", COUNTER) * 1.8, "heavy", position, self, ["magic"])
+		return {"result": "ignored", "dealt": 0.0}
 	return super(hit)
 
 
