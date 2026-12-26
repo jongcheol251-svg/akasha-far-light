@@ -44,3 +44,23 @@ static func max_heat() -> int:
 		for amount: int in ALL[id]["heat"]:
 			total += amount
 	return total
+
+
+## 고른 계약 {id: 단계}의 위험도
+static func heat_of(picked: Dictionary) -> int:
+	var sum := 0
+	for id: String in picked:
+		if ALL.has(id):
+			for i in mini(int(picked[id]), ALL[id]["heat"].size()):
+				sum += int(ALL[id]["heat"][i])
+	return sum
+
+
+## 남이 보낸 계약에서 아는 것만
+static func sound(value: Variant) -> Dictionary:
+	var out := {}
+	if value is Dictionary:
+		for id: Variant in value:
+			if id is String and ALL.has(id) and (value[id] is int or value[id] is float):
+				out[id] = clampi(int(value[id]), 0, ALL[id]["heat"].size())
+	return out

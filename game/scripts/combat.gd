@@ -73,7 +73,7 @@ func tick_late(who: Seat, delta: float) -> void:
 		who.late.erase(item)
 		var hit: Hit = item["hit"]
 		# 때린 적이 그사이에 쓰러져 사라졌을 수 있다
-		if not is_instance_valid(hit.attacker):
+		if not is_instance_valid(hit.attacker) or (hit.attacker is Node and (hit.attacker as Node).is_queued_for_deletion()):
 			hit.attacker = null
 		_land(who, hit, item["after"])
 

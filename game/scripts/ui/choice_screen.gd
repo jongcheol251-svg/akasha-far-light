@@ -9,6 +9,8 @@ const CARD_MARGIN := 18
 const CARD_EDGE := 12
 
 var request: Dictionary = {}
+var _still: float = 0.0
+var _turns: int = 0
 
 
 func build() -> void:
@@ -18,7 +20,7 @@ func build() -> void:
 	if request.has("who"):
 		speak(request["who"], request.get("mood", "neutral"), request["title"], request["body"])
 		if request.has("note"):
-			add_label(request["note"], 15, Chart.DIM).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			add_label(request["note"], 15 if not request.has("note_color") else 18, request.get("note_color", Chart.DIM)).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	elif request.get("look", "") == "title":
 		_lay_title()
 	else:
@@ -44,7 +46,7 @@ func build() -> void:
 	var scroll: ScrollContainer = null
 	if cards:
 		var grid := GridContainer.new()
-		grid.columns = clampi(options.size(), 1, 4 if options.size() <= 4 else 5)
+		grid.columns = clampi(options.size(), 1, 4 if options.size() <= 4 or request.has("who") else 5)
 		grid.add_theme_constant_override("h_separation", 14)
 		grid.add_theme_constant_override("v_separation", 14)
 		grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -79,6 +81,24 @@ func build() -> void:
 			button.custom_minimum_size.x = 260
 	else:
 		_add_rest(null)
+
+
+## 고르는 동안 가끔 말을 걸어온다. 오래 고민하면 재촉하는 말로 바뀐다(request.chatter: calm, late, gap, after)
+func _process(delta: float) -> void:
+	super(delta)
+	if not request.has("chatter") or _speech == null:
+		return
+	var plan: Dictionary = request["chatter"]
+	_still += delta
+	if _still < float(plan["gap"]) * (_turns + 1):
+		return
+	_turns += 1
+	var early := int(float(plan["after"]) / float(plan["gap"]))
+	var pool: Array = plan["calm"] if _turns <= early else plan["late"]
+	var line: Array = pool[(_turns - 1) % pool.size() if _turns <= early else mini(_turns - early - 1, pool.size() - 1)]
+	if _turns - early > pool.size() and _turns > early:
+		return
+	change_words(request["who"], line[0], request["title"], line[1])
 
 
 ## 이야기만 이어지는 대화: 단추 대신 창 아래 구석의 작은 안내. 창 아무 곳이나 눌러도 넘어간다

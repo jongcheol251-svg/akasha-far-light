@@ -251,6 +251,23 @@ func _build_storm(radius: float) -> void:
 		_stroke(_way(i * 2.39996) * far + Vector3(0, _rng.randf_range(0.5, 1.3), 0), way, _rng.randf_range(0.9, 1.5), 1.1, _rng.randf() * 0.5, 0.4)
 
 
+## 쏟아지는 주먹: 주먹이 내리꽂힌 자리마다 별 모양으로 터진다
+func _build_fists(radius: float) -> void:
+	const U := 0.14
+	for i in clampi(int(radius * 2.2), 3, 9):
+		var spot := _way(i * 2.39996 + _rng.randf()) * radius * sqrt((i + 0.4) / clampi(int(radius * 2.2), 3, 9)) * 0.85
+		var birth := i * 0.045
+		for x in range(-2, 3):
+			for y in 3:
+				for z in range(-1, 2):
+					if absi(x) + absi(z) < 3 and (y < 2 or absi(x) < 2):
+						_put(spot + Vector3(x, y + 6.0, z) * U, U * 1.05, 1.35 if y == 0 else (0.75 if x % 2 else 1.0), Vector3(0, -0.8, 0), birth, 0.42)
+		for k in 8:
+			var way := _way(TAU * k / 8.0 + i)
+			for n in 3:
+				_put(spot + way * (0.16 + n * 0.12) + Vector3(0, 0.18, 0), U * (1.2 - n * 0.3), 1.7 - n * 0.35, way * (0.55 if k % 2 else 0.95), birth + 0.12, 0.34, 0.14)
+
+
 ## 빠르게 지나간 자리의 바람 줄기
 func _build_streak(length: float, width: float) -> void:
 	const U := 0.075
@@ -724,6 +741,41 @@ func _solid_thorn(long: int) -> void:
 		var t := float(i) / (long + 2)
 		var size := U * lerpf(1.9, 0.75, t)
 		_dot(Vector3(0, U * 0.35 * i * t, i * U), size, Color(0.13, 0.1, 0.16) if t < 0.6 else Color(0.85, 0.14, 0.26).lerp(Color(1.0, 0.75, 0.75), maxf(t - 0.8, 0.0) * 4.0))
+
+
+## 가시덩굴로 엮은 사슬의 고리 하나. 가시 끝은 핏빛, 셋에 하나는 포도알이 달린다
+func _solid_vine_link(variety: int) -> void:
+	const U := 0.076
+	var bark := [Color(0.16, 0.13, 0.2), Color(0.13, 0.17, 0.13), Color(0.2, 0.13, 0.22)][variety] as Color
+	for z in range(-3, 4):
+		var wide := 2 if absi(z) < 3 else 1
+		for x in range(-wide, wide + 1):
+			if absi(x) == wide or absi(z) == 3:
+				_dot(Vector3(x, 0, z) * U, U * 1.25, bark.lightened(0.16 if z > 0 else 0.0))
+	for side: int in [-1, 1]:
+		_dot(Vector3(side * 3, 0.6, side) * U, U, Color(0.5, 0.1, 0.2))
+		_dot(Vector3(side * 4, 1.1, side) * U, U * 0.75, Color(0.92, 0.2, 0.32))
+	if variety == 0:
+		for i in 3:
+			_dot(Vector3([-1, 1, 0][i], -1.4 - (1.2 if i == 2 else 0.0), 0) * U, U * 1.6, Color(0.5, 0.24, 0.72) if i < 2 else Color(0.68, 0.4, 0.9))
+
+
+## 사슬 낫의 날: 크게 굽은 갈고리. +Z로 나아가며 안쪽 날이 핏빛으로 빛난다
+func _solid_hook(tone: Color) -> void:
+	const U := 0.075
+	for i in 15:
+		var a := lerpf(-0.5, 2.5, i / 14.0)
+		var middle := Vector3(cos(a) * 0.4 - 0.28, 0, sin(a) * 0.42 + 0.08)
+		var inward := Vector3(-cos(a), 0, -sin(a))
+		var thick := lerpf(3.4, 0.6, i / 14.0)
+		for k in ceili(thick):
+			_dot(middle + inward * k * U * 0.9, U * 1.1, Color(1.0, 0.62, 0.66) if k == ceili(thick) - 1 else (tone if k == ceili(thick) - 2 else Color(0.2, 0.17, 0.26)))
+		if i % 4 == 1:
+			_dot(middle - inward * U * 1.3, U * 0.9, Color(0.13, 0.1, 0.16))
+	for i in 4:
+		_dot(Vector3(0.02, 0, -0.12 - i * U), U * 1.2, Color(0.16, 0.13, 0.2))
+	for side: int in [-1, 1]:
+		_dot(Vector3(side * U * 1.4, 0, -0.1), U * 1.1, tone)
 
 
 func _solid_ice(tall: int) -> void:

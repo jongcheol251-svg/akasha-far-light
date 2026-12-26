@@ -10,6 +10,7 @@ var buttons: Array[Button] = []
 var _shade: ColorRect
 var _panel: PanelContainer
 var _face: TextureRect = null
+var _speech: Label = null
 var _ring: Ring = null
 var _name: PanelContainer = null
 ## 대화창의 오른쪽 위에 쌓이는 선택지
@@ -91,13 +92,10 @@ func speak(who: String, mood: String, title: String, text: String) -> void:
 	if _panel.get_parent() != self:
 		theme = Chart.theme(tint)
 		_shade.color.a = 0.42
-		if face != null:
-			_ring = Ring.new(tint)
-			add_child(_ring)
 		_panel.reparent(self, false)
 		_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		_panel.offset_left = TALK_LEFT if face != null else TALK_SIDE
+		_panel.offset_left = TALK_SIDE
 		_panel.offset_right = -TALK_SIDE
 		_panel.offset_top = -TALK_BOTTOM
 		_panel.offset_bottom = -TALK_BOTTOM
@@ -105,20 +103,26 @@ func speak(who: String, mood: String, title: String, text: String) -> void:
 		style.content_margin_top = 34
 		style.content_margin_bottom = 22
 		if face != null:
-			style.content_margin_left = FACE_LEFT + FACE_SIZE - TALK_LEFT + 26.0
+			style.content_margin_left = FACE_LEFT + FACE_SIZE - TALK_SIDE + 22.0
 		_panel.add_theme_stylebox_override("panel", style)
 		box.custom_minimum_size.y = 92.0
 		if face != null:
+			# 창 → 고리 → 얼굴의 차례로 겹친다. 인물은 창 안에서 위로 솟아 있고, 아래 끝은 창 속으로 스며든다
+			_ring = Ring.new(tint)
+			add_child(_ring)
 			_face = TextureRect.new()
 			_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			# 그림의 아래쪽 끝은 창의 색으로 스며든다
+			_face.material = ShaderMaterial.new()
+			(_face.material as ShaderMaterial).shader = load("res://scripts/ui/face_fade.gdshader")
 			add_child(_face)
 			_face.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 			_face.offset_left = FACE_LEFT
 			_face.offset_right = FACE_LEFT + FACE_SIZE
-			_face.offset_top = -TALK_BOTTOM + 8.0 - FACE_SIZE
-			_face.offset_bottom = -TALK_BOTTOM + 8.0
+			_face.offset_top = -TALK_BOTTOM - 3.0 - FACE_SIZE
+			_face.offset_bottom = -TALK_BOTTOM - 3.0
 		_name = PanelContainer.new()
 		_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tag := ChartBox.plate(tint.lightened(0.35), 4, false)
@@ -141,36 +145,68 @@ func speak(who: String, mood: String, title: String, text: String) -> void:
 		_name.remove_child(old)
 		old.queue_free()
 	add_label(title, 22, Color(0.05, 0.05, 0.12), _name)
-	var label := add_label(text, 21)
+	_speech = add_label(text, 21)
+	var label := _speech
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = 400.0
 	label.add_theme_constant_override("line_spacing", 7)
 
 
+## 창을 다시 그리지 않고 말과 표정만 바꾼다
+func change_words(who: String, mood: String, title: String, text: String) -> void:
+	_speech.text = Keys.say(Words.josa(text))
+	_speech.modulate.a = 0.0
+	create_tween().tween_property(_speech, "modulate:a", 1.0, 0.25)
+	var face := Portraits.face(who, mood)
+	if _face != null and face != null:
+		_face.texture = face
+	screens.hear(who, title, text)
+
+
 ## 이름표는 창의 위쪽 선에 걸치고, 선택지는 창 위에 쌓는다
 func _settle() -> void:
-	_name.position = _panel.position + Vector2(78.0 if _face != null else 30.0, -_name.size.y * 0.62)
+	_name.position = _panel.position + Vector2(FACE_LEFT + FACE_SIZE - TALK_SIDE + 10.0 if _face != null else 30.0, -_name.size.y * 0.62)
 	_side.position = Vector2(_panel.position.x + _panel.size.x - _side.size.x, _panel.position.y - _side.size.y - 18.0)
 
 
-## 얼굴 뒤의 별자리 고리
+## 얼굴 뒤의 별자리 고리. 바깥 고리와 안쪽 별은 서로 반대로 천천히 돈다
 class Ring extends Control:
+	const FAR := 181.0
 	var tone: Color
+	var _clock: float = 0.0
 
 	func _init(color: Color) -> void:
 		tone = color
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	func _process(delta: float) -> void:
+		_clock += delta
+		queue_redraw()
+
 	func _draw() -> void:
-		var center := Vector2(FACE_LEFT + FACE_SIZE * 0.5, size.y - TALK_BOTTOM - FACE_SIZE * 0.52)
+		var center := Vector2(FACE_LEFT + FACE_SIZE * 0.5, size.y - TALK_BOTTOM - FACE_SIZE * 0.6)
+		var turn := _clock * 0.11
 		draw_circle(center, 176.0, Color(tone.darkened(0.6), 0.3))
+		# 안쪽: 크고 옅은 별 하나와 그것을 잇는 고리
+		for i in 8:
+			var way := Vector2.from_angle(-turn * 0.8 + TAU * i / 8.0)
+			var far := 158.0 if i % 2 == 0 else 104.0
+			var side := way.orthogonal() * (17.0 if i % 2 == 0 else 11.0)
+			draw_colored_polygon(PackedVector2Array([center + way * far, center + way * 26.0 + side, center + way * 26.0 - side]), Color(tone.lightened(0.25), 0.13 if i % 2 == 0 else 0.09))
+		draw_arc(center, 128.0, 0.0, TAU, 72, Color(tone, 0.28), 1.0, true)
 		draw_arc(center, 176.0, 0.0, TAU, 96, Color(tone, 0.75), 1.5, true)
 		for i in 60:
-			draw_circle(center + Vector2.from_angle(TAU * i / 60.0) * 187.0, 1.2, Color(Chart.GOLD, 0.7))
-		for item: Array in [[-90.0, 10.0], [-168.0, 7.0], [-28.0, 7.0]]:
-			Chart.star(self, center + Vector2.from_angle(deg_to_rad(item[0])) * 181.0, item[1])
+			draw_circle(center + Vector2.from_angle(turn + TAU * i / 60.0) * 187.0, 1.9 if i % 5 == 0 else 1.2, Color(Chart.GOLD, 0.95 if i % 5 == 0 else 0.6))
+		# 고리를 따라 도는 별들과 그 사이를 잇는 별자리 선
+		var last := Vector2.ZERO
+		for item: Array in [[-90.0, 10.0], [-28.0, 7.0], [36.0, 5.0], [112.0, 8.0], [-168.0, 7.0], [-131.0, 4.0]]:
+			var at := center + Vector2.from_angle(deg_to_rad(item[0]) + turn) * FAR
+			if last != Vector2.ZERO:
+				draw_line(last, at, Color(tone.lightened(0.4), 0.2), 1.0, true)
+			last = at
+			Chart.star(self, at, item[1] * (1.0 + 0.16 * sin(_clock * 1.7 + item[0])))
 
 
 ## 연출 화면의 '꾹 눌러 건너뛰기'. 함께하는 중이면 사람 수만큼 표가 모여야 넘어간다

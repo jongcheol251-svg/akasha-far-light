@@ -68,7 +68,7 @@ static func blocks() -> StandardMaterial3D:
 
 static func rock() -> StandardMaterial3D:
 	if not _mats.has("void_rock"):
-		_mats["void_rock"] = _tiles(Color(0.24, 0.24, 0.35), Color(0.13, 0.13, 0.22), 1, 37, false)
+		_mats["void_rock"] = _grain(Color(0.33, 0.33, 0.48), Color(0.12, 0.12, 0.22), 37, 1, 4.0)
 	return _mats["void_rock"]
 
 
@@ -139,7 +139,6 @@ func _rift_lines(rift: PackedVector2Array) -> Array:
 
 ## 들쭉날쭉하게 깨진 바위가 바닥 아래로 매달린다
 func _skirt() -> void:
-	var places: Array[Transform3D] = []
 	var lines: Array = []
 	for loop: PackedVector2Array in [_floor.outer] + _floor.holes:
 		for i in loop.size():
@@ -167,22 +166,8 @@ func _skirt() -> void:
 					var p := a + along * wide * (k + 0.5) + into * (0.35 + back)
 					var top := -0.02 if layer == 0 else -1.0
 					var turn := Basis(Vector3.UP, -along.angle())
-					places.append(Transform3D(turn * Basis.from_scale(Vector3(wide * (1.0 if layer == 0 else 0.8), tall, 0.7)), Vector3(p.x, top - tall * 0.5, p.y)))
-	_many(places, BoxMesh.new(), rock())
-
-
-func _many(places: Array[Transform3D], mesh: Mesh, m: Material) -> void:
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = mesh
-	multi.instance_count = places.size()
-	for i in places.size():
-		multi.set_instance_transform(i, places[i])
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = multi
-	node.material_override = m
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+					_heap(Forms.crag((k + layer) % 5, 0.45), Transform3D(turn * Basis.from_scale(Vector3(wide * (1.9 if layer == 0 else 1.6), tall * [1.25, 0.7, 1.0][k % 3], 1.25)), Vector3(p.x, top, p.y)), rock(), false)
+	_flush()
 
 
 ## 틈의 빛나는 테두리와, 싸움이 끝난 뒤의 빛의 다리
@@ -300,17 +285,14 @@ func _backdrop() -> void:
 
 
 func _island(at: Vector3, reach: float) -> void:
-	var body := CylinderMesh.new()
-	body.top_radius = 1.0
-	body.bottom_radius = 0.16
-	body.height = 1.0
-	body.radial_segments = 7
-	body.rings = 1
-	var node := Shapes.instance(body, rock(), at + Vector3(0, -0.6 - reach * 0.7, 0))
-	node.scale = Vector3(reach, reach * 1.4, reach * 0.62)
-	node.rotation.y = 0.2
-	add_child(node)
-	_box(Vector3(reach * 1.3, 0.3, reach * 0.7), at + Vector3(0, -0.5, 0), blocks())
+	_form(Forms.crag(int(reach * 10.0) % 5, 0.18), at + Vector3(0, -0.52, 0), Vector3(reach * 2.4, reach * 1.9, reach * 1.7), rock(), 0.1)
+	# 금이 간 바닥돌
+	for i in 3:
+		_box(Vector3(reach * 0.5, 0.26, reach * 0.8), at + Vector3((i - 1) * reach * 0.52, -0.5 + 0.03 * (i % 2), 0.05 * i), blocks(), 0.04 * (i - 1))
+	for i in 5:
+		var way := i * 2.39996
+		_form(Forms.blob(i, 0.25, 10), at + Vector3(sin(way) * reach * 0.95, -0.5, cos(way) * reach * 0.6), Vector3.ONE * _rng.randf_range(0.16, 0.36), rock(), i)
+	_form(Forms.fronds(int(reach * 7.0) % 4, 7, 0.14, 0.15), at + Vector3(reach * 0.85, -0.52, reach * 0.4), Vector3(0.4, 0.75, 0.4), Forms.foliage(RUNE.lightened(0.1), false, 0.0, 0.7))
 
 
 ## 윗돌이 끊긴 기둥들
@@ -318,15 +300,12 @@ func _colonnade(at: Vector3, wide: float) -> void:
 	for k in 4:
 		var x := (k / 3.0 - 0.5) * wide * 0.8
 		var tall: float = [3.4, 3.4, 1.5, 2.6][k]
-		var post := CylinderMesh.new()
-		post.top_radius = 0.34
-		post.bottom_radius = 0.4
-		post.height = tall
-		post.radial_segments = 8
-		add_child(Shapes.instance(post, blocks(), at + Vector3(x, tall * 0.5 - 0.4, 0)))
-		_box(Vector3(1.0, 0.24, 1.0), at + Vector3(x, -0.3, 0), blocks())
-		if k != 2:
-			_box(Vector3(0.95, 0.22, 0.95), at + Vector3(x, tall - 0.35, 0), blocks())
+		_box(Vector3(1.04, 0.2, 1.04), at + Vector3(x, -0.32, 0), blocks())
+		_form(Forms.cushion(), at + Vector3(x, -0.24, 0), Vector3(0.36, 0.24, 0.36), blocks())
+		_form(Forms.column() if k < 2 else Forms.stump(), at + Vector3(x, -0.04, 0), Vector3(0.38, tall - 0.55, 0.38), blocks(), k)
+		if k < 2:
+			_form(Forms.cushion(), at + Vector3(x, tall - 0.4, 0), Vector3(0.36, -0.2, 0.36), blocks())
+			_box(Vector3(0.98, 0.16, 0.98), at + Vector3(x, tall - 0.33, 0), blocks())
 	_box(Vector3(wide * 0.4, 0.5, 0.9), at + Vector3(-wide * 0.27, 3.25, 0), blocks())
 	# 떨어져 나와 떠 있는 윗돌
 	var loose := _box(Vector3(wide * 0.24, 0.5, 0.8), at + Vector3(wide * 0.12, 3.5, 0.2), blocks(), 0.3)
@@ -345,8 +324,8 @@ func _ring(at: Vector3) -> void:
 		if i in [3, 4, 9]:
 			continue
 		var turn := TAU * i / 14.0
-		var part := _box(Vector3(1.0, 0.42, 0.5), Vector3(cos(turn), sin(turn), 0) * 2.3, blocks(), 0.0, node)
-		part.rotation.z = turn + PI * 0.5
+		var part := _form(Forms.arc(TAU / 14.0 * 0.93, 0.2, 0.24), Vector3.ZERO, Vector3.ONE * 2.3, blocks(), 0.0, node)
+		part.rotation.z = turn - PI * 0.5
 		if i % 2 == 0:
 			var rune := _box(Vector3(0.5, 0.1, 0.54), Vector3(cos(turn), sin(turn), 0) * 2.3, light(RUNE, 1.4), 0.0, node)
 			rune.rotation.z = turn + PI * 0.5
@@ -354,8 +333,8 @@ func _ring(at: Vector3) -> void:
 	var core := SphereMesh.new()
 	core.radius = 0.42
 	core.height = 0.84
-	core.radial_segments = 8
-	core.rings = 4
+	core.radial_segments = 20
+	core.rings = 10
 	add_child(Shapes.instance(core, light(STAR, 2.0), at + Vector3(0, 2.2, 0)))
 	_lamp(at + Vector3(0, 2.2, 1.8), STAR, 2.4, 7.5)
 
@@ -393,13 +372,8 @@ func _rocks() -> void:
 			size *= 1.5
 		if at.z > _floor.half.y:
 			at.y -= 3.0
-		var body := SphereMesh.new()
-		body.radius = 0.5
-		body.height = 1.0
-		body.radial_segments = 5 + i % 3
-		body.rings = 2
-		var node := Shapes.instance(body, rock(), at)
-		node.scale = Vector3(size * _rng.randf_range(0.8, 1.7), size, size * _rng.randf_range(0.8, 1.4))
+		var node := Shapes.instance(Forms.blob(i % 7, 0.3, 14) if i % 3 != 0 else Forms.crag(i % 5, 0.3), rock(), at)
+		node.scale = Vector3(size * _rng.randf_range(0.8, 1.7), size, size * _rng.randf_range(0.8, 1.4)) * (0.55 if i % 3 != 0 else 1.1)
 		node.rotation = Vector3(_rng.randf(), _rng.randf(), _rng.randf()) * TAU
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)

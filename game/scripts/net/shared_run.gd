@@ -30,6 +30,8 @@ var keys := PlayerInput.new()
 ## 지금까지 계산한 틱
 var count: int = 0
 var over: bool = false
+## 내 조작을 먼저 보여 주기. 방장은 쓰지 않는다
+var sight: Foresight
 ## 남이 시킨 일을 하는 중. 이때 부른 것은 다시 알리지 않는다
 var obeying: bool = false
 ## 자리 번호 → 고르는 중인 것 {id, request, left}
@@ -54,6 +56,7 @@ var from: Dictionary = {}
 func _init(owner_run: RunDirector, my_index: int, start: Dictionary = {}) -> void:
 	run = owner_run
 	run.net = self
+	sight = Foresight.new(run)
 	mine = my_index
 	from = start
 	if not from.is_empty():
@@ -83,6 +86,7 @@ func order(what: Array) -> void:
 # --- 한 틱 ---
 
 func advance(frame: Dictionary) -> void:
+	sight.rest()
 	if over:
 		return
 	var inputs: Array = frame["inputs"]

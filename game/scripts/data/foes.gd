@@ -230,7 +230,7 @@ const ALL := {
 		"parts": [{"s": "ring", "size": Vector3(0.7, 0, 0), "at": Vector3(0, 1.5, 0), "c": Color(0.5, 0.9, 1.0)}],
 		"attacks": [{"type": "link", "start": 30.0, "windup": 1.0, "active": 4.0, "recovery": 0.8, "interval": 3.5, "reach": 40.0, "most": 1, "width": 0.3, "tone": Color(0.4, 0.85, 1.0), "drift": 1.3, "again": 0.9, "damage": 12.0}]}, # 자체
 	"light_shade": {"name": "빛의 분신", "regions": [], "hp": 70.0, "speed": 3.4, "radius": 0.9, "keep": 2.6, "height": 2.6, "life": 6.5, "shade": true, "steady": true, # 자체
-		"color": Color(0.6, 0.55, 0.95, 0.6), "shape": "capsule", "tags": [], "script": "res://scripts/foes/shade.gd", "sheet": "light_source", "tint": Color(0.5, 0.4, 0.95),
+		"color": Color(0.6, 0.55, 0.95, 0.6), "shape": "capsule", "tags": [], "script": "res://scripts/foes/shade.gd", "sheet": "light_awake", "tint": Color(0.5, 0.4, 0.95),
 		"attacks": [{"type": "fan", "start": 3.4, "windup": 0.75, "active": 0.15, "recovery": 1.0, "interval": 2.4, "range": 3.4, "angle": 120.0, "damage": 13.0}]}, # 자체
 }
 

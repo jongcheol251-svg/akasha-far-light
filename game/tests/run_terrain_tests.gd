@@ -172,6 +172,21 @@ func _t_gap() -> void:
 	_check(Shapes.flat_distance(game.lisha.position, Vector3(2, 0, 0)) < 0.5, "안전했던 자리로 돌아옴")
 	_run_world(60)
 	_check(is_equal_approx(game.lisha.max_hp() - game.lisha.hp, 12.0), "되풀이해 떨어지지 않음")
+	# 틈 쪽을 계속 누르고 있어도 돌아온 뒤 잠깐은 다시 떨어지지도, 맞지도 않는다
+	await _field(hole)
+	game.lisha.position = Vector3(2.6, 0, 0)
+	game.input.held[&"move_right"] = true
+	var falls := 0
+	var hp := game.lisha.hp
+	for i in 240:
+		_run_world(1)
+		if game.lisha.hp < hp:
+			falls += 1
+			hp = game.lisha.hp
+			game.combat.apply(game.lisha, 9.0, "hurt", Vector3.ZERO, null, ["melee"] as Array[String])
+			_check(game.lisha.hp == hp, "떨어진 직후에는 맞지 않음")
+	game.input.release_all()
+	_check(falls in [1, 2], "4초 동안 누르고 있어도 되풀이해 떨어지지 않음: %d" % falls)
 	# 대쉬로 건너뜀
 	await _field(hole)
 	game.lisha.position = Vector3(3.3, 0, 0)

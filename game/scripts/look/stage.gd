@@ -118,6 +118,7 @@ func _process(delta: float) -> void:
 		who.shield._disc.visible = not who.shield.in_hand()
 		(_dots[who.hero.get_instance_id()] as DotActor).use_sheet(who.hero.sheet())
 		StatusLook.tend(who.hero, delta)
+		HeroMark.tend(game, who)
 	for enemy in game.enemies:
 		var sheet := DotActor.sheet_of(enemy)
 		if sheet != "" and not enemy.dead:
@@ -129,9 +130,18 @@ func _process(delta: float) -> void:
 		var enemy: Variant = item["enemy"]
 		if not is_instance_valid(enemy) or enemy.dead:
 			_seen.erase(item)
+			if item.has("shot") and not item.get("boss", false):
+				Downfall.play(self, item["shot"], item["color"], item["machine"], item["push"])
 			_burst(item["at"], item["color"], 26, 4.5)
 			continue
 		item["at"] = enemy.position
+		var dot: Variant = _dots.get(enemy.get_instance_id())
+		if is_instance_valid(dot):
+			item["shot"] = (dot as DotActor).shot()
+			item["machine"] = enemy.tags.has("machine")
+			item["push"] = Shapes.flat_dir(enemy.striker.hero.position if enemy.striker != null else game.me.hero.position, enemy.position, Vector3.BACK)
+			# 마지막 보스는 따로 쓰러지는 장면이 있다
+			item["boss"] = enemy.is_boss and game.host is RunDirector and not game.enemies.any(func(e: Enemy) -> bool: return e != enemy and e.is_boss and not e.dead)
 		var hit: bool = enemy.flash > 0.0
 		if hit and not item["flash"]:
 			_burst(enemy.position, Color(1.0, 0.8, 0.45), 7, 3.2)
@@ -152,6 +162,7 @@ func _follow(actor: Actor, body: Node3D, sheet: String, delta: float, camera: Ca
 		var dot := DotActor.new()
 		dot.setup(actor, body, sheet)
 		_dots[id] = dot
+	(_dots[id] as DotActor).use_sheet(sheet)
 	(_dots[id] as DotActor).refresh(delta, camera)
 
 
@@ -183,6 +194,12 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 			var known: Variant = Texts.NAMES.find_key(prop.label.get_slice(" · ", 0))
 			var sheet := "hero_%s" % known if known != null and DotSheets.ALL.has("hero_%s" % known) and not known in ["sirius", "bryn"] else "lisha" if known == "lisha" else "sirius" if prop.label.contains("시리우스") else ("bryn" if known == "bryn" else ("cook" if prop.label.contains("요리사") else ("navigator" if prop.label.contains("항해사") else "traveller")))
 			skin.add_child(DotActor.still(sheet))
+			if prop.data.get("role", "") == "shop":
+				skin.add_child(Stall.make(false))
+			elif prop.data.get("role", "") == "garden":
+				var vine := GrapeVine.make(false)
+				vine.position = Vector3(1.5, 0, -0.7)
+				skin.add_child(vine)
 		for node: Node3D in plain:
 			node.visible = false
 		prop.set_meta("plain", plain)

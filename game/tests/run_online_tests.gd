@@ -14,6 +14,9 @@ const CASES := {
 	"gone": {"heroes": ["sirius", "florain", "lisha"], "lag": 2, "loss": 0.0, "quit": 1200, "speed": 240},
 	"close": {"heroes": ["rubelia", "boden"], "lag": 2, "loss": 0.0, "close": 1500},
 	"whole": {"heroes": ["lisha", "louis"], "lag": 3, "loss": 0.03},
+	# 반응이 35~40ms로 보이는 두 집. 게임과 같은 빠르기로 돌리고, 손님이 누른 것이 돌아올 때까지의 틱을 잰다. near_old는 늘 한 묶음을 남겨 두던 예전 방식
+	"near": {"heroes": ["lisha", "robin"], "lag": 1, "loss": 0.0, "speed": 60, "shake": 0.004},
+	"near_old": {"heroes": ["lisha", "robin"], "lag": 1, "loss": 0.0, "speed": 60, "shake": 0.004, "old": true},
 	# 모두 리샤만 있는 새 저장
 	"fresh": {"heroes": ["lisha", "lisha", "lisha", "lisha"], "lag": 2, "loss": 0.02, "speed": 240, "fresh": true},
 	"end": {"heroes": ["lisha", "robin", "sirius"], "lag": 3, "loss": 0.03, "idle": true},
@@ -69,6 +72,8 @@ func _go() -> void:
 	Link.servers = []
 	Link.lag = what["lag"] / second
 	Link.loss = what["loss"]
+	Link.shake = what.get("shake", 0.0)
+	Online.lean = not what.has("old")
 	Online.pilot = _play
 	if seat == 1 and what.has("break"):
 		Online.break_at = what["break"]
@@ -111,8 +116,8 @@ func _play() -> PackedByteArray:
 	if bot_for != shared:
 		bot_for = shared
 		bot = BOT.new(shared, shared.mine, "novice", seed_value + seat * 31, app.online._order)
-	if what.get("idle", false) and shared.count > 1500:
-		# 그냥 서 있으면 모두 쓰러져 판이 끝난다
+	if what.get("idle", false) and shared.count > 1500 and shared.game.phase == Game.Phase.FIGHT and shared.game.enemies.size() > 2:
+		# 싸우는 동안 그냥 서 있으면 모두 쓰러져 판이 끝난다. 약한 적 하나만 남으면 너무 오래 걸리므로 그때는 싸운다
 		return PlayerInput.new().pack()
 	return bot.tick()
 
@@ -185,7 +190,15 @@ func _host() -> void:
 		_check(got["over"] and got["shard"] == got["kept"], "손님의 기록이 저장됨 %s" % [[got["over"], got["shard"], got["kept"]]])
 		return
 	var last := [0, Time.get_ticks_msec()]
+	# 방장에게 쌓인 손님의 입력 [합, 잰 틱]
+	var piled := [0, 0]
+	var frame_at := 0
 	while shared.count < limit and not shared.run.over:
+		if Engine.get_physics_frames() != frame_at and shared.count > 900:
+			frame_at = Engine.get_physics_frames()
+			for id: int in online._guests:
+				piled[0] += online._guests[id]["queue"].size()
+				piled[1] += 1
 		if shared.count != last[0]:
 			last = [shared.count, Time.get_ticks_msec()]
 		most_wait = maxi(most_wait, Time.get_ticks_msec() - last[1])
@@ -196,7 +209,11 @@ func _host() -> void:
 	var mine := _result()
 	print("  %s: %d틱, %d번 구역, 끝 %s, 맞는 순간을 미뤄 준 시간 %s, 가장 오래 멈춘 시간 %dms" % [name_now, mine["ticks"], mine["number"], mine["over"],
 		shared.game.seats.map(func(who: Seat) -> float: return snappedf(who.slack, 0.001)), most_wait])
-	_check(mine["rooms"] >= 2, "여러 구역을 지남 (%d)" % mine["rooms"])
+	print("  방장에게 쌓인 입력 평균 %.2f" % (float(piled[0]) / maxi(piled[1], 1)))
+	if what.get("idle", false) and not mine["over"]:
+		for enemy: Enemy in shared.game.enemies:
+			print("  남은 적 %s, 자리 %s, 단계 %d, 체력 %.0f, 모험가 %s" % [(enemy as Foe).data["name"] if enemy is Foe else enemy.kind, enemy.position, enemy.attack, enemy.hp, shared.game.seats.map(func(who: Seat) -> Vector3: return who.hero.position)])
+	_check(mine["rooms"] >= (1 if what.get("idle", false) else 2), "여러 구역을 지남 (%d)" % mine["rooms"])
 	for i in range(1, many):
 		if i == 1 and what.has("quit"):
 			_check(not app.link.party.members.any(func(m: Dictionary) -> bool: return m["name"] == "손님 1"), "나간 사람은 일행에서 빠짐")
@@ -221,7 +238,9 @@ func _host() -> void:
 		_check(got["ticks"] == mine["ticks"] and got["over"] == mine["over"] and got["credits"] == mine["credits"], "손님 %d의 끝도 같음 %s %s" % [i, [got["ticks"], got["over"], got["credits"]], [mine["ticks"], mine["over"], mine["credits"]]])
 		if what.has("drop"):
 			_check(got["told"].any(func(text: String) -> bool: return text.contains("다시 연결")) and told.any(func(text: String) -> bool: return text.contains("다시 이어졌습니다")), "끊겼다가 다시 이어짐 %s" % [told])
-		print("  손님 %d: 가장 오래 멈춘 시간 %dms" % [i, got["wait"]])
+		print("  손님 %d: 가장 오래 멈춘 시간 %dms, 누른 것이 돌아오기까지 [평균 틱, 99%%, 쉰 틱, 잰 틱, 손님이 쌓아 둔 묶음] %s" % [i, got["wait"], got.get("echo")])
+		if name_now == "near":
+			_check(got["echo"][0] < 5.0, "반응이 좋은 연결에서는 다섯 틱 안에 돌아옴 %s" % [got["echo"]])
 	if what.has("fresh"):
 		var used := {}
 		for id: String in mine["played"]:
@@ -251,8 +270,18 @@ func _guest() -> void:
 	var online := app.online
 	var last := [0, Time.get_ticks_msec()]
 	var dropped := false
+	var waits: Array[int] = []
+	var stalls := 0
+	var spare := 0
+	var frame_at := Engine.get_physics_frames()
 	while online.shared != null and online.shared.count < limit and not online.shared.run.over:
 		var shared := online.shared
+		if Engine.get_physics_frames() != frame_at:
+			frame_at = Engine.get_physics_frames()
+			if shared.count > 900:
+				waits.append(shared.sight.waits())
+				spare += online._top - shared.count
+				stalls += int(shared.count == last[0])
 		if shared.count != last[0]:
 			last = [shared.count, Time.get_ticks_msec()]
 		if last[0] > 60:
@@ -269,6 +298,12 @@ func _guest() -> void:
 			break
 		await process_frame
 	var out := _result()
+	if not waits.is_empty():
+		var total := 0
+		for value in waits:
+			total += value
+		waits.sort()
+		out["echo"] = [snappedf(float(total) / waits.size(), 0.01), waits[waits.size() * 99 / 100], stalls, waits.size(), snappedf(float(spare) / waits.size(), 0.01)]
 	if what.has("close"):
 		var kept := Save.new(app.save_path)
 		kept.read()

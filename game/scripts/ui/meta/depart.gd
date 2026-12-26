@@ -64,7 +64,7 @@ func _details(id: String, open: bool) -> void:
 		var need: Dictionary = Companions.REQUESTS[id]
 		add_label("아직 모험단에 합류하지 않았습니다.   %s %d / %d" % [need["what"], mini(Companions.counted(app.save, id), need["need"]), need["need"]], 17, Color(1.0, 0.75, 0.45))
 	else:
-		add_label("다루기 %s   장비 형태 '%s'" % [data["level"], Heroes.FORMS[app.save.data["form"] if id == app.save.data["hero"] else app.save.data["form_by"].get(id, data["forms"][0])]["name"]], 16, Color(0.7, 0.74, 0.82))
+		add_label("다루기 %s   장비 형태 '%s'" % [data["level"], Heroes.FORMS[MetaRules.form_of(app.save, id)]["name"]], 16, Color(0.7, 0.74, 0.82))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)

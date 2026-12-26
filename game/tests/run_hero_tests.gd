@@ -269,6 +269,36 @@ func _walls(id: String) -> void:
 	_check(over["pebbles"] > over["onyx"], "바위의 보호막: %s" % over)
 
 
+static func _once(list: Array) -> int:
+	var seen := {}
+	for item: Variant in list:
+		seen[item] = true
+	return seen.size()
+
+
+## 갈라진 덩굴: 흩어진 적 셋에게 하나씩, 적이 하나면 세 갈래가 함께
+func _vines() -> void:
+	for many: bool in [false, true]:
+		for spread: bool in [true, false]:
+			await _open("bryn")
+			if many:
+				game.mods.attach("upgrade", "bryn_many")
+			game.hero.position = Vector3.ZERO
+			game.hero.facing = Vector3(0, 0, -1)
+			game.input.cursor_override = Vector3(0, 0, -5)
+			var foes: Array[Enemy] = []
+			for at: Vector3 in ([Vector3(0, 0, -5), Vector3(3.5, 0, -4), Vector3(-3.5, 0, -4)] if spread else [Vector3(0, 0, -3)]):
+				foes.append(_dummy(at))
+			_tap(&"skill_q")
+			_step(40)
+			var hit := foes.filter(func(e: Enemy) -> bool: return e.hp < e.max_hp).size()
+			var lost := foes[0].max_hp - foes[0].hp
+			if spread:
+				_check(hit == (3 if many else 1), "흩어진 셋 가운데 걸린 적: %d" % hit)
+			else:
+				_check(lost > 30.0 if many else lost < 20.0, "하나뿐인 적의 피해: %.0f" % lost)
+
+
 ## 반격: 잠깐의 자세 동안만 흘리고, 성공하면 되받아치며 바로 다시 쓸 수 있다. 헛치면 빈틈과 긴 대기가 남는다
 func _counter(hero: Hero) -> void:
 	for behind: bool in [false, true]:
@@ -336,6 +366,17 @@ func _own(id: String) -> void:
 					talkers[line[0]] = true
 			for who: String in BodenLines.OWNERS.keys() + BodenLines.ELDERS:
 				_check(talkers.has(who), "채팅에 나오는 사람: " + who)
+			# 채팅: 상황마다 말이 넉넉하고, 이름과 말은 짝짓지 않아도 이어서 나온다
+			var lines := BodenLines.new()
+			for moment: String in BodenLines.BURST:
+				var words: Array = BodenLines.TALK[moment]
+				_check(words.size() >= 15 and words.size() == _once(words), "%s: 겹치지 않는 말 %d개" % [moment, words.size()])
+				lines._quiet = 0.0
+				lines.say(moment)
+				for i in 200:
+					lines.tick(1.0 / 60.0, game)
+				_check(not lines.feed.is_empty() and lines.feed.size() <= BodenLines.ROWS, moment + ": 채팅이 올라옴")
+			_check(_once(BodenLines.CROWD) == BodenLines.CROWD.size() and BodenLines.CROWD.size() >= 50, "지어낸 시청자 %d명" % BodenLines.CROWD.size())
 			_check(BodenLines.OWNERS.size() == 9 and BodenLines.ELDERS.size() == 6, "주인 아홉, 원로 여섯")
 		"sirius":
 			var sirius := hero as Sirius
@@ -385,6 +426,13 @@ func _own(id: String) -> void:
 			_check(foe.hp == health, "가시는 저절로 아프지 않음")
 			bryn.plant(foe, 9)
 			_check(bryn.thorns_of(foe) == Bryn.THORN_MAX and bryn.mark_of(foe) == "가시꽃!", "가시가 가득 참: %d" % bryn.thorns_of(foe))
+			await _open("bryn")
+			await _vines()
+			await _open("bryn")
+			hero = game.hero
+			bryn = hero as Bryn
+			foe = _dummy(Vector3(0, 0, -3))
+			bryn.plant(foe, 9)
 			var side := _dummy(foe.position + Vector3(1.5, 0, 0))
 			health = side.hp
 			var blow := Combat.Hit.new()

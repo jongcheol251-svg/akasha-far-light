@@ -39,34 +39,16 @@ func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
 	if rng.randi() % 5 < 3:
 		_box(Vector3(radius * 1.72, 0.2, radius * 1.72), Vector3(0, 0.1, 0), stone, 0.35, parent)
 		_drum(parent, radius * 0.86, 0.14, 0.2, stone, 12)
-		_drum(parent, radius * 0.7, 0.95, 0.34, stone, 12)
-		# 세로 홈
-		for i in 12:
-			var turn := TAU * i / 12.0
-			_box(Vector3(radius * 0.14, 0.95, 0.09), Vector3(sin(turn) * radius * 0.7, 0.82, cos(turn) * radius * 0.7), bright(blocks(), Color(2.1, 2.05, 1.9)), turn, parent)
-		# 비스듬히 부러진 윗면
-		var top := _drum(parent, radius * 0.7, 0.3, 1.18, stone, 12, radius * 0.5)
-		top.rotation = Vector3(0.3, 0, 0.16)
+		_form(Forms.stump(), Vector3(0, 0.34, 0), Vector3(radius * 0.72, 1.3, radius * 0.72), stone, 0.4, parent)
 		_box(Vector3(radius * 0.7, 0.34, radius * 0.5), Vector3(radius * 0.62, 0.36, radius * 0.55), stone, 0.8, parent).rotation.x = 0.4
 		for i in 5:
 			var turn := rng.randf() * TAU
-			_box(Vector3(0.16, 0.08, 0.16), Vector3(sin(turn) * radius * 0.8, 0.25 + rng.randf() * 0.25, cos(turn) * radius * 0.8), flat(Color(0.2, 0.46, 0.36)), turn, parent)
+			_form(Forms.leaves(i % 3, 24, 0.55), Vector3(sin(turn) * radius * 0.78, 0.25 + rng.randf() * 0.25, cos(turn) * radius * 0.78), Vector3.ONE * 0.17, ivy(i), turn, parent)
 	else:
-		_drum(parent, radius, 0.34, 0.0, bright(rock(), Color(2.2, 2.2, 2.1)), 8, radius * 0.88)
-		_drum(parent, radius * 0.82, 0.55, 0.3, bright(rock(), Color(2.6, 2.6, 2.5)), 7, radius * 0.55).rotation.y = 0.5
-		var tones := [Color(1.0, 0.45, 0.5), Color(1.0, 0.66, 0.35), GLOW]
-		for i in 9:
+		_form(Forms.crag(rng.randi() % 4), Vector3(0, 0.62, 0), Vector3(radius * 1.8, 0.7, radius * 1.8), bright(rock(), Color(1.9, 1.9, 1.8)), 0.5, parent)
+		for i in 7:
 			var turn := i * 2.39996
-			var branch := Node3D.new()
-			branch.position = Vector3(sin(turn), 0, cos(turn)) * radius * sqrt((i + 0.5) / 9.0) * 0.78 + Vector3(0, 0.62 - 0.03 * i, 0)
-			branch.rotation = Vector3(cos(turn) * 0.35, turn, -sin(turn) * 0.35)
-			parent.add_child(branch)
-			var m: Material = light(tones[i % 3], 0.75)
-			var tall := rng.randf_range(0.45, 0.85)
-			_box(Vector3(0.12, tall, 0.12), Vector3(0, tall * 0.5, 0), m, 0.0, branch)
-			for side: float in [-1.0, 1.0]:
-				_box(Vector3(0.2, 0.09, 0.09), Vector3(side * 0.13, tall * 0.5, 0), m, 0.0, branch)
-				_box(Vector3(0.09, tall * 0.4, 0.09), Vector3(side * 0.22, tall * 0.68, 0), m, 0.0, branch)
+			_coral(Vector3(sin(turn), 0, cos(turn)) * radius * sqrt((i + 0.3) / 7.0) * 0.7 + Vector3(0, 0.6 - 0.02 * i, 0), rng.randf_range(0.5, 0.85), i, parent)
 
 
 ## 물길과 같은 빛깔
@@ -83,8 +65,29 @@ static func blocks() -> StandardMaterial3D:
 
 static func rock() -> StandardMaterial3D:
 	if not _mats.has("rock"):
-		_mats["rock"] = _tiles(Color(0.2, 0.28, 0.3), Color(0.12, 0.19, 0.21), 1, 31, false)
+		_mats["rock"] = _grain(Color(0.27, 0.36, 0.38), Color(0.1, 0.17, 0.19), 31, 1, 4.0)
 	return _mats["rock"]
+
+
+## 바위 위의 이끼와 바닷풀
+static func moss() -> StandardMaterial3D:
+	if not _mats.has("sea_moss"):
+		_mats["sea_moss"] = _soil(Color(0.1, 0.27, 0.2), Color(0.14, 0.36, 0.24), Color(0.22, 0.44, 0.26), 19)
+	return _mats["sea_moss"]
+
+
+static func reed(number: int) -> ShaderMaterial:
+	return Forms.foliage([Color(0.13, 0.42, 0.32), Color(0.22, 0.5, 0.3), Color(0.1, 0.34, 0.36)][number % 3], false, 0.05)
+
+
+static func ivy(number: int) -> ShaderMaterial:
+	return Forms.foliage([Color(0.1, 0.32, 0.24), Color(0.16, 0.42, 0.26), Color(0.25, 0.5, 0.28)][number % 3])
+
+
+## 산호 한 무더기
+func _coral(at: Vector3, size: float, number: int, parent: Node3D = null) -> void:
+	var tone: Color = [Color(1.0, 0.45, 0.5), Color(1.0, 0.66, 0.35), GLOW][number % 3]
+	_form(Forms.fronds(number % 4, 9, 0.2, 0.25), at, Vector3(size * 0.7, size, size * 0.7), Forms.foliage(tone, false, 0.03, 0.55), number, parent)
 
 
 func build() -> void:
@@ -242,11 +245,8 @@ func _weir(node: Node3D, length: float, away: float) -> void:
 func _brazier(p: Vector2, out: Vector2) -> void:
 	_box(Vector3(0.6, 3.4, 0.6), Vector3(p.x, -1.1, p.y), blocks())
 	_box(Vector3(0.8, 0.14, 0.8), Vector3(p.x, 0.62, p.y), blocks())
-	var bowl := CylinderMesh.new()
-	bowl.bottom_radius = 0.2
-	bowl.top_radius = 0.42
-	bowl.height = 0.3
-	add_child(Shapes.instance(bowl, flat(Color(0.2, 0.16, 0.15)), Vector3(p.x, 0.84, p.y)))
+	var bowl := Forms.lathe("bowl", PackedVector2Array([Vector2(0, 0), Vector2(0.24, 0), Vector2(0.18, 0.06), Vector2(0.2, 0.1), Vector2(0.38, 0.2), Vector2(0.46, 0.33), Vector2(0.4, 0.33), Vector2(0.3, 0.22), Vector2(0, 0.2)]), 18)
+	add_child(Shapes.instance(bowl, flat(Color(0.3, 0.22, 0.17)), Vector3(p.x, 0.69, p.y)))
 	var fire := Node3D.new()
 	fire.position = Vector3(p.x, 0.98, p.y)
 	add_child(fire)
@@ -255,7 +255,7 @@ func _brazier(p: Vector2, out: Vector2) -> void:
 		cone.bottom_radius = item[0]
 		cone.top_radius = 0.02
 		cone.height = item[1]
-		cone.radial_segments = 6
+		cone.radial_segments = 10
 		var node := Shapes.instance(cone, light(item[2], item[3]), Vector3(0, item[1] * 0.5, 0.06 if item[0] < 0.2 else 0.0))
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fire.add_child(node)
@@ -265,16 +265,14 @@ func _brazier(p: Vector2, out: Vector2) -> void:
 # --- 뒤쪽의 신전과 절벽 ---
 
 func _column(at: Vector3, tall: float, whole: bool, wide: float = 0.5) -> void:
-	_box(Vector3(wide * 2.6, 0.4, wide * 2.6), at + Vector3(0, 0.2, 0), blocks())
-	var shaft := CylinderMesh.new()
-	shaft.bottom_radius = wide
-	shaft.top_radius = wide * 0.86
-	shaft.height = tall
-	shaft.radial_segments = 10
-	var node := Shapes.instance(shaft, blocks(), at + Vector3(0, 0.4 + tall * 0.5, 0))
-	add_child(node)
+	_box(Vector3(wide * 2.7, 0.22, wide * 2.7), at + Vector3(0, 0.11, 0), blocks())
+	_form(Forms.cushion(), at + Vector3(0, 0.2, 0), Vector3(wide * 0.92, 0.26, wide * 0.92), blocks())
+	_form(Forms.column() if whole else Forms.stump(), at + Vector3(0, 0.42, 0), Vector3(wide, tall, wide), blocks(), tall * 5.0)
 	if whole:
-		_box(Vector3(wide * 2.4, 0.3, wide * 2.4), at + Vector3(0, 0.55 + tall, 0), blocks())
+		_form(Forms.cushion(), at + Vector3(0, 0.66 + tall, 0), Vector3(wide * 0.86, -0.26, wide * 0.86), blocks())
+		_box(Vector3(wide * 2.5, 0.2, wide * 2.5), at + Vector3(0, 0.74 + tall, 0), blocks())
+	elif tall > 1.0:
+		_form(Forms.leaves(int(tall * 10) % 3, 46, 0.42), at + Vector3(wide * 0.5, 0.42 + tall * 0.5, wide * 0.6), Vector3(0.36, 0.44, 0.24), ivy(1), tall)
 
 
 func _ruins() -> void:
@@ -298,20 +296,35 @@ func _ruins() -> void:
 
 ## 물에 잠긴 신전의 한 토막: 단 위의 기둥 줄. 몇 개는 부러졌다
 func _temple(at: Vector3, wide: float, number: int) -> void:
-	_box(Vector3(wide, 0.6, 3.2), at + Vector3(0, 0.1, 0), blocks())
-	_box(Vector3(wide - 0.8, 0.35, 2.4), at + Vector3(0, 0.55, 0), blocks())
+	_box(Vector3(wide, 0.5, 3.2), at + Vector3(0, 0.05, 0), blocks())
+	_box(Vector3(wide - 0.5, 0.26, 2.7), at + Vector3(0, 0.42, 0), blocks())
+	_box(Vector3(wide - 1.0, 0.24, 2.2), at + Vector3(0, 0.66, 0), blocks())
 	var count := maxi(int(wide / 2.4), 2)
+	var gap := (wide - 2.0) / (count - 1)
 	var tops: Array[bool] = []
+	var run := 0
 	for i in count:
 		var whole := hash([number, i, 7]) % 100 < 62
 		tops.append(whole)
 		var x := (float(i) / (count - 1) - 0.5) * (wide - 2.0)
-		_column(at + Vector3(x, 0.7, 0), 2.7 if whole else 0.5 + (hash([number, i]) % 100) / 100.0 * 1.3, whole)
-		if whole and i > 0 and tops[i - 1]:
-			_box(Vector3((wide - 2.0) / (count - 1) + 0.9, 0.5, 1.1), at + Vector3(x - (wide - 2.0) / (count - 1) * 0.5, 4.05, 0), blocks())
-	# 떨어진 돌
-	for i in 3:
-		_box(Vector3.ONE * _rng.randf_range(0.4, 0.8), at + Vector3(_rng.randf_range(-0.5, 0.5) * wide, 0.2, 1.7 + _rng.randf() * 0.5), blocks(), _rng.randf() * 3.0)
+		_column(at + Vector3(x, 0.7, 0), 2.5 if whole else 0.5 + (hash([number, i]) % 100) / 100.0 * 1.3, whole, 0.42)
+		run = run + 1 if whole else 0
+		if run >= 2:
+			# 들보와 그 위의 처마돌
+			_box(Vector3(gap + 0.8, 0.34, 0.9), at + Vector3(x - gap * 0.5, 4.2, 0), blocks())
+			_box(Vector3(gap + 1.0, 0.14, 1.12), at + Vector3(x - gap * 0.5, 4.45, 0), blocks())
+			for k in 4:
+				_box(Vector3(0.16, 0.2, 0.06), at + Vector3(x - gap * (0.2 + 0.2 * k), 4.2, 0.46), bright(blocks(), Color(1.3, 1.3, 1.25)))
+			# 늘어진 담쟁이
+			for k in 3:
+				_form(Forms.leaves((i + k) % 3, 46, 0.42), at + Vector3(x - gap * (0.15 + 0.32 * k), 4.42 - 0.22 * (k % 2), 0.42), Vector3(0.5, 0.36, 0.3), ivy(i + k), k)
+	# 떨어진 돌과 기둥 토막
+	for i in 4:
+		var spot := at + Vector3(_rng.randf_range(-0.5, 0.5) * wide, 0.3, 1.6 + _rng.randf() * 0.5)
+		if i == 0:
+			_form(Forms.column(), spot, Vector3(0.36, 1.1, 0.36), blocks()).rotation = Vector3(PI * 0.5, _rng.randf() * 3.0, 0)
+		else:
+			_form(Forms.blob(i, 0.24, 10), spot, Vector3.ONE * _rng.randf_range(0.24, 0.46), blocks(), _rng.randf() * 3.0)
 
 
 ## 바위 턱 두 단을 타고 떨어지는 폭포
@@ -323,7 +336,10 @@ func _cascade(at: Vector3, wide: float) -> void:
 		_box(Vector3(wide, top + 3.0, 2.6), at + Vector3(0, top * 0.5 - 1.5, z - 1.4), rock())
 		for side: float in [-1.0, 1.0]:
 			var stone := (wide - flow) * 0.5 + 0.5
-			_box(Vector3(stone, top + 3.6, 3.2), at + Vector3(side * (wide - stone + 0.5) * 0.5, top * 0.5 - 1.2, z - 1.3), rock(), _rng.randf_range(-0.12, 0.12))
+			var spot := at + Vector3(side * (wide - stone + 0.7) * 0.5, top + 0.55, z - 1.2)
+			_form(Forms.crag(_rng.randi() % 4), spot, Vector3(stone + 0.7, top + 3.6, 3.6), rock(), _rng.randf_range(-0.12, 0.12))
+			_form(Forms.blob(_rng.randi() % 3, 0.2), spot, Vector3(stone * 0.42, 0.16, 1.2), moss())
+			_form(Forms.fronds(_rng.randi() % 3, 9, 0.2, 0.9), spot + Vector3(side * 0.2, 0.05, 0.9), Vector3.ONE * 0.7, reed(1))
 		_box(Vector3(flow, 0.06, 2.6), at + Vector3(0, top + 0.03, z - 1.4), light(Color(0.12, 0.42, 0.45), 0.3))
 		_fall(Vector2(flow, top + 0.1), at + Vector3(0, top * 0.5, z - 0.06), 0.0, 1.0)
 	_mist(at + Vector3(0, 0.4, 0.7), wide * 0.8)
@@ -347,8 +363,15 @@ func _cliffs() -> void:
 			_mist(Vector3(middle, SEA + 0.5, z - 1.0), wide)
 			_lamp(Vector3(middle, 1.4, z + 0.6), GLOW, 2.2, 8.0)
 		else:
-			_box(Vector3(wide + 0.8, top + 6.0, 7.0), Vector3(middle, top * 0.5 - 3.0, z - 3.5 - deep), rock(), _rng.randf_range(-0.12, 0.12))
-			_box(Vector3(wide * 0.6, top * 0.6 + 6.0, 4.0), Vector3(middle + _rng.randf_range(-1, 1), top * 0.3 - 3.0, z - deep), rock(), _rng.randf_range(-0.3, 0.3))
+			var peak := Vector3(middle, top, z - 3.5 - deep)
+			_form(Forms.crag(number % 5), peak, Vector3(wide + 2.2, top + 6.0, 8.0), rock(), _rng.randf_range(-0.12, 0.12))
+			var ledge := Vector3(middle + _rng.randf_range(-1, 1), top * 0.6, z - deep + 0.4)
+			_form(Forms.crag((number + 2) % 5), ledge, Vector3(wide * 0.75, top * 0.6 + 6.0, 4.4), rock(), _rng.randf_range(-0.3, 0.3))
+			for spot: Vector3 in [peak, ledge]:
+				_form(Forms.blob(number % 3, 0.2), spot, Vector3(wide * (0.42 if spot == peak else 0.28), 0.24, 2.6 if spot == peak else 1.5), moss())
+				for k in 3:
+					var part := _rng.randf_range(0.6, 1.1)
+					_form(Forms.leaves(k, 46, 0.42), spot + Vector3(_rng.randf_range(-0.3, 0.3) * wide, part * 0.3, _rng.randf_range(0.2, 1.4)), Vector3(part, part * 0.75, part), ivy(number + k), k)
 		x += wide
 		number += 1
 
@@ -367,8 +390,12 @@ func _islets() -> void:
 		made.append(at)
 		var front := at.z > _floor.half.y - 2.0
 		var top := 0.25 if front else _rng.randf_range(0.3, 1.1)
-		_box(Vector3(size, 3.0, size * 0.8), at + Vector3(0, top - 1.5, 0), rock(), _rng.randf() * 3.0)
-		_box(Vector3(size * 0.7, 3.0, size * 0.9), at + Vector3(size * 0.4, top * 0.5 - 1.5, size * 0.2), rock(), _rng.randf() * 3.0)
+		_form(Forms.crag(i % 5), at + Vector3(0, top, 0), Vector3(size * 1.25, 3.0, size * 1.05), rock(), _rng.randf() * 3.0)
+		_form(Forms.crag((i + 3) % 5), at + Vector3(size * 0.55, top * 0.45, size * 0.3), Vector3(size * 0.8, 3.0, size * 0.9), rock(), _rng.randf() * 3.0)
+		_form(Forms.blob(i % 3, 0.2), at + Vector3(0, top, 0), Vector3(size * 0.44, 0.1, size * 0.36), moss(), i)
+		_form(Forms.fronds(i % 4, 9, 0.18, 0.9), at + Vector3(size * 0.2, top, size * 0.2), Vector3.ONE * _rng.randf_range(0.5, 0.8), reed(i), i)
+		if i % 3 == 0:
+			_coral(at + Vector3(size * 0.6, top * 0.45, size * 0.45), 0.55, i)
 		if not front and i % 2 == 0:
 			_column(at + Vector3(0, top - 0.1, 0), _rng.randf_range(0.8, 2.2), false, 0.38)
 

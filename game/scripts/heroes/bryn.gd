@@ -34,9 +34,14 @@ var interest_time: float = 0.0
 var out_time: float = 0.0
 var _held: bool = false
 var _pull: Array[Dictionary] = []
-var _vine: MeshInstance3D
+## 뻗어 있는 덩굴 {to, left}. 날아가는 낫이나 걸린 적까지 이어진다
+var _vines: Array[Dictionary] = []
+var _cords: Array[VineChain] = []
+var _sickle: VineChain = null
+## 마지막에 걸린 적
 var _vine_to: Node3D = null
-var _vine_time: float = 0.0
+## 무거운 적에게 끌려가는 것은 한 번에 한 번
+var _leapt: bool = false
 
 
 func color() -> Color:
@@ -47,20 +52,12 @@ func e_color() -> Color:
 	return Color(TINTS[picked], 0.5)
 
 
-func _build() -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.12, 0.12, 1.0)
-	_vine = Shapes.instance(mesh, Shapes.material(INK, true))
-	_vine.top_level = true
-	_vine.visible = false
-	add_child(_vine)
-
-
 func _reset_own() -> void:
 	paid = 0.0
 	interest_time = 0.0
 	out_time = 0.0
 	_pull.clear()
+	_vines.clear()
 	_vine_to = null
 
 
@@ -170,27 +167,52 @@ func _fire_q() -> void:
 	q_cooldown = _m("throw_cooldown", 5.0)
 	game.sfx.play("throw")
 	game.event("throw", {"pos": position, "dir": facing})
-	var shot := shoot(position + facing * 0.4, facing, {"speed": 30.0 * _m("throw_speed", 1.0), "range": _m("throw_range", VINE), "size": 0.4, "damage": 13.0, "kind": "slash", "tags": ["q", "throw"],
-		"color": INK.lightened(0.12), "look": "orb", "pierce": 2 if has("bryn_many") else 0, "hit": _hooked, "end": func(_at: Vector3) -> void: _vine_to = null})
-	_vine_to = shot
-	_vine_time = 0.6
+	_leapt = false
+	for way in _ways():
+		var shot := shoot(position + way * 0.4, way, {"speed": 30.0 * _m("throw_speed", 1.0), "range": _m("throw_range", VINE), "size": 0.4, "damage": 13.0, "kind": "slash", "tags": ["q", "throw"],
+			"color": INK.lightened(0.12), "look": "hook"})
+		shot.spec["hit"] = _hooked.bind(shot)
+		_vines.append({"to": shot, "left": 0.6})
 
 
-func _hooked(enemy: Enemy) -> void:
+## 덩굴이 나가는 쪽. '갈라진 덩굴'이면 세 갈래가 서로 다른 적을 노리고, 적이 모자라면 부챗살로 펴진다
+func _ways() -> Array[Vector3]:
+	var out: Array[Vector3] = [facing]
+	if not has("bryn_many"):
+		return out
+	var reach := _m("throw_range", VINE) + 1.0
+	var near := foes_in(position, reach).filter(func(e: Enemy) -> bool: return absf(facing.angle_to(Shapes.flat_dir(position, e.position, facing))) < deg_to_rad(75.0))
+	near.sort_custom(func(a: Enemy, b: Enemy) -> bool: return Shapes.flat_distance(position, a.position) < Shapes.flat_distance(position, b.position))
+	# 가운데 줄기가 맞힐 적은 곁가지가 노리지 않는다
+	var ahead := near.filter(func(e: Enemy) -> bool: return absf(facing.angle_to(Shapes.flat_dir(position, e.position, facing))) * Shapes.flat_distance(position, e.position) < e.radius + 0.4)
+	if not ahead.is_empty():
+		near.erase(ahead[0])
+	for side: float in [-1.0, 1.0]:
+		if near.is_empty():
+			out.append(facing.rotated(Vector3.UP, deg_to_rad(16.0) * side))
+		else:
+			out.append(Shapes.flat_dir(position, near.pop_front().position, facing))
+	return out
+
+
+func _hooked(enemy: Enemy, shot: HeroShot) -> void:
 	out_time = _m("hover_time", 3.0)
+	_vines = _vines.filter(func(v: Dictionary) -> bool: return not is_same(v["to"], shot))
 	if enemy.dead:
 		return
 	_vine_to = enemy
-	_vine_time = 0.35
+	_vines.append({"to": enemy, "left": 0.35})
 	game.feedback.bloom("thorns", enemy.position, enemy.radius + 0.8, INK, [], 0.55)
 	if enemy.immovable or enemy.is_boss or enemy.armor > 0.0:
-		if state in [State.FREE, State.ATTACK, State.THROW_RECOVER, State.GUARD_RECOVER]:
+		if not _leapt and state in [State.FREE, State.ATTACK, State.THROW_RECOVER, State.GUARD_RECOVER]:
+			_leapt = true
 			_leave()
 			leap_to(enemy.position, 24.0, 26.0)
 		return
 	enemy.cancel_attack(0.8)
 	enemy.stun = maxf(enemy.stun, 0.7)
-	_pull.append({"enemy": enemy, "left": 0.4})
+	if not _pull.any(func(p: Dictionary) -> bool: return is_same(p["enemy"], enemy)):
+		_pull.append({"enemy": enemy, "left": 0.4})
 
 
 ## 덩굴에 끌려간 길에는 가시덩굴이 뻗는다
@@ -199,10 +221,14 @@ func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
 	game.feedback.bloom("thorns", to, 2.0, INK, [], 0.62)
 
 
-func _strike_began(data: Dictionary) -> void:
+func _show_swing(data: Dictionary) -> void:
 	super(data)
-	# 덩굴 낫: 검은 궤적 안쪽으로 핏빛 가시가 스친다
-	game.feedback.slash(position, facing, attack_step, _m("attack_range", data["range"]) * 0.72, _m("attack_angle", data["angle"]) * 0.8, THORN)
+	# 사슬 낫: 가시덩굴 사슬에 매달린 날이 둘레를 쓸고 돌아온다
+	if Voxel.ready():
+		if _sickle == null:
+			_sickle = VineChain.new()
+			add_child(_sickle)
+		_sickle.swing(position, facing, _m("attack_range", data["range"]), _m("attack_angle", data["angle"]), attack_step)
 	if attack_step == 3:
 		game.feedback.bloom("thorns", position + facing * 2.4, 1.5, INK, [], 0.55)
 
@@ -341,16 +367,26 @@ func _tick_props(delta: float) -> void:
 		mark["beat"] = maxf(mark["beat"] - delta, 0.0)
 		if mark["time"] <= 0.0:
 			enemy.marks.erase("thorn")
-	_vine_time = maxf(_vine_time - delta, 0.0)
-	var shown := _vine_time > 0.0 and _vine_to != null and is_instance_valid(_vine_to)
-	_vine.visible = shown
-	if shown:
-		var from := position + Vector3(0, 0.9, 0)
-		var to := Vector3(_vine_to.position.x, 0.9, _vine_to.position.z)
-		_vine.global_position = (from + to) * 0.5
-		if from.distance_to(to) > 0.1:
-			_vine.look_at(to)
-			_vine.scale = Vector3(1, 1, from.distance_to(to))
+	for vine: Dictionary in _vines.duplicate():
+		vine["left"] -= delta
+		var to: Variant = vine["to"]
+		if vine["left"] <= 0.0 or not is_instance_valid(to) or (to is HeroShot and to.done):
+			_vines.erase(vine)
+	_draw_vines()
+
+
+func _draw_vines() -> void:
+	if not Voxel.ready():
+		return
+	while _cords.size() < _vines.size():
+		var cord := VineChain.new()
+		add_child(cord)
+		_cords.append(cord)
+	for i in _cords.size():
+		_cords[i].visible = i < _vines.size()
+		if _cords[i].visible:
+			var to: Node3D = _vines[i]["to"]
+			_cords[i].reach(position + Vector3(0, 0.95, 0), Vector3(to.position.x, 0.9, to.position.z))
 
 
 # --- 화면 ---

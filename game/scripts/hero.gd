@@ -39,6 +39,8 @@ var over: float = 0.0
 var over_idle: float = 0.0
 var dead: bool = false
 var invuln: float = 0.0
+## 떨어졌다가 돌아온 뒤의 보호(terrain.gd)
+var fall_safe: float = 0.0
 var facing: Vector3 = Vector3.FORWARD
 var buffer: StringName = &""
 var buffer_time: float = 0.0
@@ -439,9 +441,29 @@ func timing(seconds: float) -> float:
 
 ## 알맞은 때가 열리는 순간 한 번 작은 소리를 낸다. now는 매 틱 커지는 값, start는 열리는 때
 func _cue(now: float, start: float) -> void:
+	# 손님의 화면에서는 먼저 보여 주는 쪽이 제때 울린다
+	if game.net == null or not game.net.sight.rings(self):
+		ring(now, start)
+
+
+func ring(now: float, start: float) -> void:
 	if now >= start and _cue_last < start and now - _cue_last < 0.2:
 		game.sfx.play("tick_" + id)
 	_cue_last = now
+
+
+## 알맞은 때를 재는 시계 [지금, 열리는 때]. 없으면 빈 배열
+func clock() -> Array:
+	return []
+
+
+## 저마다의 시계를 한 틱 앞당겨 본다(net/foresight.gd). 시계만 움직이고 아무 일도 일으키지 않는다. 움직이는 변수는 foreseen에 적는다
+func foresee(_delta: float) -> void:
+	pass
+
+
+func foreseen() -> Array[StringName]:
+	return []
 
 
 ## 보정이 적용된 수치. 보정이 없으면 base 그대로
@@ -547,6 +569,7 @@ func reset() -> void:
 	over_idle = 0.0
 	dead = false
 	invuln = 0.0
+	fall_safe = 0.0
 	facing = Vector3.FORWARD
 	buffer = &""
 	buffer_time = 0.0
@@ -650,6 +673,7 @@ func _read_input(input: PlayerInput) -> void:
 
 func _tick_timers(delta: float) -> void:
 	invuln = maxf(invuln - delta, 0.0)
+	fall_safe = maxf(fall_safe - delta, 0.0)
 	counter_safe = maxf(counter_safe - delta, 0.0)
 	dash.tick(delta)
 	guard_cooldown = maxf(guard_cooldown - delta, 0.0)
@@ -862,6 +886,11 @@ func _guard_command() -> bool:
 	return false
 
 
+## 지금 휘두르면 몇 번째 타격인가
+func first_step() -> int:
+	return combo_next
+
+
 func _start(action: StringName) -> void:
 	if buffer == action:
 		buffer = &""
@@ -871,7 +900,7 @@ func _start(action: StringName) -> void:
 	match action:
 		&"attack":
 			_face_cursor()
-			attack_step = combo_next
+			attack_step = first_step()
 			hit_list.clear()
 			_enter(State.ATTACK)
 		&"guard":
@@ -954,6 +983,13 @@ func _swing(delta: float) -> void:
 
 ## 판정이 시작되는 순간 한 번. 쏘는 모험가는 여기서 쏜다
 func _strike_began(data: Dictionary) -> void:
+	# 함께할 때 내 화면에서 먼저 그린 베기는 다시 그리지 않는다
+	if game.net == null or not game.net.sight.foretold(self):
+		_show_swing(data)
+
+
+## 휘두르는 모습. 규칙은 넣지 않는다(net/foresight.gd가 먼저 부르기도 한다). 쏘는 모험가는 비워 둔다
+func _show_swing(data: Dictionary) -> void:
 	game.feedback.slash(position, facing, attack_step, _m("attack_range", data["range"]), _m("attack_angle", data["angle"]), tone())
 
 

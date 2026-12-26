@@ -389,9 +389,33 @@ func _n_app() -> void:
 	_check(app.link.mode == Link.Mode.OPEN and not "bryn" in _people(app), "닫아도 방은 그대로, 친구가 조작하는 사람은 자리를 비움")
 	_check((home.mates.shown[guest.me]["node"] as Node3D).position.distance_to(Vector3(2, 0, 3)) < 0.02, "친구의 자리")
 	_check(guest.mates[1]["place"] == "harbor" and (guest.mate_at(1)[0] as Vector3).distance_to(app.game.hero.position) < 0.05, "내 자리도 친구에게 감")
+	# 방장의 계약은 손님에게 곧바로 보이고, 손님은 고칠 수 없다
+	app.save.data["stats"]["wins"] = 1
+	MetaRules.set_contract(app.save, "hard_labor", 3)
+	_check(await _until(2.0, func() -> bool: return Contracts.heat_of(guest.party.contracts) == 3), "방장의 위험도가 손님에게: %s" % guest.party.contracts)
+	MetaRules.set_contract(app.save, "hard_labor", 1)
+	_check(await _until(2.0, func() -> bool: return Contracts.heat_of(guest.party.contracts) == 1), "고칠 때마다 따라감")
+	guest.pledge({"hard_labor": 5})
+	await _until(0.3)
+	_check(Contracts.heat_of(app.link.party.contracts) == 1, "손님이 보낸 계약은 듣지 않음")
+	app.open_station("contracts")
+	_check(app.screens.current.buttons.size() > 20, "방장은 고칠 수 있음")
+	app.link.hosting = false
+	app.screens.current.rebuild()
+	_check(app.screens.current.buttons.size() == 1, "손님에게는 닫기만: %d" % app.screens.current.buttons.size())
+	app.link.hosting = true
+	app.screens.current.close()
+	MetaRules.set_contract(app.save, "hard_labor", 0)
 	app.link.pick("sirius")
 	_check(await _until(2.0, func() -> bool: return app.game.hero.id == "sirius"), "고른 모험가로 바뀜")
 	_check(app.save.data["hero"] == "lisha", "혼자 쓰는 모험가는 그대로")
+	# 장비 형태는 방에서 고른 모험가의 것이 나오고, 혼자 쓰는 형태는 그대로다
+	app.open_station("forms")
+	_check(app.screens.current.who() == "sirius", "장비 형태는 지금 고른 모험가의 것")
+	app.save.data["forms"][Heroes.ALL["sirius"]["forms"][1]] = 2
+	MetaRules.equip_form(app.save, Heroes.ALL["sirius"]["forms"][1])
+	_check(app.save.data["form"] == "lisha_basic" and not Loadout.new_run(app.save, 1, "sirius").mods.find("form", Heroes.ALL["sirius"]["forms"][1]).is_empty(), "고른 형태로 떠나고, 혼자 쓰는 형태는 그대로")
+	app.screens.current.close()
 	home = app.game.host as Home
 	app.go_ship()
 	_check(await _until(2.0, func() -> bool: return guest.mates[1]["place"] == "ship"), "탐사선으로 옮긴 것도 앎")

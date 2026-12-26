@@ -106,6 +106,10 @@ func _may_attack() -> bool:
 	return reload < 0.0
 
 
+func _show_swing(_data: Dictionary) -> void:
+	pass
+
+
 func _strike_began(data: Dictionary) -> void:
 	_count += 1
 	_rest = 0.0
@@ -184,14 +188,14 @@ func _flame(at: Vector3, good: bool) -> void:
 ## 화살통 다시 채우기와 정령의 박자
 func _tick_quiver(delta: float) -> void:
 	if reload < 0.0:
-		_cue(0.0, beat_window()[0])
+		_cue(clock()[0], clock()[1])
 		_rest += delta
 		if _count > 0 and _rest >= REST:
 			_fill(false)
 		return
 	reload += delta * _m("attack_speed", 1.0) / _m("reload_time", RELOAD)
 	var span := beat_window()
-	_cue(reload, span[0])
+	_cue(clock()[0], clock()[1])
 	if game.input.was_pressed(&"attack") and not _tried and reload >= TRY_FROM:
 		_tried = true
 		if reload >= span[0] and reload <= span[1]:
@@ -202,6 +206,19 @@ func _tick_quiver(delta: float) -> void:
 			return
 	if reload >= 1.0:
 		_fill(false)
+
+
+func clock() -> Array:
+	return [maxf(reload, 0.0), beat_window()[0]]
+
+
+func foreseen() -> Array[StringName]:
+	return [&"reload"]
+
+
+func foresee(delta: float) -> void:
+	if reload >= 0.0:
+		reload = minf(reload + delta * _m("attack_speed", 1.0) / _m("reload_time", RELOAD), 0.99)
 
 
 func _fill(good: bool) -> void:

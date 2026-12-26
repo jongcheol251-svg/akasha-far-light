@@ -23,6 +23,8 @@ static var scales: Dictionary = SCALE.duplicate(true)
 
 ## [{id, name, hero, ready}]. 첫 사람이 방장이다
 var members: Array[Dictionary] = []
+## 방장이 고른 위험 항로 계약 {id: 단계}. 모두가 따르고, 손님은 보기만 한다
+var contracts: Dictionary = {}
 
 
 func find(id: int) -> Dictionary:
@@ -81,7 +83,7 @@ func scale() -> Dictionary:
 
 
 func to_dict() -> Dictionary:
-	return {"members": members.duplicate(true)}
+	return {"members": members.duplicate(true), "contracts": contracts.duplicate()}
 
 
 ## 남이 보낸 자료이므로 모양이 다르면 받지 않는다
@@ -89,6 +91,7 @@ static func from_dict(data: Variant) -> Party:
 	if not data is Dictionary or not data.get("members") is Array or data["members"].size() > MOST:
 		return null
 	var out := Party.new()
+	out.contracts = Contracts.sound(data.get("contracts"))
 	for item: Variant in data["members"]:
 		if not item is Dictionary or not item.get("id") is int or not item.get("name") is String or not item.get("hero") is String or not item.get("ready") is bool:
 			return null

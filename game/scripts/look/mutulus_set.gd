@@ -42,17 +42,15 @@ func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
 		# 뿌리
 		for i in 6:
 			var turn := TAU * i / 6.0 + rng.randf() * 0.5
-			var root := _box(Vector3(radius * 0.3, 0.26, radius * 0.75), Vector3(sin(turn) * radius * 0.88, 0.12, cos(turn) * radius * 0.88), skin, turn, parent)
-			root.rotation.x = 0.28
+			_form(Forms.limb(i % 4), Vector3(sin(turn) * radius * 0.86, 0.1, cos(turn) * radius * 0.86), Vector3(radius * 0.85, 0.15, 0.17), skin, turn + PI * 0.5, parent)
 		# 옆에 돋은 빛나는 버섯
 		for i in 4:
 			var turn := rng.randf_range(-1.3, 1.3) + (PI if i == 3 else 0.0)
 			var at := Vector3(sin(turn), 0, cos(turn)) * radius * 0.86 + Vector3(0, 0.45 + 0.2 * i, 0)
-			_box(Vector3(0.34, 0.08, 0.26), at, light(SHROOM, 0.9), turn, parent)
-			_box(Vector3(0.22, 0.06, 0.18), at + Vector3(0, 0.07, 0), light(SHROOM.lightened(0.4), 1.0), turn, parent)
+			_form(_cap(), at, Vector3(0.22, 0.2, 0.22), light(SHROOM, 0.9), turn, parent)
 		for i in 5:
 			var turn := rng.randf() * TAU
-			_box(Vector3(0.36, 0.07, 0.3), Vector3(sin(turn) * radius * 0.6, 1.24, cos(turn) * radius * 0.6), moss, turn, parent)
+			_form(Forms.blob(i % 3, 0.2, 10), Vector3(sin(turn) * radius * 0.6, 1.2, cos(turn) * radius * 0.6), Vector3(0.24, 0.07, 0.2), moss, turn, parent)
 	else:
 		var stone := bright(blocks(), Color(1.8, 1.8, 1.6))
 		_drum(parent, radius, 0.22, 0.0, stone, 8)
@@ -62,9 +60,9 @@ func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
 		# 감아 오르는 덩굴
 		for i in 14:
 			var turn := i * 0.62
-			_box(Vector3(0.24, 0.13, 0.15), Vector3(sin(turn) * radius * 0.82, 0.2 + i * 0.08, cos(turn) * radius * 0.82), leaf(i), turn, parent)
+			_form(Forms.leaves(i % 3, 24, 0.55), Vector3(sin(turn) * radius * 0.8, 0.2 + i * 0.08, cos(turn) * radius * 0.8), Vector3(0.17, 0.15, 0.17), crown(1 + i % 3), turn, parent)
 		for i in 7:
-			_box(Vector3(0.36, 0.13, 0.36), Vector3(rng.randf_range(-0.5, 0.5) * radius, 1.33, rng.randf_range(-0.5, 0.5) * radius), moss if i % 2 == 0 else leaf(2), rng.randf() * TAU, parent)
+			_form(Forms.leaves(i % 3, 24, 0.55), Vector3(rng.randf_range(-0.5, 0.5) * radius, 1.33, rng.randf_range(-0.5, 0.5) * radius), Vector3(0.24, 0.13, 0.24), crown(2 + i % 2), rng.randf() * TAU, parent)
 
 
 func water() -> Color:
@@ -80,7 +78,7 @@ static func blocks() -> StandardMaterial3D:
 
 static func bark() -> StandardMaterial3D:
 	if not _mats.has("bark"):
-		_mats["bark"] = _tiles(Color(0.3, 0.21, 0.14), Color(0.17, 0.11, 0.08), 4, 23, true)
+		_mats["bark"] = _grain(Color(0.36, 0.26, 0.17), Color(0.13, 0.085, 0.06), 23, 4, 3.0)
 	return _mats["bark"]
 
 
@@ -100,6 +98,15 @@ static func brush() -> StandardMaterial3D:
 
 static func leaf(number: int) -> StandardMaterial3D:
 	return flat([Color(0.13, 0.27, 0.12), Color(0.18, 0.35, 0.14), Color(0.25, 0.42, 0.16), Color(0.1, 0.22, 0.13)][posmod(number, 4)])
+
+
+## 잎사귀 덩이의 재질. 0이 가장 어둡다
+static func crown(number: int) -> ShaderMaterial:
+	return Forms.foliage([Color(0.09, 0.23, 0.12), Color(0.14, 0.33, 0.13), Color(0.22, 0.43, 0.15), Color(0.33, 0.52, 0.17)][clampi(number, 0, 3)])
+
+
+static func fern() -> ShaderMaterial:
+	return Forms.foliage(Color(0.2, 0.46, 0.2), false, 0.04)
 
 
 func build() -> void:
@@ -167,14 +174,14 @@ func _edge(a: Vector2, b: Vector2, spare: float, lamps: bool) -> float:
 		var turn := -along.angle() + _rng.randf_range(-0.14, 0.14)
 		if _wet_at(p - out * 0.5):
 			# 개울이 빠져나가는 자리의 징검돌
-			_pile(Vector3(wide * 0.6, 0.3, 0.4), Vector3(p.x, 0.05, p.y), blocks(), turn)
+			_heap(Forms.blob(number % 5, 0.18, 10), _put(Vector3(p.x, 0.0, p.y), Vector3(wide * 0.32, 0.2, 0.22), turn), blocks())
 		elif number % 4 == 0:
-			_pile(Vector3(wide * 0.9, _rng.randf_range(0.3, 0.46), 0.44), Vector3(p.x, 0.17, p.y), blocks(), turn)
+			_heap(Forms.blob(number % 5, 0.22, 10), _put(Vector3(p.x, 0.08, p.y), Vector3(wide * 0.46, _rng.randf_range(0.2, 0.3), 0.27), turn), blocks())
 		else:
 			var thick := _rng.randf_range(0.26, 0.42)
-			_pile(Vector3(wide * 1.12, thick, thick), Vector3(p.x, thick * 0.4, p.y), bark(), turn, _rng.randf_range(-0.3, 0.3))
+			_heap(Forms.limb(number % 4), _put(Vector3(p.x, thick * 0.34, p.y), Vector3(wide * 1.3, thick * 0.52, thick * 0.52), turn), bark())
 			if number % 3 == 0:
-				_pile(Vector3(wide * 0.6, 0.08, 0.34), Vector3(p.x, thick * 0.9, p.y), leaf(number), turn)
+				_heap(Forms.fronds(number % 3, 8, 0.26, 1.1), _put(Vector3(p.x, thick * 0.4, p.y) + Vector3(out.x, 0, out.y) * 0.25, Vector3.ONE * 0.4, turn), fern())
 	if not lamps:
 		return spare
 	while spare < length:
@@ -190,45 +197,59 @@ func _edge(a: Vector2, b: Vector2, spare: float, lamps: bool) -> float:
 ## 사람만 한 빛나는 버섯
 func _shroom(p: Vector2, out: Vector2) -> void:
 	var tall := 0.75 if out.y > 0.3 else _rng.randf_range(1.0, 1.5)
-	_pile(Vector3(0.22, tall + 1.0, 0.22), Vector3(p.x, tall * 0.5 - 0.5, p.y), flat(Color(0.72, 0.74, 0.6)), 0.3, 0.06)
-	_pile(Vector3(0.95, 0.2, 0.95), Vector3(p.x, tall, p.y), light(SHROOM.darkened(0.45), 0.5), 0.4)
-	_pile(Vector3(0.6, 0.2, 0.6), Vector3(p.x, tall + 0.17, p.y), light(SHROOM.darkened(0.12), 0.7), 0.9)
-	for i in 4:
-		var way := i * PI * 0.5 + 0.5
-		_pile(Vector3(0.16, 0.05, 0.16), Vector3(p.x + sin(way) * 0.33, tall + 0.11, p.y + cos(way) * 0.33), light(Color(0.95, 1.0, 0.85), 1.2), way)
+	_heap(_stem(), _put(Vector3(p.x, -1.0, p.y), Vector3(0.15, tall + 1.0, 0.15), 0.3, 0.05), flat(Color(0.72, 0.74, 0.6)))
+	_heap(_cap(), _put(Vector3(p.x, tall - 0.06, p.y), Vector3(0.52, 0.62, 0.52), 0.4), light(SHROOM.darkened(0.3), 0.55))
+	for i in 7:
+		var way := i * 2.39996
+		var far := 0.1 + 0.05 * i
+		_heap(Forms.blob(0, 0.1, 8), _put(Vector3(p.x + sin(way) * far, tall + 0.32 - far * far * 1.15, p.y + cos(way) * far), Vector3(0.075, 0.03, 0.075)), light(Color(0.95, 1.0, 0.85), 1.2))
+	# 곁에 돋은 작은 버섯
+	for i in 2:
+		var near := Vector3(p.x + 0.34 * (1 if i == 0 else -1), 0, p.y + 0.16)
+		_heap(_stem(), _put(near - Vector3(0, 1.0, 0), Vector3(0.06, 1.18 + 0.12 * i, 0.06)), flat(Color(0.72, 0.74, 0.6)))
+		_heap(_cap(), _put(near + Vector3(0, 0.16 + 0.12 * i, 0), Vector3(0.2, 0.26, 0.2)), light(SHROOM.darkened(0.15), 0.7))
 	_lamp(Vector3(p.x - out.x * 0.7, tall + 0.6, p.y - out.y * 0.7), SHROOM, 1.7, 6.0)
+
+
+static func _stem() -> Mesh:
+	return Forms.lathe("shroom_stem", PackedVector2Array([Vector2(1.5, 0), Vector2(1.1, 0.4), Vector2(0.8, 0.75), Vector2(1.0, 1.0)]), 12)
+
+
+## 갓: 밑은 오목하고 위는 둥글다
+static func _cap() -> Mesh:
+	return Forms.lathe("shroom_cap", PackedVector2Array([Vector2(0, 0.12), Vector2(0.6, 0.06), Vector2(0.96, -0.08), Vector2(1.02, 0.02), Vector2(0.9, 0.28), Vector2(0.62, 0.5), Vector2(0.3, 0.6), Vector2(0, 0.63)]), 20)
 
 
 # --- 나무와 폐허 ---
 
-## 상자를 겹친 나무 한 그루. wide: 줄기의 굵기, tall: 줄기의 높이
+## 뿌리가 퍼진 줄기에 잎사귀 덩이를 얹은 나무 한 그루. wide: 줄기의 굵기, tall: 줄기의 높이
 func _tree(at: Vector3, wide: float, tall: float, number: int) -> void:
-	_pile(Vector3(wide, tall, wide), at + Vector3(0, tall * 0.5, 0), bark(), number * 0.7)
-	for i in 4:
-		# 땅으로 퍼지는 뿌리
-		var way := number * 0.7 + i * PI * 0.5
-		_pile(Vector3(wide * 0.5, wide * 0.45, wide * 1.3), at + Vector3(sin(way), 0.12, cos(way)) * wide * 0.8, bark(), way, 0.3)
+	_heap(Forms.trunk(number % 3), _put(at, Vector3(wide * 0.55, tall + wide * 0.9, wide * 0.55), number * 0.7), bark())
 	_crown(at + Vector3(0, tall + wide * 0.8, 0), wide * 1.9 + 0.9, number)
 
 
-## 잎 덩이: 작은 상자를 둥글게 쌓는다. 위로 갈수록 밝다
+## 우듬지: 어두운 속에 잎사귀 덩이를 두른다. 위로 갈수록 밝다
 func _crown(at: Vector3, reach: float, number: int) -> void:
-	for level: Array in [[-0.32, 0.86, 7], [0.0, 1.0, 9], [0.36, 0.74, 6], [0.66, 0.32, 3]]:
+	_heap(Forms.blob(number % 3, 0.2), _put(at + Vector3(0, reach * 0.1, 0), Vector3(reach, reach * 0.72, reach) * 0.84, number), flat(Color(0.05, 0.12, 0.07)))
+	for level: Array in [[-0.2, 0.62, 5, 0], [0.18, 0.6, 5, 1], [0.6, 0.18, 2, 2]]:
 		var count: int = level[2]
 		for i in count:
-			var way := number * 0.9 + float(level[0]) * 3.0 + i * TAU / count
-			var size := reach * _rng.randf_range(0.42, 0.62)
-			var off := Vector3(sin(way), 0, cos(way)) * reach * float(level[1]) * 0.72
-			_pile(Vector3(size, size * 0.72, size), at + off + Vector3(0, float(level[0]) * reach + _rng.randf_range(-0.1, 0.1) * reach, 0), leaf(3 if level[0] < -0.1 else ((i + number) % 2 if level[0] < 0.3 else 1 + i % 2)), way + _rng.randf_range(-0.5, 0.5))
-	_pile(Vector3(reach * 1.1, reach * 0.9, reach * 1.1), at, leaf(3), number)
+			var way := number * 0.9 + float(level[0]) * 3.0 + i * TAU / count + _rng.randf_range(-0.25, 0.25)
+			var size := reach * _rng.randf_range(0.5, 0.64)
+			var off := Vector3(sin(way), 0, cos(way)) * reach * float(level[1]) + Vector3(0, (float(level[0]) + _rng.randf_range(-0.08, 0.08)) * reach, 0)
+			_heap(Forms.leaves((i + number) % 3, 84, 0.34), _put(at + off, Vector3(size, size * 0.84, size), way), crown(int(level[3]) + (i + number) % 2))
 
 
-## 덤불 하나: 크고 작은 상자 넷
+## 덤불 하나: 크고 작은 잎사귀 덩이 둘이나 셋. 다섯에 하나는 고사리
 func _bush(at: Vector3, size: float, number: int) -> void:
-	for i in 4:
-		var way := number * 1.3 + i * 1.8
-		var part: float = size * [0.8, 0.62, 0.55, 0.42][i]
-		_pile(Vector3(part, part * 0.8, part), at + Vector3(sin(way) * size * 0.34, part * 0.3 + (size * 0.34 if i == 3 else 0.0), cos(way) * size * 0.34), leaf(number + i), way)
+	if number % 5 == 4:
+		_heap(Forms.fronds(number % 3, 10, 0.26, 1.05), _put(at + Vector3(0, -0.05, 0), Vector3(size, size * 0.72, size) * 0.8, number), fern(), false)
+		return
+	_heap(Forms.blob(number % 3, 0.2, 8), _put(at + Vector3(0, size * 0.14, 0), Vector3(size, size * 0.8, size) * 0.4, number), flat(Color(0.05, 0.12, 0.07)))
+	for i in 3 if size > 1.1 else 2:
+		var way := number * 1.3 + i * 2.2
+		var part: float = size * [0.52, 0.42, 0.34][i]
+		_heap(Forms.leaves((number + i) % 3, 46, 0.42), _put(at + Vector3(sin(way) * size * 0.3, part * (0.45 + 0.35 * i), cos(way) * size * 0.3), Vector3(part, part * 0.85, part), way), crown((number + i) % 3 + (1 if i == 2 else 0)), false)
 
 
 ## 방 한가운데의 빈자리(구멍)를 메우는 덤불과 폐허. 사람을 가리지 않게 낮다
@@ -245,9 +266,9 @@ func _grove(hole: PackedVector2Array) -> void:
 		var size := _rng.randf_range(0.7, 1.4)
 		match i % 5:
 			0:
-				_pile(Vector3(0.8, _rng.randf_range(0.8, 1.5), 0.8), Vector3(p.x, -0.1, p.y), blocks(), _rng.randf())
+				_heap(Forms.stump(), _put(Vector3(p.x, UNDER, p.y), Vector3(0.42, _rng.randf_range(1.5, 2.3), 0.42), _rng.randf() * TAU, 0.06), blocks())
 			1:
-				_pile(Vector3(size * 1.6, 0.5, 0.5), Vector3(p.x, -0.2, p.y), bark(), _rng.randf() * TAU, 0.2)
+				_heap(Forms.limb(i % 4), _put(Vector3(p.x, -0.4, p.y), Vector3(size * 2.0, 0.26, 0.26), _rng.randf() * TAU), bark())
 			_:
 				_bush(Vector3(p.x, UNDER + 0.4, p.y), size * 1.2, i)
 
@@ -275,20 +296,28 @@ func _backs() -> void:
 
 ## 옛 엘프 왕국의 회랑: 뾰족한 아치가 이어진다
 func _arcade(at: Vector3, wide: float, number: int) -> void:
-	_pile(Vector3(wide, 1.3, 2.2), at + Vector3(0, 0.65, 0), blocks())
+	_pile(Vector3(wide, 1.0, 2.2), at + Vector3(0, 0.5, 0), blocks())
+	_pile(Vector3(wide - 0.3, 0.3, 1.9), at + Vector3(0, 1.13, 0), blocks())
 	var count := maxi(int(wide / 2.2), 2)
+	var gap := (wide - 1.2) / (count - 1)
+	var before := false
 	for i in count:
-		var x := (float(i) / (count - 1) - 0.5) * (wide - 1.2)
+		var spot := at + Vector3((float(i) / (count - 1) - 0.5) * (wide - 1.2), 1.26, 0)
 		var whole := hash([number, i, 5]) % 100 < 70
-		var tall := 3.0 if whole else 0.8 + hash([number, i]) % 100 / 100.0
-		_pile(Vector3(0.62, tall, 0.62), at + Vector3(x, 1.3 + tall * 0.5, 0), blocks())
-		if whole and i > 0:
-			var gap := (wide - 1.2) / (count - 1)
-			for way: float in [-1.0, 1.0]:
-				# 두 돌이 맞댄 뾰족한 아치
-				_box(Vector3(gap * 0.62, 0.42, 0.6), at + Vector3(x - gap * 0.5 + way * gap * 0.25, 4.3, 0), blocks()).rotation.z = -way * 0.62
+		var tall := 2.6 if whole else 0.9 + hash([number, i]) % 100 / 100.0
+		_heap(Forms.cushion(), _put(spot, Vector3(0.34, 0.24, 0.34)), blocks())
+		_heap(Forms.column() if whole else Forms.stump(), _put(spot + Vector3(0, 0.2, 0), Vector3(0.32, tall, 0.32), i * 1.0), blocks())
+		if whole:
+			_pile(Vector3(0.86, 0.2, 0.86), spot + Vector3(0, tall + 0.28, 0), blocks())
+			if before:
+				_heap(Forms.gothic(snappedf(gap - 0.5, 0.1), 0.34, 0.56), Transform3D(Basis.IDENTITY, spot + Vector3(-gap * 0.5, tall + 0.36, 0)), blocks())
+		before = whole
 		if i % 2 == number % 2:
-			_pile(Vector3(0.5, tall * 0.8, 0.14), at + Vector3(x + 0.1, 1.3 + tall * 0.5, 0.36), leaf(i + number), 0.0)
+			# 기둥을 감은 담쟁이와 늘어진 잎
+			for k in 3:
+				_heap(Forms.leaves((i + k) % 3, 46, 0.42), _put(spot + Vector3(0.16 * (k - 1), tall * (0.25 + 0.3 * k), 0.2), Vector3(0.44, 0.52, 0.3), k), crown(1 + (i + k) % 2))
+		elif whole:
+			_heap(Forms.leaves(i % 3, 46, 0.42), _put(spot + Vector3(-0.5, tall + 1.0, 0.1), Vector3(0.7, 0.34, 0.5), i), crown(2))
 
 
 ## 멀리 늘어선 거목. 줄기만 보일 만큼 크다
@@ -299,11 +328,11 @@ func _giants() -> void:
 	while x < 48.0:
 		var wide := _rng.randf_range(2.6, 4.6)
 		var at := Vector3(x, UNDER, z - _rng.randf_range(0.0, 6.0))
-		_pile(Vector3(wide, 22.0, wide), at + Vector3(0, 11.0, 0), bark(), _rng.randf())
-		_pile(Vector3(wide * 0.5, 3.6, wide * 0.5), at + Vector3(wide * 0.6, 1.0, wide * 0.4), bark(), 0.6, 0.4)
+		_heap(Forms.trunk(number % 4), _put(at, Vector3(wide * 0.56, 22.0, wide * 0.56), _rng.randf() * TAU), bark())
+		_heap(Forms.limb(number % 4), _put(at + Vector3(wide * 0.5, 0.5, wide * 0.7), Vector3(wide * 1.7, 0.34, 0.34), 0.6), bark())
 		for i in 3:
 			var tone := light(SHROOM.darkened(0.2), 1.1)
-			_pile(Vector3(0.9, 0.16, 0.6), at + Vector3(_rng.randf_range(-0.4, 0.4) * wide, 1.6 + i * 1.4, wide * 0.6), tone, 0.2)
+			_heap(_cap(), _put(at + Vector3(_rng.randf_range(-0.32, 0.32) * wide, 1.8 + i * 1.3, wide * 0.5), Vector3(0.5, 0.34, 0.5), 0.2), tone)
 		if number % 3 == 1:
 			_lamp(at + Vector3(0, 2.6, wide * 0.5 + 1.8), SHROOM, 1.6, 8.0)
 		x += wide + _rng.randf_range(2.0, 5.0)
@@ -329,4 +358,4 @@ func _bushes() -> void:
 		var size := _rng.randf_range(0.8, 1.7) * (0.75 if front else 1.0)
 		_bush(at, size * 1.25, i)
 		if i % 6 == 0:
-			_pile(Vector3(0.24, 0.12, 0.24), at + Vector3(size * 0.4, size * 0.72, 0.2), light(Color(0.95, 0.5, 0.7), 0.8), _rng.randf())
+			_heap(Forms.fronds(7, 6, 0.5, 1.3), _put(at + Vector3(size * 0.3, size * 0.95, size * 0.3), Vector3.ONE * 0.2, _rng.randf()), Forms.foliage(Color(0.95, 0.5, 0.7), false, 0.02, 0.6))

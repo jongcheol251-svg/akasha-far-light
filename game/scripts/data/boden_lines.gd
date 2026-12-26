@@ -41,13 +41,38 @@ const CHAT := {
 	"end": [["틸리언 렙", "논리의 비약이 아름답습니다."], ["주명", "그 결론, 제법 흥미롭군요"], ["백하양", "공학적으로는 불가능한데 설득됐어요"], ["막짱이", "그게 왜 그렇게 돼 ㅋㅋㅋ"], ["황가련", "근거 부족. 그래도 구독료는 냈습니다"], ["광명회아님", "저희 아니라니까요"], ["어머니", "우리 아들 말 잘하네"],
 		["파르냐타", "정령들도 웃음"], ["Kingcrab", "이 세계관 주인인데 저도 처음 듣습니다"], ["Mien", "옛날에도 이런 소리 하는 사람 있었는데"], ["령하", "설득당했다"], ["리율", "충격"], ["ORANGE DRAGON", "용도 믿었다"], ["DRTN", "이 채널 구독하길 잘했다"]],
 }
-const CHAT_GAP := 3.2
+## 지어낸 시청자들
+const CROWD: Array[String] = ["무지개오징어", "새벽3시반", "김치찌개박사", "하늘고래77", "지나가던우주인", "은박지모자", "별사탕도둑", "야근탈출", "고양이집사9", "렌즈구름목격자", "감자전사", "오늘도지각", "달의뒷면거주자", "두부한모", "치즈스틱", "졸린수달", "안경닦이", "우주먼지", "소금빵러버", "삼각김밥", "비둘기요원", "물음표살인마", "뒷북장인", "눈팅만3년", "첫채팅임", "민트초코단", "낮잠요정", "편의점알바", "숨은그림", "전직광부", "양말한짝", "토성고리", "익명의해파리", "귤까먹는중", "물리학과F", "초록후드", "심야버스", "리모컨실종", "새우튀김", "음모론입문", "구독취소취소", "퇴근기원", "붕어빵지도", "탄산빠진콜라", "파란대문집", "옆집사는게", "모자이크", "무선마우스", "자막담당", "연필깎이", "반숙주의자", "별자리B형", "창가자리", "로봇아님", "진짜로봇아님", "알고리즘탑승", "할머니폰", "메모장"]
+## 누가 해도 되는 말. 이름과 짝짓지 않고 아무나 한마디씩 한다. kill, boss, low, talk는 여기에만 있다
+const TALK := {
+	"link": ["실 추가요", "또 실이다 ㅋㅋㅋ", "이게 연결이 되네", "벽에 사진 붙일 자리 있음?", "빨간 실 협찬 받아야 됨", "오 엮인다 엮인다", "셋이 아는 사이였어?", "수사 드라마인 줄", "실값이 더 나오겠다", "아니 저걸 왜 묶어 ㅋㅋㅋㅋ", "촘촘하다", "뜨개질 방송 맞죠", "매듭 예쁘게 묶었다", "이제 도망 못 감", "저 실 어디서 파나요", "선생님 그건 그냥 줄인데요", "인과관계 완성", "묶는 손놀림 ㄷㄷ", "ㅋㅋㅋ 단체로 엮임", "다 한패였네", "관계도 그려 주세요", "실 끊어지면 어떡해", "거미세요?", "오늘 실 몇 개째임"],
+	"doubt": ["의혹 +1", "합리적 의심이다", "나도 봤음 눈빛 이상함", "쟤 아까부터 그랬음", "수상함 그 자체", "???", "증거는 없지만 심증은 있음", "벌써 세 번째다", "저 표정은 뭔가 있어", "의심할 만하네", "아니 그냥 서 있는데 ㅋㅋㅋ", "물음표 백만 개", "일단 의심하고 보는 편", "기록해 둠", "냄새가 난다", "이건 좀 그럴듯한데", "눈 안 마주치는 거 봐", "저도 의심받고 있나요", "의혹 적립식임?", "확대해 주세요 확대", "돌려 보니까 진짜 수상함", "제보 넣었습니다", "이건 못 빠져나간다"],
+	"dodge": ["와 이걸 피해?", "ㄴㅇㄱ", "클립 땄다", "방금 뭐임???", "폼 미쳤다", "반사 신경 뭐야", "무빙 ㄷㄷㄷ", "이걸 사네", "못 맞히쥬", "손 두 개 맞음?", "편집자님 여기요", "다시 보기 각", "이건 실력이다", "운도 실력", "한 끗 차이였다", "소름 돋음", "저거 피하는 거 처음 봄", "보고 피한 거 맞지?", "순간 이동인 줄", "침착해 ㅋㅋㅋ", "갑자기 잘해", "슬로우로 보고 싶다", "헉", "크으으", "이래서 본다", "눈으로 못 따라감"],
+	"hurt": ["아야", "아이고 ㅋㅋㅋㅋ", "방금 말하느라 맞았죠", "이건 렉이다", "선생님 피하셔야죠", "또 맞았어", "왜 앞으로 가 ㅋㅋㅋ", "말을 줄이자", "아 제발", "내가 다 아프다", "체력 봐 체력", "보호막은 장식인가요", "저건 못 피하지 (피할 수 있음)", "병원비 모금 갑니다", "괜찮아 안 죽었어", "맞고 시작하는 편", "F", "맞으면서 배우는 거지", "방금 건 연출입니다", "카메라가 막아 줬어야지", "저걸 맞네", "표정 관리 ㅋㅋㅋ", "힐 어디 갔냐", "손 떨리는 거 다 보임", "엄마한테 이른다", "아니 진짜 ㅋㅋㅋㅋㅋ"],
+	"idle": ["멈췄나?", "방송 켜져 있음?", "새로고침함", "화장실 간 듯", "사진 아님?", "저기요", "보든 자냐", "이 틈에 물 떠 옴", "정적 ㅋㅋㅋ", "생각 중인 척", "제가 나간 줄", "소리 안 들려요", "어 움직였다 아니네", "명상 방송", "풍경 좋다", "배경 음악 좋네요 제목 뭐예요", "여기서 뭐 하심", "광고 시간인가", "다들 살아 있지?", "나도 멈춰 봄", "대기 화면 바뀐 줄", "자리 비움인가요", "시청자끼리 놀자"],
+	"end": ["ㅋㅋㅋㅋㅋㅋㅋㅋㅋ", "그게 왜 그렇게 돼", "결론이 산으로 감", "아니 근거가 없잖아 ㅋㅋㅋ", "설득당함", "완벽한 논리였다", "이거지", "속보 떴다", "와 소름", "박수 (짝짝짝)", "그래서 결론이 뭐라고요?", "논문 내세요", "노벨 음모론상", "오늘도 진실에 한 걸음", "이걸 믿네 (믿음)", "편집하면 역대급", "터졌다 ㅋㅋㅋㅋ", "이 맛에 구독함", "방금 말 자막으로 박아 주세요", "반박 불가", "누가 좀 말려 ㅋㅋㅋ", "역시 보든", "기사 떴나요", "세상이 다시 보인다", "진짜면 어떡하지", "친구한테 링크 보냄", "한 번 더 한 번 더", "오늘자 레전드", "나만 이해 못 함?", "ㄹㅇㅋㅋ", "메모했습니다"],
+	"kill": ["깔끔", "ㄱㅇㄷ", "한 명 정리", "증인이 사라졌다", "인터뷰는 안 하나요", "나이스", "다음", "시원하다", "입막음 아님?", "굿", "방금 거 뭐 떨어뜨림?", "취재 완료", "오오", "정리됐다", "증거 인멸 ㅋㅋㅋ", "잘 가", "퇴근하셨네"],
+	"boss": ["보스다", "왔다 왔다", "크기 뭐야 ㄷㄷ", "취재 요청은 하고 온 거죠?", "각오해라 (보든 아님)", "채팅 잠깐 쉬고 봅시다", "숨 참는 중", "이번 화 하이라이트", "인터뷰부터 해 봐", "떨린다", "이거 깨면 구독함", "체력 막대 길이 실화냐", "침착하게 가자", "패턴 외우는 중", "팝콘 준비 완료", "화면 녹화 켰음", "저건 진짜 광명회다", "도망쳐도 인정", "보든 파이팅", "보스 표정 봐", "쫄지 마"],
+	"low": ["체력 체력 체력", "위험하다", "아 심장 아파", "도망쳐", "한 대 맞으면 끝임", "제발 조심", "못 보겠다", "살아만 있어라", "뒤로 뒤로", "침착해", "이걸 이기면 전설", "손에 땀 남", "회복 없어요?", "오늘 방송 여기까지인가", "눈 감고 소리만 듣는 중", "빨피다", "아직 모른다", "버텨"],
+	"talk": ["안녕하세요 처음 왔어요", "ㅎㅇ", "ㅎㅇㅎㅇ", "오늘 몇 시까지 하나요", "저녁 뭐 먹지", "저 방금 왔는데 무슨 상황?", "처음부터 다시 설명 좀", "와 화질 좋아졌다", "다들 몇 시에 자요", "출석", "잔잔하니 좋네", "이거 켜 놓고 과제하는 중", "야근하면서 봅니다", "지하철에서 보는 중", "형 나 내일 시험이야", "시험공부 하세요 ㅋㅋㅋ", "오늘 하늘에 이상한 구름 봄", "그거 비행선임", "구름인데요", "저희 집 고양이도 봅니다", "고양이 보여 주세요", "채팅 빠르네", "도배 ㄴㄴ", "매니저님 어디 갔어요", "저 매니저 아니에요", "알림 듣고 달려옴", "구독 눌렀습니다", "구독 취소했다가 다시 함", "벌써 이 시간이야?", "달은 원래 네모였대요", "출처는?", "제 꿈이요", "지구는 도넛 모양입니다", "도넛 먹고 싶다", "우주에 비둘기가 있는 이유", "비둘기는 원래 카메라임", "이 방송도 감시당하는 중", "안녕하세요 감시자입니다", "농담입니다", "진짜 농담입니다", "뒤에 방금 뭐 지나감", "나도 봄", "못 봤는데", "다시 보기로 확인하러 감", "소리 좀 키워 주세요", "소리 좀 줄여 주세요", "ㅋㅋㅋㅋ 둘이 싸우네", "오늘 폼 좋은데?", "왼쪽 왼쪽", "오른쪽이라니까", "말 듣지 마세요", "화이팅", "좋은 방송이다", "명언 제조기", "이 사람 왜 구독자 적음?", "곧 떡상한다", "알고리즘이 날 여기로", "나도 이끌려 옴", "3년째 보는 중", "3년 전엔 안 이랬음", "지금이 더 나음", "안경 어디 거예요", "은박지 모자 추천 좀", "라면 끓이고 옴", "불 끄고 보니까 무섭네", "그 채널 어디 갔지", "여기입니다", "저장 버튼 어디임", "엄마가 누구냐고 물어봄", "신문 기자라고 해", "대충 과학자", "질문 있습니다", "답은 언제나 광명회", "또 광명회야 ㅋㅋㅋ", "끝나고 뒤풀이 방송 하나요", "아 렉", "나만 렉이야?", "저도요", "저는 괜찮은데요", "인터넷 회사도 한패임"],
+}
+const CHAT_GAP := 1.6
+## 한꺼번에 몰리는 채팅의 수(적어도, 많아야)
+const BURST := {"end": [3, 5], "dodge": [2, 3], "hurt": [2, 3], "link": [1, 3], "doubt": [1, 2], "boss": [3, 4], "low": [2, 3], "kill": [1, 1], "idle": [1, 2], "talk": [1, 1]}
+## 이름과 말이 짝지어진 채팅이 나올 비율
+const PAIRED := 0.22
+const ROWS := 6
 
 var caption: String = ""
 var caption_time: float = 0.0
 var feed: Array[Dictionary] = []
 var _quiet: float = 0.0
 var _seen: Dictionary = {}
+## 곧 올라올 채팅: {left, moment}
+var _coming: Array[Dictionary] = []
+var _chatter: float = 1.5
+var _boss_seen: bool = false
+var viewers: float = 1200.0
 var rng := RandomNumberGenerator.new()
 
 
@@ -95,7 +120,8 @@ var _later: String = ""
 static func tone_of(who: String) -> Color:
 	if OWNERS.has(who):
 		return Portraits.color(OWNERS[who]).lightened(0.2)
-	return Color(1.0, 0.86, 0.4) if who in ELDERS else Color(0.78, 0.76, 0.72)
+	# 다른 시청자는 이름마다 정해진 옅은 색
+	return Color(1.0, 0.86, 0.4) if who in ELDERS else Color.from_hsv(fmod(absf(float(who.hash() % 997)) / 997.0, 1.0), 0.32, 0.86)
 
 
 static func _kind(enemy: Enemy) -> String:
@@ -103,26 +129,59 @@ static func _kind(enemy: Enemy) -> String:
 
 
 func say(moment: String) -> void:
-	if _quiet > 0.0 or not CHAT.has(moment):
+	if _quiet > 0.0 or not (CHAT.has(moment) or TALK.has(moment)):
 		return
-	_quiet = CHAT_GAP
-	var line: Array = _pick(moment, CHAT[moment])
-	feed.append({"who": line[0], "text": line[1], "left": 5.0})
-	if feed.size() > 3:
+	_quiet = CHAT_GAP * (4.0 if moment == "idle" else 1.0)
+	_post(moment)
+	var span: Array = BURST.get(moment, [1, 1])
+	var wait := 0.0
+	for i in rng.randi_range(span[0], span[1]) - 1:
+		wait += rng.randf_range(0.18, 0.7)
+		_coming.append({"left": wait, "moment": moment})
+
+
+## 한 줄 올린다. 대개는 아무 시청자나 아무 말을 한다
+func _post(moment: String) -> void:
+	var line: Array
+	if CHAT.has(moment) and rng.randf() < PAIRED:
+		line = _pick(moment, CHAT[moment])
+	else:
+		var regulars: Array = OWNERS.keys() + ELDERS
+		var who: String = _pick("regulars", regulars) if rng.randf() < 0.25 else _pick("crowd", CROWD)
+		line = [who, _pick("talk:" + moment, TALK[moment])]
+	feed.append({"who": line[0], "text": line[1], "left": 6.0, "age": 0.0})
+	if feed.size() > ROWS:
 		feed.pop_front()
 
 
-func tick(delta: float, _game: Game) -> void:
+func tick(delta: float, game: Game) -> void:
 	_quiet = maxf(_quiet - delta, 0.0)
 	caption_time = maxf(caption_time - delta, 0.0)
 	if _later != "" and _quiet <= 0.0:
 		var now := _later
 		_later = ""
 		say(now)
+	for item in _coming.duplicate():
+		item["left"] -= delta
+		if item["left"] <= 0.0:
+			_coming.erase(item)
+			_post(item["moment"])
 	for line in feed.duplicate():
 		line["left"] -= delta
+		line["age"] += delta
 		if line["left"] <= 0.0:
 			feed.erase(line)
+	# 싸우는 동안에는 아무도 시키지 않아도 떠든다
+	var fighting := game != null and not game.enemies.is_empty()
+	var boss := fighting and game.enemies.any(func(e: Enemy) -> bool: return e.is_boss)
+	if boss and not _boss_seen:
+		say("boss")
+	_boss_seen = boss
+	viewers = maxf(viewers + rng.randf_range(-9.0, 10.0) * delta * (6.0 if fighting else 1.0), 300.0)
+	_chatter -= delta
+	if _chatter <= 0.0:
+		_chatter = rng.randf_range(1.3, 3.4) if fighting else rng.randf_range(4.0, 8.0)
+		_post("talk")
 
 
 func draw(hud: Hud, size: Vector2, chat: bool) -> void:
@@ -136,10 +195,19 @@ func draw(hud: Hud, size: Vector2, chat: bool) -> void:
 		hud._canvas.draw_string(hud.font, rect.position + Vector2(30, 33), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 1, 1, fade))
 	if not chat:
 		return
+	if feed.is_empty():
+		return
+	var low := size.y - 138.0
+	var top := low - feed.size() * 23.0
+	hud._canvas.draw_circle(Vector2(29, top - 5), 4.0, Color(1.0, 0.25, 0.25))
+	hud._canvas.draw_string_outline(hud.font, Vector2(39, top), "생방송  %d명 시청 중" % int(viewers), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.7))
+	hud._canvas.draw_string(hud.font, Vector2(39, top), "생방송  %d명 시청 중" % int(viewers), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.85, 0.9, 0.85))
 	for i in feed.size():
 		var line: Dictionary = feed[i]
 		var fade: float = minf(line["left"], 1.0)
-		var at := Vector2(24, size.y - 138 - (feed.size() - 1 - i) * 24)
+		# 새 채팅은 아래에서 밀고 올라온다
+		var rise := (1.0 - minf(feed[-1]["age"] * 7.0, 1.0)) * 23.0
+		var at := Vector2(24, low - (feed.size() - 1 - i) * 23.0 + rise)
 		var who := "%s  " % line["who"]
 		hud._canvas.draw_string_outline(hud.font, at, who + line["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.8 * fade))
 		hud._canvas.draw_string(hud.font, at, who, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(tone_of(line["who"]), fade))

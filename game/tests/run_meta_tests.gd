@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_home, _m_party, _m_versus]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_home, _m_party, _m_versus]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -260,10 +260,10 @@ func _m_recorder() -> void:
 	_check(save.data["totals"]["shard"] == 300 and not MetaRules.reset_recorder(save), "환급은 모은 양이 아니고, 비었으면 초기화 없음")
 
 
-# --- 모험가의 물건 25개 ---
+# --- 모험가의 물건 34개 ---
 
 func _m_keepsakes() -> void:
-	_check(Keepsakes.ALL.size() == 25, "물건 25개: %d" % Keepsakes.ALL.size())
+	_check(Keepsakes.ALL.size() == 34, "물건 34개: %d" % Keepsakes.ALL.size())
 	for id: String in Keepsakes.ALL:
 		_check(Texts.THANKS.has(Keepsakes.ALL[id]["giver"]), "주는 이: " + id)
 	# 얼굴 그림: 표정 7장이 모두 있고, 대사에 적은 표정이 실제로 있다
@@ -420,20 +420,123 @@ func _m_keepsakes() -> void:
 	var save := _fresh()
 	_check(not MetaRules.gift(save, "boden") and save.data["keepsakes"].is_empty(), "원두가 없으면 못 줌")
 	save.gain("beans", 30)
+	save.gain("beans", 200)
 	var given := 0
 	for who: String in Texts.THANKS:
-		if who == "bryn":
-			continue
 		while MetaRules.next_keepsake(save, who) != "":
 			given += int(MetaRules.gift(save, who))
-		_check(not MetaRules.gift(save, who), who + ": 다 준 뒤에는 원두를 쓰지 않음")
-	_check(given == 25 and save.data["keepsakes"].size() == 25 and save.data["money"]["beans"] == 5, "원두 25개로 25개: %d" % given)
-	save.gain("beans", 10)
-	for i in 8:
-		MetaRules.gift(save, "bryn")
-	_check(Companions.level(save, "bryn") == 4 and not MetaRules.gift(save, "bryn") and save.data["money"]["beans"] == 7, "브린: 원두 8개로 호감도 4, 그 뒤에는 받지 않음")
-	save.gain("fine_beans", 1)
-	_check(MetaRules.gift(save, "boden") and save.data["money"]["fine_beans"] == 0, "특급 원두는 친밀도")
+	_check(given == Keepsakes.ALL.size() and save.data["keepsakes"].size() == given and save.data["money"]["beans"] == 230 - given, "원두 하나에 소지품 하나: %d" % given)
+	for who: String in Texts.THANKS:
+		_check(Keepsakes.ALL.values().filter(func(k: Dictionary) -> bool: return k["giver"] == who).size() >= 3, who + ": 주는 소지품이 세 개 이상")
+	_check(not MetaRules.gift(save, "trader"), "상인은 다 준 뒤에는 받지 않음")
+	while MetaRules.gift(save, "bryn"):
+		pass
+	_check(Companions.level(save, "bryn") == Companions.MAX_LEVEL and Companions.points(save, "bryn") == Companions.most(), "브린: 호감도 10까지")
+	var kept: int = save.data["money"]["beans"]
+	save.gain("fine_beans", 2)
+	_check(not MetaRules.gift(save, "bryn", true) and not MetaRules.gift(save, "bryn") and save.data["money"]["beans"] == kept, "가득 차면 받지 않음")
+	var before := Companions.points(save, "boden")
+	_check(MetaRules.gift(save, "boden", true) and save.data["money"]["fine_beans"] == 1 and Companions.points(save, "boden") == before + MetaRules.FINE_GIFT, "특급 원두는 호감도 점수를 한꺼번에")
+
+
+# --- 훈장, 호감도의 영구 지원, 카페 ---
+
+func _m_honors() -> void:
+	var save := _fresh()
+	_check(Honors.next(save) == "trail_blue" and not Honors.wear(save, "trail", "trail_blue"), "아직 얻지 못한 꾸미기는 쓸 수 없음")
+	await _room(save)
+	run.state.heat = 9
+	run._close_book(true)
+	_check(run.state.record["honors"] == ["trail_blue", "purse", "lantern", "ring_compass", "spare_look"], "위험도 9로 이기면 훈장 다섯: %s" % [run.state.record["honors"]])
+	_check(Honors.wear(save, "trail", "trail_blue") and not Honors.wear(save, "ring", "trail_blue") and Honors.worn(save, "trail")["name"] == "푸른 항적", "얻은 꾸미기만, 제 자리에만")
+	await _room(_fresh())
+	var base_hp := game.hero.max_hp()
+	var plain := Loadout.new_run(_fresh(), 3)
+	var made := Loadout.new_run(save, 3)
+	_check(made.credits == plain.credits + 30 and made.pick_dice == plain.pick_dice + 1 and made.dice == plain.dice, "받은 강화만 듣는다")
+	save.data["totals"]["heat"] = 32
+	_check(Honors.next(save) == "" and Loadout.new_run(save, 3).dice == plain.dice + 1, "위험도 24의 강화")
+	await _room(save)
+	_near(game.hero.max_hp(), base_hp + 10.0, "단단한 채비: 최대 체력 10")
+	# 이긴 위험도가 낮으면 새로 받는 것이 없다
+	run.state.heat = 3
+	run._close_book(true)
+	_check(run.state.record["honors"].is_empty() and Honors.best(save) == 32, "기록은 내려가지 않음")
+
+	# 호감도: 오를수록 커지고 10에서 멈춘다
+	for who: String in Companions.AIDS:
+		var last := 0.0
+		for at in range(2, Companions.MAX_LEVEL + 1):
+			var power := Companions.aid_power(who, at)
+			_check(power > last or at == 3, "%s: 호감도 %d의 지원이 더 큼" % [who, at])
+			last = power
+			_check(not Companions.aid_text(who, at).contains("%s"), who + ": 글에 수가 들어감")
+		var full := _fresh()
+		full.data["helped"][who] = 9999
+		_check(Companions.level(full, who) == Companions.MAX_LEVEL, who + ": 유물을 골라도 10을 넘지 않음")
+		var state := Loadout.new_run(full, 5)
+		MetaRules.attach_ship_mods(full, state)
+		var aid: Dictionary = Companions.AIDS[who]
+		var got := state.mods.stat(aid["stat"], 1.0) - Loadout.new_run(_fresh(), 5).mods.stat(aid["stat"], 1.0)
+		_near(absf(got), last, who + ": 지원이 실제로 붙음", 0.001)
+	_check(Companions.perk(_with("helped", {"sirius": 9999}), "sirius") == 4, "상점의 혜택은 4까지")
+
+	# 카페: 한 잔, 한 상자. 다음 탐사 한 번에만
+	var cup := _fresh()
+	_check(not Cafe.order(cup, "brew", "latte"), "원두가 없으면 못 내림")
+	cup.gain("beans", 5)
+	cup.gain("part", 200)
+	_check(Cafe.order(cup, "brew", "latte") and not Cafe.order(cup, "brew", "mocha") and cup.data["money"]["beans"] == 3, "한 잔만")
+	_check(Cafe.order(cup, "kit", "wallet") and cup.data["money"]["part"] == 150, "보급품 하나")
+	await _room(cup)
+	_near(game.hero.max_hp(), base_hp + 15.0, "라테: 최대 체력 15")
+	_check(run.state.credits == plain.credits + 60 and cup.data["cafe"] == {"brew": "", "kit": ""}, "여비 봉투, 쓰고 나면 비움")
+	var again := RunState.from_dict(run.state.to_dict())
+	_check(not again.mods.of_source("brew").is_empty(), "이어하기에도 남음")
+	for kind: String in ["brew", "kit"]:
+		for id: String in Cafe.table(kind):
+			var rich := _fresh()
+			for money: String in Save.CURRENCIES:
+				rich.gain(money, 999)
+			_check(Cafe.order(rich, kind, id), "주문: " + id)
+			var state := Loadout.new_run(rich, 5)
+			_check(not state.mods.of_source(kind).is_empty(), "실림: " + id)
+	# 바꾸기를 되풀이해 불어나는 길이 없다
+	var worth := {"beans": 60.0, "fine_beans": 300.0, "part": 1.0, "floatstone": 200.0, "shard": 0.2, "antimatter": 900.0}
+	for item: Array in Cafe.TRADES:
+		var out := 0.0
+		var back := 0.0
+		for id: String in item[0]:
+			out += item[0][id] * worth[id]
+		for id: String in item[1]:
+			back += item[1][id] * worth[id]
+		_check(back <= out, "바꿀 때마다 손해거나 본전: %s" % [item])
+
+	# 새 소지품이 실제로 듣는가
+	await _keep("dried_grape", 1)
+	game.hero.hp = 30.0
+	_room_start()
+	_near(game.hero.hp, 35.0, "말린 포도알: 다친 채 들어서면 회복")
+	game.hero.hp = 90.0
+	_room_start()
+	_near(game.hero.hp, 90.0, "말린 포도알: 멀쩡하면 그대로")
+	await _keep("thorn_ring", 1)
+	var foe := _foe(Vector3(0, 0, 2))
+	var hp := foe.hp
+	_hurt(5.0)
+	_near(hp - foe.hp, 24.0, "가시 반지: 주변에 피해", 3.0)
+	await _keep("warden_whistle", 3)
+	_near(_hurt(20.0, ["trap"]), 4.0, "숲지기의 호각: 함정 피해", 1.0)
+	await _keep("wind_vane", 1)
+	var calm := game.mods.stat("damage", 100.0)
+	game.event("dash_end", {"pos": Vector3.ZERO, "from": Vector3.ZERO})
+	_near(game.mods.stat("damage", 100.0) - calm, 10.0, "작은 바람개비: 대쉬 뒤에 세짐")
+	await _keep("loose_fletching", 1)
+	_check(game.mods.stat("move_speed", 1.0) > 1.04 and game.mods.stat("dodge", 0.0) >= 0.04, "빠진 화살깃")
+	await _keep("herb_sachet", 1)
+	_near(game.mods.stat("fountain_heal", 1.0), 1.25, "향초 주머니")
+	await _keep("honey_drop", 1)
+	_near(game.mods.stat("room_heal", 0.0), 1.5, "꿀 사탕")
 
 
 # --- 장비 형태 4종 ---
@@ -1054,6 +1157,7 @@ func _m_stories() -> void:
 				if choice.has("hero"):
 					heroes[choice["hero"]] = true
 				await _tell_one(Regions.ALL.find(region), list.find(story), choice, what)
+	await _nothing_left()
 	_check(heroes.size() == 9, "아홉 모험가 모두 자기만의 선택이 하나씩: %d" % heroes.size())
 
 
@@ -1091,6 +1195,14 @@ func _tell_one(region: int, runs: int, choice: Dictionary, what: String) -> void
 	ui.hold = false
 	request["on_pick"].call(at)
 	_check(snap.call() != before, what + ": 무언가를 얻음")
+	# 글에 적힌 만큼 유물의 등급과 레벨이 오른다
+	for gift: Dictionary in (choice["give"] if choice["give"] is Array else [choice["give"]]):
+		if gift["type"] in ["rarity_up", "resonance"]:
+			var field := "rarity" if gift["type"] == "rarity_up" else "level"
+			var sum := 0
+			for entry in run.state.mods.of_source("relic"):
+				sum += int(entry[field])
+			_check(sum == (0 if field == "rarity" else 3) + mini(gift["amount"], 3), "%s: 유물의 %s가 오름 %d" % [what, field, sum])
 	var cost: Dictionary = choice.get("cost", {})
 	if cost.has("credits"):
 		_check(run.state.credits == 200 - cost["credits"], what + ": 값을 치름")
@@ -1102,6 +1214,18 @@ func _tell_one(region: int, runs: int, choice: Dictionary, what: String) -> void
 		run.enter(run._spec("story", 3))
 		game.hero.hp = float(cost["hp"])
 		_check(not _story_options()[at]["enabled"], what + ": 체력이 모자라면 고를 수 없음")
+
+
+## 오를 유물이 없으면 값을 치르기 전에 막는다
+func _nothing_left() -> void:
+	var save := _fresh()
+	save.data["stats"]["runs"] = 3
+	await _room(save, 3)
+	run.state.mods.attach("relic", "storm_attack", {"rarity": 2})
+	run.enter(run._spec("story", 3))
+	run.state.credits = 200
+	var options := _story_options()
+	_check(options.size() >= 3 and not options[1]["enabled"] and options[1]["note"].contains("등급을 올릴 유물이 없습니다"), "오를 유물이 없으면 고를 수 없음: %s" % [options.map(func(o: Dictionary) -> Array: return [o["title"], o["enabled"], o["note"]])])
 
 
 func _story_options() -> Array:
@@ -1323,7 +1447,7 @@ func _m_screens() -> void:
 		_press(&"pause")
 		await process_frame
 		_check(app.screens.current == null, title + ": Esc로 닫기")
-	_check(opened == spots.size() and opened == 17, "화면 17곳: %d" % opened)
+	_check(opened == spots.size() and opened == 19, "화면 19곳: %d" % opened)
 
 	# 마우스로 사기, 키보드로 사기
 	app.open_station("recorder")

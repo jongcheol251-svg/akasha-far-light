@@ -1363,7 +1363,7 @@ func _t_offers() -> void:
 	_check(rose == 4 and Companions.level(friend, "louis") == 4 and not "storm_legend" in Companions.locked(friend) and "tide_legend" in Companions.locked(friend), "유물 6개마다 호감도 1")
 	var mods := Mods.new()
 	Companions.attach_aids(friend, mods)
-	_check(mods.of_source("aid").size() == 1 and is_equal_approx(mods.stat("call_gain", 1.0), 1.12), "영구 지원")
+	_check(mods.of_source("aid").size() == 1 and is_equal_approx(mods.stat("call_gain", 1.0), 1.16), "영구 지원")
 	for who: String in Companions.AIDS:
 		_check(Companions.line_of(who) != "" and AidLines.ALL[who]["give"].size() == 4 and AidLines.ALL[who]["own"].size() == 3, "유물의 주인: " + who)
 		for at in [1, 2, 3, 4]:

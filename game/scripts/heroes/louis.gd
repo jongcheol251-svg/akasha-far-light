@@ -76,10 +76,18 @@ func gear_window() -> Array:
 	return [maxf(middle - half, 0.04), minf(middle + half, 0.41)]
 
 
+func _winding() -> bool:
+	return state == State.ATTACK and attack_step == 3 and state_time < attacks()[2]["windup"] and not _meshed
+
+
+func clock() -> Array:
+	return [state_time if _winding() else 0.0, gear_window()[0]]
+
+
 func _watch_gear() -> void:
 	var held := game.input.is_held(&"attack")
-	var winding: bool = state == State.ATTACK and attack_step == 3 and state_time < attacks()[2]["windup"] and not _meshed
-	_cue(state_time if winding else 0.0, gear_window()[0])
+	var winding := _winding()
+	_cue(clock()[0], clock()[1])
 	if winding:
 		if _was_held and not held and not _tried:
 			_tried = true
@@ -87,8 +95,11 @@ func _watch_gear() -> void:
 			if state_time >= span[0] and state_time <= span[1]:
 				# 맞물렸다: 기다리지 않고 곧바로 내려친다
 				_meshed = true
+				say("맞물림!", Color(1.0, 0.88, 0.4))
 				state_time = attacks()[2]["windup"] - 0.001
 				perfect()
+			else:
+				say("일찍 놓음" if state_time < span[0] else "늦게 놓음", Color(0.7, 0.72, 0.82))
 	else:
 		_tried = false
 	_was_held = held
@@ -325,13 +336,13 @@ func slots() -> Array[Dictionary]:
 	return out
 
 
-## 발밑의 톱니 막대
+## 몸을 두르는 톱니 고리. 바늘이 금빛 칸에 들어왔을 때 놓는다
 func near() -> Array[Dictionary]:
 	var full: float = attacks()[2]["windup"]
 	if state != State.ATTACK or attack_step != 3 or state_time >= full:
 		return []
 	var span := gear_window()
-	return [{"bar": state_time / full, "color": Color(1.0, 0.8, 0.4), "text": "밝은 칸에서 좌클릭 놓기", "window": [span[0] / full, span[1] / full]}]
+	return [{"ring": true, "missed": _tried and not _meshed, "bar": state_time / full, "color": Color(1.0, 0.8, 0.4), "text": "금빛 칸에서 좌클릭 놓기", "window": [span[0] / full, span[1] / full]}]
 
 
 func gauge() -> Dictionary:

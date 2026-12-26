@@ -11,6 +11,8 @@ var pressed: Dictionary = {}
 var cursor: Vector3 = Vector3.ZERO
 ## 시험용: Vector3를 넣으면 마우스 대신 사용
 var cursor_override: Variant = null
+## 연출이 나오는 동안 손을 떼고 있는 것으로 친다
+var mute: bool = false
 ## 게임패드의 두 스틱. 매 틱 read_pad가 읽는다
 var stick: Vector2 = Vector2.ZERO
 var aim: Vector2 = Vector2.ZERO
@@ -36,16 +38,16 @@ func handle(event: InputEvent) -> void:
 
 
 func is_held(action: StringName) -> bool:
-	return held.has(action)
+	return held.has(action) and not mute
 
 
 func was_pressed(action: StringName) -> bool:
-	return pressed.has(action)
+	return pressed.has(action) and not mute
 
 
 ## 누르고 있는 이동 방향(화면 기준, 길이 1 또는 0)
 func move_dir() -> Vector3:
-	if stick.length() > DEAD:
+	if stick.length() > DEAD and not mute:
 		return Vector3(stick.x, 0, stick.y).normalized()
 	var x := int(is_held(&"move_right")) - int(is_held(&"move_left"))
 	var z := int(is_held(&"move_down")) - int(is_held(&"move_up"))

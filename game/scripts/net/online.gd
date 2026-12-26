@@ -19,6 +19,12 @@ const SLACK_EVERY := 120
 const SLACK_MAX := 8
 const PACKET := 1100
 const SENT_MAX := 60
+## 쌓인 것이 이만큼(틱) 내내 남으면 쓸데없이 기다리는 것이니 줄인다. 줄이자마자 모자라면 갑절씩 오래 지켜보고, 오래 괜찮으면 도로 짧게 본다
+const CALM := 30
+const CALM_MAX := 60 * 30
+const CALM_BACK := 60 * 20
+## 방장이 손님의 입력이 쌓였는지 지켜보는 틱
+const QUEUE_WATCH := 20
 
 var app: App
 var link: Link
@@ -54,8 +60,16 @@ var _sent: Array = []
 var _seq: int = 1
 var _mark: Array = [0, 0]
 var _low: int = 1 << 20
+var _low_long: int = 1 << 20
 var _extra: int = 0
 var _still: int = 0
+## 지켜본 틱 수, 지켜볼 틱 수, 마지막으로 줄인 뒤와 마지막으로 모자란 뒤 지난 틱 수
+var _calm: int = 0
+var _calm_need: int = CALM
+var _cut_ago: int = CALM_MAX
+var _dry_ago: int = 0
+## 시험용: 끄면 늘 한 묶음을 남겨 두던 예전처럼 한다
+static var lean: bool = true
 var _truths: Array = []
 var _room: Dictionary = {}
 
@@ -116,8 +130,13 @@ func _reset() -> void:
 	_seq = 1
 	_mark = [0, 0]
 	_low = 1 << 20
+	_low_long = 1 << 20
 	_extra = 0
 	_still = 0
+	_calm = 0
+	_cut_ago = CALM_MAX
+	_dry_ago = 0
+	_calm_need = CALM
 	_room = {}
 	for table: Dictionary in [_skips, _saves, _loaded, _guests, _marks, _inbox]:
 		table.clear()
@@ -178,7 +197,7 @@ func _set_off(plan: Dictionary) -> void:
 	_time = 0
 	for item: Dictionary in roster:
 		if item["id"] != link.me:
-			_guests[item["id"]] = {"ack": 0, "got": 0, "queue": [], "last": PackedByteArray(), "silent": 0, "lag": 0.0, "sent": 0, "bulk": 0, "apart": false, "away": false, "least": 99, "trim": false}
+			_guests[item["id"]] = {"ack": 0, "got": 0, "queue": [], "last": PackedByteArray(), "silent": 0, "lag": 0.0, "sent": 0, "bulk": 0, "apart": false, "away": false, "seq": 0, "least": 99, "trim": false}
 	link.here("", Vector3.ZERO, 0.0)
 	app.screens.close()
 	app.depart()
@@ -186,9 +205,13 @@ func _set_off(plan: Dictionary) -> void:
 
 func open() -> void:
 	var state: RunState = null
+	# 모두 방장의 위험 항로 계약을 따른다
+	var pledged: Variant = null
+	if not roster.is_empty():
+		pledged = Contracts.sound(app.save.data["contracts"] if roster[0]["id"] == link.me else roster[0]["save"].get("contracts"))
 	for item: Dictionary in roster:
 		var save := app.save if item["id"] == link.me else incoming(item["save"])
-		var made := Loadout.new_run(save, _seed, item["hero"])
+		var made := Loadout.new_run(save, _seed, item["hero"], pledged)
 		made.kit.name = item["name"]
 		if state == null:
 			state = made
@@ -377,6 +400,7 @@ func _gone(id: int) -> void:
 ## 방장이 사라졌다. 받아 둔 데까지 계산하고, 거기까지 얻은 것을 가지고 돌아온다
 func _cut() -> void:
 	if step == Step.RUNNING and shared != null:
+		shared.sight.rest()
 		while _inbox.has(shared.count) and not shared.over and not shared.run.over:
 			_apply()
 		if not shared.run.over:
@@ -400,6 +424,9 @@ func _finish() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if step == Step.IDLE:
+		# 방장이 위험 항로 계약을 고치면 일행의 화면에도 곧바로 보인다
+		if link.hosting and Engine.get_physics_frames() % 10 == 0:
+			link.pledge(Contracts.sound(app.save.data["contracts"]))
 		return
 	link.pump()
 	_time += 1
@@ -449,21 +476,32 @@ func _my_input() -> PackedByteArray:
 
 func _host_tick() -> void:
 	if step == Step.RUNNING:
-		if _may_go():
-			_make()
+		var bytes := _make() if _may_go() else PackedByteArray()
+		# 계산은 몇 ms가 걸린다. 손님이 기다리지 않게 묶음부터 보낸다
+		_feed_all()
+		if not bytes.is_empty():
+			_step_run(bytes)
 		_present()
 		if shared.over or shared.run.over:
 			step = Step.ENDING
 			_time = 0
 			notice = ""
-	var all := true
+	else:
+		_feed_all()
+	if step == Step.ENDING:
+		var all := true
+		for id: int in _guests:
+			all = all and (_guests[id]["away"] or _guests[id]["ack"] >= _frames.size())
+		if all or _time > 60 * 15:
+			_finish()
+
+
+func _feed_all() -> void:
 	for id: int in _guests:
 		if not _guests[id]["away"]:
 			_guests[id]["silent"] += 1
 			_feed(id)
-			all = all and _guests[id]["ack"] >= _frames.size()
-	if step == Step.ENDING and (all or _time > 60 * 15):
-		_finish()
+	link.flush()
 
 
 ## 모두가 따라오고 있는가. 끊겼거나 많이 뒤처진 사람은 기다린다
@@ -484,11 +522,13 @@ func _may_go() -> bool:
 	return notice == "" and (stop_at < 0 or _frames.size() < stop_at)
 
 
-func _make() -> void:
+func _make() -> PackedByteArray:
 	var inputs: Array = []
+	var seqs := PackedByteArray()
 	for i in roster.size():
 		var id: int = roster[i]["id"]
 		inputs.append(_my_input() if id == link.me else _next_input(_guests[id]))
+		seqs.append(0 if id == link.me else int(_guests[id]["seq"]) & 255)
 	if _frames.size() % SLACK_EVERY == 0:
 		for id: int in _guests:
 			var guest: Dictionary = _guests[id]
@@ -496,10 +536,10 @@ func _make() -> void:
 			var want := clampi(roundi(guest["lag"]), 0, SLACK_MAX)
 			if who != null and not guest["away"] and absi(want - roundi(who.slack / SharedRun.DELTA)) >= 2:
 				_orders.append([number(id), "slack", want])
-	var bytes := encode(inputs, _orders)
+	var bytes := encode(inputs, _orders, seqs)
 	_orders.clear()
 	_frames.append(bytes)
-	_step_run(bytes)
+	return bytes
 
 
 ## 손님의 다음 입력. 아직 안 왔으면 누르고 있던 대로 두고, 밀렸으면 둘을 하나로 합친다
@@ -512,9 +552,9 @@ func _next_input(guest: Dictionary) -> PackedByteArray:
 		held.encode_u16(2, 0)
 		return held
 	var item: Array = queue.pop_front()
-	# 늘 남아 있는 만큼은 쓸데없이 늦는 것이다. 1초마다 하나씩 줄인다
+	# 늘 남아 있는 만큼은 쓸데없이 늦는 것이다. 지켜보다가 하나씩 줄인다
 	guest["least"] = mini(guest["least"], queue.size())
-	if _frames.size() % 60 == 0:
+	if _frames.size() % (QUEUE_WATCH if lean else 60) == 0:
 		guest["trim"] = guest["least"] > 0
 		guest["least"] = 99
 	if queue.size() > 5 or (guest["trim"] and not queue.is_empty()):
@@ -522,14 +562,18 @@ func _next_input(guest: Dictionary) -> PackedByteArray:
 		var more: Array = queue.pop_front()
 		var both: PackedByteArray = more[1].duplicate()
 		both.encode_u16(2, both.decode_u16(2) | (item[1] as PackedByteArray).decode_u16(2))
-		item = [more[0], both]
+		item = [more[0], both, more[2]]
 	guest["lag"] = lerpf(guest["lag"], _frames.size() - item[0], 0.05)
 	guest["last"] = item[1]
+	guest["seq"] = item[2]
 	return item[1]
 
 
 func _step_run(bytes: PackedByteArray) -> void:
-	shared.advance(decode(bytes))
+	var frame := decode(bytes)
+	if not link.hosting:
+		shared.sight.taken(frame["seqs"][shared.mine])
+	shared.advance(frame)
 	if shared.count == break_at:
 		shared.game.fight_rng.randi()
 		shared.game.me.hero.position += Vector3(0.4, 0, 0)
@@ -597,7 +641,7 @@ func _hear_input(id: int, data: PackedByteArray) -> void:
 	for i in data[8]:
 		if first + i > guest["got"]:
 			guest["got"] = first + i
-			guest["queue"].append([ack, data.slice(9 + i * PlayerInput.PACKED, 9 + (i + 1) * PlayerInput.PACKED)])
+			guest["queue"].append([ack, data.slice(9 + i * PlayerInput.PACKED, 9 + (i + 1) * PlayerInput.PACKED), first + i])
 	while guest["queue"].size() > SENT_MAX:
 		guest["queue"].pop_front()
 	var at := 9 + data[8] * PlayerInput.PACKED
@@ -616,7 +660,9 @@ func _hear_input(id: int, data: PackedByteArray) -> void:
 func _guest_tick() -> void:
 	if step == Step.RUNNING:
 		_seq += 1
-		_sent.append([_seq - 1, _my_input()])
+		var input := _my_input()
+		_sent.append([_seq - 1, input])
+		shared.sight.push(_seq - 1, input)
 		while _sent.size() > SENT_MAX:
 			_sent.pop_front()
 		if not _room.is_empty():
@@ -625,6 +671,9 @@ func _guest_tick() -> void:
 			_top += 1
 		var ahead := _top - shared.count
 		var turns := _pace(ahead)
+		# 누른 것부터 보낸다. 계산을 마칠 때까지 기다리면 그만큼 늦는다
+		_tell(turns)
+		link.flush()
 		for i in turns:
 			if step != Step.RUNNING or shared.over or shared.run.over:
 				break
@@ -638,24 +687,52 @@ func _guest_tick() -> void:
 			step = Step.ENDING
 			_time = 0
 			notice = ""
-	_tell()
+		else:
+			shared.sight.show()
+	else:
+		_tell()
 	if step == Step.ENDING and _time > 60 * 2:
 		_finish()
 
 
 ## 이번에 몇 틱을 계산할까. 도착이 들쭉날쭉한 만큼만 묶음을 쌓아 두고, 남아돌면 조금씩 앞당긴다
 func _pace(ahead: int) -> int:
+	_cut_ago += 1
+	_dry_ago += 1
 	if ahead <= 0:
-		_low = 0
+		if _cut_ago < 60:
+			_calm_need = mini(_calm_need * 2, CALM_MAX)
+		_cut_ago = CALM_MAX
+		_dry_ago = 0
+		_extra = 0
+		_calm = 0
+		_low = 1 << 20
+		_low_long = 1 << 20
 		return 0
 	if ahead > 30:
 		return mini(ahead - 4, 12)
+	if _dry_ago >= CALM_BACK:
+		_dry_ago = 0
+		_calm_need = maxi(_calm_need >> 1, CALM)
 	_low = mini(_low, ahead - 1)
-	if _time % 90 == 0:
-		_extra = maxi(_low - 1, 0)
+	_low_long = mini(_low_long, ahead - 1)
+	_calm += 1
+	# 하나만 남기고 넘치는 것은 곧바로, 마지막 하나는 이 연결에서 없어도 되는지 더 지켜보고 줄인다
+	if _time % (CALM if lean else 90) == 0:
+		if _extra == 0:
+			_extra = maxi(_low - 1, 0)
 		_low = 1 << 20
-	if _extra > 0 and ahead > 1 and _time % 6 == 0:
+	if _calm >= _calm_need:
+		if lean and _extra == 0 and _low_long == 1:
+			_extra = 1
+			_cut_ago = 0
+		_low_long = 1 << 20
+		_calm = 0
+	if _extra > 0 and ahead > 1 and _time % (3 if _extra > 4 else 6) == 0:
 		_extra -= 1
+		_low = 1 << 20
+		_low_long = 1 << 20
+		_calm = 0
 		return 2
 	return 1
 
@@ -702,12 +779,13 @@ func _hear_frames(data: PackedByteArray) -> void:
 		at += 2 + size
 
 
-func _tell() -> void:
+## soon: 이번 틱에 곧 계산할 묶음 수
+func _tell(soon: int = 0) -> void:
 	var out := PackedByteArray()
 	out.resize(9)
 	while _inbox.has(_top):
 		_top += 1
-	out.encode_u32(0, _top if shared == null else shared.count)
+	out.encode_u32(0, _top if shared == null else shared.count + soon)
 	out.encode_u32(4, _sent[0][0] if not _sent.is_empty() else _seq)
 	out[8] = _sent.size()
 	for item: Array in _sent:
@@ -743,6 +821,7 @@ func _arrived() -> void:
 
 ## 손님: 그 구역의 처음부터 다시 계산한다
 func _rebuild() -> void:
+	shared.sight.rest()
 	var from := _room
 	_room = {}
 	var saves := {}
@@ -793,12 +872,14 @@ func _present() -> void:
 
 
 # --- 묶음의 모양 ---
-# [사람 수][일이 있으면 1][사람마다의 입력 10바이트][일]. 놓친 묶음이 있어도 저마다 풀 수 있게 앞 묶음에 기대지 않는다
+# [사람 수][일이 있으면 1][사람마다의 입력 10바이트][사람마다 그 입력의 번호 1바이트][일]. 놓친 묶음이 있어도 저마다 풀 수 있게 앞 묶음에 기대지 않는다
 
-static func encode(inputs: Array, orders: Array) -> PackedByteArray:
+static func encode(inputs: Array, orders: Array, seqs: PackedByteArray = PackedByteArray()) -> PackedByteArray:
 	var out := PackedByteArray([inputs.size(), 0])
 	for i in inputs.size():
 		out.append_array(inputs[i])
+	for i in inputs.size():
+		out.append(seqs[i] if i < seqs.size() else 0)
 	if not orders.is_empty():
 		out[1] = 1
 		out.append_array(var_to_bytes(orders))
@@ -811,5 +892,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	for i in bytes[0]:
 		inputs.append(bytes.slice(at, at + PlayerInput.PACKED))
 		at += PlayerInput.PACKED
+	var seqs := bytes.slice(at, at + bytes[0])
+	at += bytes[0]
 	var orders: Variant = bytes_to_var(bytes.slice(at)) if bytes[1] == 1 else []
-	return {"inputs": inputs, "orders": orders if orders is Array else []}
+	return {"inputs": inputs, "seqs": seqs, "orders": orders if orders is Array else []}

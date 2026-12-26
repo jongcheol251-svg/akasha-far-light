@@ -134,6 +134,14 @@ func _strike_began(data: Dictionary) -> void:
 	if not drawn:
 		_throw(data)
 		return
+	super(data)
+	if attack_step == 3 and has("baekha_second"):
+		_join()
+
+
+func _show_swing(data: Dictionary) -> void:
+	if not drawn:
+		return
 	var reach := _m("attack_range", data["range"])
 	var angle := _m("attack_angle", data["angle"])
 	# 칼날의 궤적 바깥으로 푸른 검기가 한 겹 더 지나간다
@@ -141,8 +149,6 @@ func _strike_began(data: Dictionary) -> void:
 	game.feedback.slash(position + facing * 0.25, facing, 2 if attack_step == 1 else 1, reach * 0.78, angle * 0.8, Color(0.75, 0.85, 1.0))
 	if attack_step == 3:
 		game.feedback.bloom("storm", position + facing * 1.6, 1.8, EDGE)
-		if has("baekha_second"):
-			_join()
 
 
 func _strike(data: Dictionary) -> void:

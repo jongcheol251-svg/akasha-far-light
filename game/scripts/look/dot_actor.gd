@@ -45,6 +45,29 @@ func setup(new_actor: Actor, new_body: Node3D, sheet: String) -> void:
 	show_dots(true)
 
 
+## 지금 보이는 그림 그대로의 사본. 쓰러지는 연출이 쓴다(원래 적은 곧 지워진다)
+func shot() -> Dictionary:
+	return {"sheet": _sheet, "pick": _mat.get_shader_parameter("pick"), "at": actor.global_position, "scale": body.scale, "middle": _middle}
+
+
+static func ghost(info: Dictionary) -> DotActor:
+	var out := DotActor.new()
+	out._mat = ShaderMaterial.new()
+	out._mat.shader = load("res://scripts/look/dot_actor.gdshader")
+	out.material_override = out._mat
+	out.cast_shadow = SHADOW_CASTING_SETTING_OFF
+	out.mesh = QuadMesh.new()
+	out.top_level = true
+	out.use_sheet(info["sheet"])
+	out._mat.set_shader_parameter("pick", info["pick"])
+	out._mat.set_shader_parameter("nudge", 1.2)
+	return out
+
+
+func tune(title: String, value: Variant) -> void:
+	_mat.set_shader_parameter(title, value)
+
+
 ## 움직이지 않는 인물 한 명
 static func still(sheet: String) -> DotActor:
 	var out := DotActor.new()

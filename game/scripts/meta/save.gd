@@ -40,7 +40,7 @@ static func defaults() -> Dictionary:
 		"forms": {"lisha_basic": 1}, "form": "lisha_basic", "form_by": {},
 		# 다음에 출발할 모험가, 이야기 구역마다 마지막에 고른 것
 		"hero": "lisha", "choices": {},
-		"contracts": {}, "works": {}, "bonds": {}, "deeds": {}, "helped": {}, "crew": {}, "requests": {}, "reserve": "", "early_pact": "", "early_offer": [], "goals": {}, "seen": {}, "album": {"foes": {}, "relics": {}}, "voyage": {"seen": 0, "reached": 0, "source": 0},
+		"contracts": {}, "looks": {"trail": "", "ring": ""}, "cafe": {"brew": "", "kit": ""}, "works": {}, "bonds": {}, "deeds": {}, "helped": {}, "crew": {}, "requests": {}, "reserve": "", "early_pact": "", "early_offer": [], "goals": {}, "seen": {}, "album": {"foes": {}, "relics": {}}, "voyage": {"seen": 0, "reached": 0, "source": 0},
 		# 받은 보스 첫 보상: "인물:지역:위험도"
 		"boss_first": {},
 		"run": null}

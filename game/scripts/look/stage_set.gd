@@ -96,10 +96,8 @@ static func dusk(back: Color, ambient: Color, fog: Color) -> Environment:
 # --- 만들기 ---
 
 func _box(size: Vector3, at: Vector3, m: Material, turn: float = 0.0, parent: Node3D = null) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
 	var node := MeshInstance3D.new()
-	node.mesh = mesh
+	node.mesh = Forms.block(size)
 	node.material_override = m
 	node.position = at
 	node.rotation.y = turn
@@ -107,16 +105,22 @@ func _box(size: Vector3, at: Vector3, m: Material, turn: float = 0.0, parent: No
 	return node
 
 
-## 바닥에서 bottom만큼 위에 놓인 원기둥. 각이 지게 만들어 도트와 어울린다
-func _drum(parent: Node3D, radius: float, high: float, bottom: float, m: Material, sides: int = 10, top: float = -1.0) -> MeshInstance3D:
-	var mesh := CylinderMesh.new()
-	mesh.bottom_radius = radius
-	mesh.top_radius = radius if top < 0.0 else top
-	mesh.height = high
-	mesh.radial_segments = sides
-	mesh.rings = 1
+## 만들어 둔 모양 하나를 놓는다
+func _form(mesh: Mesh, at: Vector3, size: Vector3, m: Material, turn: float = 0.0, parent: Node3D = null) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
+	node.material_override = m
+	node.position = at
+	node.rotation.y = turn
+	node.scale = size
+	(parent if parent != null else self).add_child(node)
+	return node
+
+
+## 바닥에서 bottom만큼 위에 놓인 원기둥. 여섯 모 이하는 각을 살리고, 그보다 많으면 둥글게 만든다
+func _drum(parent: Node3D, radius: float, high: float, bottom: float, m: Material, sides: int = 10, top: float = -1.0) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = Forms.drum(radius, radius if top < 0.0 else top, high, sides if sides <= 6 else maxi(sides, 20))
 	node.material_override = m
 	node.position.y = bottom + high * 0.5
 	parent.add_child(node)
@@ -135,15 +139,40 @@ static func bright(m: StandardMaterial3D, tint: Color) -> StandardMaterial3D:
 
 ## 재질마다 모아 두었다가 _flush에서 한꺼번에 그리는 상자. 나무와 건물처럼 많은 것에 쓴다
 func _pile(size: Vector3, at: Vector3, m: Material, turn: float = 0.0, lean: float = 0.0) -> void:
-	if not _piles.has(m):
-		_piles[m] = [] as Array[Transform3D]
-	(_piles[m] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean) * Basis.from_scale(size), at))
+	_heap(Forms.unit_block(size), Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean) * Basis.from_scale(size), at), m)
+
+
+## 같은 모양과 재질끼리 모아 두었다가 _flush에서 한꺼번에 그린다. shade가 거짓이면 그림자를 만들지 않는다
+func _heap(mesh: Mesh, place: Transform3D, m: Material, shade: bool = true) -> void:
+	var key := [mesh, m, shade]
+	if not _piles.has(key):
+		_piles[key] = [] as Array[Transform3D]
+	(_piles[key] as Array[Transform3D]).append(place)
+
+
+static func _put(at: Vector3, size: Vector3, turn: float = 0.0, lean: float = 0.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean) * Basis.from_scale(size), at)
 
 
 func _flush(parent: Node3D = null) -> void:
-	for m: Material in _piles:
-		(parent if parent != null else self).add_child(RoomView._many(_piles[m], m))
+	for key: Array in _piles:
+		(parent if parent != null else self).add_child(_crowd(_piles[key], key[0], key[1], key[2]))
 	_piles.clear()
+
+
+static func _crowd(places: Array[Transform3D], mesh: Mesh, m: Material, shade: bool = true) -> MultiMeshInstance3D:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = places.size()
+	for i in places.size():
+		multi.set_instance_transform(i, places[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multi
+	node.material_override = m
+	if not shade:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 ## 테두리 모양의 얇은 바닥
@@ -371,6 +400,38 @@ static func painted(color: Color, seed_value: int) -> StandardMaterial3D:
 	return _mats[key]
 
 
+## 세로로 결이 난 재질: 나무껍질과 깎아지른 바위. stretch가 클수록 결이 촘촘하다
+static func _grain(base: Color, deep: Color, seed_value: int, stretch: int, tile: float) -> StandardMaterial3D:
+	var maker := FastNoiseLite.new()
+	maker.seed = seed_value
+	maker.frequency = 0.03
+	maker.fractal_octaves = 4
+	var size := 128
+	var spots := maker.get_seamless_image(size, size)
+	var color := Image.create_empty(size, size, false, Image.FORMAT_RGB8)
+	var height := Image.create_empty(size, size, false, Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var v := spots.get_pixel((x * stretch) % size, y).r
+			# 색은 다섯 단계로 끊어 도트처럼 보이게 한다
+			color.set_pixel(x, y, deep.lerp(base, roundf(smoothstep(0.25, 0.72, v) * 5.0) / 5.0))
+			height.set_pixel(x, y, Color(v, v, v))
+	height.bump_map_to_normal_map(3.4)
+	color.generate_mipmaps()
+	height.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(color)
+	m.normal_enabled = true
+	m.normal_texture = ImageTexture.create_from_image(height)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
+	m.roughness = 0.85
+	m.metallic_specular = 0.2
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / tile
+	return m
+
+
 ## 풀밭과 모래: 세 가지 색이 얼룩진 도트. 8m마다 되풀이된다
 static func _soil(a: Color, b: Color, c: Color, seed_value: int) -> StandardMaterial3D:
 	var maker := FastNoiseLite.new()
@@ -407,3 +468,14 @@ static func noise() -> ImageTexture:
 		image.generate_mipmaps()
 		_noise = ImageTexture.create_from_image(image)
 	return _noise
+
+
+## 포도처럼 알이 뭉친 작은 송이. at은 꼭지의 자리
+func _grapes(at: Vector3, size: float) -> void:
+	var count := 0
+	for layer: Array in [[5, 0.12, 0.0], [4, 0.095, -0.09], [3, 0.06, -0.17], [1, 0.0, -0.24]]:
+		for i in int(layer[0]):
+			var way := i * TAU / float(layer[0]) + float(layer[2]) * 8.0
+			var paint := light(Color(0.66, 0.36, 0.95), 0.7) if count % 4 == 0 else flat(Color(0.46, 0.2, 0.66))
+			_heap(Forms.blob(0, 0.0, 10), _put(at + Vector3(cos(way) * float(layer[1]), layer[2], sin(way) * float(layer[1])) * size, Vector3.ONE * 0.068 * size), paint)
+			count += 1

@@ -391,6 +391,29 @@ func _draw_gauge(rect: Rect2, gauge: Dictionary) -> void:
 
 
 ## 내 모험가의 발밑과 둘레: 남은 화살, 재장전 막대, 지금 고를 수 있는 것
+## 톱니 고리: 위에서 시계 방향으로 바늘이 돌고, 금빛 이가 난 칸이 맞물리는 자리
+func _draw_gear(at: Vector2, item: Dictionary) -> void:
+	const FAR := 62.0
+	var from := -PI * 0.5
+	var now: float = clampf(item["bar"], 0.0, 1.0)
+	var span: Array = item["window"]
+	var here: bool = now >= span[0] and now <= span[1]
+	var dull: bool = item["missed"]
+	_canvas.draw_arc(at, FAR, 0.0, TAU, 64, Color(0.01, 0.015, 0.06, 0.75), 15.0, true)
+	_canvas.draw_arc(at, FAR, from, from + TAU * now, 64, Color(0.45, 0.8, 1.0, 0.85) if not dull else Color(0.5, 0.52, 0.6, 0.7), 5.0, true)
+	var gold := Color(1.0, 0.95, 0.6) if here and not dull else Color(1.0, 0.76, 0.28, 0.85)
+	_canvas.draw_arc(at, FAR, from + TAU * span[0], from + TAU * span[1], 32, gold, 11.0 if here else 8.0, true)
+	for i in 24:
+		var way := from + TAU * (i + 0.5) / 24.0
+		var side := Vector2(cos(way), sin(way))
+		var inside: bool = (i + 0.5) / 24.0 >= span[0] and (i + 0.5) / 24.0 <= span[1]
+		_canvas.draw_line(at + side * (FAR + 6.0), at + side * (FAR + (17.0 if inside and here else 12.0)), gold if inside else Color(0.5, 0.56, 0.72, 0.7), 6.0, true)
+	var hand := Vector2(cos(from + TAU * now), sin(from + TAU * now))
+	_canvas.draw_line(at + hand * (FAR - 15.0), at + hand * (FAR + 15.0), Color.WHITE, 4.0, true)
+	if not dull:
+		_text(at + Vector2(0, FAR + 38.0), item["text"], 15 if not here else 17, gold.lightened(0.2))
+
+
 func _draw_near() -> void:
 	var hero := game.me.hero
 	if hero.dead or game.host is Home:
@@ -405,6 +428,8 @@ func _draw_near() -> void:
 				var cell := Rect2(left + i * (each + 3.0), at.y, each, 7)
 				var lit: bool = i < item["value"]
 				_canvas.draw_rect(cell, item["tints"][i] if lit and i < item["tints"].size() else Color(1, 1, 1, 0.14))
+		elif item.has("ring"):
+			_draw_gear(_screen_pos(hero.position + Vector3(0, 0.8, 0)), item)
 		else:
 			var bar := Rect2(at.x - 52, at.y, 104, 8)
 			_canvas.draw_rect(bar.grow(3.0), Color(0.01, 0.015, 0.06, 0.8))

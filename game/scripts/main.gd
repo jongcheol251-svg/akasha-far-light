@@ -47,6 +47,8 @@ var rings: Array[ShockRing] = []
 var host: RoomHost = null
 ## 인터넷으로 함께하는 탐사(net/shared_run.gd). 있으면 한 틱씩 그쪽이 부르고, 멈춤과 선택 화면은 내 화면에만 있다
 var net: SharedRun = null
+## 손님의 화면에서 내 모험가를 앞서 보여 주는 만큼(net/foresight.gd). 카메라도 따라간다
+var lead: Vector3 = Vector3.ZERO
 var mods: Mods:
 	get:
 		return seat.mods
@@ -196,6 +198,22 @@ func _clear_field() -> void:
 	turns.reset()
 	feedback.reset()
 	sfx.stop_all()
+
+
+## 적이 남긴 공격(탄, 고리, 장판, 바닥의 예고)을 모두 지운다
+func clear_hostile() -> void:
+	for shot in projectiles:
+		shot.queue_free()
+	projectiles.clear()
+	for ring in rings:
+		ring.queue_free()
+	rings.clear()
+	for zone: Zone in zones.duplicate():
+		if zone.spec.get("lisha", false):
+			zones.erase(zone)
+			zone.queue_free()
+	for who in seats:
+		who.late.clear()
 
 
 ## host가 새 구역을 연다. layout: half, cut, pillars, color, start
@@ -550,7 +568,7 @@ func _tick(delta: float) -> void:
 	_tick_phase(delta)
 	take(me)
 	feedback.tick(delta)
-	camera_rig.tick(delta, hero.position)
+	camera_rig.tick(delta, hero.position + lead)
 	for who in seats:
 		who.focus = who.focus.lerp(who.hero.position, 1.0 - exp(-delta / Balance.CAMERA_LAG))
 

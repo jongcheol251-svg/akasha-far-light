@@ -4,32 +4,34 @@ extends RefCounted
 
 
 ## hero: 함께할 때 고른 모험가. 아직 합류하지 않은 모험가도 고를 수 있다
-static func new_run(save: Save, seed_value: int, hero: String = "") -> RunState:
+## contracts: 함께할 때 모두가 따르는 방장의 계약
+static func new_run(save: Save, seed_value: int, hero: String = "", contracts: Variant = null) -> RunState:
 	var state := RunState.new()
 	state.kit.save = save
 	state.hero = hero if hero != "" else (save.data["hero"] if save.data["hero"] in MetaRules.heroes(save) else "lisha")
 	state.start(seed_value)
 	var data := save.data
+	var pledged: Dictionary = contracts if contracts is Dictionary else data["contracts"]
 	# 계약 '정기 점검'은 기록기를 아래 줄부터 끈다
 	var rows := 12
-	for id: String in data["contracts"]:
+	for id: String in pledged:
 		if Contracts.ALL.has(id):
-			rows -= int(Contracts.ALL[id].get("disable_rows", 0)) * int(data["contracts"][id])
+			rows -= int(Contracts.ALL[id].get("disable_rows", 0)) * int(pledged[id])
 	for id: String in data["recorder"]:
 		if data["recorder"][id] > 0 and RecorderData.ALL.has(id) and is_on(save, id) and RecorderData.ALL[id]["row"] <= rows:
 			state.mods.attach("recorder", id, {"level": data["recorder"][id]})
-	var form: String = data["form"]
-	if hero != "" and not (Heroes.FORMS.has(form) and Heroes.FORMS[form]["hero"] == hero):
-		form = data["form_by"].get(hero, Heroes.ALL[hero]["forms"][0])
+	var form := MetaRules.form_of(save, state.hero)
 	if Heroes.FORMS.has(form) and Heroes.FORMS[form]["hero"] == state.hero:
 		state.mods.attach("form", form, {"level": data["forms"].get(form, 1 if hero == "" else int(Heroes.FORMS[form]["base"]))})
-	for id: String in data["contracts"]:
-		var level: int = data["contracts"][id]
+	for id: String in pledged:
+		var level := int(pledged[id])
 		if level > 0 and Contracts.ALL.has(id):
 			state.mods.attach("contract", id, {"level": level})
 			for i in level:
 				state.heat += int(Contracts.ALL[id]["heat"][i])
 	put_keepsake(save, state)
+	Honors.attach(save, state.mods)
+	Cafe.load_out(save, state)
 	state.credits += int(state.mods.stat("start_credits", 0.0))
 	state.revives = int(state.mods.stat("start_revives", 0.0))
 	state.revives_max = state.revives

@@ -49,6 +49,11 @@ static func _owned(state: RunState, line: String) -> Array[Dictionary]:
 
 
 ## 레벨을 올릴 수 있는 유물
+## 등급을 더 올릴 수 있는 유물
+static func raisable(state: RunState) -> Array[Dictionary]:
+	return state.mods.of_source("relic").filter(func(e: Dictionary) -> bool: return e["rarity"] < 2 and e["data"].get("tier", 1) == 1 and e["data"]["line"] != "far")
+
+
 static func levelable(state: RunState) -> Array[Dictionary]:
 	return _owned(state, "").filter(func(e: Dictionary) -> bool: return e["data"].get("levels", true))
 

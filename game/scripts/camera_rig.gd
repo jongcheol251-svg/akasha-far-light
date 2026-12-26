@@ -20,6 +20,20 @@ func ask(new_wide: float, new_pull: Vector3) -> void:
 	_ask_pull = new_pull
 
 
+## 연출이 카메라를 붙잡는다. let_go까지 요청이 이어진 것으로 친다(그리는 속도가 느려도 흔들리지 않는다)
+var held: bool = false
+
+
+func hold(new_wide: float, new_pull: Vector3) -> void:
+	held = true
+	ask(new_wide, new_pull)
+
+
+func let_go() -> void:
+	held = false
+	ask(1.0, Vector3.ZERO)
+
+
 func setup() -> void:
 	camera = Camera3D.new()
 	camera.fov = Balance.CAMERA_FOV
@@ -43,7 +57,7 @@ func reset(target: Vector3) -> void:
 	focus = target
 	wide = 1.0
 	pull = Vector3.ZERO
-	ask(1.0, Vector3.ZERO)
+	let_go()
 	shake_time = 0.0
 	shake_strength = 0.0
 	camera.position = focus + offset()
@@ -61,8 +75,9 @@ func shake(strength: float, time: float) -> void:
 
 func tick(delta: float, target: Vector3) -> void:
 	wide = lerpf(wide, _ask_wide, 1.0 - exp(-delta * 2.5))
-	pull = pull.lerp(_ask_pull, 1.0 - exp(-delta * 2.5))
-	ask(1.0, Vector3.ZERO)
+	pull = pull.lerp(_ask_pull, 1.0 - exp(-delta * (4.0 if held else 2.5)))
+	if not held:
+		ask(1.0, Vector3.ZERO)
 	focus = focus.lerp(target + pull, 1.0 - exp(-delta / Balance.CAMERA_LAG))
 	var jitter := Vector3.ZERO
 	if shake_time > 0.0:

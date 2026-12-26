@@ -66,7 +66,7 @@ const ALL := {
 		"stats": [{"stat": "repair", "mul": 2.0}]},
 	"bryn_harvest": {"hero": "bryn", "name": "가시 수확", "desc": "가시가 박힌 적이 쓰러지면 체력을 1.5 회복합니다.", "flags": ["bryn_harvest"]},
 	"bryn_wall": {"hero": "bryn", "name": "가시 울타리", "desc": "공격을 막아 내면 주변의 적을 모두 밀어내고 가시를 심습니다.", "flags": ["bryn_wall"]},
-	"bryn_many": {"hero": "bryn", "name": "갈라진 덩굴", "desc": "덩굴이 적을 3명까지 한꺼번에 겁니다.", "flags": ["bryn_many"]},
+	"bryn_many": {"hero": "bryn", "name": "갈라진 덩굴", "desc": "덩굴이 세 갈래로 갈라져 서로 다른 적에게 날아갑니다. 적이 하나면 여러 갈래가 함께 걸려 그만큼 더 아픕니다.", "flags": ["bryn_many"]},
 	"bryn_bloom": {"hero": "bryn", "name": "만개", "desc": "덩굴로 날아가 닿은 자리에서 가시꽃이 피어 16의 피해를 줍니다.", "flags": ["bryn_bloom"]},
 	"bryn_long": {"hero": "bryn", "name": "오래된 낙인", "desc": "낙인이 50% 오래 이어지고, 열매도 20% 자주 먹을 수 있습니다.",
 		"stats": [{"stat": "e_duration", "add": 0.5}, {"stat": "e_cooldown", "add": -0.2}]},

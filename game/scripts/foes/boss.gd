@@ -14,6 +14,14 @@ var shifting: float = 0.0
 var wards: Array[Enemy] = []
 ## 함께할 때 부하를 부를 때까지 남은 시간
 var _help_left: float = -1.0
+## 다음 막대로 넘어가며 각성하는 동안 남은 시간. 그동안 무적이고, 방 가운데로 돌아가 모습을 바꾼다
+var awaken: float = 0.0
+var _awake_spec: Dictionary = {}
+var _awake_from: Vector3 = Vector3.ZERO
+
+## 각성: 가운데로 돌아가는 시간, 모습이 바뀐 뒤 다시 싸우기까지
+const AWAKE_HOME := 1.2
+const AWAKE_REST := 1.3
 
 
 func build() -> void:
@@ -55,6 +63,10 @@ func tick(delta: float) -> void:
 		shifting = maxf(shifting - delta, 0.0)
 		wards = wards.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.dead)
 		targetable = shifting <= Balance.EPS and wards.is_empty()
+	if awaken > 0.0:
+		tick_flash(delta)
+		_tick_awaken(delta)
+		return
 	_tick_help(delta)
 	super.tick(delta)
 
@@ -134,11 +146,52 @@ func _shift(spec: Dictionary) -> void:
 	if spec.has("attacks") and spec["attacks"][0] is int:
 		_use(spec["attacks"])
 	speed *= spec.get("speed_mul", 1.0)
+	if spec.has("awaken"):
+		_begin_awaken(spec)
 	if spec.has("summon"):
 		var called := call_around(spec["summon"]) if spec.get("around", false) else call_in(spec["summon"])
 		if spec.get("invuln", false):
 			wards = called
 	game.event_world("boss_phase", {"target": self, "phase": next_phase, "bar": bar, "pos": position})
+
+
+func _begin_awaken(spec: Dictionary) -> void:
+	awaken = spec["awaken"]
+	shifting = awaken
+	_awake_spec = spec
+	_awake_from = position
+	stun = 0.0
+	stagger = 0.0
+	knock_time = 0.0
+	game.clear_hostile()
+	for enemy in game.enemies:
+		if enemy.caller == self and not enemy.dead:
+			enemy.dead = true
+			enemy.visible = false
+	if AwakenScene.wanted():
+		AwakenScene.play(game, self, awaken)
+
+
+## 가운데로 돌아가 떠오르고, 빛이 모였다가 터지며 새 모습이 된다
+func _tick_awaken(delta: float) -> void:
+	var total: float = _awake_spec["awaken"]
+	var before := awaken
+	awaken = maxf(awaken - delta, 0.0)
+	var gone := total - awaken
+	var home := game.terrain.push_out(Arena.floor.center if Arena.floor != null else Vector3.ZERO, radius)
+	position = _awake_from.lerp(Vector3(home.x, position.y, home.z), smoothstep(0.0, AWAKE_HOME, gone))
+	body.rotation.y = lerp_angle(body.rotation.y, 0.0, minf(delta * 6.0, 1.0))
+	body.position.y = 0.9 * smoothstep(AWAKE_HOME * 0.6, AWAKE_HOME * 1.6, gone) * smoothstep(0.0, 0.5, awaken)
+	if before > AWAKE_REST and awaken <= AWAKE_REST:
+		data = data.duplicate()
+		data["sheet"] = _awake_spec.get("sheet", kind)
+		start_flash(Color.WHITE, 0.35)
+		game.feedback.plainly(game.feedback.shockwave.bind(position, 8.0, Color(1.0, 0.85, 0.45)))
+		game.feedback.shake(0.6, 0.6)
+		game.sfx.play("shock")
+	if awaken <= 0.0:
+		body.position.y = 0.0
+		cooldown = 0.5
 
 
 ## 방 둘레에 고르게 부른다

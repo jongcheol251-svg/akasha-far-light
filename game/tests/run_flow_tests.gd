@@ -890,6 +890,31 @@ func _t_companions() -> void:
 	_check(ui.asked.size() == before + 1 and ui.asked[-1]["title"] == "시리우스 상점", "두 번째부터는 바로 상점")
 	ui.asked[-1]["reroll"].call()
 	_check(ui.asked[-1]["body"] == Texts.LOAN[0] and ui.asked[-1]["who"] == "sirius", "설명을 첫 쪽부터 다시 듣기")
+	# 창에는 시리우스가 나와 말을 걸고, 오래 고민하면 재촉과 외상 권유로 바뀐다
+	run._sell("시리우스 상점", stock)
+	var shown: Dictionary = ui.asked[-1]
+	_check(shown["who"] == "sirius" and shown["note"].contains("크레딧") and not shown["chatter"]["calm"].is_empty(), "상점의 시리우스가 말을 검")
+	_check(shown["chatter"]["late"].size() == ShopLines.HURRY.size() + ShopLines.LOAN.size() and shown["chatter"]["late"][1] in ShopLines.LOAN, "오래 고민하면 재촉과 외상 권유")
+	run.state.debt = 10
+	run._sell("시리우스 상점", stock)
+	_check(ui.asked[-1]["chatter"]["late"].size() == ShopLines.HURRY.size(), "외상이 있으면 권하지 않음")
+	run.state.debt = 0
+	run._sell("자동 판매기", stock)
+	_check(not ui.asked[-1].has("who"), "판매기는 말하지 않음")
+	for pool: Array in [ShopLines.HELLO, ShopLines.THANKS, ShopLines.DEBT, ShopLines.POOR, ShopLines.CHAT, ShopLines.HURRY, ShopLines.LOAN, ShopLines.OWN_HELLO, ShopLines.OWN_THANKS, ShopLines.OWN_DEBT, ShopLines.OWN_POOR, ShopLines.OWN_CHAT, ShopLines.OWN_HURRY, ShopLines.OWN_LOAN]:
+		for line: Array in pool:
+			_check(Portraits.face("sirius", line[0]) != null, "상점에서의 표정: " + line[0])
+	# 시리우스로 플레이하면 주인 없는 구조물만 있고, 혼잣말이 나온다
+	_check(not run._keeper_away(), "리샤의 상점에는 시리우스가 있음")
+	run.state.kits[0].hero = "sirius"
+	run.state.hero = "sirius"
+	run._add_merchant(Vector3.ZERO, false)
+	var stand: Prop = _props("shop")[-1]
+	_check(stand.label == "시리우스 상점" and stand.sub == "주인은 지금 탐사 중" and stand.data["away"], "주인 없는 시리우스 상점")
+	run._sell("시리우스 상점", stock)
+	_check(ui.asked[-1]["body"] in (ShopLines.OWN_HELLO + ShopLines.OWN_POOR).map(func(l: Array) -> String: return l[1]), "시리우스만의 혼잣말")
+	run.state.kits[0].hero = "lisha"
+	run.state.hero = "lisha"
 	for item: Array in [[0, "shop", 0], [0, "rest", 1], [1, "shop", 1], [1, "rest", 2], [2, "shop", 2], [2, "rest", 3]]:
 		run.state.region = item[0]
 		run.state.room = run._spec(item[1], 5)
@@ -1221,6 +1246,60 @@ func _t_ends() -> void:
 	await _finish_fight()
 	_secs(1.2)
 	_check(results == [true] and run.save.data["stats"]["wins"] == 1 and run.save.data["money"]["antimatter"] == 1, "빛의 근원을 이기면 승리, 첫 보상")
+	await _finale()
+
+
+## 빛의 근원의 각성과, 보스가 쓰러지는 장면이 나오는 동안의 규칙
+func _finale() -> void:
+	await _start(2, null, _save("fall"))
+	var ended: Array = []
+	run.run_over.connect(func(won: bool) -> void: ended.append(won))
+	RunDirector.fall_time = 1.0
+	run._open_region(Regions.LAST)
+	run.enter(run._spec("boss", 5))
+	for i in 60 * 20:
+		if game.enemies.any(func(e: Enemy) -> bool: return e.is_boss):
+			break
+		_step()
+	var boss := game.enemies.filter(func(e: Enemy) -> bool: return e.is_boss)[0] as Boss
+	game.lisha.invuln = 99.0
+	boss.position += Vector3(5.0, 0, 3.0)
+	for i in 60 * 30:
+		if boss.awaken > 0.0:
+			break
+		game.combat.apply(boss, 9999.0, "shock", game.lisha.position, game.lisha)
+		_step()
+	_check(boss.bar == 1 and boss.awaken > 3.0 and not boss.targetable and boss.data.get("sheet", "") != "light_awake", "첫 막대를 비우면 각성을 시작하고 그동안 맞지 않음")
+	_check(game.projectiles.is_empty() and game.rings.is_empty() and game.zones.all(func(z: Zone) -> bool: return not z.spec.get("lisha", false)), "각성하면 남긴 공격이 사라짐")
+	var full := boss.hp
+	game.combat.apply(boss, 9999.0, "shock", game.lisha.position, game.lisha)
+	_check(boss.hp == full, "각성하는 동안 피해를 받지 않음")
+	_secs(1.4)
+	_check(Shapes.flat_distance(boss.position, game.terrain.push_out(Arena.floor.center, boss.radius)) < 0.2, "가운데로 돌아감: %s" % boss.position)
+	_secs(3.3)
+	_check(boss.awaken <= 0.0 and boss.targetable and boss.data["sheet"] == "light_awake" and DotSheets.ALL.has("light_awake"), "새 모습으로 다시 싸움")
+	_secs(2.0)
+	for i in 60 * 30:
+		if boss.dead:
+			break
+		boss.shifting = 0.0
+		boss.targetable = true
+		game.combat.apply(boss, 9999.0, "shock", game.lisha.position, game.lisha)
+		_step()
+	_step()
+	_check(run._falling > 0.5 and ended.is_empty() and game.phase == Game.Phase.READY, "쓰러지는 장면 동안은 아직 끝나지 않음")
+	_check(game.projectiles.is_empty() and game.rings.is_empty() and game.zones.is_empty() and game.enemies.all(func(e: Enemy) -> bool: return e.dead), "보스가 남긴 공격과 장판이 모두 사라짐")
+	game.lisha.invuln = 0.0
+	run._falling = 1.0
+	var hp := game.lisha.hp
+	var at := game.lisha.position
+	game.input.held[&"move_left"] = true
+	_secs(0.5)
+	_check(game.lisha.hp == hp and game.input.mute and Shapes.flat_distance(game.lisha.position, at) < 0.3, "장면 동안 손을 떼고 지켜봄")
+	_secs(1.8)
+	game.input.held.clear()
+	_check(ended == [true] and not game.input.mute, "장면이 끝나면 승리: %s" % [ended])
+	RunDirector.fall_time = -1.0
 
 
 func _t_repro() -> void:

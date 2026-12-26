@@ -27,6 +27,8 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		data["pull"] = mods.stat("rift_pull", 0.0) > 0.0
 		if mods.stat("rift_chill", 0.0) > 0.0:
 			data["status"] = {"id": "chill", "power": 0.0}
+	if data["line"] == "debt":
+		data["color"] = RelicFx.FIST
 	if slot == "magic":
 		time += mods.stat("magic_time", 0.0)
 		data["seek"] = data.get("seek", false) or mods.stat("magic_seek", 0.0) > 0.0

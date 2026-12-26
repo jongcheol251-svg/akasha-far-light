@@ -128,3 +128,14 @@
 
 ### 치명타
 치명타의 배율은 능력치 창(C), 유물 카드 아래의 풀이, 기술에 커서를 올렸을 때 나온다. 터지면 적 위에 '치명타! 34'가 금빛으로 뜬다.
+
+## 대화창의 초상화 (2026-12-27) [확정: 제작자 지시]
+| 본 것 | 배운 것 | 우리 화면 |
+|---|---|---|
+| [비주얼 노벨 100편을 해 본 개발자의 조언](https://arimiadev.com/i-played-over-100-visual-novels-in-one-month-and-heres-my-advice-to-devs/) | 그림이 글 상자의 윗선에서 딱 잘리면 어색하다 | 초상화의 아래가 대화창 안까지 내려온다 |
+| [비주얼 노벨 화면의 구조](https://forums.fuwanovel.moe/blogs/entry/4226-ui-design-%E2%80%93-an-anatomy-of-visual-novels/), [그림 크기 안내](https://nongine.app/blog/visual-novel-sprite-sizes-and-resolution-guide) | 반투명한 글 상자가 몸의 아래를 덮는다 | 몸의 아래가 창의 바탕색으로 스며들며 사라진다(`face_fade.gdshader`) |
+
+뒤의 원과 별 무늬는 두 겹이 서로 반대로 천천히 돈다. 하데스의 초상화가 정확히 어떻게 놓이는지는 확인하지 못했다.
+
+- 루이의 발밑 막대는 몸을 두르는 고리로 바뀌었다. 바늘이 금빛 칸에 왔을 때 놓으면 '맞물림!'이 뜬다. 기술 설명에도 때를 맞추면 무엇이 좋은지 적었다.
+- 등급이 끝까지 오른 소지품에는 전투 수 대신 **MAX**가 뜬다.

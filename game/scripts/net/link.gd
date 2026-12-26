@@ -48,6 +48,8 @@ static var servers: Array = [["stun.cloudflare.com", 3478], ["stun.l.google.com"
 ## 시험용: 보내는 것을 늦추고(초) 잃어버린다(0~1)
 static var lag: float = 0.0
 static var loss: float = 0.0
+## 시험용: 늦는 시간이 들쭉날쭉한 폭(초)
+static var shake: float = 0.0
 static var spray_ports: Array = [1024, 65535]
 
 var mode: Mode = Mode.OFF
@@ -209,6 +211,17 @@ func pick(hero: String) -> void:
 			_share()
 	else:
 		_say(_host_peer, ["pick", hero])
+
+
+## 방장의 위험 항로 계약을 일행에게 알린다. 바뀌면 준비는 풀린다
+func pledge(contracts: Dictionary) -> void:
+	if not hosting or party.contracts == contracts:
+		return
+	party.contracts = contracts.duplicate()
+	if not playing:
+		for member in party.members:
+			member["ready"] = false
+	_share()
 
 
 func set_ready(value: bool) -> void:
@@ -921,7 +934,7 @@ func _push(peer: ENetPacketPeer, channel: int, data: PackedByteArray, flags: int
 	if lag > 0.0 or loss > 0.0:
 		if flags != ENetPacketPeer.FLAG_RELIABLE and randf() < loss:
 			return
-		_late.append([lag, peer, channel, data, flags])
+		_late.append([lag + (randf() * shake if flags != ENetPacketPeer.FLAG_RELIABLE else 0.0), peer, channel, data, flags])
 	elif peer.is_active():
 		peer.send(channel, data, flags)
 

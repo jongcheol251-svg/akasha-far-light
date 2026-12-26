@@ -27,6 +27,8 @@ func build() -> void:
 	var text := "선물은 모두 전했습니다" if money == "" else "%s 1개 선물하기" % Save.CURRENCIES[money]
 	var button := add_button(text, _gift.bind(who))
 	button.disabled = money == "" or save.data["money"][money] < 1
+	if Companions.AIDS.has(who):
+		add_button("특급 원두 1개 선물하기 (호감도 점수 +%d)" % MetaRules.FINE_GIFT, _gift.bind(who, true)).disabled = not MetaRules.can_gift_fine(save, who) or save.data["money"]["fine_beans"] < 1
 	add_button("닫기", close)
 	for child in box.get_children():
 		if child is Label:
@@ -38,18 +40,18 @@ func _bond(who: String) -> void:
 	var level := Companions.level(app.save, who)
 	add_label("호감도 %s" % ("●".repeat(level) + "○".repeat(Companions.MAX_LEVEL - level)), 20, Color(1.0, 0.65, 0.7))
 	if level >= 2:
-		add_label(Companions.opened(who, 4 if level >= 4 else 2), 16, Chart.SOFT)
+		add_label("영구 지원 '%s': %s" % [Companions.AIDS[who]["name"], Companions.aid_text(who, level)], 16, Chart.SOFT)
 	if level < Companions.MAX_LEVEL:
-		add_label("다음: %s" % Companions.opened(who, level + 1), 16, MetaScreen.DIM)
+		add_label("다음(점수 %d / %d): %s" % [Companions.points(app.save, who), Companions.STEPS[level], Companions.opened(who, level + 1)], 16, MetaScreen.DIM)
 		add_label("선물하거나, 탐사에서 %s의 유물을 고르면 호감도가 오릅니다." % Texts.NAMES[who], 15, MetaScreen.DIM)
 
 
 ## 호감도에 따라 상점과 계약에서 할 수 있는 일
 func _companion(who: String) -> void:
 	var save := app.save
-	var level := Companions.level(save, who)
+	var level := Companions.perk(save, who)
 	add_label("지금: %s" % Companions.PERKS[who][level], 17, Chart.SOFT)
-	if level < Companions.MAX_LEVEL:
+	if level < Companions.PERKS[who].size() - 1:
 		add_label("다음: %s" % Companions.PERKS[who][level + 1], 17, MetaScreen.DIM)
 		add_label(Companions.DEEDS[who], 15, MetaScreen.DIM)
 	_request(who)
@@ -109,10 +111,10 @@ static func _story(to: App, who: String) -> void:
 		_back(to, who), to.screens.ask, "함께 가기")
 
 
-func _gift(who: String) -> void:
+func _gift(who: String, fine: bool = false) -> void:
 	var save := app.save
-	var item := MetaRules.next_keepsake(save, who)
-	if not MetaRules.gift(save, who):
+	var item := MetaRules.next_keepsake(save, who) if not fine else ""
+	if not MetaRules.gift(save, who, fine):
 		return
 	save.write()
 	received = Keepsakes.ALL[item]["name"] if item != "" else ""

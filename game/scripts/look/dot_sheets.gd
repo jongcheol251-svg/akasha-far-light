@@ -55,6 +55,7 @@ const ALL := {
 	"devourer": {"cell": Vector2i(72, 104), "middle": 0.906, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"mote": {"cell": Vector2i(52, 68), "middle": 0.552, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"light_source": {"cell": Vector2i(172, 208), "middle": 1.576, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
+	"light_awake": {"cell": Vector2i(228, 280), "middle": 2.128, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"linker": {"cell": Vector2i(60, 88), "middle": 0.788, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"miner": {"cell": Vector2i(68, 80), "middle": 0.591, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"satellite": {"cell": Vector2i(92, 108), "middle": 0.749, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},

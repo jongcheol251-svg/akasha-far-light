@@ -107,11 +107,26 @@ static func buy_form(save: Save, id: String) -> bool:
 	return true
 
 
+## 함께할 때 고른 모험가는 혼자일 때 고른 사람과 다를 수 있다. 그 모험가의 것으로 따로 적어 둔다
 static func equip_form(save: Save, id: String) -> bool:
 	if form_level(save, id) <= 0:
 		return false
-	save.data["form"] = id
+	if Heroes.FORMS[id]["hero"] == save.data["hero"]:
+		save.data["form"] = id
+	else:
+		save.data["form_by"][Heroes.FORMS[id]["hero"]] = id
 	return true
+
+
+## 이 모험가가 쓸 장비 형태
+static func form_of(save: Save, hero: String) -> String:
+	return save.data["form"] if hero == save.data["hero"] else save.data["form_by"].get(hero, Heroes.ALL[hero]["forms"][0])
+
+
+## 처음 형태는 값 없이 쓴다
+static func open_first(save: Save, hero: String) -> void:
+	var first: String = Heroes.ALL[hero]["forms"][0]
+	save.data["forms"][first] = maxi(form_level(save, first), int(Heroes.FORMS[first]["base"]))
 
 
 ## 지금 출발할 수 있는 모험가. 리샤는 처음부터, 나머지는 의뢰서를 받아 합류한 뒤에
@@ -129,9 +144,8 @@ static func pick_hero(save: Save, id: String) -> bool:
 		return false
 	save.data["form_by"][save.data["hero"]] = save.data["form"]
 	save.data["hero"] = id
-	var first: String = Heroes.ALL[id]["forms"][0]
-	save.data["forms"][first] = maxi(form_level(save, first), int(Heroes.FORMS[first]["base"]))
-	save.data["form"] = save.data["form_by"].get(id, first)
+	open_first(save, id)
+	save.data["form"] = save.data["form_by"].get(id, Heroes.ALL[id]["forms"][0])
 	return true
 
 
@@ -158,12 +172,7 @@ static func set_contract(save: Save, id: String, level: int) -> bool:
 
 
 static func heat(save: Save) -> int:
-	var sum := 0
-	for id: String in save.data["contracts"]:
-		if Contracts.ALL.has(id):
-			for i in mini(int(save.data["contracts"][id]), Contracts.ALL[id]["heat"].size()):
-				sum += int(Contracts.ALL[id]["heat"][i])
-	return sum
+	return Contracts.heat_of(save.data["contracts"])
 
 
 # --- 물건과 선물 ---
@@ -176,18 +185,19 @@ static func next_keepsake(save: Save, who: String) -> String:
 	return ""
 
 
-## 원두 하나로 물건을 받고, 다 받은 뒤에는 특급 원두로 친밀도만 올린다(최대 물건 수 + 5)
+## 원두 하나로 물건을 받고, 다 받은 뒤에도 호감도가 가득 찰 때까지 선물할 수 있다. 흑령회 상인은 물건만 준다
 static func gift_kind(save: Save, who: String) -> String:
-	if next_keepsake(save, who) != "":
-		return "beans"
-	if who == "bryn":
-		return "beans" if Companions.points(save, who) < Companions.MAX_LEVEL * Companions.POINTS else ""
-	var items := Keepsakes.ALL.values().filter(func(k: Dictionary) -> bool: return k["giver"] == who).size()
-	return "fine_beans" if int(save.data["bonds"].get(who, 0)) < items + 5 else ""
+	return "beans" if next_keepsake(save, who) != "" or (Companions.AIDS.has(who) and Companions.points(save, who) < Companions.most()) else ""
 
 
 ## 선물한다. 했으면 true. 받은 물건은 next_keepsake를 먼저 읽어 알 수 있다
-static func gift(save: Save, who: String) -> bool:
+## fine이면 특급 원두: 물건은 받지 않고 호감도가 FINE_GIFT만큼 오른다
+static func gift(save: Save, who: String, fine: bool = false) -> bool:
+	if fine:
+		if not can_gift_fine(save, who) or not save.spend("fine_beans", 1):
+			return false
+		save.data["bonds"][who] = int(save.data["bonds"].get(who, 0)) + FINE_GIFT
+		return true
 	var money := gift_kind(save, who)
 	if money == "":
 		return false
@@ -200,11 +210,24 @@ static func gift(save: Save, who: String) -> bool:
 	return true
 
 
+const FINE_GIFT := 4
+
+
+static func can_gift_fine(save: Save, who: String) -> bool:
+	return Companions.AIDS.has(who) and Companions.points(save, who) < Companions.most()
+
+
 static func equip_keepsake(save: Save, id: String) -> bool:
 	if id != "" and not save.data["keepsakes"].has(id):
 		return false
 	save.data["keepsake"] = id
 	return true
+
+
+## 다음 등급까지의 전투 수. 끝까지 올랐으면 더 세지 않는다
+static func rank_text(item: Dictionary) -> String:
+	var level := int(item.get("level", 1))
+	return "MAX" if level > Keepsakes.RANK_BATTLES.size() else "전투 %d/%d" % [int(item.get("battles", 0)), Keepsakes.RANK_BATTLES[level - 1]]
 
 
 static func rank_for(battles: int) -> int:
@@ -255,6 +278,7 @@ static func attach_ship_mods(save: Save, state: RunState) -> void:
 	state.mods.detach_source("works")
 	state.mods.detach_source("assist")
 	Companions.attach_aids(save, state.mods)
+	Honors.attach(save, state.mods)
 	var works := Works.mod_data(save)
 	var extra_hp := int(state.used.get("works_hp", 0))
 	if extra_hp > 0:
@@ -283,6 +307,7 @@ static func finish_run(save: Save, state: RunState, won: bool) -> void:
 	for line: String in state.record.get("lines", []):
 		lines[line] = true
 	if won:
+		state.record["honors"] = Honors.gained(int(totals.get("heat", 0)), state.heat)
 		totals["heat"] = maxi(int(totals.get("heat", 0)), state.heat)
 		for entry in state.mods.of_source("form"):
 			totals.get_or_add("forms_won", {})[entry["id"]] = true
@@ -309,7 +334,7 @@ static func standard_progress(path: String = "user://standard.json", hero: Strin
 	data["keepsake"] = "worn_strap"
 	# 25번 탐사하며 고른 유물: 아홉 명 모두 호감도 3
 	for who: String in Portraits.OWN:
-		data["helped"][who] = 3 * Companions.POINTS * Companions.HELP_EACH
+		data["helped"][who] = Companions.STEPS[2] * Companions.HELP_EACH
 	data["forms"] = {"lisha_basic": int(Heroes.FORMS["lisha_basic"]["base"]) + 3}
 	data["form"] = "lisha_basic"
 	if hero != "lisha":

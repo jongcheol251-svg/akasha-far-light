@@ -14,6 +14,7 @@ const ROOMS := [[Rect2(-7, -15, 14, 7), Color(0.3, 0.8, 1.0)], [Rect2(-14.6, -4.
 var _contents: Node3D = null
 var _sign: int = 0
 var _star: Node3D = null
+var _globe: Node3D = null
 var _core: Node3D = null
 var _clock: float = 0.0
 var _count: int = 0
@@ -66,6 +67,8 @@ func _process(delta: float) -> void:
 	if _star != null:
 		_star.rotation.y = _clock * 0.35
 		_star.position.y = 1.95 + sin(_clock * 1.1) * 0.06
+	if is_instance_valid(_globe):
+		_globe.rotation.y = _clock * 0.6
 	if _core != null:
 		_core.rotation.y = _clock * 0.8
 		_core.scale = Vector3.ONE * (1.0 + sin(_clock * 2.4) * 0.04)
@@ -186,11 +189,13 @@ func _lounge() -> void:
 	_pile(Vector3(2.8, 0.1, 1.4), Vector3(10.4, 0.55, 0.4), painted(Color(0.5, 0.34, 0.25), 63))
 	_pile(Vector3(2.2, 0.5, 0.9), Vector3(10.4, 0.25, 0.4), frame())
 	for i in 4:
-		_pile(Vector3(0.16, 0.2, 0.16), Vector3(9.5 + i * 0.6, 0.7, 0.2 + (i % 2) * 0.4), flat(Color(0.86, 0.84, 0.8)))
+		_heap(Forms.lathe("cup", PackedVector2Array([Vector2(0, 0), Vector2(0.6, 0), Vector2(0.9, 0.3), Vector2(1.0, 1.0), Vector2(0.85, 1.0), Vector2(0.75, 0.6), Vector2(0, 0.6)]), 14), _put(Vector3(9.5 + i * 0.6, 0.6, 0.2 + (i % 2) * 0.4), Vector3(0.1, 0.19, 0.1)), flat(Color(0.86, 0.84, 0.8)))
 	# 화분, 주방, 방송 자리
 	_pile(Vector3(2.2, 0.5, 0.7), Vector3(6.2, 0.25, 4.45), painted(Color(0.42, 0.29, 0.22), 62))
-	for i in 9:
-		_pile(Vector3.ONE * (0.3 + (i % 3) * 0.08), Vector3(5.35 + i * 0.21, 0.66 + (i % 2) * 0.2, 4.4 + (i % 3) * 0.1), flat([Color(0.2, 0.46, 0.28), Color(0.3, 0.56, 0.3), Color(0.5, 0.3, 0.62)][i % 3]), i)
+	for i in 7:
+		_heap(Forms.leaves(i % 3, 46, 0.42), _put(Vector3(5.35 + i * 0.28, 0.7 + (i % 2) * 0.16, 4.42), Vector3.ONE * (0.27 + (i % 3) * 0.05), i), Forms.foliage([Color(0.2, 0.46, 0.24), Color(0.3, 0.56, 0.28)][i % 2]))
+	for i in 3:
+		_grapes(Vector3(5.6 + i * 0.6, 0.72, 4.76), 1.0)
 	_pile(Vector3(3.6, 0.8, 0.8), Vector3(9.7, 0.4, 4.4), frame())
 	_pile(Vector3(3.7, 0.08, 0.9), Vector3(9.7, 0.84, 4.4), flat(Color(0.8, 0.78, 0.74)))
 	for i in 2:
@@ -232,7 +237,7 @@ func _engine() -> void:
 
 func _signature() -> int:
 	var data := save.data
-	return hash([data["recorder"], data["forms"], data["form"], data["keepsakes"].keys(), data["keepsake"], data["works"], data["goals"], data["contracts"], data["stats"]["wins"], data["album"]["foes"].size(), data["album"]["relics"].size()])
+	return hash([data["recorder"], data["forms"], data["form"], data["keepsakes"].keys(), data["keepsake"], data["works"], data["goals"], data["contracts"], data["totals"].get("heat", 0), data["cafe"], data["stats"]["wins"], data["album"]["foes"].size(), data["album"]["relics"].size()])
 
 
 ## 꾸밈의 단계(0~4): 공사와 기록기를 많이 할수록 배 전체가 화려해진다
@@ -258,6 +263,7 @@ func _fill() -> void:
 	_corridor(level)
 	_fill_star()
 	_fill_contracts()
+	_fill_honors()
 	_fill_forms()
 	_fill_shelves()
 	_fill_goals()
@@ -330,6 +336,47 @@ func _fill_contracts() -> void:
 		_pile(Vector3(0.26, 0.2, 0.05), Vector3(4.96 + (i % 5) * 0.42, 0.68 + (i / 5) * 0.36, -11.4), light(RED, 2.4) if i < heat else flat(Color(0.2, 0.09, 0.11) if open else Color(0.1, 0.1, 0.13)))
 
 
+## 현황판의 화면(호감도만큼 막대가 자란다)과 훈장으로 얻은 전시물, 준비해 둔 커피
+func _fill_honors() -> void:
+	_pile(Vector3(1.2, 0.7, 0.5), Vector3(3.8, 0.35, -14.5), frame())
+	_pile(Vector3(1.5, 1.0, 0.1), Vector3(3.8, 1.35, -14.7), flat(DARK))
+	_pile(Vector3(1.4, 0.05, 0.12), Vector3(3.8, 1.86, -14.7), light(COOL, 1.6))
+	var column := 0
+	for who: String in Companions.AIDS:
+		var tall := 0.08 + Companions.level(save, who) * 0.068
+		_pile(Vector3(0.1, tall, 0.05), Vector3(3.22 + column * 0.145, 0.96 + tall * 0.5, -14.62), light(Portraits.color(who), 1.6))
+		column += 1
+	if Honors.has(save, "lantern"):
+		for i in 4:
+			_pile(Vector3(0.8 - i * 0.14, 0.5, 0.8 - i * 0.14), Vector3(-3.9, 0.25 + i * 0.5, -14.4), flat(Color(0.86, 0.87, 0.95) if i % 2 == 0 else Color(0.2, 0.32, 0.62)), i * 0.0)
+		_pile(Vector3(0.4, 0.4, 0.4), Vector3(-3.9, 2.25, -14.4), light(Color(0.6, 0.85, 1.0), 3.0), PI * 0.25)
+		_pile(Vector3(0.62, 0.1, 0.62), Vector3(-3.9, 2.5, -14.4), flat(Color(0.2, 0.32, 0.62)))
+	if Honors.has(save, "sphere"):
+		_pile(Vector3(0.7, 0.5, 0.7), Vector3(-7.2, 0.25, -8.2), frame())
+		_globe = Node3D.new()
+		_globe.position = Vector3(-7.2, 1.15, -8.2)
+		_contents.add_child(_globe)
+		for i in 3:
+			var ring := TorusMesh.new()
+			ring.outer_radius = 0.52 - i * 0.07
+			ring.inner_radius = ring.outer_radius - 0.035
+			var node := Shapes.instance(ring, light(Color(0.82, 0.88, 1.0), 0.9))
+			node.rotation = Vector3(i * 1.05, 0, 0.5 + i * 0.7)
+			_globe.add_child(node)
+		_box(Vector3.ONE * 0.2, Vector3.ZERO, light(GOLD, 2.0), 0.7, _globe)
+	if Honors.has(save, "ring_origin"):
+		for i in 4:
+			_pile(Vector3(1.5 if i % 2 == 0 else 0.9, 0.1, 0.1), Vector3(0, 3.0, -15.6), light(GOLD, 2.6), 0.0, 0.0)
+		for i in 5:
+			_pile(Vector3(0.12, 1.5 - absf(i - 2.0) * 0.55, 0.1), Vector3((i - 2) * 0.16, 3.0, -15.6), light(GOLD, 2.4))
+	if save.data["cafe"].get("brew", "") != "":
+		_pile(Vector3(0.2, 0.24, 0.2), Vector3(10.6, 1.0, 4.2), flat(Color(0.9, 0.88, 0.84)))
+		_pile(Vector3(0.15, 0.03, 0.15), Vector3(10.6, 1.13, 4.2), flat(Color(0.3, 0.17, 0.1)))
+	if save.data["cafe"].get("kit", "") != "":
+		_pile(Vector3(0.5, 0.36, 0.4), Vector3(11.1, 1.06, 4.4), painted(Color(0.5, 0.34, 0.25), 63))
+		_pile(Vector3(0.52, 0.06, 0.1), Vector3(11.1, 1.1, 4.4), light(GOLD, 0.9))
+
+
 ## 무기 벽: 모험가 아홉 명의 장비 형태 서른여섯 칸. 연 것만 걸리고, 강화할수록 길고 밝아진다
 func _fill_forms() -> void:
 	var column := 0
@@ -361,7 +408,7 @@ func _fill_forms() -> void:
 func _fill_shelves() -> void:
 	var i := 0
 	for id: String in Keepsakes.ALL:
-		var at := Vector3(5.5 + (i % 9) * 0.42, 0.34 + (2 - i / 9) * 0.56, -4.3)
+		var at := Vector3(5.4 + (i % 12) * 0.33, 0.34 + (2 - i / 12) * 0.56, -4.3)
 		i += 1
 		if not save.data["keepsakes"].has(id):
 			continue
@@ -514,10 +561,8 @@ static func console(color: Color, big: bool) -> Node3D:
 	return root
 
 
-static func _cube(size: Vector3) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return mesh
+static func _cube(size: Vector3) -> Mesh:
+	return Forms.block(size)
 
 
 static func hull() -> StandardMaterial3D:

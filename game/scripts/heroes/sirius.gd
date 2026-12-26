@@ -72,10 +72,13 @@ func attacks() -> Array:
 	]
 
 
+func first_step() -> int:
+	return 3 if claim_time > 0.0 else super()
+
+
 func _start(action: StringName) -> void:
 	if action == &"attack" and claim_time > 0.0:
 		_claiming = true
-		combo_next = 3
 		if is_instance_valid(claim_from) and not claim_from.dead:
 			game.input.cursor = claim_from.position
 	super(action)

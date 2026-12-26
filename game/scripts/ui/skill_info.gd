@@ -19,6 +19,8 @@ const GAUGES := {
 	"robin": ["정령의 호의", "불, 물, 바람의 정령을 번갈아 부르면 오르고, 모든 피해가 늘어납니다.", "마지막 화살은 샐러맨더(불), 운디네의 물결(우클릭)은 운디네(물), 실프의 바람(Q)은 실프(바람)를 부릅니다. 앞서 부른 정령과 다른 정령을 부르면 오르고, 같은 정령을 이어 부르면 조금 내려갑니다. 많을수록 모든 피해가 늘어나며, 일제 사격(E)을 쓰면 절반이 됩니다."],
 	"florain": ["향초 가방", "맞힌 자리에 돋은 향초를 주우면 찹니다. 세 개로 E 요리를 합니다.", "매운맛(붉은색)은 불 피해, 단맛(노란색)은 회복, 쓴맛(풀색)은 약화가 됩니다. '불'은 아지랑이로 공격을 흘리면 오르고, 높을수록 요리가 강해집니다."],
 }
+## 박자를 맞추면 생기는 추가 효과(Heroes의 timing)를 어느 기술의 설명에 붙이는가
+const TIMING := {"lisha": "guard", "boden": "guard", "sirius": "guard", "bryn": "e", "baekha": "q", "rubelia": "q", "louis": "attack", "robin": "attack", "florain": "e"}
 ## 붙어 있는 것을 보여 주는 차례와 이름
 const SOURCES := {"relic": "", "upgrade": "개조 부품", "form": "장비 형태", "pact": "계약", "vending": "자동 판매기", "keepsake": "소지품", "recorder": "항해 기록기"}
 ## 수치 이름과 사건이 어느 기술의 것인가
@@ -56,6 +58,8 @@ static func of(hero: Hero, slot: String) -> Dictionary:
 	var say: String = DASH if slot == "dash" else (CALL if slot == "call" else Heroes.ALL[hero.id]["skills"][at][3])
 	if slot == "call" and not mods.of_source("relic").any(func(e: Dictionary) -> bool: return e["data"].get("slot", "") == "call"):
 		say = CALL_EMPTY
+	if TIMING.get(hero.id, "") == slot:
+		say += "\n박자  " + Heroes.ALL[hero.id]["timing"]
 	var items: Array[Dictionary] = []
 	var every: Array[String] = []
 	for source: String in SOURCES:

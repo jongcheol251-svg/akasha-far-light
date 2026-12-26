@@ -182,14 +182,19 @@ func _edge(a: Vector2, b: Vector2, spare: float, outside: bool) -> float:
 func _lantern(p: Vector2, out: Vector2) -> void:
 	_box(Vector3(0.16, 2.0, 0.16), Vector3(p.x, 0.7, p.y), dark())
 	_box(Vector3(0.7, 0.1, 0.12), Vector3(p.x, 1.66, p.y), dark(), atan2(out.x, out.y) + PI * 0.5)
-	var ball := CylinderMesh.new()
-	ball.top_radius = 0.2
-	ball.bottom_radius = 0.2
-	ball.height = 0.46
-	ball.radial_segments = 8
-	add_child(Shapes.instance(ball, light(LANTERN, 2.6), Vector3(p.x, 1.3, p.y)))
-	for high: float in [1.05, 1.55]:
-		_box(Vector3(0.3, 0.06, 0.3), Vector3(p.x, high, p.y), dark())
+	# 살이 비치는 둥근 종이등
+	var line := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.13, 0.0)])
+	for i in 9:
+		var t := (i + 0.5) / 9.0
+		line.append(Vector2(0.12 + 0.13 * sin(t * PI) + (0.012 if i % 2 == 0 else -0.012), t * 0.52))
+	line.append_array([Vector2(0.13, 0.52), Vector2(0.0, 0.52)])
+	add_child(Shapes.instance(Forms.lathe("paper_lamp", line, 16), light(LANTERN, 2.6), Vector3(p.x, 1.04, p.y)))
+	for high: float in [1.03, 1.57]:
+		var rim := Node3D.new()
+		rim.position = Vector3(p.x, high - 0.03, p.y)
+		add_child(rim)
+		_drum(rim, 0.15, 0.06, 0.0, dark(), 16)
+	_box(Vector3(0.05, 0.22, 0.05), Vector3(p.x, 0.9, p.y), flat(Color(0.8, 0.2, 0.18)))
 	_lamp(Vector3(p.x - out.x * 0.5, 1.7, p.y - out.y * 0.5), Color(1.0, 0.62, 0.45), 1.9, 6.0)
 
 
@@ -222,12 +227,11 @@ func _backdrop() -> void:
 func _furnace(at: Vector3, wide: float) -> void:
 	_box(Vector3(wide, 9.0, 4.0), at + Vector3(0, -2.4, -1.0), dark())
 	_box(Vector3(wide + 0.3, 0.3, 4.3), at + Vector3(0, 2.15, -1.0), iron())
+	# 기와지붕을 뚫고 나온 굴뚝
+	_form(Forms.roof(0.26), at + Vector3(0, 2.24, -1.1), Vector3(wide + 1.5, 1.5, 5.6), tile())
+	_box(Vector3(wide * 0.5, 0.2, 0.3), at + Vector3(0, 3.66, -1.1), dark())
 	for k in 3:
-		var stack := CylinderMesh.new()
-		stack.bottom_radius = 0.8
-		stack.top_radius = 0.6
-		stack.height = 3.4 - k * 0.7
-		add_child(Shapes.instance(stack, iron(), at + Vector3((k - 1) * wide * 0.28, 2.2 + stack.height * 0.5, -1.6)))
+		_chimney(at + Vector3((k - 1) * wide * 0.28, 2.0, -2.0), 0.62, 4.0 - k * 0.7)
 	var mouth := minf(wide * 0.42, 3.4)
 	_box(Vector3(mouth + 0.6, 2.0, 0.3), at + Vector3(-wide * 0.16, 0.6, 1.05), iron())
 	_box(Vector3(mouth, 1.5, 0.2), at + Vector3(-wide * 0.16, 0.6, 1.15), light(Color(1.0, 0.42, 0.12), 1.6))
@@ -238,6 +242,22 @@ func _furnace(at: Vector3, wide: float) -> void:
 	_box(Vector3(1.0, 0.1, 1.5), at + Vector3(wide * 0.3, 1.42, 1.4), light(MELT[1], 1.6))
 	_fall(Vector2(1.0, 8.6), at + Vector3(wide * 0.3, -2.9, 2.16), 0.0, 0.6, null, MELT)
 	_lamp(at + Vector3(0, 1.0, 3.2), HOT, 3.0, 8.0)
+
+
+## 짙은 기와
+static func tile() -> StandardMaterial3D:
+	if not _mats.has("roof_tile"):
+		_mats["roof_tile"] = _tiles(Color(0.3, 0.2, 0.3), Color(0.12, 0.07, 0.13), 8, 6, false)
+	return _mats["roof_tile"]
+
+
+## 테를 두른 굴뚝. 입구가 달아올라 있다
+func _chimney(at: Vector3, wide: float, tall: float) -> void:
+	_form(Forms.lathe("chimney", PackedVector2Array([Vector2(1.25, 0), Vector2(1.22, 0.06), Vector2(1.04, 0.08), Vector2(0.96, 0.4), Vector2(1.06, 0.42), Vector2(1.06, 0.47), Vector2(0.95, 0.49), Vector2(0.86, 0.86), Vector2(1.08, 0.9), Vector2(1.08, 1.0), Vector2(0.84, 1.0), Vector2(0.8, 0.9)]), 22), at, Vector3(wide, tall, wide), iron())
+	var mouth := Node3D.new()
+	mouth.position = at
+	add_child(mouth)
+	_drum(mouth, wide * 0.84, 0.05, tall * 0.93, light(HOT, 1.8), 20)
 
 
 ## 맞물려 도는 톱니바퀴
@@ -258,22 +278,17 @@ func _gear(at: Vector3, reach: float, speed: float, turn: float) -> void:
 	gear.position = at
 	gear.rotation.z = turn
 	add_child(gear)
-	var disc := CylinderMesh.new()
-	disc.top_radius = reach * 0.82
-	disc.bottom_radius = reach * 0.82
-	disc.height = 0.36
-	disc.radial_segments = 24
-	var plate := Shapes.instance(disc, iron(), Vector3.ZERO)
-	plate.rotation.x = PI * 0.5
-	gear.add_child(plate)
-	var teeth := int(reach * 7.0)
-	for i in teeth:
-		var a := TAU * i / teeth
-		_box(Vector3(reach * 0.24, reach * 0.26, 0.4), Vector3(cos(a), sin(a), 0) * reach * 0.88, iron(), 0.0, gear).rotation.z = a
-	for i in 3:
-		var spoke := _box(Vector3(reach * 1.4, reach * 0.16, 0.42), Vector3.ZERO, dark(), 0.0, gear)
-		spoke.rotation.z = PI * i / 3.0
-	_box(Vector3(reach * 0.36, reach * 0.36, 0.56), Vector3.ZERO, light(Color(0.85, 0.5, 0.32), 0.5), 0.0, gear)
+	_form(Forms.gear(maxi(int(reach * 7.0), 8), 0.36 / reach), Vector3.ZERO, Vector3.ONE * reach, iron(), 0.0, gear)
+	# 안쪽은 파인 것처럼 어둡게, 그 위로 살과 테
+	for layer: Array in [[0.7, 0.4, dark()], [0.28, 0.54, iron()], [0.14, 0.6, light(Color(0.85, 0.5, 0.32), 0.5)]]:
+		var disc := _form(Forms.drum(1.0, 1.0, 1.0, 28), Vector3.ZERO, Vector3(reach * float(layer[0]), layer[1], reach * float(layer[0])), layer[2], 0.0, gear)
+		disc.rotation.x = PI * 0.5
+	for i in 6:
+		var a := TAU * i / 6.0
+		_box(Vector3(reach * 0.52, reach * 0.13, 0.46), Vector3(cos(a), sin(a), 0) * reach * 0.46, iron(), 0.0, gear).rotation.z = a
+	for i in 12:
+		var a := TAU * (i + 0.5) / 12.0
+		_form(Forms.blob(0, 0.0, 8), Vector3(cos(a) * reach * 0.76, sin(a) * reach * 0.76, 0.18), Vector3.ONE * 0.06, dark(), 0.0, gear)
 	_gears.append({"node": gear, "speed": speed})
 
 
@@ -284,31 +299,46 @@ func _shrine(at: Vector3, wide: float) -> void:
 	var red := flat(Color(0.72, 0.16, 0.16))
 	var span := minf(wide * 0.5, 3.4)
 	for side: float in [-1.0, 1.0]:
-		_box(Vector3(0.34, 3.2, 0.34), at + Vector3(side * span * 0.5, 1.4, -0.9), red)
-		_box(Vector3(0.5, 0.4, 0.5), at + Vector3(side * span * 0.5, 0.1, -0.9), dark())
-	_box(Vector3(span + 1.5, 0.3, 0.44), at + Vector3(0, 3.05, -0.9), red)
-	_box(Vector3(span + 1.9, 0.16, 0.6), at + Vector3(0, 3.27, -0.9), dark())
-	_box(Vector3(span + 0.5, 0.22, 0.3), at + Vector3(0, 2.4, -0.9), red)
+		var post := Node3D.new()
+		post.position = at + Vector3(side * span * 0.5, -0.2, -0.9)
+		post.rotation.z = side * 0.035
+		add_child(post)
+		_drum(post, 0.2, 3.2, 0.0, red, 16, 0.16)
+		_drum(post, 0.29, 0.42, 0.0, dark(), 16, 0.25)
+	# 양 끝이 들린 윗대
+	_form(_beam(span + 1.5, 0.28), at + Vector3(0, 2.98, -0.9), Vector3(1, 1, 0.42), red)
+	_form(_beam(span + 2.0, 0.17), at + Vector3(0, 3.26, -0.9), Vector3(1, 1, 0.62), dark())
+	_box(Vector3(span + 0.5, 0.22, 0.28), at + Vector3(0, 2.4, -0.9), red)
+	_box(Vector3(0.5, 0.5, 0.12), at + Vector3(0, 2.72, -0.86), flat(Color(0.86, 0.72, 0.4)))
+	# 금줄과 흰 종이
+	for i in 7:
+		var t := i / 6.0 * 2.0 - 1.0
+		_form(Forms.blob(0, 0.0, 8), at + Vector3(t * span * 0.45, 2.02 + 0.2 * t * t, -0.8), Vector3(span * 0.09, 0.075, 0.075), flat(Color(0.86, 0.76, 0.5)))
+		if i % 2 == 1:
+			_box(Vector3(0.14, 0.34, 0.02), at + Vector3(t * span * 0.45, 1.8 + 0.2 * t * t, -0.78), flat(Color(0.97, 0.95, 0.92)))
+	for i in 4:
+		_form(Forms.blob(i, 0.2, 10), at + Vector3((i - 1.5) * wide * 0.3, 0.0, 0.9 - 0.3 * (i % 2)), Vector3(0.5, 0.3, 0.36), dark(), i)
 	_grass(at + Vector3(0, -0.05, -0.4), Vector2(wide - 0.8, 2.6), int(wide * 16.0))
 	_lamp(at + Vector3(0, 1.6, 1.0), Color(1.0, 0.42, 0.4), 1.6, 6.0)
 
 
+## 양 끝이 살짝 들린 들보(두께 1)
+static func _beam(wide: float, tall: float) -> Mesh:
+	var line := PackedVector2Array()
+	for i in 13:
+		var t := i / 12.0 * 2.0 - 1.0
+		line.append(Vector2(t * wide * 0.5, 0.26 * pow(absf(t), 2.6)))
+	for i in 13:
+		var t := 1.0 - i / 12.0 * 2.0
+		line.append(Vector2(t * (wide * 0.5 + 0.08), tall + 0.3 * pow(absf(t), 2.6)))
+	return Forms.extrude("beam%.2f_%.2f" % [wide, tall], line, 1.0, 0.0)
+
+
 func _grass(at: Vector3, size: Vector2, amount: int) -> void:
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	var blade := PrismMesh.new()
-	blade.size = Vector3(0.12, 0.62, 0.05)
-	multi.mesh = blade
-	multi.instance_count = amount
-	for i in amount:
-		var turn := Basis(Vector3.UP, _rng.randf() * PI) * Basis(Vector3.RIGHT, _rng.randf_range(-0.35, 0.35))
-		var tall := _rng.randf_range(0.6, 1.3)
-		multi.set_instance_transform(i, Transform3D(turn.scaled(Vector3(1.0, tall, 1.0)), at + Vector3((_rng.randf() - 0.5) * size.x, tall * 0.28, (_rng.randf() - 0.5) * size.y)))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = multi
-	node.material_override = light(Color(0.78, 0.1, 0.17), 0.3)
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	for i in int(amount / 3.0):
+		var tall := _rng.randf_range(0.5, 0.95)
+		_heap(Forms.fronds(i % 4, 8, 0.09, 0.55), _put(at + Vector3((_rng.randf() - 0.5) * size.x, 0, (_rng.randf() - 0.5) * size.y), Vector3(tall * 0.62, tall, tall * 0.62), _rng.randf() * TAU), Forms.foliage([Color(0.72, 0.1, 0.17), Color(0.85, 0.2, 0.18), Color(0.55, 0.06, 0.16)][i % 3], false, 0.06, 0.25), false)
+	_flush()
 
 
 # --- 옆과 아래 ---
@@ -332,7 +362,7 @@ func _belts() -> void:
 
 ## 멀리 보이는 굴뚝과 철탑
 func _far() -> void:
-	var places: Array[Transform3D] = []
+	var number := 0
 	for i in range(-8, 9):
 		for j in range(-6, 4):
 			var at := Vector2(i * 7.0 + _rng.randf_range(-2, 2), j * 8.0 - 6.0 + _rng.randf_range(-2, 2))
@@ -342,19 +372,37 @@ func _far() -> void:
 			var top := _rng.randf_range(-5.5, -3.0)
 			if behind:
 				top = _rng.randf_range(-3.0, 3.5)
-			var size := Vector3(_rng.randf_range(1.6, 4.4), 16.0, _rng.randf_range(1.6, 4.0))
-			places.append(Transform3D(Basis.from_scale(size), Vector3(at.x, top - 8.0, at.y)))
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = BoxMesh.new()
-	multi.instance_count = places.size()
-	for i in places.size():
-		multi.set_instance_transform(i, places[i])
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = multi
-	node.material_override = dark()
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	for i in 9:
-		var place := places[(i * 7) % places.size()]
-		_box(Vector3(0.7, 0.7, 0.7), place.origin + Vector3(0, 8.0, place.basis.z.z * 0.5), light(HOT, 1.8))
+			_hall(Vector3(at.x, top, at.y), Vector2(_rng.randf_range(2.4, 4.4), _rng.randf_range(2.4, 4.0)), number)
+			number += 1
+	_flush()
+
+
+## 쇳물 위에 선 공장 건물: 기와를 얹은 누각, 굴뚝, 허리가 잘록한 냉각탑. at은 몸통 윗면의 자리
+func _hall(at: Vector3, wide: Vector2, number: int) -> void:
+	var window := light(Color(1.0, 0.55, 0.22), 1.1)
+	match number % 4:
+		0, 1:
+			for k in 2 + number % 2:
+				var part := 1.0 - 0.26 * k
+				var y := at.y + k * 1.75
+				var size := Vector3(wide.x * part, 12.0 if k == 0 else 1.6, wide.y * part)
+				_heap(Forms.unit_block(size), _put(Vector3(at.x, y - size.y * 0.5, at.z) if k == 0 else Vector3(at.x, y - 0.7, at.z), size), dark(), false)
+				_heap(Forms.roof(0.26), _put(Vector3(at.x, y, at.z), Vector3(wide.x * part + 1.3, 0.95, wide.y * part + 1.3)), tile(), false)
+				# 불 켜진 창살
+				for side in 3:
+					var pane := Vector3(0.3 * part + 0.1, 0.42, 0.06)
+					_heap(Forms.unit_block(pane), _put(Vector3(at.x + (side - 1) * wide.x * part * 0.28, y - 0.55, at.z + wide.y * part * 0.5 + 0.02), pane), window, false)
+		2:
+			_heap(Forms.lathe("cooling", PackedVector2Array([Vector2(1.3, 0), Vector2(1.12, 0.25), Vector2(0.86, 0.6), Vector2(0.8, 0.78), Vector2(0.88, 1.0), Vector2(0.8, 1.0), Vector2(0.72, 0.8)]), 26), _put(at - Vector3(0, 9.0, 0), Vector3(wide.x * 0.62, 9.6, wide.x * 0.62)), dark(), false)
+			_heap(Forms.drum(1.0, 1.0, 1.0, 24), _put(at + Vector3(0, -0.6, 0), Vector3(wide.x * 0.48, 0.1, wide.x * 0.48)), light(HOT, 1.2), false)
+		_:
+			var base := Vector3(wide.x, 10.0, wide.y)
+			_heap(Forms.unit_block(base), _put(at - Vector3(0, 5.4, 0), base), dark(), false)
+			for k in 2:
+				var foot := at + Vector3((k - 0.5) * wide.x * 0.5, -0.5, 0)
+				_heap(Forms.lathe("chimney", PackedVector2Array([Vector2(1.25, 0), Vector2(1.22, 0.06), Vector2(1.04, 0.08), Vector2(0.96, 0.4), Vector2(1.06, 0.42), Vector2(1.06, 0.47), Vector2(0.95, 0.49), Vector2(0.86, 0.86), Vector2(1.08, 0.9), Vector2(1.08, 1.0), Vector2(0.84, 1.0), Vector2(0.8, 0.9)]), 22), _put(foot, Vector3(0.46, 3.6 - k * 0.9, 0.46)), iron(), false)
+				_heap(Forms.drum(1.0, 1.0, 1.0, 20), _put(foot + Vector3(0, (3.6 - k * 0.9) * 0.93, 0), Vector3(0.38, 0.06, 0.38)), light(HOT, 1.8), false)
+			var pipe := Vector3(wide.x + 1.0, 0.3, 0.3)
+			_heap(Forms.limb(0), _put(at + Vector3(0, -0.9, wide.y * 0.5 + 0.1), Vector3(pipe.x, 0.16, 0.12)), iron(), false)
+
+

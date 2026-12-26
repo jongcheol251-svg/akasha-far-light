@@ -174,6 +174,9 @@ func _build_room() -> void:
 		row.add_child(_slot(i))
 	_faces()
 	add_label("함께할 때는 아직 합류하지 않은 모험가도 고를 수 있습니다. 한 모험가는 한 사람만 맡습니다.\n탐사선 함교의 출발 장치에서도 준비하고 함께 떠날 수 있습니다.", 15, Chart.SOFT)
+	var heat := Contracts.heat_of(link.party.contracts)
+	var signed := link.party.contracts.keys().filter(func(id: String) -> bool: return int(link.party.contracts[id]) > 0).map(func(id: String) -> String: return "%s %d" % [Contracts.ALL[id]["name"], link.party.contracts[id]])
+	fold(add_label("위험도 %d%s" % [heat, "   " + ", ".join(signed) if heat > 0 else "   맺은 계약이 없습니다"], 16, Color(1.0, 0.65, 0.58) if heat > 0 else Chart.DIM))
 	if app.online.active():
 		_say("함께 떠날 준비를 하고 있습니다…")
 	elif link.hosting and link.party.members.size() < Party.MOST:
@@ -204,8 +207,14 @@ func _build_room() -> void:
 		add_label("방장이 출발하기를 기다립니다", 16, Chart.SOFT, doing)
 	if not link.hosting:
 		add_button("준비 풀기" if ready else "준비", func() -> void: link.set_ready(not ready), doing)
+	add_button("위험 항로 계약", func() -> void: app.open_station("contracts"), doing)
 	add_button("방 닫기" if link.hosting else "방에서 나가기", _leave, doing)
 	add_button("닫고 둘러보기", close, doing)
+
+
+static func fold(label: Label) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 900.0
 
 
 ## 모험가 바꾸기. 함께할 때는 아홉 명 모두 고를 수 있고, 다른 사람이 고른 모험가는 어둡다

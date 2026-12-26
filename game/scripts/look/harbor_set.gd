@@ -309,29 +309,33 @@ func _south() -> void:
 		_pile(Vector3(4.0, 0.1, 0.1), Vector3(-10.4, 1.5, z), frame_paint)
 	for i in 26:
 		var at := Vector3(_rng.randf_range(-12.2, -8.6), _rng.randf_range(0.2, 1.3), _rng.randf_range(14.1, 15.3))
-		_pile(Vector3.ONE * _rng.randf_range(0.26, 0.5), at, flat([Color(0.2, 0.42, 0.24), Color(0.28, 0.52, 0.28), Color(0.36, 0.24, 0.46)][i % 3]), _rng.randf() * 3.0)
+		_heap(Forms.leaves(i % 3, 46, 0.42), _put(at, Vector3.ONE * _rng.randf_range(0.24, 0.42), i), Forms.foliage([Color(0.2, 0.44, 0.22), Color(0.3, 0.54, 0.26), Color(0.4, 0.28, 0.5)][i % 3]))
 	for i in 9:
-		_pile(Vector3.ONE * 0.18, Vector3(_rng.randf_range(-12.0, -8.8), _rng.randf_range(0.6, 1.5), 14.0), light(Color(0.75, 0.4, 0.95), 1.0))
+		_grapes(Vector3(_rng.randf_range(-12.0, -8.8), _rng.randf_range(0.7, 1.5), 13.9), 0.9)
 	# 식당: 조리대, 냄비, 불, 식탁과 양산
 	_pile(Vector3(5.4, 0.85, 1.2), Vector3(3.4, 0.42, 14.8), blocks())
 	_pile(Vector3(5.6, 0.1, 1.4), Vector3(3.4, 0.9, 14.8), wood())
 	for i in 3:
-		_pile(Vector3(0.5, 0.36, 0.5), Vector3(1.7 + i * 1.1, 1.12, 14.8), StarfallSet.tiles("metal"))
+		_heap(Forms.lathe("cook_pot", PackedVector2Array([Vector2(0, 0), Vector2(0.85, 0), Vector2(1.0, 0.12), Vector2(1.0, 0.8), Vector2(1.1, 0.86), Vector2(1.0, 0.92), Vector2(0.5, 1.12), Vector2(0.12, 1.18), Vector2(0.14, 1.3), Vector2(0, 1.32)]), 18), _put(Vector3(1.7 + i * 1.1, 0.94, 14.8), Vector3(0.28, 0.36, 0.28)), StarfallSet.tiles("metal"))
 		_pile(Vector3(0.3, 0.08, 0.3), Vector3(1.7 + i * 1.1, 0.97, 14.45), light(Color(1.0, 0.5, 0.2), 2.0))
 	for i in 5:
-		_pile(Vector3.ONE * 0.2, Vector3(4.9 + (i % 3) * 0.3, 1.04, 14.6 + (i / 3) * 0.3), flat([Color(0.86, 0.3, 0.2), Color(0.9, 0.62, 0.2), Color(0.4, 0.6, 0.25)][i % 3]))
+		_heap(Forms.blob(0, 0.06, 12), _put(Vector3(4.9 + (i % 3) * 0.3, 1.05, 14.6 + (i / 3) * 0.3), Vector3.ONE * 0.12), flat([Color(0.86, 0.3, 0.2), Color(0.9, 0.62, 0.2), Color(0.4, 0.6, 0.25)][i % 3]))
 	_lamp(Vector3(3.0, 1.6, 13.8), Color(1.0, 0.62, 0.32), 1.2, 4.5)
 	_mist(Vector3(2.8, 1.5, 14.8), 2.0, Color(1, 1, 1, 0.1))
 	for item: Array in [[Vector3(11.0, 0, 12.4), Color(0.86, 0.36, 0.26)], [Vector3(-17.4, 0, 12.8), Color(0.22, 0.44, 0.68)], [Vector3(-20.8, 0, 13.6), Color(0.9, 0.7, 0.3)]]:
 		var at: Vector3 = item[0]
 		_pile(Vector3(0.1, 2.0, 0.1), at + Vector3(0, 1.0, 0), wood())
-		for i in 4:
-			_pile(Vector3(2.4 - i * 0.55, 0.12, 2.4 - i * 0.55), at + Vector3(0, 1.8 + i * 0.12, 0), flat(item[1] if i % 2 == 0 else Color(0.92, 0.88, 0.8)))
+		# 여덟 폭을 번갈아 물들인 양산
+		var cloth := Forms.lathe("parasol", PackedVector2Array([Vector2(1.36, -0.14), Vector2(1.38, 0.0), Vector2(0.95, 0.26), Vector2(0.45, 0.44), Vector2(0, 0.52)]), 24)
+		_heap(cloth, _put(at + Vector3(0, 1.8, 0), Vector3.ONE), flat(item[1]))
+		for i in 3:
+			var ring := 1.12 - i * 0.4
+			_heap(Forms.lathe("parasol_ring%d" % i, PackedVector2Array([Vector2(ring + 0.1, 0.19 + i * 0.15 - 0.06), Vector2(ring, 0.26 + i * 0.15 - 0.04), Vector2(ring - 0.12, 0.31 + i * 0.12)]), 24), _put(at + Vector3(0, 1.8, 0), Vector3.ONE), flat(Color(0.92, 0.88, 0.8)))
 		_pile(Vector3(0.7, 0.16, 1.7), at + Vector3(1.0, 0.1, 0.4), flat(Color(0.92, 0.88, 0.8)), 0.3)
 	# 바닷가의 바위와 야자
 	for i in 12:
 		var x := _rng.randf_range(-30, 12)
-		_pile(Vector3(_rng.randf_range(0.5, 1.3), _rng.randf_range(0.3, 0.8), _rng.randf_range(0.5, 1.1)), Vector3(x, -0.1, 17.6 + _rng.randf_range(-0.6, 1.6)), painted(Color(0.5, 0.45, 0.42), 50), _rng.randf() * 3.0)
+		_heap(Forms.blob(i % 7, 0.28, 14), _put(Vector3(x, -0.1, 17.6 + _rng.randf_range(-0.6, 1.6)), Vector3(_rng.randf_range(0.35, 0.8), _rng.randf_range(0.24, 0.5), _rng.randf_range(0.3, 0.65)), _rng.randf() * 3.0), painted(Color(0.5, 0.45, 0.42), 50))
 
 
 # --- 숲 ---
@@ -356,16 +360,20 @@ func _forest() -> void:
 		if _floor.contains(at):
 			continue
 		if i % 4 == 0:
-			_pile(Vector3(0.16, 0.7, 0.16), at + Vector3(0, 0.35, 0), flat(Color(0.86, 0.8, 0.7)))
-			_pile(Vector3(0.8, 0.26, 0.8), at + Vector3(0, 0.78, 0), flat(Color(0.8, 0.3, 0.24)), i)
+			_heap(MutulusSet._stem(), _put(at, Vector3(0.1, 0.74, 0.1)), flat(Color(0.86, 0.8, 0.7)))
+			_heap(MutulusSet._cap(), _put(at + Vector3(0, 0.68, 0), Vector3(0.42, 0.5, 0.42), i), flat(Color(0.8, 0.3, 0.24)))
 		else:
-			_pile(Vector3(0.12, 0.5, 0.12), at + Vector3(0, 0.22, 0), flat(green[i % 3] if at.x > -26.0 else red[i % 3]), i)
+			_heap(Forms.fronds(i % 4, 9, 0.2, 0.9), _put(at, Vector3(0.55, 0.6, 0.55), i), Forms.foliage((green if at.x > -26.0 else red)[i % 3].lightened(0.08), false, 0.05))
 
 
 func _tree(at: Vector3, tones: Array, size: float) -> void:
-	_pile(Vector3(0.5, 2.6, 0.5) * size, at + Vector3(0, 1.3, 0) * size, wood(), at.x)
-	for layer: Array in [[2.9, 1.3, 2.7, 0], [2.3, 1.2, 3.6, 1], [1.5, 1.1, 4.5, 2]]:
-		_pile(Vector3(layer[0], layer[1], layer[0]) * size, at + Vector3(_rng.randf_range(-0.2, 0.2), layer[2], _rng.randf_range(-0.2, 0.2)) * size, flat(tones[layer[3]]), at.x + float(layer[3]) * 0.5)
+	_heap(Forms.trunk(_rng.randi() % 4), _put(at, Vector3(0.3, 3.2, 0.3) * size, at.x), MutulusSet.bark())
+	_heap(Forms.blob(0, 0.2, 10), _put(at + Vector3(0, 3.3, 0) * size, Vector3(1.15, 1.1, 1.15) * size), flat((tones[0] as Color).darkened(0.5)))
+	for layer: Array in [[2.7, 0.95, 4, 0], [3.6, 0.7, 3, 1], [4.4, 0.0, 1, 2]]:
+		for i in int(layer[2]):
+			var way := at.x + float(layer[0]) * 2.0 + i * TAU / float(layer[2])
+			var part := size * _rng.randf_range(0.9, 1.15)
+			_heap(Forms.leaves(i % 3, 84, 0.34), _put(at + Vector3(sin(way) * float(layer[1]), layer[0], cos(way) * float(layer[1])) * size, Vector3(part, part * 0.82, part), way), Forms.foliage((tones[layer[3]] as Color).lightened(0.05)))
 
 
 ## 훈련생의 뜰: 짚 표적 세 개와 무기 걸이
@@ -445,19 +453,25 @@ func _beasts_far() -> void:
 	var turtle := Node3D.new()
 	add_child(turtle)
 	var skin := painted(Color(0.24, 0.42, 0.38), 58)
-	for part: Array in [[Vector3(7.0, 1.6, 5.0), Vector3(0, 0.4, 0)], [Vector3(5.2, 1.2, 3.6), Vector3(0, 1.5, 0)]]:
-		_box(part[0], part[1], painted(Color(0.36, 0.33, 0.26), 59), 0.0, turtle)
+	var shell := painted(Color(0.36, 0.33, 0.26), 59)
+	_form(Forms.blob(1, 0.08, 20), Vector3(0, 0.5, 0), Vector3(3.7, 1.7, 2.7), shell, 0.0, turtle)
+	for i in 7:
+		var way := i * TAU / 6.0
+		_form(Forms.blob(i, 0.1, 10), Vector3(0, 1.95, 0) if i == 6 else Vector3(cos(way) * 2.0, 1.55, sin(way) * 1.45), Vector3(0.95, 0.36, 0.8), painted(Color(0.46, 0.42, 0.32), 59), way, turtle)
 	for x: float in [-2.4, 2.4]:
 		for z: float in [-2.9, 2.9]:
-			_box(Vector3(2.2, 0.4, 1.4), Vector3(x, 0.1, z), skin, x * z * 0.05, turtle)
+			_form(Forms.blob(2, 0.06, 14), Vector3(x, 0.1, z), Vector3(1.4, 0.26, 0.75), skin, x * z * 0.09, turtle)
 	for i in 5:
-		_box(Vector3(0.9, 1.3, 0.9), Vector3(-1.6 + i * 0.8, 2.6, (i % 2) * 1.2 - 0.6), flat(Color(0.2, 0.44, 0.24) if i % 2 == 0 else Color(0.62, 0.22, 0.16)), i, turtle)
+		var spot := Vector3(-1.6 + i * 0.8, 2.2, (i % 2) * 1.2 - 0.6)
+		_form(Forms.trunk(i % 3), spot, Vector3(0.14, 0.7, 0.14), wood(), i, turtle)
+		_form(Forms.leaves(i % 3, 84, 0.34), spot + Vector3(0, 0.95, 0), Vector3(0.7, 0.62, 0.7), Forms.foliage(Color(0.24, 0.5, 0.26) if i % 2 == 0 else Color(0.7, 0.26, 0.18)), i, turtle)
 	var head := Node3D.new()
 	head.position = Vector3(3.4, 0.7, 0)
 	turtle.add_child(head)
-	_box(Vector3(2.0, 1.1, 1.3), Vector3(1.0, 0.4, 0), skin, 0.0, head)
+	_form(Forms.limb(0), Vector3(0.1, 0.1, 0), Vector3(1.9, 0.5, 0.5), skin, 0.0, head)
+	_form(Forms.blob(0, 0.05, 16), Vector3(1.3, 0.42, 0), Vector3(1.0, 0.62, 0.66), skin, 0.0, head)
 	for z: float in [-0.68, 0.68]:
-		_box(Vector3(0.22, 0.26, 0.06), Vector3(1.5, 0.6, z), flat(Color(0.05, 0.06, 0.08)), 0.0, head)
+		_form(Forms.blob(0, 0.0, 10), Vector3(1.75, 0.62, z * 0.7), Vector3(0.12, 0.14, 0.1), flat(Color(0.05, 0.06, 0.08)), 0.0, head)
 	_beasts.append({"node": turtle, "neck": head, "at": Vector3(23, SEA, 17.5), "pace": 0.5, "shift": 0.0, "roam": 5.0})
 
 
@@ -466,20 +480,20 @@ func _beast(at: Vector3, tone: Color, size: float, pace: float, roam: float) -> 
 	root.scale = Vector3.ONE * size
 	add_child(root)
 	var skin := painted(tone, 60)
-	_box(Vector3(9.0, 4.4, 4.4), Vector3(0, 7.2, 0), skin, 0.0, root)
-	_box(Vector3(6.4, 1.2, 3.4), Vector3(-0.4, 9.7, 0), painted(tone.lightened(0.15), 61), 0.0, root)
+	_form(Forms.blob(1, 0.08, 22), Vector3(0, 7.2, 0), Vector3(5.4, 2.7, 2.6), skin, 0.0, root)
+	_form(Forms.blob(2, 0.1, 18), Vector3(-0.4, 8.5, 0), Vector3(4.0, 1.7, 1.9), painted(tone.lightened(0.15), 61), 0.0, root)
 	for x: float in [-3.2, 3.2]:
 		for z: float in [-1.3, 1.3]:
-			_box(Vector3(1.6, 6.0, 1.5), Vector3(x, 3.0, z), skin, 0.0, root)
+			_form(Forms.trunk(1), Vector3(x, 0.0, z), Vector3(0.78, 7.0, 0.78), skin, x + z, root)
 	for i in 4:
-		_box(Vector3(2.4, 1.5 - i * 0.3, 1.5 - i * 0.3), Vector3(-5.2 - i * 1.9, 7.4 - i * 0.7, 0), skin, 0.0, root)
+		_form(Forms.blob(i, 0.05, 14), Vector3(-5.0 - i * 1.5, 7.2 - i * 0.6, 0), Vector3(1.6, 0.95 - i * 0.2, 0.95 - i * 0.2), skin, 0.0, root)
 	var neck := Node3D.new()
 	neck.position = Vector3(4.2, 8.4, 0)
 	root.add_child(neck)
 	for i in 5:
-		_box(Vector3(1.9 - i * 0.12, 2.0, 1.8 - i * 0.16), Vector3(0.6 + i * 0.7, 0.8 + i * 1.5, 0), skin, 0.0, neck)
-	_box(Vector3(2.8, 1.3, 1.5), Vector3(4.6, 8.3, 0), skin, 0.0, neck)
-	_box(Vector3(0.24, 0.24, 1.56), Vector3(5.0, 8.6, 0), light(Color(1.0, 0.85, 0.4), 0.8), 0.0, neck)
+		_form(Forms.blob(i, 0.05, 16), Vector3(0.4 + i * 0.7, 0.4 + i * 1.6, 0), Vector3(1.25 - i * 0.1, 1.5, 1.2 - i * 0.12), skin, 0.0, neck)
+	_form(Forms.blob(0, 0.05, 18), Vector3(4.4, 8.3, 0), Vector3(1.75, 0.85, 0.9), skin, 0.0, neck)
+	_box(Vector3(0.24, 0.24, 1.5), Vector3(5.0, 8.6, 0), light(Color(1.0, 0.85, 0.4), 0.8), 0.0, neck)
 	_beasts.append({"node": root, "neck": neck, "at": at, "pace": pace, "shift": at.x, "roam": roam})
 
 

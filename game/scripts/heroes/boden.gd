@@ -96,6 +96,10 @@ func _may_attack() -> bool:
 	return ammo >= 1.0
 
 
+func _show_swing(_data: Dictionary) -> void:
+	pass
+
+
 func _strike_began(data: Dictionary) -> void:
 	_fire_bullet(data["damage"])
 
@@ -167,7 +171,26 @@ func _reload_time() -> float:
 	return _m("reload_time", RELOAD) * (0.8 if heat >= 40.0 else 1.0)
 
 
+func clock() -> Array:
+	return [reload if state == State.GUARD_HOLD else 0.0, cut_window()[0]]
+
+
+func foreseen() -> Array[StringName]:
+	return [&"reload"]
+
+
+func foresee(delta: float) -> void:
+	_run_reload(delta)
+	reload = minf(reload, 0.99)
+
+
 func _tick_reload(delta: float) -> void:
+	_run_reload(delta)
+	if reload >= 1.0:
+		_loaded()
+
+
+func _run_reload(delta: float) -> void:
 	if ammo >= magazine():
 		reload = 0.0
 		return
@@ -178,8 +201,6 @@ func _tick_reload(delta: float) -> void:
 		reload += delta / (SLOW_RELOAD * (0.7 if has("boden_door") else 1.0))
 	elif state != State.GUARD_RECOVER:
 		reload = 0.0
-	if reload >= 1.0:
-		_loaded()
 
 
 func _loaded() -> void:
@@ -291,6 +312,8 @@ func _cut_all() -> void:
 
 ## 엮인 적은 서로가 받은 피해를 나눠 받는다. 나눠 받은 피해는 다시 실을 타지 않는다
 func landed_hit(hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
+	if enemy.dead and dealt > 0.0 and lines.rng.randf() < 0.3:
+		lines.say("kill")
 	if hit.tags.has("thread") or hit.tags.has("status") or dealt <= 0.0 or not links.has(enemy):
 		return
 	var share := dealt * _m("link_share", SHARE_HOT if heat >= 80.0 else SHARE)
@@ -371,7 +394,7 @@ func _evaded(_hit: Combat.Hit) -> void:
 
 
 func _was_hurt(_hit: Combat.Hit, _dealt: float) -> void:
-	lines.say("hurt")
+	lines.say("low" if hp < max_hp() * 0.3 else "hurt")
 	if has("boden_noise"):
 		add_heat(12.0)
 
@@ -388,7 +411,7 @@ func _tick_own(delta: float) -> void:
 		heat = maxf(heat - 4.0 * delta * _m("heat_gain", 1.0), 0.0)
 		lines.say("idle")
 	_tick_reload(delta)
-	_cue(reload if state == State.GUARD_HOLD else 0.0, cut_window()[0])
+	_cue(clock()[0], clock()[1])
 	if has("boden_peek") and is_blocking() and ammo >= 1.0 and game.input.is_held(&"attack"):
 		_again_left -= delta
 		if _again_left <= 0.0:

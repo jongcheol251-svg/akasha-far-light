@@ -360,12 +360,22 @@ func _hero_weapon(weapon: String) -> void:
 				var fist := add("fist_" + side, box(Vector3(0.28, 0.3, 0.32)), Color(0.42, 0.45, 0.55), Vector3(0, -0.44, 0), Vector3.ZERO, parts["arm_" + side])
 				add("knuckle_" + side, box(Vector3(0.3, 0.08, 0.34)), Color(1.0, 0.62, 0.15), Vector3(0, -0.12, 0), Vector3.ZERO, fist, 1.0)
 		"scythe":
-			add("pole", tube(0.04, 0.05, 1.5), Color(0.26, 0.4, 0.22), Vector3(0, 0, 0.3), Vector3(90, 0, 0), held)
-			for i in 4:
-				var a := i * 0.42
-				add("hook%d" % i, box(Vector3(0.05, 0.3 - i * 0.05, 0.13 - i * 0.02)), Color(0.72, 0.5, 1.0), Vector3(0, -0.12 - sin(a) * 0.52, 1.02 - (1.0 - cos(a)) * 0.62), Vector3(rad_to_deg(a) + 14.0, 0, 0), held, 0.7)
+			# 사슬 낫: 짧은 손잡이와 크게 굽은 날, 왼손까지 늘어진 가시덩굴 사슬
+			var vine := Color(0.2, 0.17, 0.26)
+			add("pole", tube(0.045, 0.055, 0.42), vine.lightened(0.1), Vector3(0, 0, 0.1), Vector3(90, 0, 0), held)
+			var head_at := add("sickle", box(Vector3(0.12, 0.14, 0.12)), Color(0.5, 0.1, 0.2), Vector3(0, 0, 0.36), Vector3.ZERO, held, 0.3)
+			for i in 8:
+				var a := -0.3 + i * 0.36
+				var wide := 0.2 - i * 0.02
+				add("hook%d" % i, box(Vector3(0.08, 0.24, wide)), Color(0.3, 0.27, 0.38), Vector3(0, 0.3 - cos(a) * 0.36, 0.1 + sin(a) * 0.4), Vector3(rad_to_deg(-a) + 90.0, 0, 0), head_at)
+				add("hedge%d" % i, box(Vector3(0.05, 0.2, 0.06)), Color(0.95, 0.24, 0.36), Vector3(0, 0.3 - cos(a) * 0.27, 0.1 + sin(a) * 0.31), Vector3(rad_to_deg(-a) + 90.0, 0, 0), head_at, 0.9)
+			for i in 9:
+				var t := i / 8.0
+				var link := add("link%d" % i, box(Vector3(0.09, 0.13, 0.05) if i % 2 else Vector3(0.05, 0.13, 0.09)), Color(0.17, 0.2, 0.15) if i % 3 else Color(0.32, 0.16, 0.4), Vector3(lerpf(0.36, -0.36, t), -0.16 - sin(t * PI) * 0.3, 0.24), Vector3(0, 0, 90.0 - cos(t * PI) * 60.0), parts["body"])
+				if i % 2:
+					add("spine%d" % i, box(Vector3(0.03, 0.03, 0.1)), Color(0.9, 0.2, 0.3), Vector3(0, 0, 0.06), Vector3.ZERO, link, 0.6)
 			for i in 3:
-				add("grape%d" % i, ball(0.08), Color(0.5, 0.2, 0.75), Vector3(0.06 * (i - 1), 0.08, 0.86 + 0.06 * i), Vector3.ZERO, held, 0.6)
+				add("grape%d" % i, ball(0.06), Color(0.56, 0.26, 0.8), Vector3(0.05 * (i - 1), -0.08 - 0.05 * (i % 2), -0.08), Vector3.ZERO, held, 0.6)
 		"sword":
 			add("blade", box(Vector3(0.05, 0.12, 1.0)), pale, Vector3(0, 0, 0.66), Vector3.ZERO, held, 0.4)
 			add("guard", box(Vector3(0.09, 0.3, 0.08)), Color(1.0, 0.8, 0.35), Vector3(0, 0, 0.14), Vector3.ZERO, held, 0.4)
@@ -396,6 +406,11 @@ func pose_hero(action: String, n: int, count: int) -> void:
 		parts["knob"].visible = action == "guard"
 	if parts.has("arrow"):
 		parts["arrow"].visible = action in ["slash_a", "slash_b", "smash", "throw"] and n == 0
+	if parts.has("sickle"):
+		# 휘두르는 동안 날과 사슬은 게임에서 따로 날아간다(look/vine_chain.gd)
+		parts["sickle"].visible = not (action in ["slash_a", "slash_b", "smash"] and n > 0) and not (action == "throw" and n > 0)
+		for i in 9:
+			parts["link%d" % i].visible = parts["sickle"].visible
 	var right: Node3D = parts["arm_r"]
 	var left: Node3D = parts["arm_l"]
 	var body: Node3D = parts["body"]
@@ -922,6 +937,40 @@ func make_light() -> void:
 		add("ring%d" % i, box(Vector3(0.44, 0.13 if i % 3 else 0.34, 0.1)), Color(1.0, 0.84, 0.32), Vector3(sin(a) * 1.35, 0.86 + cos(a) * 1.35, -0.72), Vector3(0, 0, -rad_to_deg(a)), body, 1.6)
 	add("star_l", ball(0.24), Color(0.5, 0.92, 1.0), Vector3(-1.5, 0.9, 0.2), Vector3.ZERO, body, 1.8)
 	add("star_r", ball(0.24), Color(1.0, 0.55, 0.85), Vector3(1.5, 0.9, 0.2), Vector3.ZERO, body, 1.8)
+
+
+## 각성한 빛의 근원: 옷이 찢겨 밤하늘빛 속이 드러나고, 갈라진 금에서 빛이 샌다. 깨진 고리와 여섯 장의 칼날 날개, 양손의 칼
+func make_light_awake() -> void:
+	var night := Color(0.12, 0.08, 0.26)
+	var body := add("body", tube(0.4, 0.42, 1.5), night, Vector3(0, 1.85, 0))
+	add("core", ball(0.27), Color(1.0, 0.97, 0.82), Vector3(0, 0.34, 0.32), Vector3.ZERO, body, 2.6)
+	for i in 4:
+		add("crack%d" % i, box(Vector3(0.07, 0.62, 0.06)), Color(1.0, 0.86, 0.4), Vector3([-0.16, 0.14, -0.05, 0.2][i], [-0.12, -0.2, 0.62, 0.55][i], 0.4), Vector3(0, 0, [24, -30, 48, -20][i]), body, 2.2)
+	# 치마 대신 떠 있는 조각들
+	for i in 9:
+		var a := i * TAU / 9.0
+		add("shard%d" % i, tube(0.02, 0.24, 1.15 + 0.25 * (i % 3)), Color(0.32, 0.2, 0.62) if i % 2 == 0 else GOLD, Vector3(sin(a) * 0.52, -1.15, cos(a) * 0.52), Vector3(cos(a) * 17.0, 0, -sin(a) * 17.0), body, 0.2 if i % 2 == 0 else 0.8)
+	add("shoulder", tube(0.5, 0.74, 0.3), Color(0.24, 0.16, 0.46), Vector3(0, 0.74, 0), Vector3.ZERO, body)
+	var head := add("head", ball(0.36, 1.95), Color(1.0, 0.98, 0.9), Vector3(0, 1.18, 0.05), Vector3.ZERO, body, 1.2)
+	for i in 5:
+		add("horn%d" % i, tube(0.1, 0.0, 0.62 if i == 2 else 0.46), Color(1.0, 0.82, 0.3), Vector3((i - 2) * 0.19, 0.42 - absf(i - 2) * 0.07, -0.02), Vector3(0, 0, -(i - 2) * 20.0), head, 1.8)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		add("eye_" + side[0], box(Vector3(0.14, 0.07, 0.05)), Color(0.45, 0.1, 0.75), Vector3(0.14 * side[1], 0.0, 0.34), Vector3(0, 0, 16.0 * side[1]), head, 1.0)
+		var arm := limb("arm_" + side[0], Vector3(0.24, 0.92, 0.28), night.lightened(0.12), Vector3(0.66 * side[1], 0.66, 0.02), body)
+		add("cuff_" + side[0], box(Vector3(0.34, 0.2, 0.38)), GOLD, Vector3(0, -0.7, 0), Vector3.ZERO, arm, 1.0)
+		add("sword_" + side[0], box(Vector3(0.12, 0.26, 2.5)), Color(1.0, 0.95, 0.7), Vector3(0, -0.96, 1.25), Vector3.ZERO, arm, 2.2)
+		# 칼날 날개 석 장
+		for i in 3:
+			var blade := add("wing%s%d" % [side[0], i], tube(0.02, 0.24, 2.3 - i * 0.35), Color(1.0, 0.9, 0.55) if i != 1 else Color(0.7, 0.55, 1.0), Vector3(side[1] * (1.15 + i * 0.08), 1.25 - i * 0.62, -0.62), Vector3(0, 0, -side[1] * (38.0 + i * 34.0)), body, 1.5)
+			blade.scale.z = 0.35
+	# 깨진 고리: 군데군데 비고 밖으로 가시가 돋는다
+	for i in 22:
+		if i in [4, 5, 13, 18, 19]:
+			continue
+		var a := i * TAU / 22.0
+		add("ring%d" % i, box(Vector3(0.44, 0.16, 0.1)), Color(1.0, 0.78, 0.25), Vector3(sin(a) * 1.5, 0.95 + cos(a) * 1.5, -0.86), Vector3(0, 0, -rad_to_deg(a)), body, 1.9)
+		if i % 3 == 0:
+			add("thorn%d" % i, tube(0.13, 0.0, 0.7), Color(1.0, 0.7, 0.35), Vector3(sin(a) * 1.9, 0.95 + cos(a) * 1.9, -0.86), Vector3(0, 0, -rad_to_deg(a)), body, 1.9)
 
 
 # --- 나중에 더한 적 ---

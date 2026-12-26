@@ -1,14 +1,18 @@
 class_name RelicFx
 extends RefCounted
 ## 유물 효과의 겉모습. 유물을 준 사람마다 다르다. 규칙은 건드리지 않는다.
-## 루이 번개 / 루벨리아 파도 / 리샤 방패 / 플로레인 아지랑이와 꽃잎 / 시리우스 금화와 붉은 칼날 / 백하 검 / 브린 검은 가시와 독주 / 로빈 얼음 / 보든 바람 / 먼 빛 별
+## 루이 번개 / 루벨리아 파도 / 리샤 방패 / 플로레인 아지랑이와 꽃잎 / 시리우스 금화와 주먹 / 백하 검 / 브린 검은 가시와 독주 / 로빈 얼음 / 보든 바람 / 먼 빛 별
 
 const INK := Color(0.1, 0.07, 0.13)
+## 시리우스의 주먹 갑옷. 적의 예고(빨강, 보라)와 헷갈리지 않게 금빛으로 그린다
+const FIST := Color(1.0, 0.72, 0.26)
 const GOLD := Color(1.0, 0.8, 0.28)
 const EDGE := Color(0.55, 0.95, 0.75)
 
 
 static func tone(line: String) -> Color:
+	if line == "debt":
+		return FIST
 	return Relics.LINES[line]["color"] if Relics.LINES.has(line) else Color(1.0, 0.9, 0.4)
 
 
@@ -35,7 +39,7 @@ static func area(fb: Feedback, line: String, at: Vector3, radius: float, facing:
 			fb.voxel("petals", [wide], Color(1.0, 0.82, 0.86), at, turn, 0.8)
 		"debt":
 			fb.voxel("coins", [wide, span], GOLD, at, turn, 0.7)
-			fb.voxel("storm", [minf(wide, 3.0)], color, at + facing * (radius * 0.4 if angle < 360.0 else 0.0), turn, 0.5)
+			fb.voxel("fists", [minf(wide, 3.0)], FIST, at + facing * (radius * 0.4 if angle < 360.0 else 0.0), turn, 0.5)
 		"edge":
 			fb.voxel("blades", [wide, span], color, at, turn, 0.5)
 		"venom":
@@ -109,7 +113,7 @@ static func pulse(fb: Feedback, line: String, kind: String, at: Vector3, radius:
 				fb.voxel("swirl", [wide, 1.2], color, at, 0.0, 0.6)
 				fb.voxel("billow", [wide, 360.0, 0.6], color, at, 0.0, 0.6)
 			else:
-				fb.voxel("storm", [wide], color, at, fb.spin(), 0.45)
+				fb.voxel("fists", [wide], FIST, at, fb.spin(), 0.5)
 				fb.voxel("coins", [wide, 360.0], GOLD, at, fb.spin(), 0.6)
 		"frost", "orb":
 			fb.voxel("blizzard", [wide], Color(0.82, 0.95, 1.0), at, fb.spin(), 0.75)

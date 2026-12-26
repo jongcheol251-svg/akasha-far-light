@@ -1,8 +1,13 @@
 extends MetaScreen
+## 함께할 때는 파티에서 고른 모험가의 형태를 보여 준다
+
+
+func who() -> String:
+	return app.link.hero() if app.link != null and app.link.together() else save.data["hero"]
 
 
 func title_text() -> String:
-	return "장비 형태 · %s" % Heroes.ALL[save.data["hero"]]["name"]
+	return "장비 형태 · %s" % Heroes.ALL[who()]["name"]
 
 
 func money_ids() -> Array:
@@ -10,15 +15,16 @@ func money_ids() -> Array:
 
 
 func fill() -> void:
+	MetaRules.open_first(save, who())
 	for id: String in Heroes.FORMS:
 		var data: Dictionary = Heroes.FORMS[id]
-		if data["hero"] != save.data["hero"]:
+		if data["hero"] != who():
 			continue
 		var level := MetaRules.form_level(save, id)
 		var rank := MetaRules.form_rank(save, id)
 		var cost := MetaRules.form_cost(save, id)
 		var buy := "최대" if cost < 0 else "%s: %d" % ["열기" if level == 0 else "강화", cost]
-		var on: bool = save.data["form"] == id
+		var on: bool = MetaRules.form_of(save, who()) == id
 		row("%s  %s%s" % [data["name"], "잠김" if level == 0 else "강화 %d/5" % rank, "  [사용 중]" if on else ""],
 			Mods.describe(data, {"level": maxi(level, 1)}), [
 				[buy, cost >= 0 and save.data["money"]["antimatter"] >= cost, func() -> void:

@@ -65,6 +65,10 @@ func attack_speed() -> float:
 	return 3.4
 
 
+func _show_swing(_data: Dictionary) -> void:
+	pass
+
+
 func _strike_began(data: Dictionary) -> void:
 	game.sfx.play("bow")
 	var spec := {"speed": 38.0, "range": _m("attack_range", RANGE), "size": 0.24, "damage": data["damage"], "kind": "slash", "tags": ["attack", "step3"], "color": TINTS[TASTES[_next]], "look": "arrow",
@@ -201,6 +205,10 @@ func steam_window() -> Array:
 	return [middle - half, minf(middle + half, COOK_MAX - 0.05)]
 
 
+func clock() -> Array:
+	return [state_time if state == State.E_WINDUP else 0.0, steam_window()[0]]
+
+
 func _wind_e(input: PlayerInput) -> void:
 	if (not input.is_held(&"skill_e") and _done(e_windup())) or state_time >= COOK_MAX:
 		var span := steam_window()
@@ -283,7 +291,7 @@ func _most() -> String:
 
 
 func _tick_own(delta: float) -> void:
-	_cue(state_time if state == State.E_WINDUP else 0.0, steam_window()[0])
+	_cue(clock()[0], clock()[1])
 	out_time = maxf(out_time - delta, 0.0)
 	_dish_time = maxf(_dish_time - delta, 0.0)
 	_pick(2.2 if state == State.LEAP else _m("pick_reach", 0.9))

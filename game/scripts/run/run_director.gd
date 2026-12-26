@@ -323,6 +323,9 @@ func enter(room: Dictionary) -> void:
 	pending_reward = {}
 	chest = {}
 	pops.clear()
+	_falling = 0.0
+	for who in game.seats:
+		who.input.mute = false
 	_drop_rival()
 	all_seats(_settle_in)
 	var kind: String = room["kind"]
@@ -598,6 +601,7 @@ func tick(delta: float) -> void:
 		if pop["left"] <= 0.0:
 			pops.erase(pop)
 	_tick_deadline(delta)
+	_tick_fall(delta)
 	if game.phase == Game.Phase.FIGHT:
 		game.stats["time"] += delta
 		_purple_rest = maxf(_purple_rest - delta, 0.0)
@@ -722,6 +726,7 @@ func notify(event: String, ctx: Dictionary) -> void:
 				Album.defeat(save, foe.kind)
 				_pay_for(foe))
 			if foe.is_boss and not game.enemies.any(func(e: Enemy) -> bool: return e.is_boss and not e.dead):
+				_fallen = BossFall.note(game, foe) if BossFall.wanted() else {}
 				# 마지막 보스가 쓰러지면 부른 적도 멈춘다
 				for enemy in game.enemies:
 					if not enemy.dead:
@@ -815,9 +820,51 @@ func try_revive() -> float:
 	return game.hero.max_hp() * state.mods.stat("revive_ratio", RunRules.REVIVE_HEAL)
 
 
-func _cleared() -> void:
+## 보스가 쓰러지는 장면의 길이(초). 음수면 화면이 있을 때만 보여 준다. 시험은 0이나 길이를 넣는다
+static var fall_time: float = -1.0
+var _falling: float = 0.0
+var _fallen: Dictionary = {}
+
+
+func _fall_length() -> float:
+	return fall_time if fall_time >= 0.0 else (BossFall.LONG if BossFall.wanted() else 0.0)
+
+
+## 보스의 마지막 순간: 남은 공격을 모두 지우고, 모두가 다치지 않은 채 지켜본다. 끝나면 _cleared가 이어진다
+func _watch_fall() -> void:
 	game.phase = Game.Phase.READY
-	as_seat(game.me, func() -> void: FightBanner.clear(game, _clear_words(), state.room["kind"] == "boss" and chest.is_empty()))
+	game.waves.reset()
+	game.clear_hostile()
+	for zone in game.zones:
+		zone.queue_free()
+	game.zones.clear()
+	_falling = _fall_length()
+	for who in game.seats:
+		who.input.mute = true
+		who.hero.statuses.clear()
+		who.hero.invuln = maxf(who.hero.invuln, _falling + 0.5)
+		who.hero.fall_safe = maxf(who.hero.fall_safe, _falling + 0.5)
+	if BossFall.wanted() and not _fallen.is_empty():
+		BossFall.play(game, _fallen, _falling)
+	_fallen = {}
+
+
+func _tick_fall(delta: float) -> void:
+	if _falling <= 0.0:
+		return
+	_falling -= delta
+	if _falling <= 0.0:
+		for who in game.seats:
+			who.input.mute = false
+		_cleared(true)
+
+
+func _cleared(watched: bool = false) -> void:
+	if state.room["kind"] == "boss" and not watched and _fall_length() > 0.0:
+		_watch_fall()
+		return
+	game.phase = Game.Phase.READY
+	as_seat(game.me, func() -> void: FightBanner.clear(game, _clear_words(), state.room["kind"] == "boss" and chest.is_empty(), not watched))
 	game.waves.reset()
 	for shot in game.projectiles:
 		shot.queue_free()
@@ -1113,7 +1160,12 @@ func _add_doors(specs: Array) -> void:
 
 ## 시리우스로 플레이하면 흑령회 상인이 가게를 본다
 func _shop_name() -> String:
-	return "흑령회 상점" if hero_id() == "sirius" else "시리우스 상점"
+	return "시리우스 상점"
+
+
+## 시리우스가 일행에 있으면 상점은 비어 있고 구조물만 있다
+func _keeper_away() -> bool:
+	return game.seats.any(func(who: Seat) -> bool: return who.kit != null and who.kit.hero == "sirius")
 
 
 func _dress(door: Prop, spec: Dictionary) -> void:
@@ -1300,14 +1352,23 @@ func sign_pact(id: String) -> void:
 		give(pact["now"], Callable())
 
 
+const NOTHING := {"resonance": "레벨을 올릴 유물이 없습니다", "rarity_up": "등급을 올릴 유물이 없습니다", "upgrade": "더 붙일 개조 부품이 없습니다"}
+
+
 func _tell(story: Dictionary) -> void:
 	# 다른 모험가만 할 수 있는 일은 보여 주지 않는다
 	var list: Array = story["choices"].filter(func(c: Dictionary) -> bool: return c.get("hero", hero_id()) == hero_id())
 	var options := list.map(func(c: Dictionary) -> Dictionary:
 		var cost: Dictionary = c.get("cost", {})
-		return {"title": c["title"], "text": c["text"], "note": "%s만 할 수 있는 일" % Heroes.ALL[c["hero"]]["name"] if c.has("hero") else Stories.price(c),
+		var card := {"title": c["title"], "text": c["text"], "note": "%s만 할 수 있는 일" % Heroes.ALL[c["hero"]]["name"] if c.has("hero") else Stories.price(c),
 			"enabled": state.credits >= int(cost.get("credits", 0)) and game.hero.hp > float(cost.get("hp", 0))
-				and not (c["give"] is Dictionary and c["give"].get("fill", false) and state.revives >= state.revives_max)})
+				and not (c["give"] is Dictionary and c["give"].get("fill", false) and state.revives >= state.revives_max)}
+		# 받을 수 없는 것은 값을 치르기 전에 알린다
+		var gifts: Array = c["give"] if c["give"] is Array else [c["give"]]
+		if not gifts.any(_sellable):
+			card["enabled"] = false
+			card["note"] = NOTHING.get(gifts[0]["type"], "지금은 받을 것이 없습니다")
+		return card)
 	ui.ask({"title": story["who"], "guard": PICK_GUARD, "body": story["text"], "options": options, "cancel": "조금 더 생각하기", "on_pick": func(at: int) -> void:
 		var choice: Dictionary = list[at]
 		var i: int = story["choices"].find(choice)
@@ -1340,7 +1401,8 @@ func _add_merchant(at: Vector3, last: bool) -> void:
 		stock.append(item)
 	if last:
 		stock.append_array(Shop.MERCHANT.filter(func(item: Dictionary) -> bool: return item.get("last", false)))
-	game.add_prop(at, {"label": _shop_name(), "shape": "person", "color": Color(0.85, 0.85, 0.9), "data": {"role": "shop", "stock": stock},
+	var away := _keeper_away()
+	game.add_prop(at, {"label": _shop_name(), "sub": "주인은 지금 탐사 중" if away else "", "shape": "box" if away else "person", "color": Color(0.85, 0.85, 0.9), "data": {"role": "shop", "stock": stock, "away": away},
 		"action": _visit_sirius.bind(stock)})
 
 
@@ -1352,6 +1414,8 @@ func _sellable(reward: Dictionary) -> bool:
 			return not Offers.levelable(state).is_empty()
 		"upgrade":
 			return state.mods.of_source("upgrade").size() < RunRules.UPGRADE_MAX[state.region] and not Rewards._upgrades_left(state).is_empty()
+		"rarity_up":
+			return not Offers.raisable(state).is_empty()
 		"reforge":
 			return not state.mods.of_source("upgrade").is_empty() and not Rewards._upgrades_left(state).is_empty()
 	return true
@@ -1381,7 +1445,7 @@ func _own_stock(title: String, stock: Array) -> Array:
 
 
 ## 상인과 판매기의 같은 화면. 살 때마다 다시 열린다
-func _sell(title: String, stock: Array) -> void:
+func _sell(title: String, stock: Array, mood: String = "hello") -> void:
 	stock = _own_stock(title, stock)
 	var options: Array = []
 	var lender := title == _shop_name() and can_borrow()
@@ -1402,7 +1466,7 @@ func _sell(title: String, stock: Array) -> void:
 			return
 		if state.credits >= price_of(item):
 			state.credits -= price_of(item)
-			if title == "시리우스 상점":  # 흑령회 상점에서 쓴 돈은 세지 않는다
+			if title == _shop_name() and hero_id() != "sirius":  # 자기 상점에서 쓴 돈은 세지 않는다
 				Companions.count(save, "sirius", price_of(item))
 		elif lender and _on_credit(item):
 			state.debt = loan_of(item)
@@ -1411,14 +1475,28 @@ func _sell(title: String, stock: Array) -> void:
 			say("외상으로 샀습니다. %s의 보스를 쓰러뜨리면 %d 크레딧을 갚습니다." % [due_name(state.debt_due), state.debt])
 		else:
 			return
+		var bought := "debt" if lender and state.debt > 0 else "thanks"
 		item["sold"] = true
 		if item.get("id", "") in Shop.FOODS:
 			Companions.count(save, "florain", 1)
-		give(item["give"], func() -> void: _sell(title, stock))}
+		give(item["give"], func() -> void: _sell(title, stock, bought))}
+	if title == _shop_name():
+		_keeper_talks(request, stock, mood)
 	if lender:
 		request["reroll"] = _explain_loan.bind(_sell.bind(title, stock))
 		request["reroll_text"] = "외상 설명 듣기"
 	ui.ask(request)
+
+
+## 상점에서는 시리우스가 창에 나와 말을 건다. 시리우스로 플레이하면 자기 상점 앞의 혼잣말
+func _keeper_talks(request: Dictionary, stock: Array, mood: String) -> void:
+	var own := hero_id() == "sirius"
+	var broke := mood == "hello" and not stock.any(func(item: Dictionary) -> bool: return not item.get("sold", false) and state.credits >= price_of(item))
+	var pools := {"hello": ShopLines.OWN_HELLO if own else ShopLines.HELLO, "thanks": ShopLines.OWN_THANKS if own else ShopLines.THANKS,
+		"debt": ShopLines.OWN_DEBT if own else ShopLines.DEBT, "poor": ShopLines.OWN_POOR if own else ShopLines.POOR}
+	var line := ShopLines.pick(pools["poor" if broke else mood])
+	request.merge({"who": "sirius", "mood": line[0], "note": request["body"], "note_color": Chart.GOLD, "chatter": ShopLines.chatter(own, can_borrow())})
+	request["body"] = line[1]
 
 
 ## 시리우스에게 말을 건다. 외상을 쓸 수 있는 상점을 처음 만나면 설명부터 한다
@@ -1432,12 +1510,12 @@ func _visit_sirius(stock: Array) -> void:
 
 func _explain_loan(then: Callable) -> void:
 	save.data["seen"]["loan"] = true
-	var rate := roundi(float(Companions.LOAN_RATES[Companions.level(save, "sirius")]) * 100.0)
+	var rate := roundi(float(Companions.LOAN_RATES[Companions.perk(save, "sirius")]) * 100.0)
 	var own := hero_id() == "sirius"
-	var pages: Array = (Texts.LOAN_TRADER if own else Texts.LOAN).duplicate()
+	var pages: Array = (Texts.LOAN_OWN if own else Texts.LOAN).duplicate()
 	pages[1] = pages[1] % rate
 	pages[2] = pages[2] % due_name(_due_region())
-	Texts.pages("trader" if own else "sirius", pages, Texts.LOAN_MOODS, then, ui.ask, "알겠다", true)
+	Texts.pages("sirius", pages, Texts.LOAN_MOODS, then, ui.ask, "알겠다", true)
 
 
 ## 외상은 한 번에 하나. 갚을 보스가 남아 있지 않으면 빌려주지 않는다
@@ -1461,7 +1539,7 @@ func _on_credit(item: Dictionary) -> bool:
 
 
 func loan_of(item: Dictionary) -> int:
-	return roundi(price_of(item) * float(Companions.LOAN_RATES[Companions.level(save, "sirius")]))
+	return roundi(price_of(item) * float(Companions.LOAN_RATES[Companions.perk(save, "sirius")]))
 
 
 func _purge() -> void:
@@ -1572,11 +1650,17 @@ func give(reward: Dictionary, done: Callable) -> void:
 			for i in mini(amount, owned.size()):
 				var entry: Dictionary = owned.pop_at(state.rng.randi_range(0, owned.size() - 1))
 				entry["level"] += 1
-				say("'%s'의 레벨이 %d(으)로 올랐습니다." % [entry["data"]["name"], entry["level"]])
+				say("'%s'의 레벨 %d → %d" % [entry["data"]["name"], entry["level"] - 1, entry["level"]])
+			if owned.is_empty() and amount > 0 and Offers.levelable(state).is_empty():
+				say("레벨을 올릴 유물이 없습니다.")
 		"rarity_up":
-			var owned := state.mods.of_source("relic").filter(func(e: Dictionary) -> bool: return e["rarity"] < 2 and e["data"].get("tier", 1) == 1 and e["data"]["line"] != "far")
+			var owned := Offers.raisable(state)
+			if owned.is_empty():
+				say("등급을 올릴 유물이 없습니다.")
 			for i in mini(amount, owned.size()):
-				owned.pop_at(state.rng.randi_range(0, owned.size() - 1))["rarity"] += 1
+				var entry: Dictionary = owned.pop_at(state.rng.randi_range(0, owned.size() - 1))
+				entry["rarity"] += 1
+				say("'%s'의 등급 %s → %s" % [entry["data"]["name"], Offers.RARITY_NAMES[entry["rarity"] - 1], Offers.RARITY_NAMES[entry["rarity"]]])
 		"life":
 			for i in amount:
 				change_mods(func() -> void: state.mods.attach("item", "life"))

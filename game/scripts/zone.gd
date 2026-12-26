@@ -200,9 +200,11 @@ func _scald(damage: float, status: Dictionary, from: Object, tags: Array[String]
 	if Shapes.flat_distance(position, game.hero.position) > radius + game.hero.radius:
 		return
 	var fight := game
+	# 결과는 조금 뒤에 정해질 수 있고 그때 이 장판은 이미 없을 수 있다. 장판의 것을 쓰지 않는다
+	var struck: Callable = spec.get("struck", Callable())
 	game.combat.apply(game.hero, damage, "hurt", spec.get("from", position), from, tags, func(result: String) -> void:
-		if result == "hit" and spec.has("struck"):
-			(spec["struck"] as Callable).call()
+		if result == "hit" and struck.is_valid():
+			struck.call()
 		if result != "ignored" and not status.is_empty():
 			Status.add(fight, fight.hero, status["id"], status["power"]))
 	if spec.get("wet", false):

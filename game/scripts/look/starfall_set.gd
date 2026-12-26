@@ -73,9 +73,9 @@ func build() -> void:
 	_backdrop()
 	_city()
 	Clutter.fill(self, "starfall")
-	for i in 5:
-		var car := _box(Vector3(1.5, 0.28, 0.5), Vector3.ZERO, light([PINK, TEAL, AMBER][i % 3], 2.5))
-		_cars.append({"node": car, "speed": _rng.randf_range(5.0, 9.0) * (1 if i % 2 == 0 else -1), "z": -_floor.half.y - 9.0 - i * 4.0, "y": _rng.randf_range(-7.0, 1.5), "at": _rng.randf_range(-40, 40)})
+	for i in 7:
+		var car := _car([PINK, TEAL, AMBER][i % 3])
+		_cars.append({"node": car, "speed": _rng.randf_range(5.0, 9.0) * (1 if i % 2 == 0 else -1), "z": -_floor.half.y - 9.0 - i * 3.0, "y": _rng.randf_range(-7.0, 1.5), "at": _rng.randf_range(-40, 40)})
 
 
 func _process(delta: float) -> void:
@@ -90,6 +90,20 @@ func _process(delta: float) -> void:
 	for car in _cars:
 		car["at"] = wrapf(float(car["at"]) + float(car["speed"]) * delta, -45.0, 45.0)
 		(car["node"] as Node3D).position = Vector3(car["at"], car["y"], car["z"])
+		(car["node"] as Node3D).rotation.y = 0.0 if car["speed"] > 0.0 else PI
+
+
+## 하늘을 나는 차: 매끈한 몸통과 유리, 앞뒤의 등
+func _car(tone: Color) -> Node3D:
+	var car := Node3D.new()
+	add_child(car)
+	_form(Forms.blob(0, 0.0, 14), Vector3.ZERO, Vector3(0.95, 0.2, 0.36), flat(Color(0.2, 0.2, 0.3)), 0.0, car)
+	_form(Forms.blob(0, 0.0, 12), Vector3(-0.05, 0.14, 0), Vector3(0.45, 0.16, 0.26), light(Color(0.5, 0.75, 0.9), 0.6), 0.0, car)
+	_box(Vector3(1.3, 0.05, 0.62), Vector3(0, -0.1, 0), light(tone, 2.4), 0.0, car)
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.12, 0.08, 0.12), Vector3(0.86, 0.0, side * 0.16), light(Color(1.0, 0.95, 0.8), 3.0), 0.0, car)
+		_box(Vector3(0.3, 0.05, 0.08), Vector3(-0.98, 0.02, side * 0.18), light(Color(1.0, 0.2, 0.25), 2.6), 0.0, car)
+	return car
 
 
 # --- 가장자리 ---
@@ -177,22 +191,31 @@ func _neighbour(at: Vector3, wide: float, color: Color, number: int) -> void:
 	var z := at.z - 2.6 - deep * 0.5
 	_box(Vector3(wide - 0.7, 16.0, deep), Vector3(at.x, top - 8.0, z), MetalWall.material())
 	_box(Vector3(wide - 0.4, 0.3, deep + 0.3), Vector3(at.x, top + 0.05, z), tiles("metal"))
+	# 지붕 턱과 빛나는 띠, 벽을 타고 내리는 관
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.22, 0.34, deep + 0.2), Vector3(at.x + side * (wide * 0.5 - 0.32), top + 0.3, z), tiles("metal"))
+	_box(Vector3(wide - 0.5, 0.34, 0.22), Vector3(at.x, top + 0.3, z + deep * 0.5), tiles("metal"))
+	_box(Vector3(wide - 1.0, 0.06, 0.06), Vector3(at.x, top - 0.32, z + deep * 0.5 + 0.06), light(color.darkened(0.2), 1.3))
+	for k in 3:
+		var pipe := Node3D.new()
+		pipe.position = Vector3(at.x + wide * 0.36 + k * 0.24, 0, z + deep * 0.5 + 0.1)
+		add_child(pipe)
+		_drum(pipe, 0.085, 5.0, top - 5.0 - k * 0.12, flat(Color(0.26, 0.24, 0.34)), 8)
+		_drum(pipe, 0.13, 0.12, top - 1.1 - k * 0.4, tiles("metal"), 8)
 	match number % 3:
 		0:
-			var tank := MeshInstance3D.new()
-			var round_mesh := CylinderMesh.new()
-			round_mesh.top_radius = 1.1
-			round_mesh.bottom_radius = 1.1
-			round_mesh.height = 2.0
-			tank.mesh = round_mesh
-			tank.material_override = tiles("metal")
-			tank.position = Vector3(at.x - wide * 0.24, top + 1.5, z - 0.4)
-			add_child(tank)
+			_tank(Vector3(at.x - wide * 0.24, top + 0.2, z - 0.4))
+			_cooler(Vector3(at.x + wide * 0.2, top + 0.2, z - 0.9), 0.0)
 		1:
 			for i in 3:
-				_box(Vector3(1.2, 0.8, 1.0), Vector3(at.x - wide * 0.3 + i * 1.6, top + 0.55, z - 0.8), tiles("metal"))
+				_cooler(Vector3(at.x - wide * 0.3 + i * 1.6, top + 0.2, z - 0.8), 0.0)
+			_mast(Vector3(at.x + wide * 0.36, top, z - 1.6), 3.4)
 		2:
 			_box(Vector3(2.4, 1.7, 2.0), Vector3(at.x + wide * 0.2, top + 1.0, z - 0.6), MetalWall.material())
+			_box(Vector3(2.7, 0.16, 2.3), Vector3(at.x + wide * 0.2, top + 1.92, z - 0.6), tiles("metal"))
+			_box(Vector3(0.8, 1.2, 0.08), Vector3(at.x + wide * 0.2, top + 0.85, z + 0.42), light(Color(1.0, 0.75, 0.42), 0.9))
+			_mast(Vector3(at.x + wide * 0.2 + 0.7, top + 2.0, z - 1.0), 2.4)
+			_cooler(Vector3(at.x - wide * 0.24, top + 0.2, z - 0.9), 0.0)
 	# 간판은 문의 이름을 가리지 않게 건물 벽의 옆쪽에 단다
 	var face := z + deep * 0.5 + 0.12
 	var tall := number % 2 == 0
@@ -206,10 +229,38 @@ func _neighbour(at: Vector3, wide: float, color: Color, number: int) -> void:
 	_signs.append({"light": _lamp(spot + Vector3(0, 0.1, 2.1), color, 3.2, 8.5), "shift": number * 2.3})
 
 
+## 다리 위의 둥근 물탱크
+func _tank(at: Vector3) -> void:
+	for i in 4:
+		var way := PI * 0.25 + i * PI * 0.5
+		_box(Vector3(0.12, 0.9, 0.12), at + Vector3(sin(way) * 0.8, 0.45, cos(way) * 0.8), flat(Color(0.2, 0.19, 0.28)))
+	_form(Forms.lathe("tank", PackedVector2Array([Vector2(0, 0), Vector2(1.1, 0), Vector2(1.14, 0.1), Vector2(1.08, 0.16), Vector2(1.08, 0.8), Vector2(1.14, 0.86), Vector2(1.08, 0.92), Vector2(1.08, 1.6), Vector2(1.16, 1.66), Vector2(1.12, 1.76), Vector2(0.3, 2.2), Vector2(0.16, 2.24), Vector2(0.16, 2.36), Vector2(0, 2.36)]), 24), at + Vector3(0, 0.8, 0), Vector3.ONE, tiles("metal"))
+
+
+## 날개가 보이는 냉각기
+func _cooler(at: Vector3, turn: float) -> void:
+	_box(Vector3(1.24, 0.72, 1.0), at + Vector3(0, 0.42, 0), tiles("metal"), turn)
+	var top := Node3D.new()
+	top.position = at + Vector3(0, 0.78, 0)
+	add_child(top)
+	_drum(top, 0.42, 0.1, 0.0, flat(Color(0.1, 0.1, 0.16)), 20)
+	for k in 3:
+		_box(Vector3(0.72, 0.03, 0.13), Vector3(0, 0.12, 0), flat(Color(0.42, 0.42, 0.54)), k * PI / 3.0, top)
+	for k in 4:
+		_box(Vector3(1.0, 0.05, 0.04), at + Vector3(0, 0.22 + k * 0.13, 0.52), flat(Color(0.12, 0.11, 0.18)), turn)
+
+
+## 격자 안테나와 붉은 경고등
+func _mast(at: Vector3, tall: float) -> void:
+	_box(Vector3(0.1, tall, 0.1), at + Vector3(0, tall * 0.5, 0), flat(Color(0.3, 0.28, 0.4)))
+	for k in 3:
+		_box(Vector3(0.9 - k * 0.22, 0.05, 0.05), at + Vector3(0, tall * (0.5 + k * 0.17), 0), flat(Color(0.3, 0.28, 0.4)), 0.4 * k)
+	_form(Forms.blob(0, 0.0, 10), at + Vector3(0, tall, 0), Vector3.ONE * 0.1, light(Color(1.0, 0.25, 0.25), 3.0))
+
+
 # --- 아래의 도시 ---
 
 func _city() -> void:
-	var places: Array[Array] = [[], [], []]
 	for i in range(-8, 9):
 		for j in range(-7, 5):
 			var at := Vector2(i * 6.5 + _rng.randf_range(-1, 1), j * 6.5 - 4.0 + _rng.randf_range(-1, 1))
@@ -221,20 +272,71 @@ func _city() -> void:
 				top = _rng.randf_range(-8.0, 0.0) + minf((-at.y - _floor.half.y - 14.0) * 0.25, 6.0)
 			elif beside and at.y < _floor.half.y - 6.0:
 				top = _rng.randf_range(-9.0, -3.0)
-			var size := Vector3(_rng.randf_range(3.6, 5.6), 24.0, _rng.randf_range(3.6, 5.6))
-			places[_rng.randi_range(0, 2)].append(Transform3D(Basis.from_scale(size), Vector3(at.x, top - 12.0, at.y)))
-	for k in 3:
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = BoxMesh.new()
-		multi.instance_count = places[k].size()
-		for i in places[k].size():
-			multi.set_instance_transform(i, places[k][i])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = multi
-		node.material_override = windows(k + 1)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
+			_tower(Vector3(at.x, top, at.y), Vector2(_rng.randf_range(3.6, 5.6), _rng.randf_range(3.6, 5.6)), _rng.randi())
+	_flush()
+
+
+## 도시의 건물 하나: 단이 지는 것, 둥근 것, 세로 살을 세운 것. 지붕에는 설비와 빛나는 테가 있다. at은 지붕의 자리
+func _tower(at: Vector3, wide: Vector2, luck: int) -> void:
+	var glass := windows(luck % 3 + 1)
+	var roof := flat(Color(0.15, 0.14, 0.25))
+	var metal := flat(Color(0.24, 0.22, 0.36))
+	var tone: Color = [PINK, TEAL, AMBER][(luck / 7) % 3]
+	var glow := light(tone, 1.7)
+	var high := 24.0
+	match (luck / 3) % 5:
+		0, 1:
+			# 단이 지며 좁아진다
+			var step := 1.4 + (luck / 31) % 4 * 0.8
+			for k in 3:
+				var part := Vector3(wide.x * (1.0 - 0.24 * k), high if k == 0 else step, wide.y * (1.0 - 0.24 * k))
+				var y := at.y - step * (2 - k) if k > 0 else at.y - step * 2.0
+				_tier(Vector3(at.x, y, at.z), part, glass, roof)
+			if luck % 2 == 0:
+				_ledge(Vector3(at.x, at.y - step * 2.0 + 0.12, at.z), wide, glow)
+			_heap(Forms.drum(0.09, 0.03, 1.0, 8), _put(at + Vector3(0, 1.6, 0), Vector3(1, 3.2, 1)), metal, false)
+			_heap(Forms.blob(0, 0.0, 10), _put(at + Vector3(0, 3.2, 0), Vector3.ONE * 0.13), light(Color(1.0, 0.25, 0.25), 3.0), false)
+		2:
+			# 둥근 탑
+			var r := minf(wide.x, wide.y) * 0.52
+			_heap(Forms.drum(1.0, 1.0, 1.0, 24), _put(at - Vector3(0, high * 0.5, 0), Vector3(r, high, r)), glass, false)
+			_heap(Forms.drum(1.0, 0.86, 1.0, 24), _put(at + Vector3(0, 0.2, 0), Vector3(r * 1.06, 0.5, r * 1.06)), roof, false)
+			for k in 3:
+				_heap(Forms.drum(1.0, 1.0, 1.0, 24), _put(at - Vector3(0, 1.2 + k * 2.6, 0), Vector3(r * 1.04, 0.16, r * 1.04)), glow if k == luck % 3 else metal, false)
+			_heap(Forms.blob(0, 0.0, 14), _put(at + Vector3(0, 0.4, 0), Vector3(r * 0.6, r * 0.42, r * 0.6)), light(tone.darkened(0.45), 0.5), false)
+		3:
+			# 세로 살을 세운 판상 건물
+			_tier(at, Vector3(wide.x, high, wide.y * 0.7), glass, roof)
+			for k in 5:
+				for side: float in [-1.0, 1.0]:
+					_heap(Forms.unit_block(Vector3(0.18, high, 0.3)), _put(Vector3(at.x + (k - 2) * wide.x * 0.235, at.y - high * 0.5 + 0.5, at.z + side * wide.y * 0.37), Vector3(0.18, high, 0.3)), metal, false)
+			_ledge(at + Vector3(0, 0.1, 0), Vector2(wide.x, wide.y * 0.7), glow)
+		_:
+			# 옥상에 간판을 세운 건물
+			_tier(at, Vector3(wide.x, high, wide.y), glass, roof)
+			_heap(Forms.unit_block(Vector3(wide.x * 0.7, 1.3, 0.14)), _put(at + Vector3(0, 1.2, wide.y * 0.3), Vector3(wide.x * 0.7, 1.3, 0.14)), light(tone.darkened(0.15), 1.1), false)
+			for side: float in [-1.0, 1.0]:
+				_heap(Forms.unit_block(Vector3(0.1, 1.9, 0.1)), _put(at + Vector3(side * wide.x * 0.25, 0.9, wide.y * 0.24), Vector3(0.1, 1.9, 0.1)), metal, false)
+	# 지붕의 설비
+	if (luck / 3) % 5 >= 3:
+		for k in 3:
+			var size := Vector3(0.6 + 0.3 * k, 0.4 + 0.2 * (k % 2), 0.6)
+			_heap(Forms.unit_block(size), _put(at + Vector3((k - 1) * wide.x * 0.27, size.y * 0.5 + 0.1, -wide.y * 0.16), size), metal, false)
+
+
+func _tier(top: Vector3, size: Vector3, glass: Material, roof: Material) -> void:
+	_heap(Forms.unit_block(size), _put(top - Vector3(0, size.y * 0.5, 0), size), glass, false)
+	var lid := Vector3(size.x + 0.16, 0.22, size.z + 0.16)
+	_heap(Forms.unit_block(lid), _put(top + Vector3(0, 0.03, 0), lid), roof, false)
+
+
+## 지붕을 두르는 네온 테
+func _ledge(at: Vector3, wide: Vector2, glow: Material) -> void:
+	for side: float in [-1.0, 1.0]:
+		var one := Vector3(wide.x + 0.24, 0.09, 0.09)
+		var two := Vector3(0.09, 0.09, wide.y + 0.24)
+		_heap(Forms.unit_block(one), _put(at + Vector3(0, 0, side * (wide.y * 0.5 + 0.1)), one), glow, false)
+		_heap(Forms.unit_block(two), _put(at + Vector3(side * (wide.x * 0.5 + 0.1), 0, 0), two), glow, false)
 
 
 # --- 재질: 한 번 만들어 계속 쓴다 ---

@@ -60,19 +60,12 @@ func _put(mesh: Mesh, m: Material, at: Vector3, turn: Vector3 = Vector3.ZERO, pa
 	return node
 
 
-static func cube(x: float, y: float, z: float) -> BoxMesh:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(x, y, z)
-	return mesh
+static func cube(x: float, y: float, z: float) -> Mesh:
+	return Forms.block(Vector3(x, y, z))
 
 
-static func rod(top: float, bottom: float, tall: float, sides: int = 12) -> CylinderMesh:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = tall
-	mesh.radial_segments = sides
-	return mesh
+static func rod(top: float, bottom: float, tall: float, sides: int = 12) -> Mesh:
+	return Forms.drum(bottom, top, tall, sides if sides <= 6 else maxi(sides, 20))
 
 
 static func hoop(outer: float, inner: float) -> TorusMesh:
@@ -436,6 +429,10 @@ static func device(prop: Prop) -> Node3D:
 	match prop.data.get("role", ""):
 		"fountain":
 			return Clinic.new()
+		"shop":
+			return Stall.make(true)
+		"garden":
+			return GrapeVine.make()
 		"vending":
 			return vending()
 		"purge":

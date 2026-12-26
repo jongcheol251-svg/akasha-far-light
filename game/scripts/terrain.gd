@@ -15,6 +15,8 @@ const LAVA_DAMAGE := 5.0
 const LAVA_BEAT := 0.4
 const FALL_DAMAGE := 12.0
 const FALL_GRACE := 0.12
+## 떨어졌다가 돌아온 뒤 이만큼은 맞지 않고, 틈으로 걸어 들어가지도 않는다
+const FALL_SAFE := 2.5
 const FALL_FOE := 0.6
 const FALL_STUN := 1.0
 ## 발이 가장자리에서 이만큼 안으로 들어가야 닿은 것으로 본다
@@ -365,6 +367,11 @@ func _tick_lisha(delta: float, on: bool) -> void:
 	var id := lisha.get_instance_id()
 	if not on or not near_gap:
 		_safe[id] = lisha.position
+	if on and over_gap and not airborne and lisha.fall_safe > 0.0:
+		# 가던 쪽을 계속 누르고 있어도 가장자리에서 멈춘다
+		lisha.position = push_out(lisha.position, 0.02)
+		_fall[id] = 0.0
+		return
 	if not on or not over_gap or airborne or lisha.dead:
 		_fall[id] = 0.0
 		return
@@ -377,6 +384,8 @@ func _tick_lisha(delta: float, on: bool) -> void:
 	game.combat.apply(lisha, FALL_DAMAGE, "hurt", lisha.position, null, tags)
 	if not lisha.dead:
 		lisha.land(push_out(_safe.get(id, lisha.position), 0.7))
+		lisha.fall_safe = FALL_SAFE
+		lisha.invuln = maxf(lisha.invuln, FALL_SAFE)
 		game.sfx.play("hurt")
 
 
