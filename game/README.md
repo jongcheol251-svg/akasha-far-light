@@ -52,10 +52,13 @@
 - 공격 공통: `type, start(시작 거리), min, windup, active, recovery, interval, damage, unblockable, then(이어질 공격 번호), chained(then으로만 씀), status`. 종류별 값은 `foes/attacks/`의 각 파일 첫머리. 새 파일을 두면 파일 이름이 곧 `type`이다.
 - 정예(`+`)의 특성은 `data/affixes.gd`(지역별 목록)와 `scripts/affix.gd`(하는 일). 한 판의 정예마다 하나씩 붙고 체력 막대 위에 이름이 뜬다.
 - 거대한 보스는 `foes/leviathan.gd`처럼 `Boss`를 잇고 몸을 직접 만든다. 화면은 `camera_rig.ask`로 넓힌다.
-- 더 쓸 수 있는 키: `parts`(겉모습 도형), `turn`(초당 도는 각도), `strafe`(옆으로 빨리 돎), `open_recovery`(공격 뒤 빈틈에는 정면 방어가 풀림). 공격 종류: `blink`, `shelter`, `explode`, `vanish`.
+- 더 쓸 수 있는 키: `parts`(겉모습 도형), `turn`(초당 도는 각도), `strafe`(옆으로 빨리 돎), `open_recovery`(공격 뒤 빈틈에는 정면 방어가 풀림). 공격 종류: `blink`, `shelter`, `explode`, `vanish`, `lanes`(줄지어 때림), `safe`(밝은 원만 안전), `link`(둘 사이를 이음), `whirl`(돌며 쫓음), `mine`, `split`(분신), `rally`(부추김).
+- 탄의 키: `twist`(차례마다 돎), `back`(되돌아옴), `reel`(맞으면 끌어당김), `look`(`spear`, `disc`). 그 밖에 `trail`(돌진의 불길), `daze`(내리찍기가 기둥에 맞으면 더 누움), `halo`, `ghost`, `shade`는 `Foes`의 첫머리.
+- 사람을 겨누는 공격은 `aimed()`로 서 있는 사람마다 하나씩 낸다. 걸어서 피하는 공격은 `refuge()`에 안전한 자리를 적어야 자동 플레이가 피한다.
+- 분신과 보스가 부르는 적은 `regions`를 비우고 도감에서 뺀다. 원칙은 `studio/design/foes-and-bosses.md`.
 - 특별한 행동은 `"script": "res://scripts/foes/이름.gd"`(Foe나 Boss를 이음). 얇은 보호막은 `enemy.barrier`.
 - 이름 끝의 `+`는 정예, `*`는 중간 보스(HP 6배, 크기 1.5배).
-- 보스는 `Bosses.ALL`: `open`(처음 쓰는 공격 번호), `phases[{at, summon, invuln, attacks, speed_mul}]`, 막대가 여럿이면 `bars[{hp, open, phases}]`(첫 막대의 체력은 `hp`). `regions.gd`의 `bosses`는 조합들의 목록이고 하나를 뽑는다.
+- 보스는 `Bosses.ALL`: `open`(처음 쓰는 공격 번호), `phases[{at, summon, around(방 둘레에 나타남), invuln, attacks, speed_mul}]`, 짝이 있으면 `mate`와 `alone`(짝을 잃은 뒤의 공격), 막대가 여럿이면 `bars[{hp, open, phases}]`(첫 막대의 체력은 `hp`). `regions.gd`의 `bosses`는 조합들의 목록이고 하나를 뽑는다.
 - **아직 없는 보스 이름은 붉은 강습 기체로 대신 나온다.** 그 지역의 적이 하나도 없으면 전체 적에서 뽑는다.
 
 ## 판 밖 성장

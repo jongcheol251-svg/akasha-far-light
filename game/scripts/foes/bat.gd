@@ -1,5 +1,5 @@
 extends Foe
-## 달아나는 박쥐. life 안에 못 잡으면 data["back"]이 절반 체력으로 되살아난다
+## 달아나는 박쥐, 또는 제자리의 별씨앗(speed 0). life 안에 못 잡으면 data["back"]이 절반 체력으로 되살아난다
 
 var age: float = 0.0
 
@@ -19,6 +19,8 @@ func tick(delta: float) -> void:
 
 
 func behave(delta: float) -> void:
+	if speed <= 0.0:
+		return
 	var away := Shapes.flat_dir(game.hero.position, position, attack_dir)
 	body.rotation.y = Shapes.yaw(away)
 	var before := position

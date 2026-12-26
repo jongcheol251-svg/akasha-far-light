@@ -16,5 +16,6 @@ func usable() -> bool:
 
 func fire() -> void:
 	stop()
-	foe.game.terrain.add_gimmick({"type": "well", "at": Arena.clamp_walls(foe.game.hero.position, 1.0), "first": 0.0, "once": true, "damage": spec["damage"], "attacker": foe})
+	aimed(func() -> void:
+		foe.game.terrain.add_gimmick({"type": "well", "at": Arena.clamp_walls(foe.game.hero.position, 1.0), "first": 0.0, "once": true, "damage": spec["damage"], "tone": spec.get("tone", Color(0.72, 0.5, 1.0)), "attacker": foe}))
 	foe.game.sfx.play("ring")

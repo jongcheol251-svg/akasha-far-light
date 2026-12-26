@@ -1,5 +1,5 @@
 extends Gimmick
-## 중력 우물: 떠 있던 별이 무너지며 둘레의 모든 것을 끌어당기고 터진다. at, first(처음 당기기까지), once(한 번만. 적이 던진 것), damage
+## 중력 우물: 떠 있던 별이 무너지며 둘레의 모든 것을 끌어당기고 터진다. at, first(처음 당기기까지), once(한 번만. 적이 던진 것), damage, tone(색)
 ## 모험가와 가벼운 적만 끌려간다. 적을 모으는 데 쓸 수 있다
 
 const QUIET := 5.0
@@ -21,7 +21,8 @@ var gone: bool = false
 func build() -> void:
 	position = Vector3(spec["at"].x, 0, spec["at"].z)
 	clock = QUIET - float(spec.get("first", 4.0))
-	_halo = Shapes.sector(REACH, 360.0, Color(0.55, 0.35, 1.0, 0.16))
+	var tone: Color = spec.get("tone", Color(0.72, 0.5, 1.0))
+	_halo = Shapes.sector(REACH, 360.0, Color(tone.darkened(0.2), 0.16))
 	Look.calm(_halo)
 	add_child(_halo)
 	if not Look.can_draw():
@@ -31,10 +32,10 @@ func build() -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.5
 	ring.outer_radius = 0.62
-	var hoop := Shapes.instance(ring, StageSet.light(Color(0.75, 0.55, 1.0), 2.4))
+	var hoop := Shapes.instance(ring, StageSet.light(tone, 2.4))
 	hoop.rotation_degrees.x = 24.0
 	_core.add_child(hoop)
-	_dust = Plume.cubes(self, 30, 0.7, REACH * 0.8, Color(0.72, 0.5, 1.0), 0.1, 0.4, 0.13)
+	_dust = Plume.cubes(self, 30, 0.7, REACH * 0.8, tone, 0.1, 0.4, 0.13)
 	_dust.gravity = Vector3.ZERO
 	_dust.radial_accel_min = -14.0
 	_dust.radial_accel_max = -9.0

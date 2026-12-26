@@ -520,7 +520,12 @@ func tick(delta: float) -> void:
 		_tick_raise(delta)
 
 
-## 쓰러진 사람 곁에서 F를 누르고 있으면 일으킨다. 손을 떼면 같은 빠르기로 되돌아간다
+## 이번 판에 일으킨 기록 [누구, 건넨 체력]
+var raise_log: Array = []
+
+
+## 쓰러진 사람 곁에서 F를 누르고 있으면 일으킨다. 손을 떼면 같은 빠르기로 되돌아간다.
+## 일으키는 사람은 제 체력의 절반을 건네고, 쓰러진 사람은 그만큼을 받아 일어선다
 func _tick_raise(delta: float) -> void:
 	for who in game.seats:
 		if not who.is_down():
@@ -530,11 +535,28 @@ func _tick_raise(delta: float) -> void:
 		who.raised = maxf(who.raised + (delta if helped else -delta), 0.0)
 		if who.raised >= RunRules.RAISE_TIME - Balance.EPS:
 			who.raised = 0.0
+			# 여럿이 함께 일으키면 체력이 가장 많은 사람이 건넨다
+			var giver: Seat = null
+			for mate in game.seats:
+				if helps(mate, who) and (giver == null or mate.hero.hp > giver.hero.hp):
+					giver = mate
+			var back := raise_gift(giver, who)
+			giver.hero.hp -= back
+			game.take(giver)
+			# 체력이 건너간 것이 보이게 둘을 빛줄기로 잇는다
+			game.feedback.line(giver.hero.position, who.hero.position, Color(0.6, 1.0, 0.75), "cord")
+			raise_log.append([who.index, back])
 			game.take(who)
-			game.hero.stand_up(game.hero.max_hp() * RunRules.RAISE_HEAL)
+			game.hero.stand_up(back)
+			game.feedback.heal(game.hero, back)
 			game.feedback.area(game.hero.position, 1.8, Color(0.6, 1.0, 0.75, 0.8))
 			game.sfx.play("reward")
 	game.take(game.me)
+
+
+## mate가 who를 일으키면 건네는 체력. 건네다가 쓰러지는 일은 없다
+static func raise_gift(mate: Seat, who: Seat) -> float:
+	return minf(mate.hero.hp * RunRules.RAISE_SHARE, who.hero.max_hp())
 
 
 ## mate가 쓰러진 who를 일으키는 중인가

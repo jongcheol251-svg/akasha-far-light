@@ -50,6 +50,9 @@ func _help() -> void:
 	var me := game.seat
 	if me.is_down() or dodging or clock < guard_until:
 		return
+	# 나눌 체력이 없으면 가지 않는다
+	if me.hero.hp < 25.0:
+		return
 	var best: Seat = null
 	for who in game.seats:
 		if not who.is_down():
@@ -176,7 +179,7 @@ func _check_stuck(delta: float) -> void:
 		slide_until = clock + 0.7
 
 func _avoid_unblockable(p: Vector3) -> bool:
-	dodging = _avoid_rings(p) or super(p) or _avoid_terrain(p) or _avoid_zone(p) or _avoid_attack(p)
+	dodging = _avoid_rings(p) or super(p) or _avoid_terrain(p) or _avoid_zone(p) or _avoid_attack(p) or _avoid_walk(p)
 	return dodging
 
 
@@ -202,12 +205,34 @@ func _avoid_rings(p: Vector3) -> bool:
 	return false
 
 
+## 줄지어 떨어지는 공격, 밝은 원, 이어진 선, 돌며 쫓아오는 적: 비켜설 자리로 걷고, 늦었으면 대쉬한다
+func _avoid_walk(p: Vector3) -> bool:
+	for enemy: Enemy in game.enemies:
+		if not enemy is Foe or (enemy as Foe).current == null:
+			continue
+		var foe := enemy as Foe
+		var id := "walk%d" % foe.get_instance_id()
+		if not foe.attack in [Enemy.Attack.WINDUP, Enemy.Attack.ACTIVE]:
+			seen.erase(id)
+			continue
+		var goal := foe.current.refuge(p)
+		if goal == Vector3.INF or not _ready_for(id):
+			continue
+		_hold(&"guard", false)
+		_hold(&"attack", false)
+		_move(Shapes.flat_dir(p, goal, Vector3.RIGHT))
+		if foe.current.lands_in() < 0.15 and game.lisha.dash.cooldown <= 0.0:
+			_tap(&"dash")
+		return true
+	return false
+
+
 func _avoid_zone(p: Vector3) -> bool:
 	for zone: Zone in game.zones:
 		var id := "zone%d" % zone.get_instance_id()
 		if not zone.spec.get("lisha", false):
 			continue
-		if zone.delay > 1.0:
+		if zone.waiting or zone.delay > 1.0:
 			seen.erase(id)
 			continue
 		if Shapes.flat_distance(zone.position, p) - zone.radius - game.lisha.radius > 0.2 or not _ready_for(id):
@@ -227,8 +252,10 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	var at: Vector3 = foe.position
 	var distance := Shapes.flat_distance(at, p)
 	match spec["type"]:
-		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull":
+		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
+		"lanes", "safe", "link", "whirl":
+			return false  # 비켜설 자리를 보고 걸어서 피한다(_avoid_walk)
 		"leap":
 			return distance < spec["start"] + 1.0
 		"fan":

@@ -2,7 +2,8 @@ class_name Zone
 extends Node3D
 ## 바닥 장판, 폭탄, 함정. 예고(delay) 뒤 time 동안 interval마다 원 안을 때린다.
 ## spec: radius, damage, delay, time(0이면 한 번), interval, cycle(>0이면 그만큼 쉬고 되풀이),
-##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), from(막을 때의 방향. 없으면 장판의 자리), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec)
+##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), from(막을 때의 방향. 없으면 장판의 자리), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec),
+##       near(지뢰: 사람이 이만큼 다가올 때까지 기다렸다가 delay를 센다), life(지뢰가 저절로 꺼지기까지)
 
 var game: Game
 ## 깔아 놓은 사람(적이 깐 것은 그때 노리던 사람). 적에게 주는 피해는 이 사람의 유물을 따른다
@@ -13,6 +14,10 @@ var delay: float = 0.0
 var left: float = 0.0
 var beat: float = 0.0
 var done: bool = false
+## 아직 아무도 밟지 않은 지뢰
+var waiting: bool = false
+var _life: float = 0.0
+var _mine: MeshInstance3D
 var _outline: MeshInstance3D
 var _fill: MeshInstance3D
 ## 터질 때 솟는 불길이나 물기둥(spec의 plume이 색)
@@ -35,7 +40,13 @@ func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 	radius = spec.get("radius", 1.5)
 	delay = spec.get("delay", 0.0)
 	left = spec.get("time", 0.0)
+	waiting = spec.has("near")
+	_life = spec.get("life", 8.0)
 	var color: Color = spec.get("color", Color(0.7, 0.2, 1.0))
+	if waiting:
+		_mine = Shapes.cylinder(0.3, 0.16, color.lerp(Color(0.2, 0.2, 0.26), 0.6), Vector3(0, 0.1, 0))
+		_mine.add_child(Shapes.sphere(0.11, color.lightened(0.4), Vector3(0, 0.12, 0)))
+		add_child(_mine)
 	_outline = Shapes.sector(radius, 360.0, Color(color, 0.22))
 	_fill = Shapes.sector(radius, 360.0, Color(color, 0.5))
 	_fill.position.y = 0.05
@@ -55,7 +66,7 @@ func _dress(color: Color) -> void:
 		_vent = Vent.new()
 		add_child(_vent)
 		_vent.setup(radius, spec["plume"], spec.get("roam", false))
-	elif "bomb" in spec.get("tags", []) and delay > 0.0 and is_instance_valid(spec.get("attacker")):
+	elif not waiting and "bomb" in spec.get("tags", []) and delay > 0.0 and is_instance_valid(spec.get("attacker")):
 		_flight = delay
 		_lob = Lob.new()
 		add_child(_lob)
@@ -71,7 +82,21 @@ func _dress(color: Color) -> void:
 		_haze.emitting = false
 
 
+## 누가 다가왔는가
+func _tick_mine(delta: float) -> void:
+	_life -= delta
+	_mine.scale = Vector3.ONE * (1.0 + 0.12 * sin(_life * 7.0))
+	if game.standing().any(func(who: Seat) -> bool: return Shapes.flat_distance(who.hero.position, position) <= float(spec["near"]) + who.hero.radius):
+		waiting = false
+		game.sfx.play("cue")
+	elif _life <= 0.0:
+		done = true
+
+
 func tick(delta: float) -> void:
+	if waiting:
+		_tick_mine(delta)
+		return
 	if _haze != null:
 		_haze.emitting = delay <= Balance.EPS and left > 0.0 and Look.on
 	if _plume != null:
@@ -109,7 +134,7 @@ func _show() -> void:
 	# 함정은 터지기 0.8초 전부터 차오른다
 	var warn: float = minf(spec.get("warn", 0.8), maxf(spec.get("cycle", spec.get("delay", 0.8)), 0.01))
 	var ratio := 1.0 if delay <= 0.0 else 1.0 - clampf(delay / warn, 0.0, 1.0)
-	_fill.visible = ratio > 0.0
+	_fill.visible = ratio > 0.0 and not waiting
 	if _vent != null:
 		_vent.heat(ratio if delay > 0.0 else 1.0)
 	if _lob != null:
@@ -121,6 +146,10 @@ func _show() -> void:
 
 func _pulse() -> void:
 	_plume_time = Plume.TIME
+	if _mine != null:
+		_mine.visible = false
+		if Voxel.ready():
+			game.feedback.burst(position, radius * 0.5, spec.get("color", Color.WHITE))
 	if _plume != null:
 		_plume.burst()
 	if _lob != null:

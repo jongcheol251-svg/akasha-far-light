@@ -1,5 +1,5 @@
 extends FoeAttack
-## 앞으로 길게 몸을 내리찍는다. length, width(반폭). 길에 있는 기둥은 무너지고, 끝난 뒤에는 그 자리에 엎드려 빈틈을 보인다
+## 앞으로 길게 몸을 내리찍는다. length, width(반폭), daze(기둥을 들이받으면 더 엎드려 있는 시간). 길에 있는 기둥은 무너지고, 끝난 뒤에는 그 자리에 엎드려 빈틈을 보인다
 
 var _from: Vector3 = Vector3.ZERO
 var _to: Vector3 = Vector3.ZERO
@@ -34,6 +34,9 @@ func fire() -> void:
 	for i in range(Arena.pillars.size() - 1, -1, -1):
 		var at := Vector3(Arena.pillars[i].x, 0, Arena.pillars[i].z)
 		if Geometry3D.get_closest_point_to_segment(at, _from, _to).distance_to(at) < float(spec["width"]) + Arena.pillars[i].y:
+			if foe.dazed <= 0.0 and spec.has("daze"):
+				foe.dazed = spec["daze"]
+				foe.game.feedback.burst(at, 1.6, Color(0.75, 0.85, 1.0))
 			for n in Terrain.PILLAR_HITS:
 				foe.game.terrain.hit_pillar(i)
 	foe.game.feedback.shake(0.3, 0.3)

@@ -924,6 +924,159 @@ func make_light() -> void:
 	add("star_r", ball(0.24), Color(1.0, 0.55, 0.85), Vector3(1.5, 0.9, 0.2), Vector3.ZERO, body, 1.8)
 
 
+# --- 나중에 더한 적 ---
+
+## 전격 중계기: 두 발로 걷는 송전탑. 머리의 두 뿔 사이에 전기가 튄다
+func make_linker() -> void:
+	var blue := Color(0.36, 0.48, 0.68)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		limb("leg_" + side[0], Vector3(0.16, 0.5, 0.2), DARK, Vector3(0.18 * side[1], 0.52, 0))
+	var body := add("body", tube(0.34, 0.24, 0.6), blue, Vector3(0, 0.8, 0))
+	add("belt", tube(0.36, 0.35, 0.1), Color(1.0, 0.85, 0.3), Vector3(0, -0.2, 0), Vector3.ZERO, body, 0.5)
+	add("eye", box(Vector3(0.3, 0.1, 0.06)), Color(1.0, 0.95, 0.4), Vector3(0, 0.08, 0.28), Vector3.ZERO, body, 1.8)
+	for i in 3:
+		add("coil%d" % i, tube(0.26 - 0.04 * i, 0.26 - 0.04 * i, 0.07), Color(0.85, 0.5, 0.25), Vector3(0, 0.38 + i * 0.13, 0), Vector3.ZERO, body, 0.2)
+	add("bolt", ball(0.17), Color(1.0, 1.0, 0.6), Vector3(0, 0.86, 0), Vector3.ZERO, body, 2.2)
+	for side: float in [-1.0, 1.0]:
+		add("horn%d" % int(side), box(Vector3(0.08, 0.5, 0.08)), STEEL, Vector3(0.3 * side, 0.66, 0), Vector3(0, 0, -18 * side), body)
+		add("spark%d" % int(side), ball(0.09), Color(0.6, 0.95, 1.0), Vector3(0.38 * side, 0.92, 0), Vector3.ZERO, body, 2.0)
+
+
+## 지뢰 살포기: 등에 지뢰 통을 진 네모난 기계
+func make_miner() -> void:
+	var gold := Color(0.86, 0.68, 0.2)
+	var body := add("body", box(Vector3(0.72, 0.44, 0.8)), gold, Vector3(0, 0.46, 0))
+	for i in 4:
+		add("stripe%d" % i, box(Vector3(0.12, 0.46, 0.04)), DARK, Vector3(-0.27 + i * 0.18, 0, 0.4), Vector3(0, 0, 24), body)
+	add("eye", box(Vector3(0.36, 0.12, 0.06)), Color(1.0, 0.3, 0.2), Vector3(0, 0.1, 0.43), Vector3.ZERO, body, 1.8)
+	add("drum", tube(0.32, 0.32, 0.5), STEEL.darkened(0.3), Vector3(0, 0.46, -0.1), Vector3.ZERO, body)
+	add("lid", tube(0.35, 0.24, 0.1), STEEL, Vector3(0, 0.75, -0.1), Vector3.ZERO, body)
+	for i in 3:
+		var a := i * TAU / 3.0 + 0.5
+		add("egg%d" % i, ball(0.12), Color(0.75, 0.3, 1.0), Vector3(sin(a) * 0.34, 0.5, cos(a) * 0.34 - 0.1), Vector3.ZERO, body, 1.4)
+	for i in 6:
+		var side := -1.0 if i < 3 else 1.0
+		add("foot%d" % i, box(Vector3(0.34, 0.1, 0.12)), DARK, Vector3(0.44 * side, 0.18, (i % 3 - 1) * 0.3), Vector3(0, (i % 3 - 1) * -22.0 * side, 30.0 * -side))
+
+
+## 폭풍 해파리: 떠 있는 갓과 늘어진 촉수
+func make_jelly() -> void:
+	var violet := Color(0.62, 0.45, 0.98)
+	var body := add("body", ball(0.56, 1.3), violet, Vector3(0, 1.3, 0), Vector3.ZERO, null, 0.35)
+	add("rim", tube(0.6, 0.56, 0.12), Color(0.6, 0.95, 1.0), Vector3(0, -0.12, 0), Vector3.ZERO, body, 1.2)
+	add("top", ball(0.26, 1.2), Color(0.88, 0.8, 1.0), Vector3(0, 0.26, 0.08), Vector3.ZERO, body, 0.6)
+	for side: float in [-1.0, 1.0]:
+		add("eye%d" % int(side), box(Vector3(0.1, 0.14, 0.05)), Color(0.12, 0.08, 0.3), Vector3(0.17 * side, 0.02, 0.52), Vector3.ZERO, body)
+	for i in 7:
+		var a := i * TAU / 7.0
+		var long := 0.62 if i % 2 == 0 else 0.44
+		var arm := add("reach%d" % i, box(Vector3(0.09, long, 0.09)), violet.lightened(0.2), Vector3(sin(a) * 0.36, -0.2 - long * 0.5, cos(a) * 0.36), Vector3(cos(a) * 12.0, 0, -sin(a) * 12.0), body, 0.5)
+		add("glow%d" % i, ball(0.08), Color(0.6, 1.0, 1.0), Vector3(0, -long * 0.5, 0), Vector3.ZERO, arm, 1.8)
+
+
+## 작살 해적: 큰 모자와 긴 작살
+func make_harpooner() -> void:
+	var coat := Color(0.28, 0.36, 0.58)
+	var body := _fighter(coat, Color(1.0, 0.6, 0.3), Color(0.55, 0.3, 0.18), Color(0.86, 0.66, 0.54), 1.1)
+	add("coat", tube(0.42, 0.3, 0.42), coat.darkened(0.15), Vector3(0, -0.4, 0), Vector3.ZERO, body)
+	add("sash", box(Vector3(0.62, 0.14, 0.6)), Color(0.86, 0.26, 0.26), Vector3(0, -0.16, 0), Vector3.ZERO, body)
+	add("hat", box(Vector3(0.92, 0.12, 0.5)), Color(0.16, 0.16, 0.26), Vector3(0, 0.24, 0), Vector3.ZERO, parts["head"])
+	add("crown", box(Vector3(0.5, 0.26, 0.4)), Color(0.16, 0.16, 0.26), Vector3(0, 0.38, 0), Vector3.ZERO, parts["head"])
+	add("badge", box(Vector3(0.16, 0.16, 0.06)), GOLD, Vector3(0, 0.38, 0.22), Vector3(0, 0, 45), parts["head"], 0.8)
+	add("beard", box(Vector3(0.36, 0.2, 0.14)), Color(0.55, 0.3, 0.18), Vector3(0, -0.2, 0.2), Vector3.ZERO, parts["head"])
+	add("shaft", box(Vector3(0.08, 0.08, 1.6)), Color(0.55, 0.4, 0.28), Vector3(0.06, -0.52, 0.5), Vector3.ZERO, parts["arm_r"])
+	add("point", box(Vector3(0.1, 0.12, 0.36)), Color(0.94, 0.97, 1.0), Vector3(0.06, -0.52, 1.42), Vector3.ZERO, parts["arm_r"], 0.6)
+	for side: float in [-1.0, 1.0]:
+		add("barb%d" % int(side), box(Vector3(0.07, 0.07, 0.26)), Color(0.94, 0.97, 1.0), Vector3(0.06 + 0.11 * side, -0.52, 1.3), Vector3(0, -34 * side, 0), parts["arm_r"], 0.4)
+	add("rope", tube(0.17, 0.17, 0.12), Color(0.86, 0.74, 0.5), Vector3(-0.32, -0.22, 0.1), Vector3(0, 0, 90), body)
+
+
+## 북잡이: 배 앞에 큰 북을 멘 사람
+func make_drummer() -> void:
+	var coat := Color(0.92, 0.5, 0.22)
+	var body := _fighter(coat, Color(1.0, 0.86, 0.4), Color(0.14, 0.12, 0.18), SKIN, 1.2)
+	add("coat", tube(0.44, 0.32, 0.4), coat.darkened(0.2), Vector3(0, -0.4, 0), Vector3.ZERO, body)
+	add("band", box(Vector3(0.6, 0.1, 0.6)), Color(0.95, 0.95, 0.95), Vector3(0, 0.2, 0), Vector3.ZERO, parts["head"])
+	add("tie", box(Vector3(0.08, 0.34, 0.1)), Color(0.95, 0.95, 0.95), Vector3(0.28, 0.28, -0.12), Vector3(0, 0, -30), parts["head"])
+	add("drum", tube(0.46, 0.46, 0.46), Color(0.72, 0.16, 0.18), Vector3(0, -0.06, 0.56), Vector3(90, 0, 0), body)
+	add("skin", tube(0.42, 0.42, 0.06), Color(1.0, 0.94, 0.82), Vector3(0, -0.06, 0.82), Vector3(90, 0, 0), body, 0.15)
+	add("mark", box(Vector3(0.24, 0.24, 0.04)), Color(0.15, 0.12, 0.2), Vector3(0, -0.06, 0.87), Vector3(0, 0, 45), body)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		add("stick_" + side[0], box(Vector3(0.08, 0.08, 0.62)), Color(0.96, 0.84, 0.6), Vector3(0, -0.52, 0.24), Vector3.ZERO, parts["arm_" + side[0]])
+		add("tuft_" + side[0], ball(0.1), Color(1.0, 0.75, 0.3), Vector3(0, -0.52, 0.56), Vector3.ZERO, parts["arm_" + side[0]], 0.6)
+
+
+## 고리칼 무희: 두 손에 빛나는 고리
+func make_chakram() -> void:
+	var pink := Color(0.9, 0.32, 0.58)
+	var body := _fighter(pink, GOLD, Color(0.28, 0.14, 0.34))
+	add("skirt", tube(0.48, 0.24, 0.36), pink.lightened(0.15), Vector3(0, -0.36, 0), Vector3.ZERO, body)
+	add("ribbon", box(Vector3(0.12, 0.9, 0.05)), Color(1.0, 0.8, 0.9), Vector3(0.2, -0.1, -0.34), Vector3(20, 0, 12), body, 0.2)
+	add("ribbon2", box(Vector3(0.12, 0.8, 0.05)), Color(1.0, 0.8, 0.9), Vector3(-0.2, -0.1, -0.34), Vector3(24, 0, -14), body, 0.2)
+	add("bun", ball(0.17), Color(0.28, 0.14, 0.34), Vector3(0, 0.34, -0.1), Vector3.ZERO, parts["head"])
+	add("pin", box(Vector3(0.5, 0.05, 0.05)), GOLD, Vector3(0, 0.36, -0.08), Vector3(0, 0, 16), parts["head"], 0.6)
+	add("veil", box(Vector3(0.38, 0.16, 0.05)), Color(1.0, 0.8, 0.9), Vector3(0, -0.14, 0.26), Vector3.ZERO, parts["head"])
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		for i in 10:
+			var a := i * TAU / 10.0
+			add("disc%s%d" % [side[0], i], box(Vector3(0.09, 0.2, 0.11)), Color(1.0, 0.88, 0.4), Vector3(0.12 * side[1], -0.54 + cos(a) * 0.34, 0.1 + sin(a) * 0.34), Vector3(rad_to_deg(a) + 90.0, 0, 0), parts["arm_" + side[0]], 1.0)
+
+
+## 거울 신도: 얼굴을 가린 큰 거울
+func make_mirror() -> void:
+	var robe := Color(0.34, 0.42, 0.66)
+	var body := add("body", tube(0.46, 0.24, 1.1), robe, Vector3(0, 0.62, 0))
+	add("hem", tube(0.48, 0.45, 0.1), Color(0.85, 0.92, 1.0), Vector3(0, -0.5, 0), Vector3.ZERO, body, 0.4)
+	add("shoulder", tube(0.42, 0.22, 0.28), robe.lightened(0.16), Vector3(0, 0.48, 0), Vector3.ZERO, body)
+	var head := add("head", ball(0.27, 1.9), robe.darkened(0.3), Vector3(0, 0.78, 0), Vector3.ZERO, body)
+	add("hood", ball(0.35, 1.8), robe.lightened(0.05), Vector3(0, 0.06, -0.08), Vector3.ZERO, head)
+	add("frame", tube(0.38, 0.38, 0.08), GOLD, Vector3(0, 0.02, 0.3), Vector3(90, 0, 0), head, 0.5)
+	add("glass", tube(0.31, 0.31, 0.1), Color(0.82, 0.96, 1.0), Vector3(0, 0.02, 0.31), Vector3(90, 0, 0), head, 1.1)
+	add("shine", box(Vector3(0.09, 0.4, 0.03)), Color(1.0, 1.0, 1.0), Vector3(-0.06, 0.04, 0.37), Vector3(0, 0, -34), head, 1.8)
+	for side: Array in [["l", -1.0], ["r", 1.0]]:
+		var arm := limb("arm_" + side[0], Vector3(0.2, 0.56, 0.24), robe.lightened(0.12), Vector3(0.38 * side[1], 0.42, 0), body)
+		add("shard_" + side[0], box(Vector3(0.12, 0.1, 0.8)), Color(0.86, 0.97, 1.0), Vector3(0, -0.58, 0.36), Vector3(0, 0, 45), arm, 1.0)
+
+
+## 꺼지지 않는 별불: 불꽃 갈기를 두른 별
+func make_starfire() -> void:
+	var fire := Color(1.0, 0.56, 0.24)
+	var body := add("body", ball(0.38), Color(1.0, 0.86, 0.5), Vector3(0, 0.9, 0), Vector3.ZERO, null, 0.8)
+	for i in 8:
+		var a := i * TAU / 8.0
+		add("mane%d" % i, tube(0.17, 0.02, 0.56), fire if i % 2 == 0 else fire.lightened(0.25), Vector3(sin(a) * 0.4, cos(a) * 0.4, -0.1), Vector3(0, 0, -rad_to_deg(a)), body, 0.9)
+	add("tail", tube(0.02, 0.2, 0.6), fire.darkened(0.1), Vector3(0, -0.42, -0.36), Vector3(50, 0, 0), body, 0.6)
+	for side: float in [-1.0, 1.0]:
+		add("eye%d" % int(side), box(Vector3(0.1, 0.16, 0.05)), Color(0.4, 0.1, 0.16), Vector3(0.14 * side, 0.04, 0.35), Vector3.ZERO, body)
+		add("paw%d" % int(side), ball(0.13), fire.lightened(0.3), Vector3(0.34 * side, -0.4, 0.14), Vector3.ZERO, body, 0.8)
+
+
+## 별씨앗: 금이 간 껍데기 속의 불씨
+func make_seed() -> void:
+	var body := add("body", ball(0.3, 2.3), Color(0.42, 0.28, 0.4), Vector3(0, 0.36, 0))
+	for i in 4:
+		var a := i * TAU / 4.0 + 0.4
+		add("crack%d" % i, box(Vector3(0.08, 0.5, 0.08)), Color(1.0, 0.75, 0.3), Vector3(sin(a) * 0.27, 0.02, cos(a) * 0.27), Vector3(0, 0, 14 * (1 if i % 2 == 0 else -1)), body, 2.2)
+	add("tip", tube(0.12, 0.01, 0.3), Color(1.0, 0.7, 0.3), Vector3(0, 0.42, 0), Vector3.ZERO, body, 1.8)
+	for i in 6:
+		var a := i * TAU / 6.0
+		add("ash%d" % i, box(Vector3(0.18, 0.08, 0.12)), Color(0.5, 0.36, 0.4), Vector3(sin(a) * 0.42, 0.04, cos(a) * 0.42), Vector3(0, rad_to_deg(a), 0))
+
+
+## 광선 위성: 떠 있는 렌즈와 두 날개판
+func make_satellite() -> void:
+	var blue := Color(0.3, 0.48, 0.95)
+	var body := add("body", tube(0.34, 0.34, 0.6), Color(0.84, 0.88, 0.98), Vector3(0, 1.2, 0))
+	add("cap", tube(0.36, 0.16, 0.24), blue, Vector3(0, 0.42, 0), Vector3.ZERO, body)
+	add("base", tube(0.12, 0.36, 0.26), blue, Vector3(0, -0.42, 0), Vector3.ZERO, body)
+	add("lens", ball(0.2), Color(0.5, 0.95, 1.0), Vector3(0, 0, 0.28), Vector3.ZERO, body, 2.2)
+	for side: float in [-1.0, 1.0]:
+		add("arm%d" % int(side), box(Vector3(0.3, 0.07, 0.07)), STEEL, Vector3(0.46 * side, 0.06, 0), Vector3.ZERO, body)
+		for i in 2:
+			add("panel%d%d" % [int(side), i], box(Vector3(0.3, 0.52, 0.06)), blue.darkened(0.2 * i), Vector3((0.72 + 0.34 * i) * side, 0.06, 0), Vector3(-16, 0, 0), body, 0.25)
+	_hoop(body, 0.5, -0.12, Color(0.5, 0.9, 1.0), 10, 1.4)
+
+
 ## 적의 공통 동작: idle, run(4), windup, strike
 func pose_foe(action: String, n: int, count: int) -> void:
 	var t := float(n) / count

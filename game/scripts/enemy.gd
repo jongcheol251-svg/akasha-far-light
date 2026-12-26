@@ -6,6 +6,7 @@ enum Attack { NONE, WINDUP, ACTIVE, RECOVER }
 
 const HURRY_FROM := 9.0
 const HURRY := 1.5
+const HYPE := 1.3
 
 var game: Game
 var kind: String = ""
@@ -41,6 +42,9 @@ var is_boss: bool = false
 ## 행동 속도와 주는 피해의 배율
 var pace: float = 1.0
 var power: float = 1.0
+## 북소리에 흥분한 시간. 그동안 모든 행동이 빠르다
+var hype: float = 0.0
+var _spur: MeshInstance3D
 ## 공격 예고가 흐르는 빠르기
 var tell: float = 1.0
 var _warned: bool = false
@@ -112,6 +116,10 @@ func tick(delta: float) -> void:
 		return
 	tick_knock(delta)
 	delta *= pace
+	if hype > 0.0:
+		hype -= delta
+		delta *= HYPE
+		_spur.visible = hype > 0.0
 	if not statuses.is_empty():
 		delta *= Status.factor(self, "pace")
 	taunt = maxf(taunt - delta, 0.0)
@@ -130,7 +138,7 @@ func tick(delta: float) -> void:
 	if attack == Attack.WINDUP:
 		delta *= tell
 	if attack == Attack.NONE:
-		cooldown = maxf(cooldown - delta, 0.0)
+		cooldown = maxf(cooldown - delta * game.crowd("tempo"), 0.0)
 		waited += delta
 	behave(delta)
 	update_telegraph()
@@ -160,6 +168,16 @@ func _warn_parry() -> void:
 
 func behave(_delta: float) -> void:
 	pass
+
+
+## 북소리: 잠시 빨라진다. 발밑의 주황색 고리로 알 수 있다
+func excite(time: float) -> void:
+	hype = time
+	if _spur == null:
+		_spur = Shapes.sector(radius + 0.25, 360.0, Color(1.0, 0.6, 0.15, 0.85), radius + 0.05)
+		_spur.position.y = 0.05
+		add_child(_spur)
+	_spur.visible = true
 
 
 ## 정예로 만든다: 체력과 같은 양의 방어구

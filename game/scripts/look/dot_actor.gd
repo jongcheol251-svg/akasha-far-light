@@ -18,6 +18,8 @@ static func sheet_of(enemy: Enemy) -> String:
 	if enemy is Leviathan:
 		return ""
 	var title := enemy.kind
+	if enemy is Foe:
+		title = (enemy as Foe).data.get("sheet", title)
 	if enemy is Foe and (enemy as Foe).data.get("mid_boss", false):
 		title += "_mid"
 	return title if DotSheets.ALL.has(title) else ""
@@ -109,7 +111,11 @@ func refresh(delta: float, camera: Camera3D) -> void:
 	var turn := posmod(roundi(body.global_rotation.y / (TAU / 8.0)), 8)
 	_mat.set_shader_parameter("pick", Vector2(turn, int(rows[0]) + frame))
 	var flashing := actor.flash > 0.0 and Actor.flash_enabled
-	_mat.set_shader_parameter("flash", Color(actor.flash_color, 0.75) if flashing else Color(0, 0, 0, 0))
+	# 분신은 그 색이 옅게 덮인다
+	if not flashing and actor is Foe and (actor as Foe).data.has("tint"):
+		_mat.set_shader_parameter("flash", Color((actor as Foe).data["tint"], 0.45))
+	else:
+		_mat.set_shader_parameter("flash", Color(actor.flash_color, 0.75) if flashing else Color(0, 0, 0, 0))
 	global_basis = camera.global_basis * Basis.from_scale(body.scale)
 	global_position = actor.global_position + Vector3(0, body.position.y, 0) + camera.global_basis.y * _middle * body.scale.y
 	# 동료가 일으켜 주기를 기다리는 동안 누워 있다

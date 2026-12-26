@@ -6,8 +6,9 @@ extends RefCounted
 const LEAST := 2
 const MOST := 4
 const NAME_LENGTH := 12
-## 인원에 따라 곱하는 적의 체력과 수, 주는 피해 [제안]. Game.crowd가 읽는다
-const SCALE := {1: {"hp": 1.0, "count": 1.0, "hurt": 1.0}, 2: {"hp": 2.2, "count": 1.4, "hurt": 1.7}, 3: {"hp": 3.1, "count": 1.75, "hurt": 2.2}, 4: {"hp": 4.0, "count": 2.05, "hurt": 2.7}}
+## 인원에 따라 곱하는 적의 체력(boss는 보스)과 수. 주는 피해는 혼자일 때와 같다. 한 방을 끝내는 데 걸리는 시간이
+## 혼자일 때와 비슷하거나 조금 짧도록 맞춘다. 적의 눈길이 여럿에게 나뉘므로 tempo만큼 공격 사이의 쉬는 시간이 짧다. Game.crowd가 읽는다
+const SCALE := {1: {"hp": 1.0, "boss": 1.0, "count": 1.0, "tempo": 1.0}, 2: {"hp": 1.75, "boss": 2.1, "count": 1.2, "tempo": 1.4}, 3: {"hp": 2.15, "boss": 3.0, "count": 1.4, "tempo": 1.7}, 4: {"hp": 2.35, "boss": 4.2, "count": 1.6, "tempo": 2.0}}
 
 ## [{id, name, hero, ready}]. 첫 사람이 방장이다
 var members: Array[Dictionary] = []

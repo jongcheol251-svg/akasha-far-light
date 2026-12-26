@@ -138,6 +138,10 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	downs.resize(bots.size())
 	downs.fill(0)
 	var was_down := downs.duplicate()
+	var lying := 0.0
+	var stood := {}
+	var again := 0
+
 	run.begin()
 	var ticks := 0
 	var lowest := 1.0
@@ -174,6 +178,11 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 		for i in bots.size():
 			var down := int(game.seats[i].is_down())
 			downs[i] += maxi(down - int(was_down[i]), 0)
+			lying += down * DELTA
+			if down > int(was_down[i]) and ticks * DELTA - stood.get(i, -99.0) < 10.0:
+				again += 1
+			if down < int(was_down[i]):
+				stood[i] = ticks * DELTA
 			was_down[i] = down
 		var hits := int(game.stats.get("perfect", 0))
 		perfect += maxi(hits - (counted if hits >= counted else 0), 0)
@@ -204,6 +213,9 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	if who != "lisha":
 		result["hero"] = who
 	if not mates.is_empty():
+		result["raises"] = run.raise_log.map(func(e: Array) -> int: return roundi(e[1]))
+		result["lying"] = snappedf(lying, 0.1)
+		result["again"] = again
 		result["party"] = []
 		for i in bots.size():
 			var kit: Kit = state.kits[i]

@@ -1,11 +1,15 @@
 class_name FoeShot
 extends Projectile
-## 새 적의 탄
+## 새 적의 탄. look: spear(창, 작살), disc(도는 고리칼). 없으면 구슬
 
 var spec: Dictionary = {}
 var owner_attack: FoeAttack
 ## 쏠 때 노리던 사람. 쫓아가는 탄은 이 사람을 쫓는다
 var prey: Seat
+var _home: Vector3 = Vector3.ZERO
+var _turned: bool = false
+var _struck: Dictionary = {}
+var _shape: Node3D
 
 
 func setup(owner_game: Game, from: Vector3, dir: Vector3) -> void:
@@ -13,7 +17,23 @@ func setup(owner_game: Game, from: Vector3, dir: Vector3) -> void:
 	prey = game.seat
 	position = Vector3(from.x, 0.8, from.z)
 	direction = dir
-	_look(spec.get("size", 0.25), owner_attack.color(1.0))
+	_home = position
+	if not spec.has("look") or not Look.can_draw():
+		_look(spec.get("size", 0.25), owner_attack.color(1.0))
+		return
+	Voxel.trail(self, owner_attack.color(1.0), 0.15, 12, 0.25)
+	if spec["look"] == "spear":
+		_shape = Voxel.solid("arrow", [Color(1.0, 0.35, 0.3)])
+		_shape.scale = Vector3.ONE * 1.5
+	else:
+		var ring := TorusMesh.new()
+		ring.inner_radius = float(spec["size"]) * 0.65
+		ring.outer_radius = float(spec["size"]) * 1.15
+		ring.rings = 10
+		ring.ring_segments = 4
+		_shape = Shapes.instance(ring, StageSet.light(Color(1.0, 0.45, 0.3), 1.8))
+		_shape.rotation.x = 0.35
+	add_child(_shape)
 
 
 func tick(delta: float) -> void:
@@ -22,6 +42,14 @@ func tick(delta: float) -> void:
 		var turn := direction.signed_angle_to(Shapes.flat_dir(position, goal, direction), Vector3.UP)
 		var most := deg_to_rad(spec["homing"]) * delta
 		direction = direction.rotated(Vector3.UP, clampf(turn, -most, most))
+	# 되돌아오는 탄: 멀리서 느려졌다가 던진 자리로 돌아온다
+	if spec.has("back") and not _turned and travelled >= float(spec["back"]):
+		_turned = true
+		_warned.clear()
+		direction = Shapes.flat_dir(position, Vector3(owner_attack.foe.position.x, 0, owner_attack.foe.position.z) if is_instance_valid(owner_attack.foe) else _home, -direction)
+		game.sfx.play("effect")
+	if _shape != null:
+		_shape.rotation.y = Shapes.yaw(direction) if spec["look"] == "spear" else _shape.rotation.y + delta * 20.0
 	var before := position
 	var step: float = spec.get("speed", 10.0) * delta
 	position += direction * step
@@ -44,6 +72,11 @@ func _reach(before: Vector3) -> void:
 
 
 func _strike() -> bool:
+	# 되돌아오는 탄은 가는 길과 오는 길에 한 번씩만 맞는다
+	if spec.has("back"):
+		if _struck.get(game.hero, -1) == int(_turned):
+			return false
+		_struck[game.hero] = int(_turned)
 	var tags: Array[String] = ["projectile"]
 	if spec.get("unblockable", false):
 		tags.append("unblockable")
@@ -52,4 +85,7 @@ func _strike() -> bool:
 	var result := game.combat.apply(game.hero, spec.get("damage", 8.0), "hurt", game.hero.position - direction, from, tags)
 	if result == "hit" and spec.has("status"):
 		Status.add(game, game.hero, spec["status"]["id"], spec["status"]["power"])
-	return result != "ignored"
+	# 작살: 막지 못하면 던진 쪽으로 끌려간다
+	if result == "hit" and spec.has("reel"):
+		game.hero.push(-direction, spec["reel"])
+	return result != "ignored" and not spec.has("back")

@@ -4,8 +4,8 @@ extends RefCounted
 ## 음모론은 한눈에 말이 안 되는 가짜만 쓴다(studio/design/boden.md 5절)
 
 ## 적 종류를 부르는 말
-const NAMES := {"robot": "로봇", "drone": "드론", "pod": "보급 포드", "sawbug": "톱니 벌레", "turret": "경비 포탑", "crab": "게", "corpse": "시체", "spirit": "스피릿", "seeker": "수색자",
-	"katana": "카타나 조직원", "guard": "경비병", "sniper": "저격수", "vampire": "흡혈 용병", "vamp_bat": "박쥐", "priest": "사제", "angel": "천사", "devourer": "별먹이", "mote": "빛무리",
+const NAMES := {"robot": "로봇", "drone": "드론", "pod": "보급 포드", "sawbug": "톱니 벌레", "turret": "경비 포탑", "linker": "중계기", "miner": "지뢰 살포기", "satellite": "위성", "jelly": "해파리", "harpooner": "작살 해적", "crab": "게", "corpse": "시체", "spirit": "스피릿", "seeker": "수색자",
+	"katana": "카타나 조직원", "guard": "경비병", "sniper": "저격수", "drummer": "북잡이", "chakram": "무희", "mirror": "거울 신도", "mirror_shade": "거울 분신", "light_shade": "빛의 분신", "starfire": "별불", "star_seed": "별씨앗", "vampire": "흡혈 용병", "vamp_bat": "박쥐", "priest": "사제", "angel": "천사", "devourer": "별먹이", "mote": "빛무리",
 	"raider_red": "붉은 기체", "raider_blue": "푸른 기체", "raider_green": "초록 기체", "leviathan": "해룡", "serpent_mystic": "신비술사", "serpent_head": "물뱀", "pack_spear": "창잡이", "pack_axe": "도끼잡이", "light_source": "빛의 근원"}
 ## 두 종류를 함께 엮었을 때. {a}와 {b}에 이름이 들어간다
 const PAIRS := ["[단독] {a}, 알고 보니 {b}의 사촌", "[충격] {a}과(와) {b}, 같은 미용실 다녀", "[폭로] {a} 뒤에 {b} 있다. 물리적으로 뒤에 있다", "[단독] {b}의 월세, {a}이(가) 내고 있었다",

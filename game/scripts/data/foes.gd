@@ -4,6 +4,7 @@ extends RefCounted
 ## 기존 3종은 builtin: 수치는 Balance, 동작은 robot.gd·drone.gd·pod.gd
 ## 수치는 run-spec 4절, 거기 없는 값은 모두 # 자체
 ## 더 쓰는 키: parts(덧붙이는 도형), turn(돌아서는 속도 초당 도), strafe(옆걸음), open_recovery(마무리 중에는 정면이 열림)
+## halo(발밑의 금빛 고리), ghost(쓰러지면 남기는 것), shade(분신), sheet·tint(분신이 빌려 쓰는 그림과 색)
 ## cost가 없고 regions가 빈 항목은 소환이나 변신으로만 나온다
 
 const ALL := {
@@ -22,8 +23,21 @@ const ALL := {
 		"color": Color(0.1, 0.55, 0.55), "shape": "cylinder", "height": 0.7, "tags": ["machine"], "immovable": true, "ranged": true,
 		"parts": [{"s": "box", "size": Vector3(0.3, 0.3, 1.1), "at": Vector3(0, 0.95, 0.45), "c": Color(0.75, 0.8, 0.85)},
 			{"s": "sphere", "size": Vector3(0.35, 0, 0), "at": Vector3(0, 0.95, 0), "c": Color(0.15, 0.7, 0.7)}],
-		"attacks": [{"type": "beam", "start": 12.0, "windup": 0.9, "active": 0.25, "recovery": 0.8, "interval": 2.8, "length": 14.0, "width": 0.3, "damage": 14.0}], # 자체
+		"attacks": [{"type": "beam", "start": 12.0, "windup": 0.9, "active": 0.25, "recovery": 0.8, "interval": 2.8, "length": 14.0, "width": 0.3, "damage": 14.0}, # 자체
+			{"type": "shot", "start": 10.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 5.0, "count": 5, "spread": 70.0, "speed": 8.0, "damage": 8.0}], # 자체
 		"mid": [{"type": "ring", "start": 9.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 6.0, "damage": 12.0, "limit": 12.0, "unblockable": true}]}, # 자체
+
+	# 혼자서는 약하지만 둘이 모이면 사이를 전깃줄로 잇는다
+	"linker": {"name": "전격 중계기", "cost": 1.2, "regions": [1], "from": 2, "max": 3, "hp": 42.0, "speed": 2.6, "radius": 0.4, "keep": 5.0, "strafe": true, # 자체
+		"color": Color(0.35, 0.45, 0.6), "shape": "cylinder", "height": 1.3, "tags": ["machine"], "ranged": true,
+		"parts": [{"s": "sphere", "size": Vector3(0.25, 0, 0), "at": Vector3(0, 1.6, 0), "c": Color(1.0, 0.95, 0.4)}],
+		"attacks": [{"type": "link", "start": 12.0, "windup": 0.8, "active": 2.6, "recovery": 0.9, "interval": 4.0, "reach": 9.0, "most": 2, "width": 0.25, "tone": Color(1.0, 0.92, 0.35), "style": "bolt", "drift": 1.5, "again": 0.9, "damage": 9.0}, # 자체
+			{"type": "shot", "start": 10.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 4.0, "speed": 9.0, "damage": 7.0}]}, # 자체
+	"miner": {"name": "지뢰 살포기", "cost": 1.2, "regions": [1], "from": 2, "max": 2, "hp": 40.0, "speed": 2.8, "radius": 0.45, "keep": 6.5, # 자체
+		"color": Color(0.75, 0.65, 0.2), "shape": "box", "height": 0.9, "tags": ["machine"], "ranged": true,
+		"parts": [{"s": "cylinder", "size": Vector3(0.35, 0.5, 0), "at": Vector3(0, 1.1, -0.1), "c": Color(0.3, 0.3, 0.35)}],
+		"attacks": [{"type": "mine", "start": 10.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 6.0, "count": 3, "scatter": 3.6, "radius": 1.5, "near": 0.9, "life": 7.0, "fuse": 1.2, "damage": 11.0, "unblockable": true}, # 자체
+			{"type": "shot", "start": 10.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 3.0, "speed": 9.0, "damage": 7.0}]}, # 자체
 
 	# --- 지역 2 ---
 	"crab": {"name": "변이 게", "cost": 1.5, "regions": [2], "hp": 90.0, "speed": 3.0, "radius": 0.7, "keep": 3.5, "strafe": true, # 자체
@@ -40,7 +54,8 @@ const ALL := {
 		"parts": [{"s": "box", "size": Vector3(0.14, 0.14, 0.8), "at": Vector3(-0.4, 1.0, 0.35), "c": Color(0.55, 0.65, 0.4)},
 			{"s": "box", "size": Vector3(0.14, 0.14, 0.8), "at": Vector3(0.4, 1.0, 0.35), "c": Color(0.55, 0.65, 0.4)}],
 		"attacks": [{"type": "bomb", "start": 9.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 3.5, "radius": 1.5, "fuse": 0.9, "damage": 8.0, # 자체
-			"pool": {"radius": 1.5, "time": 2.0, "interval": 0.5, "damage": 3.0}}]},
+			"pool": {"radius": 1.5, "time": 2.0, "interval": 0.5, "damage": 3.0}}, # 자체
+			{"type": "fan", "start": 2.0, "windup": 0.7, "active": 0.15, "recovery": 0.9, "interval": 2.5, "range": 2.2, "angle": 110.0, "damage": 9.0}]},
 	"spirit": {"name": "스피릿", "cost": 1.2, "regions": [2], "hp": 50.0, "speed": 2.5, "radius": 0.4, "keep": 6.0, "light": true, # 자체
 		"color": Color(0.6, 0.95, 1.0, 0.65), "shape": "sphere", "height": 1.2, "tags": [], "ranged": true,
 		"parts": [{"s": "cylinder", "size": Vector3(0.12, 0.7, 0), "at": Vector3(0, 0.35, -0.1), "c": Color(0.6, 0.95, 1.0, 0.4)}],
@@ -53,6 +68,18 @@ const ALL := {
 		"attacks": [{"type": "shelter", "start": 20.0, "windup": 0.6, "active": 0.1, "recovery": 0.6, "interval": 5.0, "radius": 8.0, "amount": 20.0}, # 자체
 			{"type": "ring", "start": 5.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 5.0, "damage": 12.0, "limit": 9.0, "unblockable": true}], # 자체
 		"mid": [{"type": "shot", "start": 12.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 4.0, "count": 5, "spread": 70.0, "speed": 8.0, "damage": 9.0}]}, # 자체
+	# 물결처럼 도는 전기를 쏘고, 가까이 오면 둘레를 감전시킨다
+	"jelly": {"name": "폭풍 해파리", "cost": 1.5, "regions": [2], "max": 2, "hp": 58.0, "speed": 1.8, "radius": 0.5, "keep": 5.0, # 자체
+		"color": Color(0.7, 0.55, 1.0, 0.7), "shape": "sphere", "height": 1.6, "tags": [], "ranged": true,
+		"parts": [{"s": "cylinder", "size": Vector3(0.3, 0.7, 0), "at": Vector3(0, 0.5, 0), "c": Color(0.6, 0.9, 1.0, 0.6)}],
+		"attacks": [{"type": "shot", "start": 10.0, "windup": 0.8, "active": 1.4, "recovery": 0.9, "interval": 4.5, "count": 3, "spread": 360.0, "volley": 5, "twist": 26.0, "speed": 5.5, "range": 12.0, "damage": 7.0}, # 자체
+			{"type": "fan", "start": 2.4, "windup": 0.8, "active": 0.15, "recovery": 1.0, "interval": 4.0, "range": 2.5, "angle": 360.0, "damage": 11.0, "unblockable": true}]}, # 자체
+	"harpooner": {"name": "작살 해적", "cost": 1.4, "regions": [2], "max": 2, "hp": 72.0, "speed": 3.0, "radius": 0.45, "keep": 6.0, # 자체
+		"color": Color(0.3, 0.35, 0.5), "shape": "capsule", "height": 1.5, "tags": [], "ranged": true,
+		"parts": [{"s": "box", "size": Vector3(0.1, 0.1, 1.6), "at": Vector3(0.35, 0.9, 0.6), "c": Color(0.85, 0.85, 0.9)}],
+		# 작살에 맞으면 끌려가고, 곧바로 갈고리가 온다
+		"attacks": [{"type": "shot", "start": 9.0, "min": 2.5, "windup": 0.85, "active": 0.1, "recovery": 0.35, "interval": 4.5, "speed": 16.0, "size": 0.25, "range": 10.0, "aim": 9.0, "reel": 3.5, "look": "spear", "damage": 8.0, "then": 1}, # 자체
+			{"type": "fan", "start": 2.2, "windup": 0.6, "active": 0.15, "recovery": 0.9, "interval": 2.5, "range": 2.5, "angle": 110.0, "damage": 11.0}]}, # 자체
 
 	# --- 지역 3 ---
 	"katana": {"name": "카타나 조직원", "cost": 1.5, "regions": [3], "hp": 95.0, "speed": 4.2, "radius": 0.45, "keep": 3.0, # 자체
@@ -74,16 +101,31 @@ const ALL := {
 		"color": Color(0.5, 0.5, 0.22), "shape": "capsule", "height": 1.3, "tags": [], "ranged": true,
 		"parts": [{"s": "box", "size": Vector3(0.1, 0.1, 1.7), "at": Vector3(0.25, 0.9, 0.7), "c": Color(0.1, 0.1, 0.1)},
 			{"s": "cylinder", "size": Vector3(0.6, 0.08, 0), "at": Vector3(0, 1.38, 0), "c": Color(0.3, 0.3, 0.15)}],
-		"attacks": [{"type": "shot", "start": 14.0, "windup": 1.0, "active": 0.1, "recovery": 0.8, "interval": 3.2, "speed": 30.0, "size": 0.18, "range": 24.0, "aim": 16.0, "damage": 18.0}]}, # 자체
+		"attacks": [{"type": "shot", "start": 14.0, "windup": 1.0, "active": 0.1, "recovery": 0.8, "interval": 3.2, "speed": 30.0, "size": 0.18, "range": 24.0, "aim": 16.0, "damage": 18.0}, # 자체
+			# 다가오면 연막을 치고 물러난다
+			{"type": "blink", "start": 3.5, "windup": 0.5, "active": 0.1, "recovery": 0.4, "interval": 6.0, "distance": 6.5}]}, # 자체
 	"vampire": {"name": "흡혈 용병", "cost": 2.0, "regions": [3], "from": 3, "max": 2, "hp": 100.0, "speed": 3.6, "radius": 0.45, "keep": 1.5, # 자체
-		"color": Color(0.45, 0.04, 0.1), "shape": "capsule", "height": 1.6, "tags": [], "script": "res://scripts/foes/vampire.gd",
+		"color": Color(0.45, 0.04, 0.1), "shape": "capsule", "height": 1.6, "tags": [], "script": "res://scripts/foes/vampire.gd", "ghost": "vamp_bat",
 		"parts": [{"s": "box", "size": Vector3(1.1, 1.3, 0.1), "at": Vector3(0, 0.85, -0.5), "c": Color(0.08, 0.02, 0.05)},
 			{"s": "sphere", "size": Vector3(0.25, 0, 0), "at": Vector3(0, 1.75, 0), "c": Color(0.9, 0.88, 0.85)}],
-		"attacks": [{"type": "fan", "start": 2.0, "windup": 0.55, "active": 0.15, "recovery": 0.8, "interval": 1.6, "range": 2.2, "angle": 100.0, "damage": 13.0}]}, # 자체
+		"attacks": [{"type": "fan", "start": 2.0, "windup": 0.55, "active": 0.15, "recovery": 0.8, "interval": 1.6, "range": 2.2, "angle": 100.0, "damage": 13.0}, # 자체
+			{"type": "leap", "start": 6.5, "min": 3.0, "windup": 0.65, "active": 0.3, "recovery": 0.8, "interval": 4.0, "radius": 1.3, "damage": 12.0}]}, # 자체
 	"vamp_bat": {"name": "박쥐", "regions": [], "hp": 30.0, "speed": 5.0, "radius": 0.3, "light": true, "life": 4.0, "back": "vampire", # 자체
 		"color": Color(0.3, 0.05, 0.4), "shape": "sphere", "height": 1.0, "tags": [], "script": "res://scripts/foes/bat.gd", "attacks": [],
 		"parts": [{"s": "box", "size": Vector3(0.7, 0.05, 0.3), "at": Vector3(-0.55, 0.85, 0), "c": Color(0.15, 0.02, 0.2), "rot": Vector3(0, 0, -20)},
 			{"s": "box", "size": Vector3(0.7, 0.05, 0.3), "at": Vector3(0.55, 0.85, 0), "c": Color(0.15, 0.02, 0.2), "rot": Vector3(0, 0, 20)}]},
+	# 북을 쳐 둘레의 적을 부추긴다
+	"drummer": {"name": "북잡이", "cost": 1.6, "regions": [3], "from": 2, "max": 1, "hp": 85.0, "speed": 2.6, "radius": 0.5, "keep": 6.5, # 자체
+		"color": Color(0.85, 0.45, 0.2), "shape": "capsule", "height": 1.5, "tags": [], "ranged": true,
+		"parts": [{"s": "cylinder", "size": Vector3(0.45, 0.5, 0), "at": Vector3(0, 0.8, 0.55), "c": Color(0.7, 0.15, 0.15), "rot": Vector3(90, 0, 0)}],
+		"attacks": [{"type": "rally", "start": 20.0, "windup": 0.8, "active": 0.1, "recovery": 0.7, "interval": 9.0, "radius": 9.0, "time": 6.0}, # 자체
+			# 북소리가 바닥을 타고 세 갈래로 번진다
+			{"type": "march", "start": 9.0, "windup": 0.8, "active": 0.1, "recovery": 0.9, "interval": 5.0, "count": 5, "gap": 1.6, "step": 0.13, "radius": 0.85, "arms": 3, "spread": 34.0, "damage": 11.0, "plume": Color(1.0, 0.65, 0.3, 0.8)}]}, # 자체
+	"chakram": {"name": "고리칼 무희", "cost": 1.5, "regions": [3], "max": 2, "hp": 72.0, "speed": 3.8, "radius": 0.4, "keep": 5.0, "strafe": true, "light": true, # 자체
+		"color": Color(0.85, 0.3, 0.55), "shape": "capsule", "height": 1.5, "tags": [], "ranged": true,
+		"parts": [{"s": "ring", "size": Vector3(0.45, 0, 0), "at": Vector3(0.5, 1.0, 0.2), "c": Color(1.0, 0.85, 0.35)}],
+		"attacks": [{"type": "shot", "start": 9.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 3.2, "count": 3, "spread": 56.0, "speed": 10.0, "size": 0.35, "back": 7.0, "look": "disc", "range": 15.0, "damage": 8.0}, # 자체
+			{"type": "blink", "start": 2.8, "windup": 0.45, "active": 0.1, "recovery": 0.3, "interval": 6.0, "distance": 5.0}]}, # 자체
 
 	# --- 지역 4 ---
 	"priest": {"name": "교단 사제", "cost": 2.0, "regions": [4], "hp": 120.0, "speed": 2.2, "radius": 0.5, "keep": 6.0, # 자체
@@ -116,6 +158,32 @@ const ALL := {
 		"parts": [{"s": "box", "size": Vector3(0.9, 0.06, 0.06), "at": Vector3(0, 0.75, 0), "c": Color(1.0, 1.0, 0.8)},
 			{"s": "box", "size": Vector3(0.06, 0.9, 0.06), "at": Vector3(0, 0.75, 0), "c": Color(1.0, 1.0, 0.8)}],
 		"attacks": [{"type": "explode", "start": 1.6, "windup": 0.7, "active": 0.1, "recovery": 0.1, "interval": 1.0, "range": 1.8, "angle": 360.0, "damage": 10.0}]}, # 자체
+	# 둘로 갈라진 분신과 함께 에워싼다. 진짜의 발밑에만 금빛 고리가 있다
+	"mirror": {"name": "거울 신도", "cost": 2.0, "regions": [4], "from": 2, "max": 1, "hp": 115.0, "speed": 3.2, "radius": 0.45, "keep": 2.2, "halo": true, # 자체
+		"color": Color(0.7, 0.8, 0.95), "shape": "capsule", "height": 1.6, "tags": [],
+		"parts": [{"s": "box", "size": Vector3(0.7, 0.9, 0.06), "at": Vector3(0, 1.1, 0.45), "c": Color(0.85, 0.95, 1.0)}],
+		"attacks": [{"type": "split", "start": 9.0, "windup": 0.7, "active": 0.1, "recovery": 0.5, "interval": 9.0, "kind": "mirror_shade", "count": 2, "distance": 3.6}, # 자체
+			{"type": "fan", "start": 2.6, "windup": 0.65, "active": 0.15, "recovery": 0.8, "interval": 2.0, "range": 2.8, "angle": 110.0, "damage": 13.0}]}, # 자체
+	"mirror_shade": {"name": "거울 분신", "regions": [], "hp": 24.0, "speed": 3.2, "radius": 0.45, "keep": 2.2, "life": 6.0, "shade": true, "light": true, # 자체
+		"color": Color(0.6, 0.65, 0.95, 0.6), "shape": "capsule", "height": 1.6, "tags": [], "script": "res://scripts/foes/shade.gd", "sheet": "mirror", "tint": Color(0.45, 0.45, 0.95),
+		"attacks": [{"type": "fan", "start": 2.8, "windup": 0.7, "active": 0.15, "recovery": 0.8, "interval": 2.4, "range": 2.8, "angle": 110.0, "damage": 9.0}]}, # 자체
+	# 쓰러지면 별씨앗을 남긴다. 씨앗을 깨지 않으면 되살아난다
+	"starfire": {"name": "꺼지지 않는 별불", "cost": 1.7, "regions": [4], "max": 2, "hp": 88.0, "speed": 3.4, "radius": 0.45, "keep": 2.6, # 자체
+		"color": Color(1.0, 0.6, 0.3), "shape": "sphere", "height": 1.3, "tags": [], "script": "res://scripts/foes/vampire.gd", "ghost": "star_seed",
+		"parts": [{"s": "cylinder", "size": Vector3(0.25, 0.7, 0.02), "at": Vector3(0, 1.4, 0), "c": Color(1.0, 0.85, 0.4)}],
+		"attacks": [{"type": "leap", "start": 6.0, "windup": 0.7, "active": 0.35, "recovery": 0.9, "interval": 3.0, "radius": 1.5, "damage": 12.0}, # 자체
+			{"type": "shot", "start": 9.0, "min": 3.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 4.0, "count": 6, "spread": 360.0, "speed": 6.0, "damage": 8.0}]}, # 자체
+	"star_seed": {"name": "별씨앗", "regions": [], "hp": 40.0, "speed": 0.0, "radius": 0.35, "life": 3.6, "back": "starfire", "immovable": true, # 자체
+		"color": Color(1.0, 0.8, 0.45), "shape": "sphere", "height": 0.7, "tags": [], "script": "res://scripts/foes/bat.gd", "attacks": []},
+
+	# --- 보스가 부르는 것 ---
+	"satellite": {"name": "광선 위성", "regions": [], "hp": 105.0, "speed": 0.0, "radius": 0.5, "rest": 0.6, "immovable": true, "ranged": true, # 자체
+		"color": Color(0.35, 0.55, 0.95), "shape": "cylinder", "height": 1.4, "tags": ["machine"],
+		"parts": [{"s": "ring", "size": Vector3(0.7, 0, 0), "at": Vector3(0, 1.5, 0), "c": Color(0.5, 0.9, 1.0)}],
+		"attacks": [{"type": "link", "start": 30.0, "windup": 1.0, "active": 4.0, "recovery": 0.8, "interval": 3.5, "reach": 40.0, "most": 1, "width": 0.3, "tone": Color(0.4, 0.85, 1.0), "drift": 1.3, "again": 0.9, "damage": 12.0}]}, # 자체
+	"light_shade": {"name": "빛의 분신", "regions": [], "hp": 70.0, "speed": 3.4, "radius": 0.9, "keep": 2.6, "height": 2.6, "life": 6.5, "shade": true, "steady": true, # 자체
+		"color": Color(0.6, 0.55, 0.95, 0.6), "shape": "capsule", "tags": [], "script": "res://scripts/foes/shade.gd", "sheet": "light_source", "tint": Color(0.5, 0.4, 0.95),
+		"attacks": [{"type": "fan", "start": 3.4, "windup": 0.75, "active": 0.15, "recovery": 1.0, "interval": 2.4, "range": 3.4, "angle": 120.0, "damage": 13.0}]}, # 자체
 }
 
 

@@ -83,6 +83,11 @@ func lands_in() -> float:
 	return INF
 
 
+## p에 선 사람이 비켜설 자리. 맞지 않는 자리면 INF. 걸어서 피하는 공격만 알려 준다(자동 플레이가 읽는다)
+func refuge(_p: Vector3) -> Vector3:
+	return Vector3.INF
+
+
 ## 예고가 끝나기까지
 func _left() -> float:
 	return windup() - foe.attack_time if foe.attack == Enemy.Attack.WINDUP else 0.0
@@ -218,6 +223,11 @@ func met() -> bool:
 func hurt_once(from: Vector3) -> void:
 	if hurt(from) != "ignored":
 		_met.append(foe.game.hero)
+
+
+## 겨누는 공격은 서 있는 사람마다 하나씩 나간다. 혼자면 한 번이다
+func aimed(work: Callable) -> void:
+	foe.game.each(work)
 
 
 func touches(center: Vector3, radius: float) -> bool:

@@ -1155,7 +1155,8 @@ func _m_music() -> void:
 # --- 탐사 기록 ---
 
 func _m_album() -> void:
-	var kinds: Array = Foes.ALL.keys() + Bosses.ALL.keys()
+	# 분신은 진짜의 글로 대신한다
+	var kinds: Array = Foes.ALL.keys().filter(func(k: String) -> bool: return not Foes.ALL[k].has("shade")) + Bosses.ALL.keys()
 	for kind: String in kinds:
 		_check(Album.FOES.has(kind) or Album.BOSSES.has(kind), "기록에 글이 있음: " + kind)
 	_check(kinds.size() == Album.FOES.size() + Album.BOSSES.size(), "없는 적의 글이 없음")

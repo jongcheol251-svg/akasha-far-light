@@ -607,7 +607,7 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 	enemy.position = Shapes.clamp_room(enemy.position, maxf(enemy.radius, 0.4))
 	enemies.append(enemy)
 	if is_watched():
-		enemy.max_hp = world_stat("boss_hp" if enemy.is_boss else "enemy_hp", enemy.max_hp) * crowd("hp")
+		enemy.max_hp = world_stat("boss_hp" if enemy.is_boss else "enemy_hp", enemy.max_hp) * crowd("boss" if enemy.is_boss else "hp")
 		enemy.hp = enemy.max_hp
 		enemy.speed = world_stat("enemy_speed", enemy.speed)
 		enemy.pace = world_stat("enemy_pace", 1.0)

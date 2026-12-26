@@ -89,7 +89,7 @@ func receive(hit: Combat.Hit) -> void:
 			_shift(phases[next_phase - 1])
 	elif bar + 1 < bars.size() and hp <= 1.01:
 		bar += 1
-		max_hp = game.world_stat("boss_hp", bars[bar].get("hp", data["hp"])) * game.crowd("hp")
+		max_hp = game.world_stat("boss_hp", bars[bar].get("hp", data["hp"])) * game.crowd("boss")
 		hp = max_hp
 		_open(bars[bar])
 		_shift(bars[bar])
@@ -105,10 +105,27 @@ func _shift(spec: Dictionary) -> void:
 		_use(spec["attacks"])
 	speed *= spec.get("speed_mul", 1.0)
 	if spec.has("summon"):
-		var called := call_in(spec["summon"])
+		var called := call_around(spec["summon"]) if spec.get("around", false) else call_in(spec["summon"])
 		if spec.get("invuln", false):
 			wards = called
 	game.event_world("boss_phase", {"target": self, "phase": next_phase, "bar": bar, "pos": position})
+
+
+## 방 둘레에 고르게 부른다
+func call_around(kinds: Dictionary) -> Array[Enemy]:
+	var names: Array[String] = []
+	for title: String in kinds:
+		for i in int(kinds[title]):
+			names.append(title)
+	var out: Array[Enemy] = []
+	for i in names.size():
+		# 둘이면 좌우로 마주 선다
+		var turn := TAU * i / names.size() + (PI * 0.5 if names.size() == 2 else 0.0)
+		var called := game.spawn_enemy(names[i], Shapes.clamp_room(Vector3(sin(turn) * Arena.half.x * 0.6, 0, cos(turn) * Arena.half.y * 0.6), 0.8))
+		called.caller = self
+		called.cooldown = 1.0 + 0.3 * i
+		out.append(called)
+	return out
 
 
 func react(_hit: Combat.Hit) -> void:

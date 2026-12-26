@@ -479,7 +479,7 @@ func _draw_party(size: Vector2) -> void:
 			_text(Vector2(size.x * 0.5, size.y * 0.3), "쓰러졌습니다", 34, Chart.TITLE, Chart.serif())
 			_text(Vector2(size.x * 0.5, size.y * 0.3 + 34), "동료가 곁에서 일으켜 주면 다시 싸울 수 있습니다.", 18, Chart.SOFT)
 		elif not game.me.is_down() and Shapes.flat_distance(hero.position, game.me.hero.position) <= RunRules.RAISE_REACH:
-			_text(spot + Vector2(0, 62), "F  누르고 있으면 일으킵니다", 17, Color(1.0, 0.9, 0.4))
+			_text(spot + Vector2(0, 62), "F  누르고 있으면 내 체력을 %d 나눠 일으킵니다" % roundi(RunDirector.raise_gift(game.me, who)), 17, Color(1.0, 0.9, 0.4))
 
 
 ## 화면 밖에 있으면 화면 끝에 방향을 표시한다

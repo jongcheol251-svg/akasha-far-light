@@ -241,7 +241,8 @@ func _t_world() -> void:
 
 func _t_down() -> void:
 	await _start(["boden", "robin"])
-	game.spawn_enemy("robot", Vector3(12, 0, 8)).hp = 9999.0
+	# 체력만 견주도록 적은 멈춰 둔다
+	game.spawn_enemy("robot", Vector3(12, 0, 8)).stun = 999.0
 	_place([Vector3.ZERO, Vector3(1.2, 0, 0)])
 	run.state.kits[1].revives = 0
 	_hero(1).hp = 0.0
@@ -258,8 +259,11 @@ func _t_down() -> void:
 	_step(20)
 	_check(game.seats[1].raised < half, "손을 떼면 되돌아감")
 	game.seats[0].input.held[&"interact"] = true
+	_hero(0).hp = 60.0
+	_hero(0).invuln = 9.0
 	_step(60 * 3)
-	_check(not _hero(1).dead and is_equal_approx(_hero(1).hp, _hero(1).max_hp() * RunRules.RAISE_HEAL), "3초면 체력 30%로 일어남")
+	_check(not _hero(1).dead and is_equal_approx(_hero(1).hp, 30.0) and is_equal_approx(_hero(0).hp, 30.0), "3초면 일으킨 사람의 체력 절반이 건너감 (%.0f, %.0f)" % [_hero(0).hp, _hero(1).hp])
+	_check(is_equal_approx(RunDirector.raise_gift(game.seats[0], game.seats[1]), 15.0), "체력이 적으면 건네는 것도 적다")
 	game.seats[0].input.held.clear()
 	# 긴급 소생은 그 사람 것을 쓴다
 	run.state.kits[0].revives = 0

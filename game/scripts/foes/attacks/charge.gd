@@ -1,8 +1,9 @@
 extends FoeAttack
-## 직선 돌진. speed, width(반폭), wall_stun(벽에 부딪히면 기절하는 시간)
+## 직선 돌진. speed, width(반폭), wall_stun(벽이나 기둥에 부딪히면 기절하는 시간), trail(지나간 자리에 남는 장판)
 
 var _crashed: bool = false
 var _dust: CPUParticles3D
+var _last: Vector3 = Vector3.ZERO
 
 
 func build() -> void:
@@ -19,6 +20,7 @@ func place_marks(progress: float) -> void:
 func fire() -> void:
 	_met.clear()
 	_crashed = false
+	_last = foe.position
 	stop()
 
 
@@ -52,6 +54,9 @@ func during(delta: float) -> void:
 	var blocked := Shapes.flat_distance(goal, next) > 0.05
 	foe.position = next
 	foe.game.each(_ram)
+	if spec.has("trail") and Shapes.flat_distance(_last, next) >= float(spec["trail"]["radius"]) * 1.7:
+		foe.game.add_zone(_last, {"lisha": true, "delay": 0.45, "warn": 0.45, "tags": ["status", "zone", "fire"], "color": Color(1.0, 0.45, 0.1), "attacker": foe}.merged(spec["trail"]))
+		_last = next
 	if not blocked or _crashed:
 		return
 	_crashed = true

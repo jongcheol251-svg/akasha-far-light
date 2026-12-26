@@ -17,6 +17,10 @@ func color(alpha: float) -> Color:
 
 func fire() -> void:
 	stop()
+	aimed(_throw)
+
+
+func _throw() -> void:
 	var game := foe.game
 	for i in int(spec.get("count", 1)):
 		var turn := game.fight_rng.randf() * TAU

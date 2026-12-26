@@ -38,6 +38,10 @@ const LIST := [
 	["angel", "make_angel", [], FOE, 1.0, 1.6, 2.8], ["angel_mid", "make_angel", [], FOE, 1.5, 2.4, 4.2],
 	["devourer", "make_devourer", [], FOE, 1.0, 1.05, 2.3],
 	["mote", "make_mote", [], FOE, 1.0, 0.7, 1.4], ["light_source", "make_light", [], FOE, 1.0, 2.6, 4.0],
+	["linker", "make_linker", [], FOE, 1.0, 0.85, 2.0], ["miner", "make_miner", [], FOE, 1.0, 0.95, 1.5], ["satellite", "make_satellite", [], FOE, 1.0, 1.35, 1.9],
+	["jelly", "make_jelly", [], FOE, 1.0, 0.95, 1.8], ["harpooner", "make_harpooner", [], FOE, 1.0, 1.75, 2.0],
+	["drummer", "make_drummer", [], FOE, 1.0, 1.15, 2.0], ["chakram", "make_chakram", [], FOE, 1.0, 1.0, 1.9],
+	["mirror", "make_mirror", [], FOE, 1.0, 1.15, 1.95], ["starfire", "make_starfire", [], FOE, 1.0, 1.05, 1.7], ["star_seed", "make_seed", [], FOE, 1.0, 0.75, 1.0],
 	["raider_red", "make_raider", [0], FOE, 1.0, 2.6, 3.2], ["raider_blue", "make_raider", [1], FOE, 1.0, 2.2, 3.4], ["raider_green", "make_raider", [2], FOE, 1.0, 1.9, 3.2],
 ]
 

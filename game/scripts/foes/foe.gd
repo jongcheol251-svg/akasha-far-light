@@ -5,6 +5,8 @@ extends Enemy
 var data: Dictionary = {}
 var attacks: Array[FoeAttack] = []
 var current: FoeAttack = null
+## 이번 공격의 마무리가 이만큼 더 길어진다
+var dazed: float = 0.0
 
 
 func setup(owner_game: Game, new_data: Dictionary) -> void:
@@ -31,6 +33,10 @@ func build() -> void:
 	# 앞을 알 수 있게
 	body.add_child(Shapes.box(Vector3(radius * 0.5, 0.15, radius * 0.5), Color(1, 0.95, 0.8), Vector3(0, tall * 0.7, radius)))
 	_build_parts()
+	if data.get("halo", false):
+		var ring := Shapes.sector(radius + 0.4, 360.0, Color(1.0, 0.85, 0.3, 0.8), radius + 0.25)
+		ring.position.y = 0.04
+		add_child(ring)
 	for spec: Dictionary in data.get("attacks", []):
 		attacks.append(FoeAttack.make(self, spec))
 
@@ -102,7 +108,7 @@ func cancel_attack(interval: float) -> void:
 
 func tick(delta: float) -> void:
 	for item in attacks:
-		item.ready_in = maxf(item.ready_in - delta, 0.0)
+		item.ready_in = maxf(item.ready_in - delta * game.crowd("tempo"), 0.0)
 	super.tick(delta)
 
 
@@ -130,7 +136,8 @@ func behave(delta: float) -> void:
 			# during에서 기절하거나 끊겼을 수 있다
 			if attack == Attack.ACTIVE and attack_time >= current.active() - Balance.EPS:
 				attack = Attack.RECOVER
-				attack_time = 0.0
+				attack_time = -dazed
+				dazed = 0.0
 				current.stop()
 		Attack.RECOVER:
 			attack_time += delta
