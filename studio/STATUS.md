@@ -23,7 +23,7 @@
 - **새 적 8종과 보스의 새 장치를 처음 보고 뜻을 알아챌 수 있는지**(`foes-and-bosses.md` 6절)
 - 하데스와 다른 특색 세 가지 안 가운데 고르기(`identity.md`)
 - 돌입과 전투 종료 연출의 길이가 알맞은지, 넓어진 지도가 보기 좋은지
-- GitHub 백업: 비공개 저장소 `jongcheol251-svg/akasha-far-light`, 다시 올리기는 `studio/tools/backup.sh`. 플레이테스트 파일은 `playtest` 가지
+- GitHub 백업: 비공개 저장소 `jongcheol251-svg/akasha-far-light`, 다시 올리기는 `studio/tools/backup.sh`. 플레이테스트 파일은 `playtest` 가지(가장 새것은 8번째 디버그판). 한 파일은 100MiB까지라, 묶는 사본에서만 초상화의 `.import`를 `compress/mode=1`, `lossy_quality=0.9`로 바꾸고 `--import`한 뒤 묶는다(8번째는 99.3MiB)
 - 쉬워진 저스트 가드(0.35초와 금빛 고리)가 손에 맞는지. 효과음은 적당하다는 의견을 받았다
 - **함께하기: 다른 집의 친구와 실제로 되는지.** 방법은 나눠 주는 파일의 `읽어주세요.txt`. 이어졌는지, 반응 속도, 여럿일 때의 난이도
 - 함께하기의 규칙(`multiplayer.md` 3절)
