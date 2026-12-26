@@ -9,5 +9,5 @@ func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> v
 	var tags := ["call"]
 	tags.append_array(String(spec.get("tag", "")).split(" ", false))
 	zone.setup(game, game.hero.position, {"radius": num(spec, "radius", entry, 14.0), "damage": damage_of(spec, entry), "time": num(spec, "time", entry, 2.0) - 0.02,
-		"interval": spec.get("interval", 0.4), "tags": tags, "color": color_of(entry, spec)})
+		"interval": spec.get("interval", 0.4), "tags": tags, "color": color_of(entry, spec), "line": look_of(entry, spec)})
 	game.zones.append(zone)

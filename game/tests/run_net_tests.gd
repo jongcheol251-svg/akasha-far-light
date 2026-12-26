@@ -7,6 +7,7 @@ var checks: int = 0
 var failures: int = 0
 var street: NetStreet
 var links: Array[Link] = []
+var board: NetBoard = null
 
 
 func _initialize() -> void:
@@ -18,7 +19,7 @@ func _go() -> void:
 	Invite.allow_self = true
 	Link.spray_ports = [NetStreet.FROM, NetStreet.TO]
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_n_codes, _n_stun, _n_punch, _n_home, _n_refuse, _n_four, _n_slow, _n_break, _n_junk, _n_spray, _n_router, _n_app]:
+	for test: Callable in [_n_codes, _n_stun, _n_lock, _n_mail, _n_punch, _n_home, _n_refuse, _n_four, _n_slow, _n_break, _n_junk, _n_spray, _n_router, _n_app]:
 		var title := test.get_method().trim_prefix("_n_")
 		if not only.is_empty() and not title in only:
 			continue
@@ -49,6 +50,8 @@ func _until(seconds: float, done: Callable = func() -> bool: return false) -> bo
 		if done.call():
 			return true
 		street.tick(1.0 / 60.0)
+		if board != null:
+			board.tick()
 		await process_frame
 		OS.delay_msec(15)
 	return done.call()
@@ -119,6 +122,49 @@ func _n_stun() -> void:
 	var full := Stun.answer(asked, "1.2.3.4", 5000)
 	for size in full.size():
 		_check(Stun.read(full.slice(0, size), asked).is_empty(), "잘린 답")
+
+
+## 쪽지의 암호
+func _n_lock() -> void:
+	var key := PackedByteArray([1, 2, 3, 250, 0, 255])
+	var other := PackedByteArray([1, 2, 3, 250, 0, 254])
+	var code := Invite.make(Invite.Kind.REPLY, key, 7, true, [["203.0.113.7", 50123]])
+	for text: String in [code, "가", "0123456789abcdef", "a".repeat(200)]:
+		var shut := Mailbox.lock(key, text)
+		_check(Mailbox.unlock(key, shut) == text, "잠근 것을 그대로 엶")
+		_check(Mailbox.unlock(other, shut) == "" and not text in shut, "열쇠가 다르면 못 엶")
+		for i in range(0, shut.length() - 3, 7):
+			_check(Mailbox.unlock(key, shut.left(i) + ("A" if shut[i] != "A" else "B") + shut.substr(i + 1)) == "", "고친 쪽지는 버림")
+	_check(Mailbox.lock(key, code) != Mailbox.lock(key, code), "같은 글도 늘 다르게 잠김")
+	for text: String in ["", "안녕", "A".repeat(88), "A".repeat(2000), "=" .repeat(100)]:
+		_check(Mailbox.unlock(key, text) == "", "쪽지가 아닌 것")
+	var name := Mailbox.room(key)
+	_check(name.length() <= 64 and name != Mailbox.room(other) and RegEx.create_from_string("^[-_A-Za-z0-9]+$").search(name) != null, "쪽지함의 이름")
+
+
+## 초대 코드만 넣으면 답장 코드 없이 이어진다. 쪽지 서버가 고장 나면 답장 코드로 돌아간다
+func _n_mail() -> void:
+	board = NetBoard.new()
+	var host := await _host()
+	_check(await _until(3.0, func() -> bool: return board.people.any(func(p: Dictionary) -> bool: return p["room"].begins_with("/akasha-"))), "방장이 쪽지함에서 기다림")
+	var guest := _link()
+	_check(guest.join_room(_outside(host.code), "손님", "bryn"), "초대 코드를 받음")
+	_check(await _until(8.0, func() -> bool: return guest.mode == Link.Mode.IN), "답장 코드 없이 저절로 이어짐")
+	_check(street.dropped > 0 and not guest.by_hand() and not host.by_hand(), "공유기가 막던 길을 쪽지로 엶")
+	_check(not board.letters.is_empty() and board.letters.all(func(text: String) -> bool: return not text.contains(Invite.HEAD) and not text.contains("127.0")), "주소는 잠긴 채로만 오감")
+	var second := _link()
+	second.join_room(_outside(host.code), "둘째", "robin")
+	_check(await _until(8.0, func() -> bool: return second.mode == Link.Mode.IN) and host.party.members.size() == 3, "다음 친구도 같은 코드로")
+	host.stop()
+	board.broken = true
+	var poor := await _host()
+	_check(await _until(8.0, func() -> bool: return poor.by_hand()), "쪽지함이 안 되면 방장에게도 답장 코드 칸이 보임")
+	var last := _link()
+	last.join_room(_outside(poor.code), "셋째", "sirius")
+	_check(await _until(12.0, func() -> bool: return last.by_hand()), "손님에게 답장 코드가 보임")
+	_check(poor.let_in(_outside(last.code)) and await _until(6.0, func() -> bool: return last.mode == Link.Mode.IN), "손으로 주고받아도 이어짐")
+	board.close()
+	board = null
 
 
 # --- 연결 ---
@@ -303,7 +349,9 @@ func _n_app() -> void:
 	var screen := app.screens.current as PartyScreen
 	_check(screen != null and screen._title != null, "처음 화면에는 이름 쓰는 자리")
 	PartyScreen.board = "아무 말"
-	_press(app, "복사한 초대 코드로 들어가기")
+	_press(app, "붙여넣기")
+	_check(screen._entry.text == "아무 말", "초대 코드 칸에 붙여 넣음")
+	_press(app, "입장")
 	_check(app.link.problem != "" and screen._note.text == app.link.problem, "코드가 없으면 까닭을 알림")
 	# 닉네임을 치는 동안 숫자나 이동 키가 단추를 누르거나 창을 닫지 않는다
 	screen._title.text = ""
@@ -318,6 +366,7 @@ func _n_app() -> void:
 			key.pressed = down
 			root.push_input(key)
 	_check(screen._title.text == "2wf" and app.screens.current == screen and app.link.mode == Link.Mode.OFF, "닉네임 칸에 글자가 들어감: %s" % screen._title.text)
+	screen._entry.text = ""
 	screen._title.text = "별지기"
 	_press(app, "방 만들기")
 	_check(await _until(4.0, func() -> bool: return app.link.mode == Link.Mode.OPEN), "방이 열림")

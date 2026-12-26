@@ -7,6 +7,9 @@ func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> v
 	var target := ctx.get("target") as Enemy
 	if target == null or target.dead:
 		return
+	if not spec.get("quiet", false) and game.feedback.calm("shove", 0.12):
+		var way := Shapes.flat_dir(game.hero.position, target.position, game.hero.facing)
+		RelicFx.area(game.feedback, look_of(entry, spec), target.position - way * 1.0, 2.4, way, 90.0)
 	if damage_of(spec, entry) > 0.0:
 		strike(game, target, damage_of(spec, entry), game.hero.position, "", "wave")
 	shove(game, target, game.hero.position, num(spec, "push", entry, SHOVE_DISTANCE), spec.get("quiet", false))

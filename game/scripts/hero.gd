@@ -48,6 +48,10 @@ var combo_time: float = 0.0
 ## 이번 휘두름이나 돌진에서 이미 맞은 적
 var hit_list: Array = []
 var guard_cooldown: float = 0.0
+## 방패를 드는 사람의 게이지, 다시 차기까지 쉬는 시간, 바닥나서 들 수 없는가
+var guard_gauge: float = Balance.GUARD_FULL
+var guard_rest: float = 0.0
+var guard_broken: bool = false
 var q_cooldown: float = 0.0
 var e_cooldown: float = 0.0
 ## E가 이어지는 남은 시간. 바로 끝나는 E는 0
@@ -343,11 +347,16 @@ func pose() -> Array:
 func slots() -> Array[Dictionary]:
 	return [
 		{"key": "좌클릭", "name": "공격", "icon": "attack", "left": 0.0, "full": 1.0},
-		{"key": "우클릭", "name": "막기", "icon": "guard", "left": guard_cooldown, "full": _guard_wait(), "active": is_blocking()},
+		{"key": "우클릭", "name": "막기", "icon": "guard", "left": guard_cooldown if counters() else _guard_left(), "full": _guard_wait() if counters() else Balance.GUARD_BACK / Balance.GUARD_REGEN + Balance.GUARD_REST, "active": is_blocking(), "charge": -1.0 if counters() else guard_gauge / Balance.GUARD_FULL},
 		{"key": "Q", "name": "", "icon": "q", "left": q_cooldown, "full": _m("throw_cooldown", Balance.THROW_COOLDOWN)},
 		{"key": "E", "name": "", "icon": "e", "left": e_cooldown, "full": _m("e_cooldown", Balance.E_COOLDOWN), "active": e_time > 0.0, "sub": "지속 %.1f" % e_time if e_time > 0.0 else ""},
 		{"key": "SPACE", "name": "대쉬", "icon": "dash", "left": dash.cooldown, "full": _m("dash_cooldown", Balance.DASH_COOLDOWN)},
 	]
+
+
+## 바닥난 방패를 다시 들 수 있기까지
+func _guard_left() -> float:
+	return guard_rest + maxf(Balance.GUARD_BACK - guard_gauge, 0.0) * guard_wait_scale() / Balance.GUARD_REGEN if guard_broken else 0.0
 
 
 ## 하단 가운데의 고유 자원: {name, value, max, color, text, pips}. 없으면 빈 값
@@ -450,6 +459,8 @@ func max_hp() -> float:
 func heal(amount: float) -> void:
 	var before := hp
 	hp = clampf(hp + _m("heal", amount), 0.0, max_hp())
+	if game.credit != "" and game.host != null:
+		game.host.tally("mend", game.credit, hp - before)
 	_glow_heal(hp - before)
 
 
@@ -544,6 +555,9 @@ func reset() -> void:
 	combo_time = 0.0
 	hit_list.clear()
 	guard_cooldown = 0.0
+	guard_gauge = Balance.GUARD_FULL
+	guard_rest = 0.0
+	guard_broken = false
 	q_cooldown = 0.0
 	e_cooldown = 0.0
 	e_time = 0.0
@@ -565,6 +579,9 @@ func reset() -> void:
 ## 전투 전에 연습으로 쓴 기술은 전투에 영향을 주지 않는다
 func ready_for_fight() -> void:
 	guard_cooldown = 0.0
+	guard_gauge = Balance.GUARD_FULL
+	guard_rest = 0.0
+	guard_broken = false
 	q_cooldown = 0.0
 	e_cooldown = 0.0
 	e_time = 0.0
@@ -636,6 +653,7 @@ func _tick_timers(delta: float) -> void:
 	counter_safe = maxf(counter_safe - delta, 0.0)
 	dash.tick(delta)
 	guard_cooldown = maxf(guard_cooldown - delta, 0.0)
+	_tick_shield(delta)
 	q_cooldown = maxf(q_cooldown - delta, 0.0)
 	if e_time <= 0.0:
 		e_cooldown = maxf(e_cooldown - delta, 0.0)
@@ -647,6 +665,45 @@ func _tick_timers(delta: float) -> void:
 		if combo_time <= Balance.EPS:
 			combo_time = 0.0
 			combo_next = 1
+
+
+## 방패 게이지. 반격하는 사람은 쓰지 않는다
+func _tick_shield(delta: float) -> void:
+	if counters():
+		return
+	if state == State.GUARD_WINDUP or state == State.GUARD_HOLD:
+		_wear(Balance.GUARD_DRAIN * delta)
+		return
+	guard_rest = maxf(guard_rest - delta, 0.0)
+	if guard_rest > 0.0:
+		return
+	guard_gauge = minf(guard_gauge + Balance.GUARD_REGEN / guard_wait_scale() * delta, Balance.GUARD_FULL)
+	if guard_broken and guard_gauge >= Balance.GUARD_BACK:
+		guard_broken = false
+
+
+## 막기의 대기를 줄이는 유물은 게이지가 그만큼 빨리 차게 한다
+func guard_wait_scale() -> float:
+	return maxf(_m("guard_cooldown", 1.0), 0.25)
+
+
+## 게이지가 닳는다. 바닥나면 방패가 밀려나고 한동안 들 수 없다
+func _wear(amount: float) -> void:
+	guard_rest = Balance.GUARD_REST
+	guard_gauge = maxf(guard_gauge - amount, 0.0)
+	if guard_gauge > 0.0 or guard_broken:
+		return
+	guard_broken = true
+	if state == State.GUARD_WINDUP or state == State.GUARD_HOLD:
+		_leave()
+		_enter(State.GUARD_RECOVER)
+	game.sfx.play("break")
+	say("막기가 무너졌다!", Color(1.0, 0.7, 0.45))
+
+
+## 지금 막기나 반격을 쓸 수 있는가(자동 플레이와 신호가 읽는다)
+func guard_ready(soon: float = 0.0) -> bool:
+	return guard_cooldown <= maxf(soon, Balance.EPS) and (counters() or (not guard_broken and guard_gauge > Balance.GUARD_RAISE + 5.0))
 
 
 func _swing_pace() -> float:
@@ -675,11 +732,8 @@ func _tick_state(delta: float, input: PlayerInput) -> void:
 				_leave()
 				_enter(State.GUARD_RECOVER)
 		State.GUARD_HOLD:
-			if (not input.is_held(&"guard") and _done(_guard_least())) or _done(_m("guard_max", Balance.GUARD_MAX)):
-				var broken := input.is_held(&"guard")
+			if not input.is_held(&"guard") and _done(_guard_least()):
 				_leave()
-				if broken:
-					guard_cooldown = Balance.GUARD_BREAK_COOLDOWN
 				_enter(State.GUARD_RECOVER)
 		State.GUARD_RECOVER:
 			if _done(COUNTER_MISS if counters() else Balance.GUARD_RECOVERY):
@@ -748,7 +802,7 @@ func _leave() -> void:
 
 
 func _guard_wait() -> float:
-	return _m("guard_cooldown", COUNTER_WAIT if counters() else Balance.GUARD_COOLDOWN)
+	return _m("guard_cooldown", COUNTER_WAIT) if counters() else 0.0
 
 
 func _can_start(action: StringName) -> bool:
@@ -771,12 +825,12 @@ func _can_start(action: StringName) -> bool:
 		&"guard":
 			return _can_guard(open)
 		&"attack":
-			return _may_attack() and (open or (not counters() and state in [State.GUARD_RECOVER, State.GUARD_HOLD] and not game.input.is_held(&"guard")))
+			return _may_attack() and (open or (not counters() and state == State.GUARD_HOLD and not game.input.is_held(&"guard") and _done(Balance.GUARD_RECOVERY)))
 	return false
 
 
 func _can_guard(open: bool) -> bool:
-	return guard_cooldown <= Balance.EPS and (open or state == State.ATTACK)
+	return guard_cooldown <= Balance.EPS and (counters() or not guard_broken) and (open or state == State.ATTACK)
 
 
 func _try_buffer(delta: float) -> void:
@@ -823,6 +877,8 @@ func _start(action: StringName) -> void:
 		&"guard":
 			_enter(State.GUARD_HOLD if counters() else State.GUARD_WINDUP)
 			_guard_began()
+			if not counters():
+				_wear(Balance.GUARD_RAISE)
 		&"skill_q":
 			if away():
 				_again()
@@ -868,7 +924,10 @@ func _face_cursor() -> void:
 
 
 func _gain_over(amount: float) -> void:
+	var had := over
 	over = minf(over + amount, _m("max_over", Balance.OVER_MAX))
+	if game.credit != "" and game.host != null:
+		game.host.tally("mend", game.credit, maxf(over - had, 0.0))
 	over_idle = 0.0
 
 
@@ -1084,6 +1143,11 @@ func guard_turn() -> float:
 	return 0.0
 
 
+## 막아 낸 공격 하나에 닳는 게이지
+func _wear_of(hit: Combat.Hit) -> float:
+	return minf(hit.amount * Balance.GUARD_HIT, Balance.GUARD_HIT_MOST)
+
+
 ## 막는 자세로 받을 수 있는 공격인가
 func _stops(hit: Combat.Hit) -> bool:
 	return not hit.tags.has("unblockable")
@@ -1112,6 +1176,8 @@ func receive(hit: Combat.Hit) -> Dictionary:
 			_blocked(hit)
 			if counters() and not dead:
 				_countered()
+			elif not counters():
+				_wear(_wear_of(hit))
 			if _guard != null:
 				_guard.struck(game.feedback, position, Shapes.flat_dir(position, hit.source, facing))
 			return stopped

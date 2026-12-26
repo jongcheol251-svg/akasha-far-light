@@ -355,13 +355,15 @@ func _t_guard() -> void:
 	_hurt(500.0, lisha.position + Vector3(2, 0, 0))
 	_near(lisha.over, 50.0, "과생명 최대 50")
 	_near(game.stats["blocked"], 513.0, "막은 피해 합계")
-	_check(await _until(func() -> bool: return not lisha.is_blocking(), 4.0), "최대 3.0 뒤 해제")
-	_near(lisha.guard_cooldown, 2.5, "끝까지 버티면 대기 2.5", 0.02)
+	# 방패 게이지: 들 때 10, 1초에 20, 막을 때마다 피해의 1.2배(많아도 40)
+	_check(lisha.guard_gauge < 28.0 and lisha.guard_gauge > 0.0, "막을수록 게이지가 닳음: %.1f" % lisha.guard_gauge)
+	_check(await _until(func() -> bool: return not lisha.is_blocking(), 3.0) and lisha.guard_broken, "바닥나면 방패가 밀려남")
 	var frames := 0
 	while not lisha.is_blocking() and frames < 200:
 		await _frames(1)
 		frames += 1
-	_near(frames / 60.0, 2.54, "계속 누르면 대기가 끝나는 즉시 다시", 0.05)
+	_near(frames / 60.0, 0.6 + 45.0 / 42.0, "계속 누르고 있으면 45까지 찬 뒤 다시", 0.1)
+	lisha.guard_gauge = 100.0
 	var hp := lisha.hp
 	var shot := Projectile.new()
 	game.add_child(shot)
@@ -385,7 +387,9 @@ func _t_guard() -> void:
 	_near(lisha.position.x, -2.5, "막는 중 이동 2.5", 0.06)
 	_hold([&"guard", &"move_right"], false)
 	await _frames(1)
-	_near(lisha.guard_cooldown, 0.6, "떼면 대기 0.6", 0.02)
+	_near(lisha.guard_gauge, 100.0 - 10.0 - 20.0, "1초 들고 있으면 30이 닳음", 1.5)
+	await _secs(1.6)
+	_near(lisha.guard_gauge, 100.0, "내려 두면 다시 참", 0.1)
 	_fresh()
 	_aim(Vector3(5, 0, 0))
 	_send(&"guard", true)
@@ -425,9 +429,10 @@ func _just_guard() -> void:
 			_check(foe.attack == Enemy.Attack.NONE, "공격이 끊김")
 			_hurt(10.0, lisha.position + Vector3(2, 0, 0))
 			_near(lisha.over, 20.0, "한 번 누를 때 덤은 한 번", 0.1)
+		_check((lisha.guard_gauge > 85.0) != late, "저스트 가드는 게이지를 쓰지 않음: %.1f" % lisha.guard_gauge)
 		_send(&"guard", false)
 		await _secs(0.15)
-		_near(lisha.guard_cooldown, 0.6 if late else 0.0, "성공하면 바로 다시 막을 수 있음", 0.2)
+		_check(lisha.guard_ready(), "바로 다시 막을 수 있음")
 	# 짧게 눌렀다 떼도, 등 뒤에서 와도 된다
 	_fresh()
 	game.stats["perfect"] = 0
@@ -436,7 +441,7 @@ func _just_guard() -> void:
 	await _secs(0.2)
 	_check(_hurt(10.0, lisha.position + Vector3(-2, 0, 0)) == "blocked" and game.stats["perfect"] == 1, "짧게 누르고 등 뒤에서 맞아도 저스트 가드")
 	_check(lisha.facing.x < -0.9, "막은 쪽으로 돌아섬")
-	await _secs(0.3)
+	await _secs(0.45)
 	_check(lisha.state == Lisha.State.FREE, "막은 뒤에는 떼어 둔 대로 풀림")
 	# 맞기 직전의 신호
 	_fresh()
@@ -855,10 +860,9 @@ func _t_cancel() -> void:
 		_send(&"guard", true)
 		await _secs(0.2), &"attack", Lisha.State.GUARD_HOLD, "우클릭을 누른 채 공격 불가")
 	_send(&"guard", false)
-	await _frames(1)
-	_check(lisha.state in [Lisha.State.GUARD_RECOVER, Lisha.State.ATTACK], "떼면 공격")
-	await _frames(1)
-	_check(lisha.state == Lisha.State.ATTACK, "뗀 뒤 바로 공격")
+	await _frames(2)
+	_check(lisha.state != Lisha.State.ATTACK, "방패를 내리는 동안에는 공격이 나가지 않음")
+	_check(await _until(func() -> bool: return lisha.state == Lisha.State.ATTACK, 0.45), "내린 뒤 공격")
 	# 대쉬 중에는 E만
 	for action: StringName in [&"attack", &"guard", &"skill_q"]:
 		await _cut(func() -> void: await _tap(&"dash"), action, Lisha.State.DASH, "대쉬 중")
@@ -939,8 +943,7 @@ func _t_both_clicks() -> void:
 	await _secs(1.0)
 	_check(lisha.is_blocking(), "둘 다 누르면 막기 우선")
 	_send(&"guard", false)
-	await _frames(2)
-	_check(lisha.state == Lisha.State.ATTACK, "우클릭을 떼면 공격 재개")
+	_check(await _until(func() -> bool: return lisha.state == Lisha.State.ATTACK, 0.3), "우클릭을 떼면 공격 재개")
 	# 방패가 나가 있을 때 둘 다: 불러들이는 동안 공격, 잡으면 막기
 	_fresh()
 	_aim(Vector3(5, 0, 0))

@@ -24,10 +24,6 @@ func gate(open: bool) -> Material:
 	return light(Color(0.78, 0.66, 1.0), 1.0) if open else frame()
 
 
-func rim() -> Material:
-	return light(VIOLET, 0.9)
-
-
 func build() -> void:
 	_floor = StageSet.floor_of()
 	_rng.seed = 77

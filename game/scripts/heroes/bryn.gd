@@ -5,7 +5,13 @@ extends Hero
 
 const THORN_MAX := 5
 const THORN_TIME := 6.0
-const THORN_DAMAGE := 2.2
+## 가시는 저절로 아프지 않다. 그 적을 때릴 때마다 박힌 만큼 더 파고들고(DIG마다 한 번),
+## 가득 찬 적을 세 번째 타격이나 덩굴, 열매로 때리면 가시꽃이 피어 둘레까지 찢고 가시는 사라진다
+const THORN_DAMAGE := 0.8
+const DIG := 0.25
+const BLOOM := 3.5
+const BLOOM_REACH := 2.6
+const BLOOM_HOLD := 0.6
 const VINE := 8.5
 const COST := 0.12
 const BRAND_TIME := 18.0
@@ -86,6 +92,13 @@ func attacks() -> Array:
 func landed_hit(hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
 	if hit.tags.has("status") or hit.tags.has("effect") or dealt <= 0.0:
 		return
+	var mark: Dictionary = enemy.marks.get("thorn", {})
+	if not enemy.dead and not mark.is_empty():
+		if mark["count"] >= _full() and (hit.tags.has("step3") or hit.tags.has("q") or hit.tags.has("e")):
+			_flower(enemy)
+		elif mark["beat"] <= 0.0:
+			mark["beat"] = DIG
+			game.combat.apply(enemy, _m("thorn_damage", THORN_DAMAGE) * mark["count"], "effect", enemy.position, null, ["status", "effect"])
 	if not enemy.dead and (hit.tags.has("attack") or hit.tags.has("q")):
 		plant(enemy, 2 if hit.tags.has("step3") else 1)
 	if interest_time > 0.0 and paid > 0.0:
@@ -99,9 +112,30 @@ func landed_hit(hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
 
 
 func plant(enemy: Enemy, amount: int) -> void:
-	var mark: Dictionary = enemy.marks.get_or_add("thorn", {"count": 0, "time": 0.0, "beat": 1.0})
-	mark["count"] = mini(mark["count"] + amount, int(_m("thorn_max", THORN_MAX)))
+	var mark: Dictionary = enemy.marks.get_or_add("thorn", {"count": 0, "time": 0.0, "beat": 0.0})
+	mark["count"] = mini(mark["count"] + amount, _full())
 	mark["time"] = _m("thorn_time", THORN_TIME)
+
+
+func _full() -> int:
+	return int(_m("thorn_max", THORN_MAX))
+
+
+## 가시꽃: 박힌 가시가 한꺼번에 피어 둘레의 적까지 찢고, 옆의 적에게 가시를 하나씩 옮긴다
+func _flower(enemy: Enemy) -> void:
+	var count := thorns_of(enemy)
+	enemy.marks.erase("thorn")
+	var at := enemy.position
+	game.feedback.bloom("thorns", at, BLOOM_REACH, INK, [], 0.7)
+	game.feedback.bloom("petals", at, BLOOM_REACH, THORN, [], 0.8)
+	game.sfx.play("break")
+	if not enemy.is_boss and not enemy.immovable and enemy.armor <= 0.0:
+		enemy.stun = maxf(enemy.stun, BLOOM_HOLD)
+		enemy.cancel_attack(0.6)
+	for foe in foes_in(at, BLOOM_REACH):
+		game.combat.apply(foe, _m("thorn_damage", THORN_DAMAGE) * BLOOM * count, "effect", at, null, ["status", "effect"])
+		if foe != enemy and not foe.dead:
+			plant(foe, 1)
 
 
 func thorns_of(enemy: Enemy) -> int:
@@ -304,10 +338,7 @@ func _tick_props(delta: float) -> void:
 			continue
 		var mark: Dictionary = enemy.marks["thorn"]
 		mark["time"] -= delta
-		mark["beat"] -= delta
-		if mark["beat"] <= 0.0:
-			mark["beat"] += 1.0
-			game.combat.apply(enemy, _m("thorn_damage", THORN_DAMAGE) * mark["count"], "effect", enemy.position, null, ["status", "effect"])
+		mark["beat"] = maxf(mark["beat"] - delta, 0.0)
 		if mark["time"] <= 0.0:
 			enemy.marks.erase("thorn")
 	_vine_time = maxf(_vine_time - delta, 0.0)
@@ -326,7 +357,7 @@ func _tick_props(delta: float) -> void:
 
 func mark_of(enemy: Enemy) -> String:
 	var count := thorns_of(enemy)
-	return "가시 %d" % count if count > 0 else ""
+	return "" if count <= 0 else ("가시꽃!" if count >= _full() else "가시 %d" % count)
 
 
 func slots() -> Array[Dictionary]:

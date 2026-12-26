@@ -11,6 +11,8 @@ class Hit:
 	var source: Vector3  # 때린 방향의 기준점
 	var tags: Array[String] = []
 	var crit: bool = false
+	## 이 피해를 키운 것 → 배율의 로그(결산의 장부)
+	var lifts: Dictionary = {}
 
 
 ## 피해가 속한 칸. tags에 들어 있는 이름으로 찾는다
@@ -107,11 +109,15 @@ func _apply_to_enemy(hit: Hit) -> String:
 	var dealt := maxf(before - enemy.hp - enemy.armor - enemy.barrier, 0.0)
 	game.hero.landed_hit(hit, enemy, dealt)
 	if watched:
+		if game.host != null and dealt > 0.0:
+			game.host.share(_ledger_key(hit), dealt, hit.lifts)
 		ctx["dealt"] = dealt
 		# light: 연사하는 탄. 몇 발에 한 번만 유물을 부른다
 		if not hit.tags.has("light"):
 			game.event("effect_hit" if hit.tags.has("effect") else "hit", ctx)
 		if hit.crit:
+			if game.host != null:
+				game.host.pop_crit(enemy, dealt)
 			game.event("crit", ctx)
 		if enemy.dead:
 			game.event("kill", ctx)
@@ -133,17 +139,42 @@ func _boost(hit: Hit, enemy: Enemy) -> Dictionary:
 	if slot != "":
 		names.append(slot + "_damage")
 	hit.amount = mods.stat_of(names, hit.amount, ctx)
+	_lift(hit, mods.lifts(names, ctx))
 	if enemy.armor > 0.0:
 		hit.amount = mods.stat("armor_damage", hit.amount, ctx)
 	var chance := 0.0 if hit.tags.has("effect") else mods.stat_of(["crit", slot + "_crit"], 0.0, ctx)
 	if chance > 0.0 and mods.rng.randf() < chance:
 		hit.crit = true
 		hit.amount *= mods.stat("crit_damage", Mods.CRIT, ctx)
+		_lift(hit, mods.lifts(["crit", slot + "_crit"], ctx, "flat"), log(Mods.CRIT))
+		_lift(hit, mods.lifts(["crit_damage"], ctx))
 	if not enemy.statuses.is_empty():
 		hit.amount *= Status.factor(enemy, "taken")
 		if enemy.statuses.has("wet"):
 			hit.amount *= WET_LIGHTNING if hit.tags.has("lightning") else (WET_FIRE if hit.tags.has("fire") else 1.0)
 	return ctx
+
+
+## 피해를 키운 것들을 적어 둔다. power가 있으면 그 세기를 몫대로 나눈다
+func _lift(hit: Hit, by: Dictionary, power: float = -1.0) -> void:
+	if by.is_empty():
+		return
+	var sum := 0.0
+	for key: String in by:
+		sum += by[key]
+	var strength := power if power >= 0.0 else log(1.0 + sum)
+	for key: String in by:
+		hit.lifts[key] = float(hit.lifts.get(key, 0.0)) + strength * by[key] / sum
+
+
+## 장부의 열쇠. 유물이 스스로 낸 피해는 그 유물, 나머지는 쓴 기술
+func _ledger_key(hit: Hit) -> String:
+	if game.credit != "":
+		return game.credit
+	for item in SLOTS:
+		if hit.tags.has(item):
+			return "slot:" + item
+	return "slot:etc"
 
 
 func _apply_to_hero(hit: Hit) -> String:

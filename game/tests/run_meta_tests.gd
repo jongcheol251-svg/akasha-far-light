@@ -1328,17 +1328,30 @@ func _m_screens() -> void:
 	# 마우스로 사기, 키보드로 사기
 	app.open_station("recorder")
 	await process_frame
-	var buy: Array = app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text == "올리기: 10" and not b.disabled)
+	var buy: Array = app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text == "1단계로 올리기: 기록 조각 10" and not b.disabled)
 	await _click(buy[0])
 	await process_frame
 	await process_frame
 	_check(app.save.data["recorder"].get("blind_spot", 0) == 1 and app.save.data["money"]["shard"] == 4990, "마우스로 올리기: %s" % app.save.data["recorder"])
 	var focus := root.gui_get_focus_owner() as Button
-	_check(focus != null and focus.text == "올리기: 15", "산 뒤에도 같은 자리에 초점")
+	_check(focus != null and focus.text == "2단계로 올리기: 기록 조각 15", "산 뒤에도 같은 자리에 초점")
 	_key(KEY_ENTER)
 	await process_frame
 	await process_frame
 	_check(app.save.data["recorder"].get("blind_spot", 0) == 2, "Enter로 올리기")
+	# 양쪽 길 가운데 하나를 눌러 고르기
+	app.save.data["totals"]["shard"] = 99999
+	app.screens.current.changed()
+	await process_frame
+	await process_frame
+	var side_b: Array = app.screens.current.buttons.filter(func(b: Button) -> bool: return "usable" in b and b.get("usable") and not b.get("on"))
+	var wanted: String = side_b[0].get("id") if not side_b.is_empty() else ""
+	if wanted != "":
+		_check(not Loadout.is_on(app.save, wanted), "처음에는 꺼진 쪽")
+		await _click(side_b[0])
+		await process_frame
+		await process_frame
+	_check(wanted != "" and Loadout.is_on(app.save, wanted), "카드를 누르면 그쪽 길이 켜짐: %s" % str(app.save.data["recorder_side"]))
 	var disk := Save.new(app.save_path)
 	disk.read()
 	_check(disk.data["recorder"].get("blind_spot", 0) == 2, "탐사선에서 산 것은 바로 저장")

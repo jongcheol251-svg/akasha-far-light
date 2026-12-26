@@ -70,8 +70,7 @@ func _region(region: int) -> void:
 			again.seed = i + 1
 			_check(RunMap.make(region, again, wants) == map, tag + "같은 시드는 같은 지도")
 	_check(absf(met["shop"] - 2.0) < 0.15, "지역 %d 상점 평균 2: %.2f" % [region, met["shop"]])
-	# 짧은 무툴루스에는 중간 보스가 들어갈 줄이 적다
-	_check(absf(met["mid"] - (1.0 if data["id"] == "mutulus" else RunRules.MAP_MIDS)) < 0.2, "지역 %d 중간 보스 평균: %.2f" % [region, met["mid"]])
+	_check(absf(met["mid"] - RunRules.MAP_MIDS) < 0.2, "지역 %d 중간 보스 평균: %.2f" % [region, met["mid"]])
 	print("지역 %d 한 판 평균 %s\n  문 수 비율 %s, 파란 보상 %.2f" % [region, _round(met), _round(doors), blue / fights])
 
 

@@ -41,12 +41,18 @@ const ATTACKS: Array[Dictionary] = [
 const COMBO_WINDOW := 0.6
 
 # 우클릭 막기
-const GUARD_WINDUP := 0.04
-const GUARD_MAX := 3.0
-const GUARD_RECOVERY := 0.08
-const GUARD_COOLDOWN := 0.6
-## 최대 시간까지 버텨 방패가 풀렸을 때의 대기
-const GUARD_BREAK_COOLDOWN := 2.5
+## 방패를 드는 데와 내리는 데 걸리는 시간
+const GUARD_WINDUP := 0.1
+const GUARD_RECOVERY := 0.18
+## 방패 게이지: 들고 있으면 줄고, 막으면 더 줄고, 내려 두면 찬다. 바닥나면 GUARD_BACK까지 찰 때까지 들 수 없다
+const GUARD_FULL := 100.0
+const GUARD_RAISE := 10.0
+const GUARD_DRAIN := 20.0
+const GUARD_HIT := 1.2
+const GUARD_HIT_MOST := 40.0
+const GUARD_REST := 0.6
+const GUARD_REGEN := 42.0
+const GUARD_BACK := 45.0
 const GUARD_ANGLE := 150.0
 const GUARD_CONVERT := 0.6
 const TAUNT_RADIUS := 6.0

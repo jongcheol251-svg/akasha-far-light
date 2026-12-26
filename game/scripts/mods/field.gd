@@ -3,6 +3,10 @@ extends Zone
 
 const SEEK_SPEED := 3.0
 const PULL_SPEED := 2.0
+## 자주 때리는 장판도 이펙트는 이만큼 띄워 그린다
+const SHOW_GAP := 0.35
+
+var _shown: float = 0.0
 
 
 func tick(delta: float) -> void:
@@ -27,4 +31,8 @@ func tick(delta: float) -> void:
 
 func _pulse() -> void:
 	super._pulse()
+	_shown -= float(spec["interval"])
+	if _shown <= 0.0:
+		_shown = SHOW_GAP
+		RelicFx.pulse(game.feedback, spec.get("line", ""), spec.get("kind", ""), position, radius, spec.get("way", Vector3.BACK))
 	spec["damage"] += spec.get("ramp", 0.0)

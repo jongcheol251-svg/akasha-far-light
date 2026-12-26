@@ -28,7 +28,7 @@ const LIFTS: Array[String] = ["damage", "crit", "crit_damage"]
 const TAGS := {"leap": "q", "throw": "q", "step1": "attack", "step2": "attack", "step3": "attack"}
 const EVENTS := {"swing": "attack", "guard": "guard", "mist": "guard", "throw": "q", "catch": "q", "leap_end": "q", "dash_start": "dash", "dash_end": "dash", "evade": "dash", "e_start": "e", "e_end": "e", "call": "call"}
 ## 설명에 이 말이 나오면 그 기술에 관한 것이다
-const SAID := {"attack": ["기본 공격"], "guard": ["공격을 막으면", "막을 때", "막아 내", "막아 낼", "막기의"], "q": ["{Q"], "e": ["{E"], "dash": ["대쉬"], "call": ["지원 요청", "지원 게이지"]}
+const SAID := {"attack": ["기본 공격"], "guard": ["공격을 막으면", "막을 때", "막아 내", "막아 낼", "막기의", "막기 게이지"], "q": ["{Q"], "e": ["{E"], "dash": ["대쉬"], "call": ["지원 요청", "지원 게이지"]}
 ## 개조 부품과 장비 형태는 그 모험가의 말로 적혀 있다
 const OWN := {
 	"lisha": {"q": ["방패 돌진", "방패로 돌진", "던진 방패", "날아가는 방패", "방패를 다시", "방패를 던"]},
@@ -155,7 +155,10 @@ static func _facts(hero: Hero, slot: String, data: Dictionary) -> Array[String]:
 		if slot != "dash":
 			var crit := mods.stat_of(["crit", part + "_crit"], 0.0)
 			if crit > 0.0:
+				var times := Words.crit_times(mods)
 				out.append("치명타 확률 %d%%" % roundi(crit * 100.0))
+				var hurts := "" if slot != "attack" else " (%s)" % " / ".join(hero.attacks().map(func(a: Dictionary) -> String: return _number(a["damage"] * now * mods.stat("crit_damage", Mods.CRIT))))
+				out.append("치명타면 피해 %s배%s" % [times, hurts])
 	if slot == "attack":
 		var pace := roundi((mods.stat("attack_speed", 1.0) / float(mods.scale.get("attack_speed", 1.0)) - 1.0) * 100.0)
 		if pace != 0:

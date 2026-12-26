@@ -1,0 +1,402 @@
+class_name ResultScreen
+extends Screen
+## 결산: 어디까지 갔는지, 내 기술과 유물이 피해를 얼마나 냈는지, 이번 판에 얻은 유물마다의 몫.
+## 함께한 판이면 사람마다 볼 수 있다. 수치는 run/ledger.gd의 장부에서 온다
+
+const WIDE := 1130.0
+const SIDE := 262.0
+const LIST_HIGH := 322.0
+const GROW := 0.7
+const MINE := Color(0.98, 0.62, 0.42)
+const RELIC := Color(0.42, 0.72, 0.98)
+const EXTRA := Color(0.62, 0.62, 0.74)
+const HEAL := Color(0.6, 0.95, 0.68)
+
+var run: RunDirector
+var won: bool = false
+var shown: int = 0
+var _body: HBoxContainer
+var _scroll: ScrollContainer
+var _tabs: Array[Button] = []
+
+
+func _init(director: RunDirector = null, victory: bool = false) -> void:
+	super()
+	run = director
+	won = victory
+	guard = 0.8
+
+
+func build() -> void:
+	_panel.add_theme_stylebox_override("panel", ChartBox.plate(Chart.GOLD, 22.0))
+	box.add_theme_constant_override("separation", 8)
+	box.custom_minimum_size.x = WIDE
+	add_label("빛의 근원에 도달했습니다" if won else "탐사선으로 긴급 회수되었습니다", 30, Chart.TITLE)
+	box.add_child(Chart.Divider.new(520.0))
+	shown = maxi(run.state.kits.find(run.game.me.kit), 0)
+	add_button("탐사선으로 돌아가기", close)
+	var home: Button = buttons[0]
+	if run.state.kits.size() > 1:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 10)
+		box.add_child(row)
+		for i in run.state.kits.size():
+			var kit: Kit = run.state.kits[i]
+			var who: String = Heroes.ALL[kit.hero]["name"]
+			_tabs.append(add_button("%s · %s" % [who, kit.name] if kit.name != "" else who, _turn.bind(i), row))
+	_body = HBoxContainer.new()
+	_body.add_theme_constant_override("separation", 22)
+	box.add_child(_body)
+	_fill()
+	add_label("TIP  " + Texts.tip(run.save, run.state.region), 15, Chart.SOFT)
+	box.move_child(home, -1)
+	home.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+
+func _turn(index: int) -> void:
+	shown = index
+	_fill()
+
+
+func _fill() -> void:
+	for i in _tabs.size():
+		_tabs[i].modulate = Color.WHITE if i == shown else Color(0.72, 0.72, 0.82)
+	for child in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	var kit: Kit = run.state.kits[shown]
+	_draw_side(kit)
+	_draw_main(kit)
+
+
+# --- 왼쪽: 모험가와 판의 기록 ---
+
+func _draw_side(kit: Kit) -> void:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = SIDE
+	column.add_theme_constant_override("separation", 6)
+	_body.add_child(column)
+	column.add_child(Portrait.new(kit.hero, "happy" if won else "concerned"))
+	add_label(Heroes.ALL[kit.hero]["name"], 23, Portraits.color(kit.hero).lightened(0.4), column)
+	column.add_child(Route.new(run.state.region, kit.record["bosses"], won))
+	var place := "%s · %d번 구역" % [Regions.ALL[run.state.region]["name"], run.state.number]
+	add_label(place, 16, Chart.SOFT, column)
+	var foe: String = kit.record.get("foe", "")
+	if not won and foe != "":
+		add_label("마지막으로 맞선 적  %s" % foe, 15, Color(1.0, 0.7, 0.66), column)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	column.add_child(grid)
+	var seconds := int(kit.record["time"])
+	@warning_ignore("integer_division")
+	var tiles: Array = [["전투 시간", "%d:%02d" % [seconds / 60, seconds % 60]], ["쓰러뜨린 적", comma(kit.record["kills"])], ["받은 피해", comma(kit.record["taken"])], ["번 크레딧", comma(kit.record.get("earned", 0))]]
+	if int(kit.record.get("perfects", 0)) > 0:
+		tiles.append(["딱 맞춘 막기" if not Heroes.ALL[kit.hero].get("counter", false) else "딱 맞춘 반격", "%d번" % int(kit.record["perfects"])])
+	var healed := Ledger.total(Ledger.of(kit.record), "mend", "relic:")
+	if healed >= 1.0:
+		tiles.append(["유물의 회복", comma(healed)])
+	for tile: Array in tiles:
+		var cell := VBoxContainer.new()
+		cell.custom_minimum_size.x = (SIDE - 8) * 0.5
+		cell.add_theme_constant_override("separation", -2)
+		grid.add_child(cell)
+		add_label(tile[0], 14, Chart.DIM, cell).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var value := add_label(tile[1], 21, Chart.TEXT, cell)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		value.add_theme_font_override("font", Chart.strong())
+
+
+# --- 오른쪽: 피해의 몫 ---
+
+func _draw_main(kit: Kit) -> void:
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 6)
+	_body.add_child(column)
+	var book := Ledger.of(kit.record)
+	var all := Ledger.total(book)
+	var mine := Ledger.total(book, "dealt", "slot:")
+	var relics := Ledger.total(book, "dealt", "relic:")
+	var list := Ledger.relics(kit)
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	var sum := add_label("입힌 피해  %s" % comma(all), 24, Chart.TITLE, head)
+	sum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if not list.is_empty() and list[0]["dealt"] > 0.0:
+		head.add_child(Chart.Medal.new(list[0]["data"]["line"], Offers.icon(kit.hero, list[0]["data"]), 34.0))
+		add_label("  가장 빛난 유물  %s" % list[0]["data"]["name"], 18, Relics.LINES[list[0]["data"]["line"]]["color"].lightened(0.4), head)
+	column.add_child(Share.new([["내 기술", mine, MINE], ["유물", relics, RELIC], ["개조와 그 밖", all - mine - relics, EXTRA]]))
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size.y = LIST_HIGH - (46.0 if not _tabs.is_empty() else 0.0)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 3)
+	_scroll.add_child(rows)
+	# 막대의 길이는 내 기술과 유물을 한 자로 잰다
+	var most := 1.0
+	for key: String in book["dealt"]:
+		most = maxf(most, book["dealt"][key])
+	_head(rows, "이번 판의 유물  %d개" % list.size(), "피해에 보탠 몫이 큰 차례")
+	if list.is_empty():
+		add_label("이번 판에는 유물을 얻지 못했습니다.", 16, Chart.DIM, rows)
+	for i in list.size():
+		var item := list[i]
+		var line: Dictionary = Relics.LINES[item["data"]["line"]]
+		var note: PackedStringArray = [Offers.RARITY_NAMES[item["rarity"]] + (" · 레벨 %d" % item["level"] if item["level"] > 1 else "") if item["held"] else "도중에 떠난 유물"]
+		if item["uses"] > 0:
+			note.append("%s번 발동" % comma(item["uses"]))
+		if item["mend"] >= 1.0:
+			note.append("회복·보호막 %s" % comma(item["mend"]))
+		var row := Row.new(item["data"]["name"], " · ".join(note), item["dealt"], most, all, line["color"], i)
+		row.medal = [item["data"]["line"], Offers.icon(kit.hero, item["data"])]
+		row.idle = _idle(item)
+		row.faded = not item["held"]
+		row.tooltip_text = _wrap(Mods.describe(item["data"], {"rarity": item["rarity"], "level": item["level"]}))
+		rows.add_child(row)
+	_head(rows, "내 기술", "유물이 키운 몫을 뺀 피해")
+	var skills: Array = []
+	for slot in Ledger.SLOTS:
+		var dealt := float(book["dealt"].get("slot:" + slot, 0.0))
+		if dealt >= 0.5:
+			skills.append([_skill(kit.hero, slot), dealt, slot])
+	skills.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	if all - mine - relics >= 0.5:
+		skills.append(["개조 부품과 물건", all - mine - relics, ""])
+	for i in skills.size():
+		var row := Row.new(skills[i][0], "", skills[i][1], most, all, MINE if skills[i][2] != "" else EXTRA, list.size() + i)
+		row.art = _art(kit.hero, skills[i][2])
+		rows.add_child(row)
+
+
+func _head(rows: Container, title: String, note: String) -> void:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	rows.add_child(line)
+	add_label(title, 18, Chart.GOLD, line).add_theme_font_override("font", Chart.strong())
+	var small := add_label(note, 14, Chart.DIM, line)
+	small.size_flags_vertical = Control.SIZE_SHRINK_END
+
+
+static func _skill(hero: String, slot: String) -> String:
+	for item: Array in Heroes.ALL[hero]["skills"]:
+		if item[0] == ("guard" if slot == "magic" else slot):
+			return item[2]
+	return {"dash": "대쉬", "call": "지원 요청"}.get(slot, "그 밖의 공격")
+
+
+static func _art(hero: String, slot: String) -> String:
+	if slot in ["", "etc"]:
+		return "res://assets/icons/glyph/mark_power.png"
+	return "res://assets/icons/glyph/%s_%s.png" % ["common" if slot in ["dash", "call"] else hero, "guard" if slot == "magic" else slot]
+
+
+## 피해를 내지 않은 유물이 한 일
+static func _idle(item: Dictionary) -> String:
+	if item["mend"] >= 1.0:
+		return "체력과 보호막을 채워 준 유물"
+	if item["uses"] > 0:
+		return "피해 대신 다른 도움을 준 유물"
+	return "능력치를 바꿔 준 유물" if item["data"].get("on", []).is_empty() else "한 번도 발동하지 않은 유물"
+
+
+## 떠오르는 설명이 화면보다 길어지지 않게 끊는다
+static func _wrap(text: String) -> String:
+	var out := ""
+	var wide := 0
+	for word: String in text.split(" "):
+		if wide + word.length() > 34:
+			out += "\n"
+			wide = 0
+		out += word + " "
+		wide += word.length() + 1
+	return out.strip_edges()
+
+
+## 12345 → "12,345"
+static func comma(value: float) -> String:
+	var text := str(roundi(value))
+	var at := text.length() - 3
+	while at > 0:
+		text = text.insert(at, ",")
+		at -= 3
+	return text
+
+
+func _input(event: InputEvent) -> void:
+	super(event)
+	if _scroll == null or guard > 0.0:
+		return
+	var way := int(event.is_action_pressed(&"ui_down", true) or event.is_action_pressed(&"move_down", true)) - int(event.is_action_pressed(&"ui_up", true) or event.is_action_pressed(&"move_up", true))
+	if way != 0:
+		get_viewport().set_input_as_handled()
+		_scroll.scroll_vertical += 60 * way
+
+
+## 모험가의 얼굴. 둘레에 별이 돈다
+class Portrait extends Control:
+	var art: Texture2D
+	var tone: Color
+	var clock: float = 0.0
+
+	func _init(hero: String, mood: String) -> void:
+		art = Portraits.face(hero, mood)
+		tone = Portraits.color(hero)
+		custom_minimum_size = Vector2(0, 142)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		clock += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var center := Vector2(size.x * 0.5, 72)
+		draw_circle(center, 62.0, Color(tone.darkened(0.6), 0.85))
+		if art != null:
+			var wide := art.get_width() * 0.74
+			Chart.round_picture(self, art, center, 61.0, Rect2((art.get_width() - wide) * 0.5, 0, wide, wide))
+		draw_arc(center, 62.0, 0.0, TAU, 72, tone, 2.0, true)
+		draw_arc(center, 68.0, 0.0, TAU, 72, Color(Chart.GOLD, 0.55), 1.0, true)
+		for i in 5:
+			Chart.star(self, center + Vector2.from_angle(clock * 0.25 + TAU * i / 5.0) * 68.0, 7.0 if i == 0 else 4.0)
+
+
+## 지나온 지역. 보스를 쓰러뜨린 곳은 빛나는 별
+class Route extends Control:
+	var region: int
+	var beaten: Array
+	var won: bool
+
+	func _init(now: int, bosses: Array, victory: bool) -> void:
+		region = now
+		beaten = bosses
+		won = victory
+		custom_minimum_size = Vector2(0, 26)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var count := Regions.ALL.size()
+		var points := PackedVector2Array()
+		for i in count:
+			points.append(Vector2(size.x * (0.14 + 0.72 * i / (count - 1.0)), 13 + (4 if i % 2 == 0 else -4)))
+		draw_polyline(points, Color(Chart.GOLD, 0.3), 1.2, true)
+		if region > 0:
+			draw_polyline(points.slice(0, region + 1), Color(Chart.GOLD, 0.95), 1.8, true)
+		for i in count:
+			if beaten.has(i) or (won and i == count - 1):
+				Chart.star(self, points[i], 10.0)
+			elif i == region:
+				draw_circle(points[i], 5.0, Color(1.0, 0.45, 0.45))
+				draw_arc(points[i], 8.5, 0.0, TAU, 24, Color(1.0, 0.45, 0.45, 0.8), 1.4, true)
+			else:
+				draw_circle(points[i], 4.0, Chart.DUSK)
+				draw_arc(points[i], 4.0, 0.0, TAU, 20, Color(Chart.GOLD, 0.7), 1.2, true)
+
+
+## 피해 전체를 셋으로 나눈 띠. 글은 띠 아래에, 색은 작은 네모로 알려 준다
+class Share extends Control:
+	var parts: Array
+	var grow: float = 0.0
+
+	func _init(list: Array) -> void:
+		parts = list
+		custom_minimum_size = Vector2(0, 42)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		if grow < 1.0:
+			grow = minf(grow + delta / GROW, 1.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var sum := 0.0
+		for part: Array in parts:
+			sum += maxf(part[1], 0.0)
+		draw_rect(Rect2(0, 0, size.x, 14), Color(1, 1, 1, 0.07))
+		var x := 0.0
+		var text := 0.0
+		for part: Array in parts:
+			var ratio: float = maxf(part[1], 0.0) / sum if sum > 0.0 else 0.0
+			if ratio < 0.0005:
+				continue
+			var wide := size.x * ratio * (1.0 - pow(1.0 - grow, 3.0))
+			draw_rect(Rect2(x, 0, maxf(wide - 2.0, 1.0), 14), part[2])
+			x += wide
+			var words := "%s  %d%%" % [part[0], roundi(ratio * 100.0)]
+			draw_rect(Rect2(text, 24, 11, 11), part[2])
+			draw_string(Chart.body(), Vector2(text + 17, 35), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Chart.TEXT)
+			text += Chart.body().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 44
+
+
+## 한 줄: 그림, 이름과 등급, 막대, 피해와 몫
+class Row extends Control:
+	const HIGH := 42.0
+	const NAME := 262.0
+	const NUMBERS := 150.0
+	var title: String
+	var note: String
+	var amount: float
+	var most: float
+	var all: float
+	var tone: Color
+	var idle: String = ""
+	var medal: Array = []
+	var art: String = ""
+	var faded: bool = false
+	var clock: float
+	var hovered: bool = false
+
+	func _init(name_text: String, small: String, dealt: float, longest: float, sum: float, color: Color, order: int) -> void:
+		title = name_text
+		note = small
+		amount = dealt
+		most = longest
+		all = maxf(sum, 1.0)
+		tone = color
+		clock = -0.06 * mini(order, 12)
+		custom_minimum_size = Vector2(0, HIGH)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		mouse_entered.connect(func() -> void:
+			hovered = true
+			queue_redraw())
+		mouse_exited.connect(func() -> void:
+			hovered = false
+			queue_redraw())
+
+	func _process(delta: float) -> void:
+		if clock < GROW:
+			clock += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		var ink := 0.55 if faded else 1.0
+		if hovered:
+			draw_rect(Rect2(0, 0, size.x, HIGH), Color(1, 1, 1, 0.06))
+		if not medal.is_empty():
+			Chart.medal(self, Vector2(21, HIGH * 0.5), 34.0, medal[0], medal[1])
+		elif art != "":
+			draw_texture_rect(Chart.art_of(art), Rect2(5, HIGH * 0.5 - 16, 32, 32), false)
+		draw_string(Chart.strong(), Vector2(46, 18 if note != "" else 27), title, HORIZONTAL_ALIGNMENT_LEFT, NAME - 50, 17, Color(Chart.TEXT, ink))
+		if note != "":
+			draw_string(Chart.body(), Vector2(46, 35), note, HORIZONTAL_ALIGNMENT_LEFT, NAME - 46, 13, Color(Chart.DIM, ink))
+		var room := size.x - NAME - NUMBERS - 16
+		if amount < 0.5:
+			draw_string(Chart.body(), Vector2(NAME, 27), idle, HORIZONTAL_ALIGNMENT_LEFT, room + NUMBERS, 14, Color(HEAL if idle.begins_with("체력") else Chart.DIM, ink))
+			return
+		var full := 1.0 - pow(1.0 - clampf(clock / GROW, 0.0, 1.0), 3.0)
+		draw_rect(Rect2(NAME, HIGH * 0.5 - 6, room, 12), Color(1, 1, 1, 0.05))
+		var bar := StyleBoxFlat.new()
+		bar.bg_color = Color(tone, ink)
+		bar.corner_radius_top_right = 4
+		bar.corner_radius_bottom_right = 4
+		draw_style_box(bar, Rect2(NAME, HIGH * 0.5 - 6, maxf(room * amount / most * full, 2.0), 12))
+		var right := size.x - 12
+		draw_string(Chart.strong(), Vector2(right - 52 - 90, 27), ResultScreen.comma(amount), HORIZONTAL_ALIGNMENT_RIGHT, 90, 17, Color(Chart.TEXT, ink))
+		var part := amount / all * 100.0
+		draw_string(Chart.body(), Vector2(right - 50, 27), "%s%%" % (str(roundi(part)) if part >= 1.0 else "1 미만"), HORIZONTAL_ALIGNMENT_RIGHT, 50, 15 if part >= 1.0 else 12, Color(Chart.SOFT, ink))

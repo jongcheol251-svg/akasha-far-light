@@ -42,8 +42,11 @@ var notice_time: float = 0.0
 ## 전투가 끝나고 할 일이 남아 문이 닫혀 있다
 var pending_reward: Dictionary = {}
 var chest: Dictionary = {}
-var trial_wait: float = 0.0
-var trial_line: String = ""
+## 갈림길의 시험에서 겨루는 동료. 이긴 뒤에는 유물을 건네고 다음 구역까지 서 있다
+var rival: Rival
+## 치명타가 터질 때 뜨는 피해: [{who, at, dealt, left}]
+const CRIT_POP := 0.8
+var pops: Array[Dictionary] = []
 var hurt_here: bool:
 	get:
 		return state.kit.hurt_here
@@ -319,7 +322,8 @@ func enter(room: Dictionary) -> void:
 	coins.clear()
 	pending_reward = {}
 	chest = {}
-	trial_line = ""
+	pops.clear()
+	_drop_rival()
 	all_seats(_settle_in)
 	var kind: String = room["kind"]
 	var layout := _layout(kind)
@@ -589,6 +593,10 @@ func tick(delta: float) -> void:
 		coin["left"] -= delta
 		if coin["left"] <= 0.0:
 			coins.erase(coin)
+	for pop in pops.duplicate():
+		pop["left"] -= delta
+		if pop["left"] <= 0.0:
+			pops.erase(pop)
 	_tick_deadline(delta)
 	if game.phase == Game.Phase.FIGHT:
 		game.stats["time"] += delta
@@ -597,8 +605,8 @@ func tick(delta: float) -> void:
 			kit.record["time"] += delta
 		if not chest.is_empty():
 			chest["left"] = maxf(chest["left"] - delta, 0.0)
-		if trial_line != "":
-			_tick_trial(delta)
+		if rival != null:
+			rival.tick(delta)
 		game.waves.tick(delta)
 		if game.waves.is_cleared() and not game.all_down():
 			_cleared()
@@ -655,6 +663,27 @@ func helps(mate: Seat, who: Seat) -> bool:
 	return not mate.is_down() and mate.input.is_held(&"interact") and Shapes.flat_distance(mate.hero.position, who.hero.position) <= RunRules.RAISE_REACH
 
 
+func tally(kind: String, key: String, amount: float) -> void:
+	Ledger.add(Ledger.of(state.record), kind, key, amount)
+
+
+func share(base: String, dealt: float, lifts: Dictionary) -> void:
+	Ledger.split(Ledger.of(state.record), base, dealt, lifts)
+
+
+## 내 치명타만 띄운다. 같은 적에게 잇달아 터지면 더해서 한 줄로 보인다
+func pop_crit(target: Enemy, dealt: float) -> void:
+	if game.seat != game.me or dealt < 0.5:
+		return
+	for pop in pops:
+		if pop["who"] == target.get_instance_id() and pop["left"] > CRIT_POP - 0.12:
+			pop["dealt"] += dealt
+			return
+	pops.append({"who": target.get_instance_id(), "at": target.position + Vector3(0, 1.9, 0), "dealt": dealt, "left": CRIT_POP})
+	if pops.size() > 8:
+		pops.pop_front()
+
+
 func notify(event: String, ctx: Dictionary) -> void:
 	match event:
 		"hit", "effect_hit":
@@ -665,6 +694,9 @@ func notify(event: String, ctx: Dictionary) -> void:
 		"relic":
 			var line: String = Relics.ALL[ctx["id"]]["line"]
 			Album.take(save, ctx["id"])
+			var found: Array = Ledger.of(state.record)["found"]
+			if not ctx["id"] in found:
+				found.append(ctx["id"])
 			state.record["picked"] = int(state.record.get("picked", 0)) + 1
 			var lines: Array = state.record.get_or_add("lines", [])
 			if not lines.has(line) and not Relics.LINES[line].get("special", false):
@@ -672,6 +704,9 @@ func notify(event: String, ctx: Dictionary) -> void:
 		"hurt":
 			hurt_here = true
 			state.record["taken"] += ctx["dealt"]
+			if ctx.get("attacker") is Enemy:
+				var foe := ctx["attacker"] as Enemy
+				state.record["foe"] = String((foe as Boss).data["name"]) if foe is Boss else String(BodenLines.NAMES.get(foe.kind, state.record.get("foe", "")))
 			_charge(ctx["dealt"] / RunRules.CALL_TAKEN)
 		"unguarded":
 			# 막다가 보라색 공격에 맞으면 까닭을 알려 준다
@@ -797,9 +832,13 @@ func _cleared() -> void:
 	if not chest.is_empty():
 		var ratio := clampf(float(chest["left"]) / RunRules.CHEST_TIME, 0.2, 1.0)
 		var prize: Dictionary = chest["prize"].duplicate()
-		prize["amount"] = ceili(prize["amount"] * ratio)
+		if prize.get("amount", 1) > 4:
+			prize["amount"] = ceili(prize["amount"] * ratio)
+		var quick := ratio >= RunRules.CHEST_QUICK
 		chest = {}
-		tell("보급 상자에서 %s을(를) 얻었습니다." % Rewards.title(prize))
+		tell("%s보급 상자에서 %s을(를) 얻었습니다." % ["빠르게 해치웠습니다! 덤 %d 크레딧, " % RunRules.CHEST_EXTRA["amount"] if quick else "", Rewards.title(prize)])
+		if quick:
+			all_seats(func() -> void: give(RunRules.CHEST_EXTRA.duplicate(), Callable()))
 		_share(prize, _open_doors)
 		return
 	game.event_all("room_end", func() -> Dictionary: return {"kind": state.room["kind"], "hurt": hurt_here})
@@ -809,8 +848,8 @@ func _cleared() -> void:
 			_boss_down()
 			return
 		"trial":
-			reward = {"type": "relic", "line": trial_line}
-			trial_line = ""
+			reward = {"type": "relic", "line": rival.line}
+			_end_trial()
 		"sealed":
 			if state.kits.any(func(k: Kit) -> bool: return k.hurt_here):
 				reward = {"type": "heal", "amount": 1}
@@ -1436,6 +1475,21 @@ func _purge() -> void:
 		_remove("purge")})
 
 
+## 상자에 든 것을 비중대로 뽑는다. 모두에게 줄 수 없는 것은 뺀다
+func _chest_prize() -> Dictionary:
+	var pool: Array = []
+	var poor := [false]
+	all_seats(func() -> void: poor[0] = poor[0] or Offers.levelable(state).is_empty())
+	for item: Dictionary in RunRules.CHEST_REWARDS:
+		if item["type"] == "resonance" and poor[0]:
+			continue
+		for i in int(item["weight"]):
+			pool.append(item)
+	var out: Dictionary = pool[game.fight_rng.randi_range(0, pool.size() - 1)].duplicate()
+	out.erase("weight")
+	return out
+
+
 func _open_chest() -> void:
 	if net != null and net.busy():
 		say("다른 사람이 고르는 중입니다.")
@@ -1443,33 +1497,42 @@ func _open_chest() -> void:
 	_remove("chest")
 	for door in doors:
 		door.enabled = false
-	chest = {"left": RunRules.CHEST_TIME, "prize": RunRules.CHEST_REWARDS[game.fight_rng.randi_range(0, RunRules.CHEST_REWARDS.size() - 1)].duplicate()}
-	chest["prize"]["amount"] = state.mods.stat("chest_reward", chest["prize"]["amount"])
+	chest = {"left": RunRules.CHEST_TIME, "prize": _chest_prize()}
+	if chest["prize"].get("amount", 1) > 4:
+		chest["prize"]["amount"] = state.mods.stat("chest_reward", chest["prize"]["amount"])
 	_fight(EncounterBuilder.build(state.region, state.index, 0.6, 0, game.fight_rng, game.crowd("group"), game.crowd("elite")))
 	FightBanner.enter(game, ["적 출현", "빨리 이길수록 상자에 많이 남습니다"], Color(1.0, 0.8, 0.4), false)
 
 
 func _setup_trial(lines: Array) -> void:
 	for i in 2:
-		game.add_prop(_center() + Vector3(-3.0 + 6.0 * i, 0, 0), {"label": Relics.LINES[lines[i]]["name"], "sub": "고르지 않은 쪽의 힘이 방해합니다", "shape": "orb",
+		game.add_prop(_center() + Vector3(-3.0 + 6.0 * i, 0, 0), {"label": Relics.LINES[lines[i]]["name"], "sub": "겨룰 상대: %s" % Relics.short(lines[1 - i]), "shape": "orb",
 			"color": Relics.LINES[lines[i]]["color"], "data": {"role": "trial", "model": lines[i]}, "action": _pick_trial.bind(lines[i], lines[1 - i])})
 
 
 func _pick_trial(line: String, other: String) -> void:
 	_remove("trial")
 	_share({"type": "relic", "line": line}, func() -> void:
-		trial_line = other
-		trial_wait = RunRules.TRIAL_GAP
+		rival = Rival.new()
+		game.add_child(rival)
+		rival.setup(game, other)
 		_fight(EncounterBuilder.build(state.region, state.index, _scale(state.room), 0, game.fight_rng, game.crowd("group"), game.crowd("elite")))
-		FightBanner.enter(game, ["시험 시작", "%s의 힘이 방해합니다" % Relics.LINES[other]["kind"]], Relics.LINES[other]["color"], false))
+		FightBanner.enter(game, [Words.josa("%s과(와) 겨루기" % rival.title()), "이기면 %s의 유물도 받습니다" % Relics.short(other)], Relics.LINES[other]["color"], false))
 
 
-## 버린 계열이 리샤가 선 자리를 때린다
-func _tick_trial(delta: float) -> void:
-	trial_wait -= delta
-	if trial_wait <= 0.0:
-		trial_wait += RunRules.TRIAL_GAP
-		game.each(func() -> void: game.add_zone(game.hero.position, {"radius": 1.8, "damage": RunRules.TRIAL_DAMAGE, "delay": 1.0, "lisha": true, "color": Relics.LINES[trial_line]["color"]}))
+## 시험이 끝났다. 한 번도 맞지 않은 사람에게는 덤을 준다
+func _end_trial() -> void:
+	rival.finish()
+	all_seats(func() -> void:
+		if rival.clean(game.seat):
+			state.credits += RunRules.TRIAL_CLEAN
+			say("%s의 공격에 한 번도 맞지 않았습니다. 덤 %d 크레딧" % [rival.title(), RunRules.TRIAL_CLEAN]))
+
+
+func _drop_rival() -> void:
+	if rival != null:
+		rival.queue_free()
+		rival = null
 
 
 # --- 보상 주기 ---

@@ -196,7 +196,16 @@ func _avoid_rings(p: Vector3) -> bool:
 			var late := 0.0 if rng.randf() < 0.5 else maxf(rng.randfn(profile["react"], profile["react"] * 0.25), 0.1)
 			seen[id] = lead
 			seen[id + "at"] = clock + late
-		var gap := Shapes.flat_distance(ring.position, p) - game.lisha.radius - ring.reach
+		# 통나무의 빈틈이나 물뱀의 옆으로 걷는다
+		var way := ring.refuge(p)
+		if way != Vector3.INF and _ready_for("gap%d" % ring.get_instance_id()):
+			_hold(&"guard", false)
+			_hold(&"attack", false)
+			_move(Shapes.flat_dir(p, way, Vector3.RIGHT))
+			if ring.ahead(p, game.lisha.radius) / ring.speed < 0.12 and game.lisha.dash.cooldown <= 0.0:
+				_tap(&"dash")
+			return true
+		var gap := ring.ahead(p, game.lisha.radius)
 		if clock >= seen[id + "at"] and gap >= -0.2 and gap / ring.speed <= seen[id] and game.lisha.dash.cooldown <= 0.0:
 			seen[id] = -INF
 			_hold(&"guard", false)
@@ -252,9 +261,9 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	var at: Vector3 = foe.position
 	var distance := Shapes.flat_distance(at, p)
 	match spec["type"]:
-		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally":
+		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally", "logs", "snake":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
-		"lanes", "safe", "link", "whirl":
+		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet":
 			return false  # 비켜설 자리를 보고 걸어서 피한다(_avoid_walk)
 		"leap":
 			return distance < spec["start"] + 1.0

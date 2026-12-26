@@ -2,7 +2,7 @@ class_name Link
 extends Node
 ## 함께하기의 연결. 방장이 방을 열고 손님이 초대 코드로 들어온다. 규칙과 순서는 studio/design/multiplayer.md
 ## 1. 공개 서버에 바깥 주소를 묻고, 그 포트를 그대로 물려받아 연결을 연다(그래야 공유기가 같은 길을 쓴다)
-## 2. 방장의 초대 코드를 받은 손님이 두드린다. 방장은 손님의 답장 코드에 적힌 주소로 신호를 보내 길을 열어 둔다
+## 2. 방장의 초대 코드를 받은 손님이 두드리고, 제 주소(답장 코드)를 쪽지함(mailbox.gd)으로 방장에게 보낸다. 방장은 그 주소로 신호를 보내 길을 연다
 ## 3. 이어지면 열쇠와 게임 파일의 확인 번호를 맞춰 보고 일행(Party)에 넣는다
 
 signal changed
@@ -27,6 +27,8 @@ const KNOCK_SLOW := 5.0
 const KNOCK_TIME := 120.0
 const KEEP_EVERY := 10.0
 const HELLO_TIME := 6.0
+## 손님이 이만큼 기다려도 안 이어지면 답장 코드를 보여 준다
+const HAND_AFTER := 25.0
 const HERE_EVERY := 0.05
 ## 까다로운 인터넷의 친구를 찾아 1초에 두드리는 수(처음과, 한참 지난 뒤)와 고르는 포트
 const SPRAY_FAST := 120.0
@@ -76,6 +78,10 @@ var _wire: ENetConnection = null
 ## 까다로운 길로 이어진 친구마다 하나씩 더 있는 연결
 var _more: Array[ENetConnection] = []
 var _router: Router = null
+## 답장 코드를 저절로 주고받는 쪽지함과, 이미 받은 답장 → 그것으로 두드리는 중인 것
+var _mail: Mailbox = null
+var _mailed: Dictionary = {}
+var _call_time: float = 0.0
 var _closing: Array[Router] = []
 ## 문 여러 개로 기다리는 중인 것, 두드리는 중인 것 [{ip, left, owed}]
 var _bursts: Array[Burst] = []
@@ -119,7 +125,7 @@ func open_room(title: String, hero: String) -> void:
 func join_room(text: String, title: String, hero: String) -> bool:
 	var found := Invite.read(text)
 	if found.is_empty() or found["kind"] != Invite.Kind.ROOM:
-		problem = "답장 코드가 아니라 방장의 초대 코드가 필요합니다." if not found.is_empty() else "복사한 글에서 초대 코드를 찾지 못했습니다. 친구가 보낸 코드를 다시 복사해 주세요."
+		problem = "답장 코드가 아니라 방장의 초대 코드가 필요합니다." if not found.is_empty() else "초대 코드를 찾지 못했습니다. 친구가 보낸 코드를 빠짐없이 붙여 넣어 주세요."
 		changed.emit()
 		return false
 	if found["build"] != build():
@@ -143,18 +149,56 @@ func let_in(text: String) -> bool:
 	elif found["key"] != _key:
 		problem = "다른 방의 답장 코드입니다. 친구에게 지금의 초대 코드를 다시 보내 주세요."
 	else:
-		problem = ""
-		warning = "두 사람 모두 바로 연결하기 어려운 인터넷입니다. 잠시 기다려도 안 되면 한 사람만 다른 인터넷(집 와이파이나 휴대전화)으로 바꿔 보세요." if found["hard"] and _hard() else ""
-		var spots := _worth(found["spots"])
-		_knocks.append({"spots": spots, "left": KNOCK_TIME, "wait": 0.0})
-		var far := _far(spots)
-		if not far.is_empty() and found["hard"] and not _hard():
-			_sprays.append({"ip": far[0], "left": SPRAY_TIME, "owed": 0.0})
-		elif not far.is_empty() and _hard() and not found["hard"]:
-			# 이쪽의 포트를 친구가 알 수 없으니 이쪽에서 건다
-			_bursts.append(Burst.new(far))
+		_admit(found)
 	changed.emit()
 	return problem == ""
+
+
+## 손님의 주소로 길을 연다
+func _admit(found: Dictionary) -> Dictionary:
+	problem = ""
+	warning = "두 사람 모두 바로 연결하기 어려운 인터넷입니다. 잠시 기다려도 안 되면 한 사람만 다른 인터넷(집 와이파이나 휴대전화)으로 바꿔 보세요." if found["hard"] and _hard() else ""
+	var spots := _worth(found["spots"])
+	var knock := {"spots": spots, "left": KNOCK_TIME, "wait": 0.0}
+	_knocks.append(knock)
+	var far := _far(spots)
+	if not far.is_empty() and found["hard"] and not _hard():
+		_sprays.append({"ip": far[0], "left": SPRAY_TIME, "owed": 0.0})
+	elif not far.is_empty() and _hard() and not found["hard"]:
+		# 이쪽의 포트를 친구가 알 수 없으니 이쪽에서 건다
+		_bursts.append(Burst.new(far))
+	return knock
+
+
+## 쪽지함으로 온 답장. 같은 것이 또 오면 두드리는 시간만 늘린다
+func _tick_mail(delta: float) -> void:
+	if mode == Mode.IN:
+		if _mail != null:
+			_mail.close()
+			_mail = null
+		return
+	if _mail == null:
+		# 이어졌다가 끊긴 손님이 다시 찾는다
+		_mail = Mailbox.new(_key, "" if hosting else code)
+	_mail.tick(delta)
+	for text in _mail.got:
+		if _mailed.has(text):
+			_mailed[text]["left"] = KNOCK_TIME
+			continue
+		var found := Invite.read(text)
+		if found.is_empty() or found["kind"] != Invite.Kind.REPLY or found["key"] != _key or _mailed.size() >= 32:
+			continue
+		_mailed[text] = _admit(found)
+		told.emit("친구가 들어오고 있습니다…")
+		changed.emit()
+	_mail.got.clear()
+
+
+## 쪽지가 안 되는 것 같은가. 그러면 화면이 답장 코드를 손으로 주고받게 한다
+func by_hand() -> bool:
+	if mode == Mode.CALLING:
+		return _call_time > HAND_AFTER or not Mailbox.on() or (_mail != null and not _mail.works and _mail.failed >= 2)
+	return mode == Mode.OPEN and (not Mailbox.on() or (_mail != null and not _mail.works and _mail.failed >= 2))
 
 
 func pick(hero: String) -> void:
@@ -207,6 +251,11 @@ func stop() -> void:
 		_router = null
 	if _udp != null:
 		_udp.close()
+	if _mail != null:
+		_mail.close()
+		_mail = null
+	_mailed.clear()
+	_call_time = 0.0
 	_wire = null
 	_udp = null
 	_host_peer = null
@@ -330,10 +379,12 @@ func _asked() -> void:
 	_keep_left = KEEP_EVERY
 	if hosting:
 		mode = Mode.OPEN
+		_mail = Mailbox.new(_key)
 		me = 1
 		party.join(me, _name, _hero)
 	else:
 		mode = Mode.CALLING
+		_mail = Mailbox.new(_key, code)
 		_call_left = 0.0
 		_target["spots"] = _worth(_target["spots"])
 		var far := _far(_target["spots"])
@@ -429,6 +480,8 @@ func _process(delta: float) -> void:
 		_tick_ask(delta)
 		return
 	_tick_late(delta)
+	_tick_mail(delta)
+	_call_time = _call_time + delta if mode == Mode.CALLING else 0.0
 	pump()
 	if _wire == null:
 		return

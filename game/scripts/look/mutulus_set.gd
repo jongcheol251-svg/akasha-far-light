@@ -29,12 +29,42 @@ func frame() -> StandardMaterial3D:
 	return blocks()
 
 
-func rim() -> Material:
-	return light(Color(0.75, 1.0, 0.6), 0.7)
-
-
-func pillar_tint() -> Color:
-	return Color(1.6, 1.6, 1.45)
+## 거대한 그루터기나, 이끼가 덮은 옛 왕국의 석상 받침
+func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
+	var skin := bright(bark(), Color(1.9, 1.8, 1.6))
+	var moss := flat(Color(0.36, 0.56, 0.24))
+	if rng.randi() % 5 < 3:
+		_drum(parent, radius, 0.3, 0.0, skin, 9, radius * 0.86)
+		_drum(parent, radius * 0.86, 0.92, 0.28, skin, 9, radius * 0.8)
+		# 나이테
+		for i in 4:
+			_drum(parent, radius * (0.74 - 0.18 * i), 0.03, 1.2 + 0.012 * i, flat(Color(0.8, 0.66, 0.42) if i % 2 == 0 else Color(0.58, 0.43, 0.26)), 9)
+		# 뿌리
+		for i in 6:
+			var turn := TAU * i / 6.0 + rng.randf() * 0.5
+			var root := _box(Vector3(radius * 0.3, 0.26, radius * 0.75), Vector3(sin(turn) * radius * 0.88, 0.12, cos(turn) * radius * 0.88), skin, turn, parent)
+			root.rotation.x = 0.28
+		# 옆에 돋은 빛나는 버섯
+		for i in 4:
+			var turn := rng.randf_range(-1.3, 1.3) + (PI if i == 3 else 0.0)
+			var at := Vector3(sin(turn), 0, cos(turn)) * radius * 0.86 + Vector3(0, 0.45 + 0.2 * i, 0)
+			_box(Vector3(0.34, 0.08, 0.26), at, light(SHROOM, 0.9), turn, parent)
+			_box(Vector3(0.22, 0.06, 0.18), at + Vector3(0, 0.07, 0), light(SHROOM.lightened(0.4), 1.0), turn, parent)
+		for i in 5:
+			var turn := rng.randf() * TAU
+			_box(Vector3(0.36, 0.07, 0.3), Vector3(sin(turn) * radius * 0.6, 1.24, cos(turn) * radius * 0.6), moss, turn, parent)
+	else:
+		var stone := bright(blocks(), Color(1.8, 1.8, 1.6))
+		_drum(parent, radius, 0.22, 0.0, stone, 8)
+		_box(Vector3(radius * 1.2, 0.95, radius * 1.2), Vector3(0, 0.68, 0), stone, 0.3, parent)
+		_box(Vector3(radius * 1.42, 0.16, radius * 1.42), Vector3(0, 1.2, 0), stone, 0.3, parent)
+		_box(Vector3(radius * 0.5, 0.5, 0.05), Vector3(sin(0.3) * radius * 0.61, 0.72, cos(0.3) * radius * 0.61), light(GLOW, 0.8), 0.3, parent)
+		# 감아 오르는 덩굴
+		for i in 14:
+			var turn := i * 0.62
+			_box(Vector3(0.24, 0.13, 0.15), Vector3(sin(turn) * radius * 0.82, 0.2 + i * 0.08, cos(turn) * radius * 0.82), leaf(i), turn, parent)
+		for i in 7:
+			_box(Vector3(0.36, 0.13, 0.36), Vector3(rng.randf_range(-0.5, 0.5) * radius, 1.33, rng.randf_range(-0.5, 0.5) * radius), moss if i % 2 == 0 else leaf(2), rng.randf() * TAU, parent)
 
 
 func water() -> Color:

@@ -5,4 +5,6 @@ extends ModEffect
 func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
 	var lisha: Hero = ctx["game"].hero
 	lisha.invuln = maxf(lisha.invuln, num(spec, "time", entry, 1.5) * power_of(spec, ctx))
-	ctx["game"].feedback.area(lisha.position, 1.5, color_of(entry, spec))
+	var feedback: Feedback = ctx["game"].feedback
+	RelicFx.area(feedback, look_of(entry, spec), lisha.position, 2.6, lisha.facing, 360.0, true)
+	feedback.voxel("dome", [1.3], color_of(entry, spec), lisha.position + Vector3(0, 0.7, 0), 0.0, 1.0)

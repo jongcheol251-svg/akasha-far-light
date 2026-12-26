@@ -8,6 +8,8 @@ const JUST := 0.35
 const JUST_LEAD := 0.42
 const JUST_OVER := 8.0
 const JUST_STAGGER := 0.6
+## 저스트 가드가 돌려주는 방패 게이지
+const JUST_BACK := 25.0
 const JUST_STOP := 0.11
 
 var taunt_cooldown: float = 0.0
@@ -89,7 +91,7 @@ func _guard_command() -> bool:
 
 ## 신호를 보고 누르면 성공할 수 있을 때만 알린다
 func parry_lead() -> float:
-	var ready := game.shield.in_hand() and guard_cooldown <= 0.1 and not state in [State.GUARD_WINDUP, State.GUARD_HOLD, State.HURT, State.DASH, State.LEAP, State.E_WINDUP]
+	var ready := game.shield.in_hand() and guard_ready(0.1) and not state in [State.GUARD_WINDUP, State.GUARD_HOLD, State.HURT, State.DASH, State.LEAP, State.E_WINDUP]
 	return timing(JUST_LEAD) if ready else 0.0
 
 
@@ -144,11 +146,12 @@ func _blocked(hit: Combat.Hit) -> void:
 	hitstop = maxf(hitstop, JUST_STOP)
 
 
-## 성공한 막기는 쉬지 않고 바로 다시 쓸 수 있다
-func _leave() -> void:
-	super()
-	if just and (state == State.GUARD_WINDUP or state == State.GUARD_HOLD):
-		guard_cooldown = 0.0
+## 저스트 가드로 막은 것은 게이지를 쓰지 않고 오히려 조금 채운다
+func _wear_of(hit: Combat.Hit) -> float:
+	if just and guard_age <= timing(JUST) + 0.1:
+		guard_gauge = minf(guard_gauge + JUST_BACK, Balance.GUARD_FULL)
+		return 0.0
+	return super(hit)
 
 
 # --- E 무지개 결속 ---

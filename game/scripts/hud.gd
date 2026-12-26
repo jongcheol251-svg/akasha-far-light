@@ -164,6 +164,18 @@ func _text(pos: Vector2, text: String, size: int = 20, color: Color = Color.WHIT
 	return width
 
 
+## 닳은 방패 게이지는 인물 곁에도 보인다. 가득하면 사라진다
+func _draw_shield() -> void:
+	var hero := game.me.hero
+	if hero.dead or hero.counters() or hero.guard_gauge >= Balance.GUARD_FULL - 0.5 or game.host is Home:
+		return
+	var at := _screen_pos(hero.position + Vector3(0, -0.1, 0)) + Vector2(-34, 16)
+	var broken := hero.guard_broken
+	_bar(Rect2(at, Vector2(68, 6)), hero.guard_gauge / Balance.GUARD_FULL, Color(1.0, 0.45, 0.35, 0.6 + 0.4 * absf(sin(Time.get_ticks_msec() * 0.012))) if broken else Color(0.5, 0.88, 1.0))
+	if broken:
+		_canvas.draw_rect(Rect2(at + Vector2(68.0 * Balance.GUARD_BACK / Balance.GUARD_FULL - 1.0, -2), Vector2(2, 10)), Color.WHITE)
+
+
 func _bar(rect: Rect2, ratio: float, color: Color) -> void:
 	_canvas.draw_rect(rect.grow(1.0), Color(0.01, 0.015, 0.06, 0.8))
 	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(ratio, 0.0, 1.0), rect.size.y)), color)
@@ -182,6 +194,7 @@ func _draw_hud() -> void:
 	_draw_losses()
 	_draw_near()
 	_draw_said()
+	_draw_shield()
 	if game.seats.size() > 1:
 		_draw_party(size)
 	_draw_body(size)
@@ -323,6 +336,12 @@ func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 		_text(center + Vector2(0, 9), "%.1f" % left if left < 10.0 else str(ceili(left)), 24, Color.WHITE, Chart.strong())
 	if glow > 0.0:
 		_canvas.draw_circle(center, r, Color(1, 1, 1, 0.55 * glow))
+	var charge: float = data.get("charge", -1.0)
+	if charge >= 0.0:
+		var tone := Color(1.0, 0.45, 0.35) if left > 0.0 else Color(0.5, 0.88, 1.0)
+		_canvas.draw_arc(center, r + 4.0, 0.0, TAU, 40, Color(0.01, 0.015, 0.06, 0.75), 6.0, true)
+		if charge > 0.01:
+			_canvas.draw_arc(center, r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * charge, 40, tone, 4.0, true)
 	if bright or active:
 		_canvas.draw_texture_rect(picture("res://assets/icons/ring.png"), Rect2(center - ART * 0.5, ART), false)
 	var sub: String = data.get("sub", "")

@@ -1,7 +1,7 @@
 class_name Barrage
 extends Zone
 ## 지원 요청: 부른 사람을 따라다니며 interval마다 radius 안의 적마다 하늘에서 떨어진다.
-## spec: radius, damage, time, interval, tags, color, size(떨어진 자리의 넓이)
+## spec: radius, damage, time, interval, tags, color, line(유물 계열. 겉모습)
 
 
 func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
@@ -28,6 +28,5 @@ func _pulse() -> void:
 	var tags: Array[String] = ["effect"]
 	tags.append_array(spec.get("tags", []))
 	for enemy in by.hero.foes_in(position, radius):
-		game.feedback.fall(enemy.position, spec["color"])
-		game.feedback.area(enemy.position, spec.get("size", 1.1), spec["color"])
+		RelicFx.dart(game.feedback, spec["line"], position, enemy.position)
 		game.combat.apply(enemy, spec["damage"], "effect", position, null, tags.duplicate())

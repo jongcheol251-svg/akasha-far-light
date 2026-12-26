@@ -17,8 +17,8 @@ const MERCHANT := [
 	{"id": "beans", "name": "원두", "price": 200, "desc": "탐사선의 동료들에게 선물하면 기뻐합니다.", "give": {"type": "beans", "amount": 1}},
 	{"id": "upgrade", "name": "개조 부품", "price": 200, "desc": "기술을 바꿔 주는 개조 부품 하나를 고릅니다.", "give": {"type": "upgrade"}},
 	{"id": "reforge", "name": "재조립 틀", "price": 275, "desc": "개조 부품 하나를 떼어 내고, 무작위로 2개를 새로 붙입니다.", "give": {"type": "reforge"}},
-	{"id": "floatstone", "name": "부양석", "price": 1000, "desc": "탐사선의 큰 공사에 쓰는 귀한 돌입니다.", "last": true, "give": {"type": "floatstone", "amount": 1}},
-	{"id": "antimatter", "name": "반전 물질", "price": 1200, "desc": "장비 형태를 강화하는 데 쓰는 귀한 물질입니다.", "last": true, "give": {"type": "antimatter", "amount": 1}},
+	{"id": "floatstone", "name": "부양석", "price": 500, "desc": "탐사선의 큰 공사에 쓰는 귀한 돌입니다.", "last": true, "give": {"type": "floatstone", "amount": 1}},
+	{"id": "antimatter", "name": "반전 물질", "price": 600, "desc": "장비 형태를 강화하는 데 쓰는 귀한 물질입니다.", "last": true, "give": {"type": "antimatter", "amount": 1}},
 ]
 
 ## 자동 판매기. stats나 on이 있으면 encounters 전투 동안 붙고, give가 있으면 바로 준다. 값은 자료 2.2절, 뜻이 없는 것은 바꿨다
@@ -50,7 +50,7 @@ const VENDING := {
 	"trap_hack": {"name": "함정 조작기", "price": 35, "desc": "전투 6번 동안 함정이 적에게 주는 피해가 6배가 됩니다.", "encounters": 6, "stats": [{"stat": "trap_damage", "add": 5.0}]},
 	"shard_box": {"name": "기록 묶음", "price": 15, "desc": "기록 조각 20개가 들어 있습니다.", "give": {"type": "shard", "amount": 20}},
 	"steady": {"name": "안정제", "price": 55, "desc": "전투 15번 동안, 전투를 마칠 때마다 체력을 3 회복합니다.", "encounters": 15, "stats": [{"stat": "room_heal", "flat": 3.0}]},
-	"chest_map": {"name": "보급 상자 지도", "price": 50, "desc": "다음 전투 구역에서 시간제 보급 상자를 반드시 찾습니다.", "give": {"type": "promise", "what": "chest"}},
+	"chest_map": {"name": "보급 상자 지도", "price": 25, "desc": "다음 전투 구역에서 시간제 보급 상자를 반드시 찾습니다. 유물, 공명석, 생명 유지 장치가 들어 있을 때도 있습니다.", "give": {"type": "promise", "what": "chest"}},
 	"bright_thread": {"name": "빛나는 실", "price": 70, "desc": "다음에 얻는 유물의 등급이 오릅니다.", "until_relic": true,
 		"stats": [{"stat": "rare_chance", "flat": 1.0}, {"stat": "epic_chance", "flat": 0.2}]},
 }

@@ -51,6 +51,13 @@ func color_of(entry: Dictionary, spec: Dictionary) -> Color:
 	return Color(Relics.LINES[line]["color"], 0.6) if Relics.LINES.has(line) else Color(1.0, 0.9, 0.4, 0.6)
 
 
+## 겉모습을 정하는 유물 계열. 번개 피해는 누구의 유물이든 번개로 보인다
+func look_of(entry: Dictionary, spec: Dictionary) -> String:
+	if "lightning" in String(spec.get("tag", "")):
+		return "storm"
+	return spec.get("look", entry["data"].get("line", ""))
+
+
 func strike(game: Game, target: Enemy, amount: float, from: Vector3, slot: String = "", extra: String = "") -> void:
 	var tags: Array[String] = ["effect"]
 	if slot != "":

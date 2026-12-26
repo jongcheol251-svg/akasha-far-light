@@ -134,14 +134,14 @@ func _build_blast(radius: float, angle: float) -> void:
 
 ## 두 점을 잇는 번개. +Z로 length만큼. variety로 서로 다른 모양을 만든다
 func _build_bolt(length: float, _variety: int) -> void:
-	const U := 0.12
+	const U := 0.16
 	var here := Vector3.ZERO
 	var joints := maxi(int(length / 0.55), 1)
 	for i in joints:
-		var next := Vector3(_rng.randf_range(-0.32, 0.32), _rng.randf_range(-0.28, 0.32), length * (i + 1) / joints)
+		var next := Vector3(_rng.randf_range(-0.42, 0.42), _rng.randf_range(-0.3, 0.4), length * (i + 1) / joints)
 		if i == joints - 1:
 			next = Vector3(0, 0, length)
-		_strand(here, next, U, 1.35, length)
+		_strand(here, next, U, 1.6, length)
 		if _rng.randf() < 0.45:
 			_strand(next, next + Vector3(_rng.randf_range(-0.7, 0.7), _rng.randf_range(-0.6, 0.5), _rng.randf_range(0.1, 0.5)), U * 0.75, 0.6, length)
 		here = next
@@ -383,6 +383,179 @@ func _build_petals(radius: float) -> void:
 		_put(way * far * 0.3 + Vector3(0, _rng.randf_range(0.3, 1.0), 0), _rng.randf_range(0.09, 0.17), _rng.randf_range(0.45, 1.15), way.rotated(Vector3.UP, 0.8) * far * 0.8, _rng.randf() * 0.15, _rng.randf_range(0.6, 0.85), _rng.randf_range(0.5, 1.6))
 
 
+# --- 유물의 모습 ---
+
+## 밀려 나가는 파도. 물마루가 솟으며 말려 넘어지고, 뒤로 물살이 깔린다
+func _build_billow(radius: float, angle: float, tall: float) -> void:
+	var unit := clampf(radius * 0.045, 0.15, 0.3)
+	var half := deg_to_rad(angle) * 0.5
+	var from := minf(radius * 0.15, 0.8)
+	var count := maxi(int(half * 2.0 * radius / (unit * 1.05)), 5)
+	var waves := 2 if tall > 1.5 else 1
+	for w in waves:
+		var late := 0.24 * w
+		var far := radius * (1.0 - 0.3 * w)
+		for i in count:
+			var way := _way(-half + 2.0 * half * (i + 0.5) / count)
+			var crest := tall * (0.84 + 0.13 * sin(i * 0.7 + w * 2.0) + 0.16 * _rng.randf()) * (1.0 - 0.3 * w)
+			var cells := maxi(int(crest / unit), 3)
+			for j in cells:
+				var t := float(j) / (cells - 1)
+				var lean := (t * t - 1.0) * tall * 0.6
+				var heat := 1.75 if j >= cells - 1 else (1.3 if j == cells - 2 and i % 3 == 0 else lerpf(0.72, 0.98, t))
+				_put(way * from + Vector3(0, unit * (j * 0.35 + 0.5), 0), unit * (1.1 if j >= cells - 1 else 1.0), heat, way * maxf(far - from + lean, 0.1), late, 0.97 - late, unit * j * 0.75)
+			if i % 2 == 0:
+				# 물마루에서 튀는 물방울
+				_put(way * (far * 0.45), unit * 0.6, 1.6, way * far * _rng.randf_range(0.4, 0.62), late + 0.18, 0.6, tall * _rng.randf_range(1.0, 1.7))
+	for i in clampi(int(radius * radius * angle / 360.0 * 7.0), 10, 260):
+		var far := sqrt(_rng.randf())
+		_put(_way(_rng.randf_range(-half, half)) * radius * far * 0.92 + Vector3(0, 0.05, 0), unit * _rng.randf_range(0.8, 1.5), 1.35 if i % 6 == 0 else 0.85, Vector3.ZERO, 0.08 + far * 0.3, 0.6)
+
+
+## 검 한 자루의 조각들. way로 누워 있고 go만큼 날아간다
+func _sword(at: Vector3, way: Vector3, go: Vector3, unit: float, birth: float, life: float) -> void:
+	var side := way.rotated(Vector3.UP, PI * 0.5)
+	for i in range(-3, 12):
+		_put(at + way * unit * i, unit, 1.8, go, birth, life)
+		if i < 10:
+			for s: float in [-1.0, 1.0]:
+				_put(at + way * unit * i + side * unit * s, unit, 0.95, go, birth, life)
+	for x in range(-4, 5):
+		_put(at - way * unit * 4.0 + side * unit * x, unit * 1.1, 0.5, go, birth, life)
+	for i in 4:
+		_put(at - way * unit * (5.0 + i), unit, 0.32, go, birth, life)
+
+
+## 날아가 베는 검. +Z로 length만큼
+func _build_sword(length: float) -> void:
+	_sword(Vector3.ZERO, Vector3.BACK, Vector3(0, 0, maxf(length - 0.7, 0.1)), 0.11, 0.0, 0.62)
+	var cells := maxi(int(length / 0.14), 2)
+	for i in cells:
+		var t := float(i) / cells
+		_put(Vector3(0, 0, t * length * 0.92), lerpf(0.05, 0.12, t), 1.0, Vector3.ZERO, 0.06 + t * t * 0.3, 0.42)
+	for tilt: float in [0.7, -0.7]:
+		_stroke(Vector3(0, 0, length), Vector3(cos(tilt), sin(tilt), 0), 0.95, 1.25, 0.34 + 0.05 * signf(tilt), 0.5)
+
+
+## 가운데에서 사방으로 찔러 나가는 검 여럿
+func _build_blades(radius: float, angle: float) -> void:
+	var half := deg_to_rad(angle) * 0.5
+	var many := clampi(int(radius * half * 2.0 / 0.95), 3, 16)
+	for i in many:
+		var way := _way(-half + 2.0 * half * (i + 0.5) / many)
+		_sword(way * 0.5 + Vector3(0, 0.75, 0), way, way * maxf(radius - 1.5, 0.2), 0.1, 0.04 * (i % 3), 0.8)
+		for k in 7:
+			_put(way * radius * (0.2 + 0.1 * k) + Vector3(0, 0.75, 0), 0.05 + 0.01 * k, 0.95, Vector3.ZERO, 0.08 + 0.04 * k, 0.4)
+
+
+## 둘러서서 밀고 나가는 방패들
+func _build_bulwark(radius: float, angle: float) -> void:
+	const U := 0.12
+	const FACE := ["0111110", "1122211", "1123211", "1122211", "0112110", "0011100", "0001000"]
+	var half := deg_to_rad(angle) * 0.5
+	var many := clampi(int(radius * half * 2.0 / 1.15), 2, 18)
+	for i in many:
+		var way := _way(-half + 2.0 * half * (i + 0.5) / many)
+		var side := way.rotated(Vector3.UP, PI * 0.5)
+		var from := minf(radius * 0.35, 1.2)
+		for y in 7:
+			for x in 7:
+				var mark := int(FACE[y][x])
+				if mark > 0:
+					_put(way * from + side * (x - 3) * U + Vector3(0, 0.25 + (6 - y) * U, 0), U, [0.0, 0.72, 1.15, 1.8][mark], way * (radius - from), 0.03 * (i % 3), 0.9)
+	var rim := int(radius * half * 2.0 / 0.3)
+	for i in rim:
+		_put(_way(-half + 2.0 * half * (i + 0.5) / rim) * radius + Vector3(0, 0.08, 0), 0.1, 1.2, Vector3.ZERO, 0.3, 0.6)
+
+
+## 피어오르는 아지랑이: 물결치며 오르는 가는 줄기들
+func _build_shimmer(radius: float, angle: float) -> void:
+	const U := 0.15
+	var half := deg_to_rad(angle) * 0.5
+	var many := clampi(int(radius * radius * angle / 360.0 * 3.0), 7, 70)
+	for i in many:
+		var far := sqrt((i + 0.5) / many)
+		var turn := i * 2.39996 if angle >= 360.0 else _rng.randf_range(-half, half)
+		var foot := _way(turn) * radius * far
+		var cells := 7 + _rng.randi() % 6
+		for j in cells:
+			var t := float(j) / cells
+			_put(foot + Vector3(sin(j * 0.75 + i) * 0.22, 0.1 + j * U, 0), U * (1.3 - 0.7 * t), 1.45 if j % 5 == 0 else 1.0 - 0.25 * t, Vector3(0, 0.55, 0), far * 0.25 + t * 0.18, 0.55)
+
+
+## 튀어 오르는 금화
+func _build_coins(radius: float, angle: float) -> void:
+	const U := 0.085
+	var half := deg_to_rad(angle) * 0.5
+	for i in clampi(int(4.0 + radius * radius * angle / 360.0 * 1.6), 5, 26):
+		var way := _way(_rng.randf_range(-half, half))
+		var go := way * radius * _rng.randf_range(0.35, 0.95)
+		var high := _rng.randf_range(0.7, 1.8)
+		var birth := _rng.randf() * 0.12
+		var at := way * 0.2 + Vector3(0, 0.35, 0)
+		for x in range(-2, 3):
+			for y in range(-2, 3):
+				if absi(x) + absi(y) < 4 and Vector2(x, y).length() < 2.3:
+					_put(at + Vector3(x, y * 0.8, -y * 0.5) * U, U, 1.7 if x == 0 and absi(y) < 2 else (0.95 if absi(x) + absi(y) < 3 else 0.72), go, birth, 0.85, high)
+
+
+## 바닥에 펼쳐지는 눈 결정과 솟는 얼음
+func _build_crystal(radius: float, angle: float) -> void:
+	const U := 0.12
+	var half := deg_to_rad(angle) * 0.5
+	var arms := 6 if angle >= 360.0 else maxi(int(angle / 40.0), 2)
+	for a in arms:
+		var way := _way(-half + 2.0 * half * (a + 0.5) / arms)
+		var side := way.rotated(Vector3.UP, PI * 0.5)
+		var cells := maxi(int(radius / U), 4)
+		for i in cells:
+			var t := float(i) / cells
+			_put(way * U * i + Vector3(0, 0.07, 0), U * 1.2, 1.7, Vector3.ZERO, t * 0.22, 0.72)
+			if i > 2 and i % maxi(int(cells / 4.0), 2) == 0:
+				for k in range(1, 2 + int(radius * 1.2 * (1.0 - t))):
+					for s: float in [-1.0, 1.0]:
+						_put(way * U * (i + k * 0.8) + side * U * k * s + Vector3(0, 0.07, 0), U, 0.95, Vector3.ZERO, t * 0.22 + 0.03 * k, 0.65)
+		_spike(way * radius * 0.86, way * 0.5, clampf(radius * 0.45, 0.7, 1.7), 0.34, 0.2, 0.7)
+		_spike(way * radius * 0.6 + side * 0.25, way * 0.4 + side * 0.3, clampf(radius * 0.32, 0.5, 1.2), 0.26, 0.14, 0.7)
+
+
+## 몰아치는 눈보라
+func _build_blizzard(radius: float) -> void:
+	for i in clampi(int(radius * radius * 5.0), 24, 130):
+		var far := sqrt(_rng.randf())
+		var way := _way(_rng.randf() * TAU)
+		var side := way.rotated(Vector3.UP, PI * 0.5)
+		var high := _rng.randf_range(0.1, 1.9)
+		var size := _rng.randf_range(0.07, 0.17)
+		var birth := _rng.randf() * 0.4
+		var go := side * _rng.randf_range(1.0, 1.9) + Vector3(0, -0.5, 0)
+		for k in 3 if i % 3 == 0 else 1:
+			_put(way * radius * far + Vector3(0, high, 0) - side * k * size, size * (1.0 - 0.25 * k), 1.6 - 0.4 * k, go, birth, 0.6)
+
+
+## 네 갈래로 빛나는 별
+func _build_stars(radius: float) -> void:
+	const U := 0.13
+	for i in clampi(int(radius * 7.0), 7, 36):
+		var way := _way(i * 2.39996)
+		var at := way * radius * sqrt(_rng.randf()) * 0.6 + Vector3(0, _rng.randf_range(0.2, 0.9), 0)
+		var long := 2 + _rng.randi() % 2
+		var birth := _rng.randf() * 0.3
+		var go := way * radius * 0.35 + Vector3(0, _rng.randf_range(0.5, 1.1), 0)
+		_put(at, U * 1.5, 1.8, go, birth, 0.68)
+		for k in range(1, long + 1):
+			for way4: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT]:
+				_put(at + way4 * U * k, U * (1.1 - 0.25 * k), 1.2 if k == 1 else 0.85, go, birth, 0.66)
+
+
+## 얇은 고리 하나
+func _build_hoop(radius: float) -> void:
+	var count := int(TAU * radius / 0.26)
+	for i in count:
+		var way := _way(TAU * i / count)
+		_put(way * radius * 0.8 + Vector3(0, 0.45, 0), 0.1, 1.3 if i % 4 == 0 else 0.85, way * radius * 0.2 + way.rotated(Vector3.UP, PI * 0.5) * 0.4, 0.0, 0.9)
+
+
 # --- 이어지는 것 ---
 
 ## 막기: 앞에 세운 굽은 벽
@@ -529,6 +702,96 @@ func _solid_shot(tone: Color) -> void:
 		_dot(Vector3(0, 0, (i - 3) * U), U * (1.3 if i > 3 else 1.0), Color.WHITE if i > 4 else (tone.lightened(0.25) if i > 1 else tone.darkened(0.2)))
 	for side: int in [-1, 1]:
 		_dot(Vector3(side * U, 0, U), U, tone)
+
+
+# 상태 이상의 표시(StatusLook)
+
+func _solid_bubble(radius: float, tone: Color) -> void:
+	const U := 0.055
+	var wide := ceili(radius / U)
+	for x in range(-wide, wide + 1):
+		for y in range(-wide, wide + 1):
+			for z in range(0, wide + 1):
+				var far := Vector3(x, y, z).length() * U
+				if far <= radius and far > radius - U * 1.4:
+					_dot(Vector3(x, y, z) * U, U, Color.WHITE if x < 0 and y > 0 and Vector2(x + wide * 0.4, y - wide * 0.4).length() < 1.1 else tone.lerp(Color.WHITE, 0.15 * z / wide))
+
+
+## 몸에서 삐죽 나온 검은 가시. 끝이 핏빛이다. +Z로 뻗는다
+func _solid_thorn(long: int) -> void:
+	const U := 0.09
+	for i in long + 3:
+		var t := float(i) / (long + 2)
+		var size := U * lerpf(1.9, 0.75, t)
+		_dot(Vector3(0, U * 0.35 * i * t, i * U), size, Color(0.13, 0.1, 0.16) if t < 0.6 else Color(0.85, 0.14, 0.26).lerp(Color(1.0, 0.75, 0.75), maxf(t - 0.8, 0.0) * 4.0))
+
+
+func _solid_ice(tall: int) -> void:
+	const U := 0.1
+	for i in tall:
+		var t := float(i) / tall
+		_dot(Vector3(0, (i + 0.5) * U, 0), U * lerpf(1.9, 0.8, t), Color(0.42, 0.74, 0.98).lerp(Color(0.95, 1.0, 1.0), t))
+
+
+func _solid_coin() -> void:
+	const U := 0.07
+	for x in range(-3, 4):
+		for y in range(-3, 4):
+			var far := Vector2(x, y).length()
+			if far < 3.4:
+				_dot(Vector3(x, y, 0) * U, U * 1.15, Color(1.0, 0.95, 0.6) if far > 2.5 else (Color(0.86, 0.16, 0.16) if x == 0 or absi(y) == 1 and absi(x) == 1 else Color(1.0, 0.74, 0.2)))
+
+
+func _solid_chevron(tone: Color) -> void:
+	const U := 0.075
+	for i in range(-3, 4):
+		for k in 2:
+			_dot(Vector3(i * U, (absi(i) + k) * U, 0), U * 1.05, tone if k == 0 else tone.lightened(0.45))
+
+
+## 네 모서리와 네 눈금으로 된 조준틀
+func _solid_reticle(radius: float, tone: Color) -> void:
+	const U := 0.075
+	var count := int(TAU * radius / U)
+	for i in count:
+		var turn := TAU * i / count
+		if absf(sin(turn * 2.0)) > 0.45:
+			_dot(Vector3(cos(turn), sin(turn), 0) * radius, U * 1.1, tone)
+	for i in 4:
+		var way := Vector3(cos(PI * 0.5 * i), sin(PI * 0.5 * i), 0)
+		for k in 4:
+			_dot(way * (radius + U * (1.5 - k)), U * 1.1, Color(1.0, 0.85, 0.8) if k == 3 else tone.lightened(0.15))
+
+
+## 두 쪽으로 쪼개진 갑옷 판
+func _solid_crack_plate(tone: Color) -> void:
+	const U := 0.085
+	const FACE := ["11.111", "111.11", "11.111", "111.11", ".1.11.", "..1.1."]
+	for y in 6:
+		for x in 6:
+			if FACE[y][x] == "1":
+				var side := -1.0 if x < FACE[y].find(".", 2) else 1.0
+				_dot(Vector3((x - 2.5) * U + side * 0.03, (3 - y) * U, 0), U, tone.lightened(0.35) if y == 0 else tone.darkened(0.12 * ((x + y) % 2)))
+
+
+## 발밑에서 갈라져 나간 금
+func _solid_crack(radius: float, tone: Color) -> void:
+	const U := 0.085
+	for arm in 5:
+		var turn := TAU * arm / 5.0 + 0.3
+		var at := Vector3.ZERO
+		for i in int(radius / U):
+			turn += [0.35, -0.5, 0.25, -0.1][(i / 2 + arm) % 4] * 0.5
+			at += _way(turn) * U
+			_dot(at, U * lerpf(1.5, 0.6, i * U / radius), tone.lightened(0.4) if i % 4 == 0 else tone.darkened(0.25))
+
+
+## 외상 쪽지
+func _solid_slip() -> void:
+	const U := 0.07
+	for x in range(-2, 3):
+		for y in range(-3, 4):
+			_dot(Vector3(x, y, 0) * U, U, Color(0.86, 0.2, 0.2) if y == -2 and x > 0 else (Color(0.45, 0.4, 0.38) if y in [2, 0] and absi(x) < 2 else Color(0.98, 0.95, 0.85)))
 
 
 ## 뒤에 남는 조각

@@ -164,6 +164,28 @@ func stat_of(titles: Array[String], base: float, ctx: Dictionary = {}) -> float:
 	return (base + flat) * (1.0 + add) * mul if found else base
 
 
+## 이 수치를 키운 것들의 몫: "relic:이름" → 키운 정도. 결산 창의 장부(ledger.gd)에 쓴다. 줄이는 것은 세지 않는다
+func lifts(titles: Array[String], ctx: Dictionary, field: String = "") -> Dictionary:
+	var out := {}
+	for title in titles:
+		for pair: Array in _stats.get(title, []):
+			var spec: Dictionary = pair[1]
+			if spec.has("when"):
+				if not ctx.has("game") and is_instance_valid(_world):
+					ctx = ctx.merged({"game": _world})
+				if not Conditions.passes(spec["when"], ctx):
+					continue
+			var by := 0.0
+			if field != "":
+				by = value(spec[field], pair[0]) if spec.has(field) else 0.0
+			else:
+				by = (value(spec["add"], pair[0]) if spec.has("add") else 0.0) + (value(spec["mul"], pair[0]) - 1.0 if spec.has("mul") else 0.0)
+			if by > 0.0:
+				var key := "%s:%s" % [pair[0]["source"], pair[0]["id"]]
+				out[key] = float(out.get(key, 0.0)) + by
+	return out
+
+
 ## 보정이 붙은 수치의 이름들
 func titles() -> Array:
 	return _stats.keys()
@@ -275,7 +297,15 @@ func emit(event: String, ctx: Dictionary) -> void:
 			entry["ready"][item[2]] = clock + value(spec["cooldown"], entry)
 		var effect := _effect(spec["do"])
 		if effect != null:
+			var game: Game = ctx.get("game")
+			var was := game.credit if game != null else ""
+			if game != null:
+				game.credit = "%s:%s" % [entry["source"], entry["id"]]
+				if event != "tick" and game.host != null:
+					game.host.tally("uses", game.credit, 1.0)
 			effect.run(self, entry, spec, ctx)
+			if game != null:
+				game.credit = was
 			if event in SPOKEN:
 				_speak(entry, ctx)
 	_depth -= 1

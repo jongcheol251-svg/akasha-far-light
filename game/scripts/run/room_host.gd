@@ -26,6 +26,21 @@ func notify(_event: String, _ctx: Dictionary) -> void:
 	pass
 
 
+## 결산의 장부에 적는다. kind: dealt, mend, uses
+func tally(_kind: String, _key: String, _amount: float) -> void:
+	pass
+
+
+## 한 타격의 피해를 원래 공격과 그것을 키운 유물에 나눠 적는다
+func share(_base: String, _dealt: float, _lifts: Dictionary) -> void:
+	pass
+
+
+## 치명타가 터진 자리에 피해를 띄운다
+func pop_crit(_target: Enemy, _dealt: float) -> void:
+	pass
+
+
 ## 쓰러질 때 다시 일어날 체력. 0이면 쓰러진다
 func try_revive() -> float:
 	return 0.0

@@ -49,7 +49,7 @@ const ALL := {
 	"ledger_clip": {"name": "장부 집게", "giver": "sirius", "line": "debt", "desc": "다음에 시리우스의 유물을 얻습니다. 그 유물이 희귀 등급일 확률도 {a} 늘어납니다.",
 		"show": {"a": {"rank": [0.1, 0.15, 0.2], "percent": true}},
 		"on": [{"event": "room_start", "do": "line_gift", "rare": {"rank": [0.1, 0.15, 0.2]}}, {"event": "relic", "do": "line_gift"}]},
-	"whet_tip": {"name": "숫돌 화살촉", "giver": "baekha", "line": "edge", "desc": "다음에 백하의 유물을 얻습니다. 그 유물이 희귀 등급일 확률도 {a} 늘어납니다.",
+	"whet_tip": {"name": "손때 묻은 숫돌", "giver": "baekha", "line": "edge", "desc": "다음에 백하의 유물을 얻습니다. 그 유물이 희귀 등급일 확률도 {a} 늘어납니다.",
 		"show": {"a": {"rank": [0.1, 0.15, 0.2], "percent": true}},
 		"on": [{"event": "room_start", "do": "line_gift", "rare": {"rank": [0.1, 0.15, 0.2]}}, {"event": "relic", "do": "line_gift"}]},
 	"spare_flask": {"name": "여분 술병", "giver": "boden", "line": "venom", "desc": "다음에 브린의 유물을 얻습니다. 그 유물이 희귀 등급일 확률도 {a} 늘어납니다.",

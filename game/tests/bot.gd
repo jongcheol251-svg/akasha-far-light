@@ -95,7 +95,7 @@ func _avoid_unblockable(p: Vector3) -> bool:
 	for ring: ShockRing in game.rings:
 		if ring.passed:
 			continue
-		var gap := Shapes.flat_distance(ring.position, p) - game.lisha.radius - ring.reach
+		var gap := ring.ahead(p, game.lisha.radius)
 		# 고리는 멀리서부터 보이므로 닿을 때를 맞춰 누른다. 반응이 느릴수록 시점이 어긋난다
 		var id := "ring%d" % ring.get_instance_id()
 		if not seen.has(id):
@@ -146,7 +146,7 @@ func _guards_now() -> bool:
 
 func _respond(from: Vector3, time: float) -> void:
 	var lisha := game.lisha
-	if not game.shield.in_hand() or lisha.guard_cooldown <= 0.0:
+	if not game.shield.in_hand() or lisha.guard_ready():
 		guard_at = from
 		guard_until = maxf(guard_until, clock + time)
 	elif lisha.dash.cooldown <= 0.0:

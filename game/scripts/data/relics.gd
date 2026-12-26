@@ -12,7 +12,7 @@ const LINES := {
 	"bond": {"name": "리샤의 유물", "who": "lisha", "kind": "결속", "about": "피해를 막고 탄환을 튕기기", "color": Color(0.9, 0.9, 1.0)},
 	"mirage": {"name": "플로레인의 유물", "who": "florain", "kind": "환영", "about": "적을 약화시키고 체력 채우기", "color": Color(1.0, 0.55, 0.8)},
 	"debt": {"name": "시리우스의 유물", "who": "sirius", "kind": "채무", "about": "잠시 뒤 터지는 큰 피해", "color": Color(0.9, 0.25, 0.25)},
-	"edge": {"name": "백하의 유물", "who": "baekha", "kind": "검기", "about": "치명타와 따라붙는 화살", "color": Color(0.5, 0.95, 0.6)},
+	"edge": {"name": "백하의 유물", "who": "baekha", "kind": "검기", "about": "치명타와 따라붙는 검", "color": Color(0.5, 0.95, 0.6)},
 	"venom": {"name": "브린의 유물", "who": "bryn", "kind": "독주", "about": "맞을수록 쌓이는 독", "color": Color(0.7, 0.35, 0.9)},
 	"frost": {"name": "로빈의 유물", "who": "robin", "kind": "서리", "about": "적을 느리게 얼리기", "color": Color(0.6, 0.9, 1.0)},
 	"swift": {"name": "보든의 유물", "who": "boden", "kind": "신속", "about": "더 빠른 움직임과 공격", "color": Color(1.0, 0.75, 0.3), "special": true},
@@ -372,10 +372,10 @@ const ALL := {
 		"desc": "대쉬를 마친 뒤 1.5초 동안 기본 공격의 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.5, 0.6, 0.7, 0.8], "pom": 0.2, "percent": true}},
 		"on": [{"event": "dash_end", "do": "grant", "data": {"time": 1.5, "stats": [{"stat": "attack_damage", "add": "d"}]}}]},
-	"edge_call": {"line": "edge", "slot": "call", "tier": 1, "name": "화살비 지원",  # 자체: 화살 수와 피해
-		"desc": "지원을 부르면 화살 3발이 적에게 날아가 한 발마다 {d}의 피해를 줍니다. 치명타 확률은 35%입니다. 게이지가 가득할 때 부르면 9발을 쏩니다.",
+	"edge_call": {"line": "edge", "slot": "call", "tier": 1, "name": "비검 지원",  # 자체: 검의 수와 피해
+		"desc": "지원을 부르면 검 3자루가 떠올라 차례로 날아가고, 한 자루마다 {d}의 피해를 줍니다. 치명타 확률은 35%입니다. 게이지가 가득할 때 부르면 9자루가 날아갑니다.",
 		"show": {"d": {"rarity": [100, 110, 120, 130], "pom": 0.4, "flat": true}},
-		"on": [{"event": "call", "do": "arrows", "count": 3, "hit": "d", "crit": 0.35, "slot": "call"}]},
+		"on": [{"event": "call", "do": "arrows", "count": 3, "row": true, "hit": "d", "crit": 0.35, "slot": "call"}]},
 	"edge_pressure": {"line": "edge", "tier": 2, "name": "예리한 눈금",
 		"desc": "모든 공격의 치명타 확률이 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.02, 0.03, 0.04, 0.05], "pom": 0.4, "percent": true}},
@@ -397,8 +397,8 @@ const ALL := {
 		"show": {"d": {"rarity": [0.3, 0.42, 0.57, 0.72], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "crit", "flat": "d", "when": {"status": "marked"}}],
 		"on": [{"event": "crit", "do": "spread_mark", "status": "marked"}]},
-	"edge_support": {"line": "edge", "tier": 2, "name": "따라붙는 화살", "needs": [EDGE],
-		"desc": "기본 공격과 {Q}, 막을 때 나가는 공격이 맞으면 다른 적에게 화살이 날아가 {d}의 피해를 줍니다.",
+	"edge_support": {"line": "edge", "tier": 2, "name": "따라붙는 검", "needs": [EDGE],
+		"desc": "기본 공격과 {Q}, 막을 때 나가는 공격이 맞으면 다른 적에게 검이 날아가 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [10, 12, 14, 16], "pom": 0.8, "flat": true}},
 		"on": [{"event": "hit", "when": {"slots": ["attack", "q"]}, "cooldown": 0.3, "do": "arrows", "count": 1, "other": true, "hit": "d"},
 			{"event": "effect_hit", "when": {"slot": "magic"}, "cooldown": 0.3, "do": "arrows", "count": 1, "other": true, "hit": "d"}]},
@@ -407,12 +407,12 @@ const ALL := {
 		"show": {"d": {"rarity": [0.015, 0.02, 0.025, 0.03], "percent": true}},
 		"on": [{"event": "room_start", "do": "tally", "mode": "clean", "per": "d", "stats": [["damage", "add"]]},
 			{"event": "room_end", "do": "tally", "mode": "clean", "per": "d", "stats": [["damage", "add"]]}]},
-	"edge_exit": {"line": "edge", "tier": 2, "name": "이어 쏘기", "needs": [["edge_attack", "edge_q", "edge_magic"]],  # 자체
-		"desc": "적을 쓰러뜨리면 다른 적에게 화살이 날아가 {d}의 피해를 줍니다. 1초에 한 번만 쏩니다.",
+	"edge_exit": {"line": "edge", "tier": 2, "name": "이어 베기", "needs": [["edge_attack", "edge_q", "edge_magic"]],  # 자체
+		"desc": "적을 쓰러뜨리면 다른 적에게 검이 날아가 {d}의 피해를 줍니다. 1초에 한 번만 날아갑니다.",
 		"show": {"d": {"rarity": [100, 120, 140, 160], "pom": 0.4, "flat": true}},
 		"on": [{"event": "kill", "cooldown": 1.0, "do": "arrows", "count": 1, "other": true, "hit": "d"}]},
-	"edge_legend": {"line": "edge", "tier": 3, "name": "반격 일제사", "levels": false, "needs": [["edge_exit", "edge_pressure", "edge_support"]],  # 자체
-		"desc": "공격을 막아 내면 화살 2발이 날아가 한 발마다 {d}의 피해를 줍니다.",
+	"edge_legend": {"line": "edge", "tier": 3, "name": "되돌리는 쌍검", "levels": false, "needs": [["edge_exit", "edge_pressure", "edge_support"]],  # 자체
+		"desc": "공격을 막아 내면 검 2자루가 날아가 한 자루마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 70, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "arrows", "count": 2, "hit": "d", "slot": "magic"}]},
 	# ── 독주 ──
@@ -660,7 +660,7 @@ const ALL := {
 		"show": {"d": {"abs": true, "rarity": [-0.1, -0.2, -0.3, -0.4], "percent": true}},
 		"stats": [{"stat": "throw_cooldown", "add": "d"}]},
 	"swift_guard": {"line": "swift", "tier": 2, "levels": false, "name": "민첩한 태세",  # 자체
-		"desc": "막기의 재사용 대기시간이 {d} 짧아집니다.",
+		"desc": "막기 게이지가 다시 차는 시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.2, -0.4, -0.6, -0.8], "percent": true}},
 		"stats": [{"stat": "guard_cooldown", "add": "d"}]},
 	"swift_haste": {"line": "swift", "tier": 2, "levels": false, "name": "가벼운 발",

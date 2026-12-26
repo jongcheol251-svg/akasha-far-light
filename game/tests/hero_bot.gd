@@ -139,7 +139,7 @@ func _extra(hero: Hero, target: Enemy, _distance: float, use: bool) -> void:
 			if (hero as Baekha).drawn and (stain > 90.0 - 60.0 * profile["react"]) and rng.randf() < 0.35 + profile["skill"]:
 				_tap(&"skill_e")
 			var me := hero as Baekha
-			if me.held == 0 and me.stuck.size() >= 2 and hero.guard_cooldown <= 0.0 and clock >= guard_until and not me.drawn:
+			if me.held == 0 and me.stuck.size() >= 2 and hero.guard_ready() and clock >= guard_until and not me.drawn:
 				_tap(&"guard")
 
 

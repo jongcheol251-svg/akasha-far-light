@@ -46,7 +46,9 @@ void fragment() {
 			rim = min(rim, (bounds.z - abs(turn)) * r);
 		}
 	}
-	float line = max(2.0 / grid, 0.09);
+	// 좁은 범위에서는 테두리도 얇아져 안쪽이 보인다. 도트 한 줄보다는 얇아지지 않는다
+	float room = strip > 0.0 ? strip : min(bounds.x - bounds.y, bounds.x * max(bounds.z, 0.3));
+	float line = max(1.0 / grid, min(max(2.0 / grid, 0.09), room * 0.075));
 	vec3 hot = mix(tint.rgb, vec3(1.0, 0.95, 0.7), 0.75);
 	vec3 color;
 	float alpha;

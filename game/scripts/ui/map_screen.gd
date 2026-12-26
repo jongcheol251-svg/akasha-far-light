@@ -86,12 +86,13 @@ func _open_mods() -> void:
 
 ## Tab은 단추의 포커스 이동이 먼저 가져가므로 그 전에 받는다
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"map"):
+	if event.is_action(&"map") or event.is_action(&"relic_list"):
+		# 누르고 있을 때 되풀이되는 것도 여기서 삼킨다. 놓아두면 단추의 포커스가 왔다 갔다 한다
 		get_viewport().set_input_as_handled()
-		close()
-	elif event.is_action_pressed(&"relic_list"):
-		get_viewport().set_input_as_handled()
-		_open_mods()
+		if event.is_action_pressed(&"map"):
+			close()
+		elif event.is_action_pressed(&"relic_list"):
+			_open_mods()
 	elif [&"ui_up", &"ui_down", &"move_up", &"move_down"].any(func(action: StringName) -> bool: return event.is_action(action)):
 		# 지도를 굴리는 키. 움직이는 일은 MapView가 한다
 		get_viewport().set_input_as_handled()

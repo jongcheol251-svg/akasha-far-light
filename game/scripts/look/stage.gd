@@ -9,11 +9,6 @@ const SETS := {"starfall": preload("res://scripts/look/starfall_set.gd"), "ohson
 	"ship": preload("res://scripts/look/ship_set.gd"), "harbor": preload("res://scripts/look/harbor_set.gd"), "cosmos": preload("res://scripts/look/cosmos_set.gd")}
 const GRID := 16.0
 const MAX_BURSTS := 20
-## 상태 이상의 조각: 색, 솟는 빠르기, 중력
-const AURAS := {"jolt": [Color(1.0, 0.92, 0.3), 3.0, 0.0], "chill": [Color(0.6, 0.92, 1.0), 0.4, -1.5], "venom": [Color(0.66, 0.3, 0.95), 1.2, 1.0],
-	"hangover": [Color(0.8, 0.4, 0.95), 1.0, 1.2], "debt": [Color(1.0, 0.76, 0.25), 1.6, -4.0], "rupture": [Color(0.95, 0.2, 0.25), 1.4, -6.0],
-	"weak": [Color(0.6, 0.55, 0.75), 0.3, -2.0], "marked": [Color(1.0, 0.3, 0.3), 0.6, 0.0], "exposed": [Color(1.0, 0.6, 0.3), 0.6, 0.0], "wet": [Color(0.35, 0.7, 1.0), 0.3, -6.0]}
-
 var game: Game
 ## 지금 2.5D로 보이는가
 var active: bool = false
@@ -91,6 +86,9 @@ func apply() -> void:
 		var dot: Variant = _dots[id]
 		if is_instance_valid(dot):
 			(dot as DotActor).show_dots(active)
+			var worn := (dot as DotActor).actor.get_node_or_null("status_look") as Node3D
+			if worn != null:
+				worn.visible = active
 	for who in game.seats:
 		who.shield._disc.visible = true
 	for prop in game.props:
@@ -119,7 +117,7 @@ func _process(delta: float) -> void:
 		_follow(who.hero, who.hero._body, who.hero.sheet(), delta, camera)
 		who.shield._disc.visible = not who.shield.in_hand()
 		(_dots[who.hero.get_instance_id()] as DotActor).use_sheet(who.hero.sheet())
-		_tend(who.hero)
+		StatusLook.tend(who.hero, delta)
 	for enemy in game.enemies:
 		var sheet := DotActor.sheet_of(enemy)
 		if sheet != "" and not enemy.dead:
@@ -141,35 +139,11 @@ func _process(delta: float) -> void:
 			var by: Seat = enemy.striker if enemy.striker != null else game.me
 			game.feedback.owned(by, game.feedback.spark.bind(enemy.position + Vector3(0, 0.9, 0.35), by.hero.tone()))
 		item["flash"] = hit
-		_tend(enemy)
+		StatusLook.tend(enemy, delta)
 	for shot in game.projectiles:
 		_shine(shot, 1.8)
 	for prop in game.props:
 		_dress_prop(prop, camera)
-
-
-## 상태 이상: 걸린 동안 몸 둘레에 그 색의 조각이 맴돈다. 여럿이면 표의 앞에 있는 것
-func _tend(actor: Actor) -> void:
-	var id := ""
-	for title: String in AURAS:
-		if actor.statuses.has(title):
-			id = title
-			break
-	if String(actor.get_meta("aura", "")) == id:
-		return
-	actor.set_meta("aura", id)
-	var old := actor.get_node_or_null("aura")
-	if old != null:
-		old.name = "old"
-		old.queue_free()
-	if id == "" or (actor is Enemy and (actor as Enemy).dead):
-		return
-	var look: Array = AURAS[id]
-	var out := Plume.cubes(actor, 9, 0.7, actor.radius + 0.25, look[0], 0.1, look[1], 0.12)
-	out.name = "aura"
-	out.position.y = 0.9
-	out.gravity = Vector3(0, look[2], 0)
-	out.spread = 60.0
 
 
 func _follow(actor: Actor, body: Node3D, sheet: String, delta: float, camera: Camera3D) -> void:
@@ -285,33 +259,35 @@ func _burst(at: Vector3, color: Color, amount: int, speed: float) -> void:
 
 func _dress_pillars() -> void:
 	for pillar in game.terrain._pillars:
-		var mat: StandardMaterial3D = (pillar["mesh"] as MeshInstance3D).material_override
-		var look := _set.frame() if active else null
-		if look != null:
-			mat.albedo_texture = look.albedo_texture
-			mat.normal_texture = look.normal_texture
-			mat.uv1_scale = look.uv1_scale
-			mat.texture_filter = look.texture_filter
-		else:
-			mat.albedo_texture = null
-			mat.uv1_scale = Vector3.ONE
-		mat.normal_enabled = active
-		mat.emission_enabled = active
-		mat.emission = Color(0.05, 0.05, 0.09)
-		# 몸을 숨기는 곳이므로 바닥보다 밝고, 윗면 둘레가 빛난다
 		var node := pillar["mesh"] as MeshInstance3D
-		if not node.has_meta("color"):
-			node.set_meta("color", mat.albedo_color)
-			var round_mesh := node.mesh as CylinderMesh
-			var ring := TorusMesh.new()
-			ring.outer_radius = round_mesh.top_radius + 0.06
-			ring.inner_radius = round_mesh.top_radius - 0.06
-			var rim := Shapes.instance(ring, _set.rim() if active else StageSet.light(Color.WHITE, 0.9), Vector3(0, round_mesh.height * 0.5, 0))
-			rim.name = "rim"
-			node.add_child(rim)
-		var tint: Color = _set.pillar_tint() if active else node.get_meta("color")
-		node.set_meta("tint", tint)
-		mat.albedo_color = tint
-		(node.get_node("rim") as Node3D).visible = active
-		mat.uv1_triplanar = active
-		mat.uv1_world_triplanar = active
+		var skin := node.get_node_or_null("skin") as Node3D
+		if active and skin == null:
+			skin = Node3D.new()
+			skin.name = "skin"
+			skin.position.y = -0.7
+			node.add_child(skin)
+			var rng := RandomNumberGenerator.new()
+			var at := (pillar["node"] as Node3D).position
+			rng.seed = hash([roundi(at.x * 10.0), roundi(at.z * 10.0), theme])
+			skin.rotation.y = rng.randf_range(-0.5, 0.5)
+			_set.pillar(skin, (node.mesh as CylinderMesh).top_radius, rng)
+		# 원래의 원기둥은 도형 화면에서만 보인다
+		node.layers = 0 if active else 1
+		if skin != null:
+			skin.visible = active
+
+
+## 돌진에 부딪힌 기둥: 달궈진 금이 번지고 조각이 튄다
+func crack_pillar(pillar: Dictionary) -> void:
+	var node := pillar["mesh"] as MeshInstance3D
+	var skin := node.get_node_or_null("skin") as Node3D
+	if not active or skin == null:
+		return
+	var wide := (node.mesh as CylinderMesh).top_radius
+	for i in 9:
+		var turn := randf() * TAU
+		var strip := Shapes.instance(BoxMesh.new(), StageSet.light(Color(1.0, 0.45, 0.16), 1.6), Vector3(sin(turn) * wide * 0.9, randf_range(0.2, 1.2), cos(turn) * wide * 0.9))
+		strip.scale = Vector3(0.05, randf_range(0.2, 0.45), 0.05)
+		strip.rotation = Vector3(randf_range(-0.6, 0.6), turn, randf_range(-0.6, 0.6))
+		skin.add_child(strip)
+	Plume.scatter(game, (pillar["node"] as Node3D).position + Vector3(0, 0.8, 0), 14, 0.6, Color(0.6, 0.58, 0.62), 4.0, 0.16)

@@ -2,8 +2,10 @@ class_name Save
 extends RefCounted
 ## 저장. 임시 파일에 다 쓴 뒤 바꾸고, 바로 전 파일은 .bak으로 남긴다. 깨졌으면 .bak으로 되돌린다.
 
-## 2: 오숀과 아키츠 사이에 무툴루스가 생겨 그 뒤 지역의 번호가 하나씩 밀렸다
-const VERSION := 2
+## 2: 오숀과 아키츠 사이에 무툴루스가 생겨 그 뒤 지역의 번호가 하나씩 밀렸다. 3: 네 지역의 길이가 모두 11구역이 되어 구역 번호가 달라졌다
+const VERSION := 3
+## 지역마다 첫 구역의 번호가 달라진 만큼
+const EVENED: Array[int] = [0, -3, -2, 1, 0]
 const CURRENCIES := {"shard": "기록 조각", "part": "부품", "card": "인증 카드", "beans": "원두", "fine_beans": "특급 원두",
 	"antimatter": "반전 물질", "floatstone": "부양석"}
 
@@ -81,6 +83,8 @@ func read() -> bool:
 	locked = int(found.get("version", 0)) > VERSION
 	if int(found.get("version", 0)) < 2:
 		_make_room(found)
+	if int(found.get("version", 0)) < 3 and found.get("run") is Dictionary:
+		_renumber(found["run"])
 	data = _fill(found, defaults())
 	data["version"] = maxi(int(found.get("version", 0)), VERSION)
 	return true
@@ -129,13 +133,25 @@ static func _shift_run(part: Variant) -> void:
 	if part.get("region") is int and part["region"] >= 2:
 		part["region"] += 1
 		if part.get("number") is int:
-			part["number"] += int(Regions.ALL[2]["rooms"])
+			part["number"] += 8
 	if part.get("debt_due") is int and part["debt_due"] >= 2:
 		part["debt_due"] += 1
 	if part.get("bosses") is Array:
 		part["bosses"] = part["bosses"].map(func(b: Variant) -> Variant: return b + 1 if b is int and b >= 2 else b)
 	for key: Variant in part:
 		_shift_run(part[key])
+
+
+## 하던 탐사의 구역 번호. 지도는 저장된 것을 그대로 쓴다
+static func _renumber(part: Variant) -> void:
+	if part is Array:
+		for item: Variant in part:
+			_renumber(item)
+	elif part is Dictionary:
+		if part.get("region") is int and part.get("number") is int:
+			part["number"] += EVENED[clampi(part["region"], 0, EVENED.size() - 1)]
+		for key: Variant in part:
+			_renumber(part[key])
 
 
 ## 옛 파일에 없는 항목을 채운다

@@ -33,12 +33,40 @@ func frame() -> StandardMaterial3D:
 	return blocks()
 
 
-func rim() -> Material:
-	return light(Color(0.6, 1.0, 0.92), 0.8)
-
-
-func pillar_tint() -> Color:
-	return Color(1.55, 1.55, 1.5)
+## 부러진 신전 기둥이나, 산호가 뒤덮은 바위
+func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
+	var stone := bright(blocks(), Color(1.75, 1.72, 1.6))
+	if rng.randi() % 5 < 3:
+		_box(Vector3(radius * 1.72, 0.2, radius * 1.72), Vector3(0, 0.1, 0), stone, 0.35, parent)
+		_drum(parent, radius * 0.86, 0.14, 0.2, stone, 12)
+		_drum(parent, radius * 0.7, 0.95, 0.34, stone, 12)
+		# 세로 홈
+		for i in 12:
+			var turn := TAU * i / 12.0
+			_box(Vector3(radius * 0.14, 0.95, 0.09), Vector3(sin(turn) * radius * 0.7, 0.82, cos(turn) * radius * 0.7), bright(blocks(), Color(2.1, 2.05, 1.9)), turn, parent)
+		# 비스듬히 부러진 윗면
+		var top := _drum(parent, radius * 0.7, 0.3, 1.18, stone, 12, radius * 0.5)
+		top.rotation = Vector3(0.3, 0, 0.16)
+		_box(Vector3(radius * 0.7, 0.34, radius * 0.5), Vector3(radius * 0.62, 0.36, radius * 0.55), stone, 0.8, parent).rotation.x = 0.4
+		for i in 5:
+			var turn := rng.randf() * TAU
+			_box(Vector3(0.16, 0.08, 0.16), Vector3(sin(turn) * radius * 0.8, 0.25 + rng.randf() * 0.25, cos(turn) * radius * 0.8), flat(Color(0.2, 0.46, 0.36)), turn, parent)
+	else:
+		_drum(parent, radius, 0.34, 0.0, bright(rock(), Color(2.2, 2.2, 2.1)), 8, radius * 0.88)
+		_drum(parent, radius * 0.82, 0.55, 0.3, bright(rock(), Color(2.6, 2.6, 2.5)), 7, radius * 0.55).rotation.y = 0.5
+		var tones := [Color(1.0, 0.45, 0.5), Color(1.0, 0.66, 0.35), GLOW]
+		for i in 9:
+			var turn := i * 2.39996
+			var branch := Node3D.new()
+			branch.position = Vector3(sin(turn), 0, cos(turn)) * radius * sqrt((i + 0.5) / 9.0) * 0.78 + Vector3(0, 0.62 - 0.03 * i, 0)
+			branch.rotation = Vector3(cos(turn) * 0.35, turn, -sin(turn) * 0.35)
+			parent.add_child(branch)
+			var m: Material = light(tones[i % 3], 0.75)
+			var tall := rng.randf_range(0.45, 0.85)
+			_box(Vector3(0.12, tall, 0.12), Vector3(0, tall * 0.5, 0), m, 0.0, branch)
+			for side: float in [-1.0, 1.0]:
+				_box(Vector3(0.2, 0.09, 0.09), Vector3(side * 0.13, tall * 0.5, 0), m, 0.0, branch)
+				_box(Vector3(0.09, tall * 0.4, 0.09), Vector3(side * 0.22, tall * 0.68, 0), m, 0.0, branch)
 
 
 ## 물길과 같은 빛깔

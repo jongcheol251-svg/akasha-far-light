@@ -8,7 +8,7 @@ const SPAWN_REACH := 11.0
 
 ## 재미 기준(훈련실)에 맞춘 한 판의 배율. studio/tools/run-check.ps1로 다시 잰다
 ## 규칙 시험은 이 값을 비우고 돌린다
-static var scale := {"enemy_hp": 1.9, "boss_hp": 1.4, "enemy_damage": 1.18}
+static var scale := {"enemy_hp": 1.9, "boss_hp": 1.4, "enemy_damage": 1.23}
 
 # 보상 가방 [자체]
 const GOLD_BAG := {"relic": 6, "swift": 1, "resonance": 2, "life": 1, "credits": 2, "upgrade": 1}
@@ -67,9 +67,15 @@ const GROUP_COST := 4.0
 const ELITE_COST := 2.0
 const START_DELAY := 0.0  # 등장 표시 1초가 '1초 뒤'를 맡는다
 const CHEST_TIME := 25.0
-const CHEST_REWARDS := [{"type": "credits", "amount": 100}, {"type": "shard", "amount": 100}, {"type": "part", "amount": 50}, {"type": "heal", "amount": 100}]
+## 상자에 든 것. weight는 나올 비중, 나눌 수 없는 것(amount 1)은 늦어도 그대로다. 남은 시간이 CHEST_QUICK을 넘으면 덤을 함께 준다
+const CHEST_REWARDS := [{"weight": 3, "type": "credits", "amount": 120}, {"weight": 2, "type": "shard", "amount": 100}, {"weight": 2, "type": "part", "amount": 60}, {"weight": 1, "type": "heal", "amount": 100},
+	{"weight": 2, "type": "resonance", "amount": 1}, {"weight": 1, "type": "life", "amount": 1}, {"weight": 1, "type": "relic", "line": ""}, {"weight": 1, "type": "call", "amount": 4}]
+const CHEST_QUICK := 0.5
+const CHEST_EXTRA := {"type": "credits", "amount": 40}
 const TRIAL_GAP := 3.0
 const TRIAL_DAMAGE := 10.0
+## [자체] 겨루는 동료의 공격에 한 번도 맞지 않은 사람이 받는 덤
+const TRIAL_CLEAN := 30
 
 # 지원 요청 [자체]
 ## 지원을 부르는 순간 다치지 않는 시간

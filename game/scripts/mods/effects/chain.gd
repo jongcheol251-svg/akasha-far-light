@@ -10,7 +10,9 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		var next := nearest(game, from.position, done, num(spec, "range", entry, 4.0))
 		if next == null:
 			return
-		game.feedback.line(from.position, next.position, Color(1.0, 0.95, 0.4))
+		game.feedback.line(from.position, next.position, RelicFx.tone("storm"))
+		game.feedback.spark(next.position + Vector3(0, 0.8, 0), RelicFx.tone("storm"))
+		game.feedback.flare(next.position, RelicFx.tone("storm"), 1.6, 2.4)
 		done.append(next)
 		strike(game, next, flat(spec, "damage", entry), from.position, spec.get("slot", ""), "lightning")
 		from = next

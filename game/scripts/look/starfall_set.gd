@@ -15,6 +15,39 @@ var _blades: Array[Node3D] = []
 var _clock: float = 0.0
 
 
+## 옥상의 설비: 냉각 탑이나 변압기. 빛나는 띠가 감겨 있다
+func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
+	var steel := bright(painted(Color(0.36, 0.38, 0.46), 9), Color(1.5, 1.5, 1.6))
+	var dark := flat(Color(0.13, 0.14, 0.2))
+	_drum(parent, radius, 0.16, 0.0, dark, 8)
+	if rng.randi() % 2 == 0:
+		# 냉각 탑: 날개가 도는 듯한 윗면과 세로 홈
+		_drum(parent, radius * 0.88, 1.12, 0.16, steel, 8)
+		for i in 8:
+			var turn := TAU * (i + 0.5) / 8.0
+			_box(Vector3(radius * 0.34, 0.62, 0.07), Vector3(sin(turn) * radius * 0.84, 0.72, cos(turn) * radius * 0.84), dark, turn, parent)
+		_drum(parent, radius * 0.93, 0.09, 1.1, light(TEAL, 1.5), 8)
+		_drum(parent, radius * 0.7, 0.05, 1.27, dark, 8)
+		for i in 3:
+			_box(Vector3(radius * 1.25, 0.05, 0.12), Vector3(0, 1.34, 0), steel, TAU * i / 6.0 + 0.2, parent)
+	else:
+		# 변압기: 굵은 관과 경고등
+		_drum(parent, radius * 0.72, 1.18, 0.16, steel, 8)
+		for i in 4:
+			var turn := TAU * i / 4.0 + 0.4
+			var at := Vector3(sin(turn), 0, cos(turn)) * radius * 0.74
+			var pipe := Node3D.new()
+			pipe.position = at
+			parent.add_child(pipe)
+			_drum(pipe, radius * 0.2, 1.0, 0.16, dark, 6)
+			_box(Vector3(0.09, 0.09, 0.09), Vector3(0, 1.21, 0), light(AMBER, 1.8), turn, pipe)
+		for high: float in [0.45, 0.85]:
+			_drum(parent, radius * 0.77, 0.07, high, light(PINK, 1.4), 8)
+		_box(Vector3(radius * 0.7, 0.16, radius * 0.7), Vector3(0, 1.4, 0), steel, 0.4, parent)
+		_box(Vector3(0.05, 0.5, 0.05), Vector3(radius * 0.2, 1.7, 0), dark, 0.0, parent)
+		_box(Vector3(0.12, 0.12, 0.12), Vector3(radius * 0.2, 1.98, 0), light(PINK, 2.2), 0.0, parent)
+
+
 func build() -> void:
 	super()
 	var deck := MeshInstance3D.new()
@@ -261,5 +294,3 @@ func frame() -> StandardMaterial3D:
 	return tiles("metal")
 
 
-func rim() -> Material:
-	return light(TEAL, 0.9)

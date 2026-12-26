@@ -8,6 +8,12 @@ static var board: String = ""
 
 var link: Link
 var _title: LineEdit = null
+## 초대 코드를 넣는 칸과, 화면을 다시 그려도 남는 글
+var _entry: LineEdit = null
+var _typed: String = ""
+## 답장 코드를 손으로 주고받는 칸을 펼쳤는가
+var _hand: bool = false
+var _hand_shown: bool = false
 var _note: Label = null
 var _said: String = ""
 var _pings: Dictionary = {}
@@ -20,7 +26,10 @@ func build() -> void:
 		link.changed.connect(_again)
 	_pings.clear()
 	_title = null
-	add_title("파티 모집소")
+	_entry = null
+	_hand_shown = link.by_hand()
+	var aboard := app.game != null and app.game.host is Ship
+	add_title("함께 탐사 떠나기" if aboard and link.together() else "파티 모집소")
 	match link.mode:
 		Link.Mode.OFF:
 			_build_start()
@@ -73,26 +82,42 @@ func _build_start() -> void:
 	add_label("친구와 초대 코드를 주고받아 함께 탐사를 떠납니다. (%d명까지)\n서로 다른 집에 있어도 됩니다. 저마다 제 성장 기록으로 싸우고, 얻은 것도 저마다 가져갑니다." % Party.MOST, 18, Chart.SOFT)
 	var line := _line()
 	add_label("닉네임", 20, Chart.TITLE, line)
-	_title = LineEdit.new()
-	_title.text = app.save.data["settings"]["name"]
-	_title.placeholder_text = "원하는 닉네임을 적어 주세요"
+	_title = _field(app.save.data["settings"]["name"], "원하는 닉네임을 적어 주세요", 320, line)
 	_title.max_length = Party.NAME_LENGTH
-	_title.custom_minimum_size = Vector2(320, 40)
-	_title.add_theme_font_size_override("font_size", 19)
+	add_button("방 만들기", _open, line)
+	var enter := _line()
+	add_label("초대 코드", 20, Chart.TITLE, enter)
+	_entry = _field(_typed, "친구에게 받은 초대 코드를 넣어 주세요", 460, enter)
+	_entry.max_length = 400
+	_entry.text_changed.connect(func(text: String) -> void: _typed = text)
+	_entry.text_submitted.connect(func(_text: String) -> void: _join())
+	add_button("붙여넣기", _fill, enter)
+	add_button("입장", _join, enter)
+	_say("방을 만드는 사람은 초대 코드를 친구에게 보내고, 친구는 받은 코드를 넣고 [입장]을 누르면 됩니다.")
+	add_label("초대 코드에는 지금 쓰는 인터넷 주소가 들어 있습니다. 함께할 친구에게만 보내 주세요.\n주소를 알아내려고 Google과 Cloudflare의 주소 확인 서버에 물어보고, 들어가는 사람의 주소는 암호로 잠가\n무료 쪽지 서버(ntfy.sh)를 거쳐 방장에게 전합니다. 닉네임이나 게임 기록은 보내지 않습니다.\n방을 여는 동안 집의 공유기에 이 게임이 쓸 길 하나를 열어 달라고 부탁하고, 끝나면 닫습니다.", 14, Chart.DIM)
+	add_button("닫기", close, _line())
+
+
+## 글을 적는 칸
+func _field(text: String, hint: String, wide: float, parent: Container) -> LineEdit:
+	var out := LineEdit.new()
+	out.text = text
+	out.placeholder_text = hint
+	out.custom_minimum_size = Vector2(wide, 40)
+	out.add_theme_font_size_override("font_size", 19)
 	var edge := StyleBoxFlat.new()
 	edge.bg_color = Color(0.02, 0.03, 0.1)
 	edge.border_color = Color(Chart.GOLD, 0.7)
 	edge.set_border_width_all(1)
 	edge.set_content_margin_all(8)
-	_title.add_theme_stylebox_override("normal", edge)
-	line.add_child(_title)
-	add_label("방을 만들 때도, 친구의 방에 들어갈 때도 이 닉네임으로 보입니다. (%d글자까지)" % Party.NAME_LENGTH, 15, Chart.SOFT)
-	add_label("초대 코드에는 지금 쓰는 인터넷 주소가 들어 있습니다. 함께할 친구에게만 보내 주세요.\n주소를 알아내려고 Google과 Cloudflare의 주소 확인 서버에 물어봅니다. 닉네임이나 게임 기록은 보내지 않습니다.\n방을 여는 동안 집의 공유기에 이 게임이 쓸 길 하나를 열어 달라고 부탁하고, 끝나면 닫습니다.", 15, Color(1.0, 0.85, 0.5))
-	_say()
-	var doing := _line()
-	add_button("방 만들기", _open, doing)
-	add_button("복사한 초대 코드로 들어가기", _join, doing)
-	add_button("닫기", close, doing)
+	out.add_theme_stylebox_override("normal", edge)
+	parent.add_child(out)
+	return out
+
+
+func _fill() -> void:
+	_typed = paste().strip_edges().left(400)
+	_entry.text = _typed
 
 
 func _keep_name() -> String:
@@ -109,15 +134,23 @@ func _open() -> void:
 
 func _join() -> void:
 	_said = ""
-	link.join_room(paste(), _keep_name(), app.save.data["hero"])
+	if link.join_room(_typed, _keep_name(), app.save.data["hero"]):
+		_typed = ""
 
 
-# --- 손님: 답장 코드를 보내고 기다린다 ---
+# --- 손님: 저절로 이어지기를 기다린다. 오래 안 되면 답장 코드를 보여 준다 ---
 
 func _build_reply() -> void:
-	add_label("1. 답장 코드를 복사해서 방장에게 보내 주세요.\n2. 방장이 답장 코드를 넣으면 저절로 이어집니다.", 20)
+	if not _hand_shown:
+		add_label("방에 들어가고 있습니다…", 22)
+		_say("보통 몇 초면 됩니다. 두 사람의 인터넷에 따라 1분쯤 걸릴 수도 있습니다.")
+		var waiting := _line()
+		add_button("그만두기", _leave, waiting)
+		add_button("닫기", close, waiting)
+		return
+	add_label("저절로 이어지지 않아 한 번 더 손이 필요합니다.\n1. 답장 코드를 복사해서 방장에게 보내 주세요.\n2. 방장이 [연결이 안 될 때]를 누르고 답장 코드를 넣으면 이어집니다.", 19)
 	_show_code()
-	_say("방장을 기다리고 있습니다. 답장 코드를 넣은 뒤에도 길을 찾는 데 1분쯤 걸릴 수 있습니다.")
+	_say("그대로 기다려도 저절로 이어질 수 있습니다.")
 	var doing := _line()
 	add_button("답장 코드 복사", _copy, doing)
 	add_button("그만두기", _leave, doing)
@@ -140,11 +173,11 @@ func _build_room() -> void:
 	for i in Party.MOST:
 		row.add_child(_slot(i))
 	_faces()
-	add_label("함께할 때는 아직 합류하지 않은 모험가도 고를 수 있습니다. 한 모험가는 한 사람만 맡습니다.", 15, Chart.SOFT)
+	add_label("함께할 때는 아직 합류하지 않은 모험가도 고를 수 있습니다. 한 모험가는 한 사람만 맡습니다.\n탐사선 함교의 출발 장치에서도 준비하고 함께 떠날 수 있습니다.", 15, Chart.SOFT)
 	if app.online.active():
 		_say("함께 떠날 준비를 하고 있습니다…")
 	elif link.hosting and link.party.members.size() < Party.MOST:
-		_say("초대 코드를 친구에게 보내고, 친구가 보낸 답장 코드를 복사해서 넣어 주세요.")
+		_say("초대 코드를 친구에게 보내 주세요. 친구가 코드를 넣고 입장하면 저절로 들어옵니다.")
 	elif link.moved:
 		_say("고른 모험가가 먼저 온 사람과 겹쳐 '%s' 자리로 들어왔습니다. 얼굴을 눌러 바꿀 수 있습니다." % Heroes.ALL[link.hero()]["name"])
 	else:
@@ -153,7 +186,13 @@ func _build_room() -> void:
 		var codes := _line()
 		var full := link.party.members.size() >= Party.MOST
 		add_button("초대 코드 복사", _copy, codes).disabled = full
-		add_button("복사한 답장 코드 넣기", _let_in, codes).disabled = full
+		if _hand or _hand_shown:
+			add_button("복사한 답장 코드 넣기", _let_in, codes).disabled = full
+		elif not full:
+			add_button("연결이 안 될 때", func() -> void:
+				_hand = true
+				_said = "친구의 화면에 답장 코드가 나오면, 그것을 받아 복사한 뒤 [복사한 답장 코드 넣기]를 눌러 주세요."
+				_again(), codes)
 	var doing := _line()
 	var ready: bool = link.party.find(link.me).get("ready", false)
 	if link.hosting and link.party.members.size() >= Party.LEAST:
@@ -281,6 +320,8 @@ func _process(delta: float) -> void:
 		var delay: Variant = link.delays.get(id)
 		(_pings[id] as Label).text = PartyLayer.delay_text(delay)
 		(_pings[id] as Label).add_theme_color_override("font_color", PartyLayer.delay_color(delay))
+	if link.by_hand() != _hand_shown and link.mode in [Link.Mode.OPEN, Link.Mode.CALLING]:
+		_again()
 	_wait = _wait + delta if link.mode == Link.Mode.CALLING else 0.0
-	if _wait > 45.0 and is_instance_valid(_note) and link.problem == "":
-		_note.text = "아직 이어지지 않았습니다. 방장이 답장 코드를 넣었는지 확인해 주세요. 넣었는데도 안 되면 두 사람의 인터넷이 서로를 막는 것입니다."
+	if _wait > 75.0 and is_instance_valid(_note) and link.problem == "":
+		_note.text = "아직 이어지지 않았습니다. 방장의 방이 열려 있는지 확인해 주세요. 답장 코드를 넣었는데도 안 되면 두 사람의 인터넷이 서로를 막는 것입니다."

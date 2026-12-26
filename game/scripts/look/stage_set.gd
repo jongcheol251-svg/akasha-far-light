@@ -51,19 +51,15 @@ func gate(_open: bool) -> Material:
 	return flat(Color.GRAY)
 
 
-## 문틀과 기둥
+## 문틀
 func frame() -> StandardMaterial3D:
 	return flat(Color.GRAY)
 
 
-## 기둥 윗면의 둘레
-func rim() -> Material:
-	return light(Color.WHITE, 0.9)
-
-
-## 기둥에 곱하는 색. 몸을 숨기는 곳이므로 바닥보다 밝게
-func pillar_tint() -> Color:
-	return Color(1.9, 1.85, 1.9)
+## 몸을 숨기거나 돌진을 유인하는 기둥. 지역마다 다르게 생겼다. parent의 원점이 바닥이고, 밑동의 반지름(radius)이 부딪히는 넓이다
+func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
+	_drum(parent, radius, 1.4, 0.0, frame(), 12)
+	rng.randi()
 
 
 ## 웅덩이의 물빛
@@ -109,6 +105,32 @@ func _box(size: Vector3, at: Vector3, m: Material, turn: float = 0.0, parent: No
 	node.rotation.y = turn
 	(parent if parent != null else self).add_child(node)
 	return node
+
+
+## 바닥에서 bottom만큼 위에 놓인 원기둥. 각이 지게 만들어 도트와 어울린다
+func _drum(parent: Node3D, radius: float, high: float, bottom: float, m: Material, sides: int = 10, top: float = -1.0) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = radius
+	mesh.top_radius = radius if top < 0.0 else top
+	mesh.height = high
+	mesh.radial_segments = sides
+	mesh.rings = 1
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = m
+	node.position.y = bottom + high * 0.5
+	parent.add_child(node)
+	return node
+
+
+## 무늬는 같고 더 밝은 재질. 기둥은 몸을 숨기는 곳이라 바닥보다 눈에 띄어야 한다
+static func bright(m: StandardMaterial3D, tint: Color) -> StandardMaterial3D:
+	var key := "bright%d%s" % [m.get_instance_id(), tint]
+	if not _mats.has(key):
+		var out: StandardMaterial3D = m.duplicate()
+		out.albedo_color = tint
+		_mats[key] = out
+	return _mats[key]
 
 
 ## 재질마다 모아 두었다가 _flush에서 한꺼번에 그리는 상자. 나무와 건물처럼 많은 것에 쓴다

@@ -53,6 +53,8 @@ var mods: Mods:
 	set(value):
 		seat.mods = value
 var zones: Array[Zone] = []
+## 지금 일하는 효과("relic:storm_attack"). 장판과 상태 이상도 이것을 이어받아, 결산에서 누가 낸 피해인지 안다
+var credit: String = ""
 var props: Array[Prop] = []
 var focus_prop: Prop:
 	get:
@@ -528,7 +530,9 @@ func _tick(delta: float) -> void:
 	for zone: Zone in zones.duplicate():
 		take(zone.by)
 		feedback.by = null if zone.spec.get("lisha", false) else zone.by
+		credit = zone.credit
 		zone.tick(delta)
+		credit = ""
 		if zone.done:
 			zones.erase(zone)
 			zone.queue_free()

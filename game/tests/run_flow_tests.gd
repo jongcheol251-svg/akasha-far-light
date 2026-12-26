@@ -55,7 +55,7 @@ func _go() -> void:
 			item = "full"
 		only.append(item)
 	for test: Callable in [_t_mods, _t_conditions, _t_player, _t_armor, _t_status, _t_effects, _t_attacks, _t_boss, _t_arena, _t_builder, _t_bag,
-			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_resume, _t_ends, _t_repro, _t_app, _t_full]:
+			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_app, _t_full]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -686,7 +686,7 @@ func _t_regions() -> void:
 				shops[item["region"]] += 1
 			if item["kind"] == "boss":
 				numbers.append(item["number"])
-		_check(numbers.slice(0, 4) == [14, 24, 32, 44], "보스 번호 14, 24, 32, 44: %s" % str(numbers))
+		_check(numbers.slice(0, 4) == [11, 22, 33, 44], "보스 번호 11, 22, 33, 44: %s" % str(numbers))
 		_check(shops.slice(0, Regions.LAST).min() >= 1, "지역마다 상점을 한 번은 만남: %s" % str(shops))
 		_check(kinds.get("rest", 0) == 4 and kinds["empty"] == 3, "휴식 4, 빈 방 3: %s" % kinds)
 		_check(run.over and game.won, "빛의 근원까지")
@@ -755,19 +755,33 @@ func _t_special() -> void:
 	run.enter(run._spec("trial", 5, {"reward": {"type": "trial", "lines": ["storm", "debt"]}}))
 	_props("trial")[0].use()
 	ui.asked[-1]["on_pick"].call(0)
-	_check(game.phase == Game.Phase.FIGHT and run.trial_line == "debt", "고르면 전투 시작, 버린 계열이 방해")
+	_check(game.phase == Game.Phase.FIGHT and run.rival != null and run.rival.line == "debt" and run.rival.title() == "시리우스", "고르면 전투 시작, 고르지 않은 유물의 주인과 겨룸")
 	var zones := 0
 	game.lisha.invuln = 100.0
 	for i in 60 * 5:
 		_step()
 		zones = maxi(zones, game.zones.size())
-	_check(zones > 0, "방해 공격이 나옴")
+	_check(zones > 0, "겨루는 동료가 공격함")
+	var purse := run.state.credits
 	for i in 60 * 60:
 		if game.phase != Game.Phase.FIGHT:
 			break
 		_kill_all()
 		_step()
-	_check(run.pending_reward.get("line", "") == "debt", "이기면 버린 계열의 유물도 줌")
+	_check(run.pending_reward.get("line", "") == "debt", "이기면 고르지 않은 쪽의 유물도 줌")
+	_check(run.rival.hits.is_empty() and run.rival.words == Rival.LINES["sirius"][1] and run.state.credits >= purse + RunRules.TRIAL_CLEAN, "한 번도 맞지 않으면 덤")
+	run.enter(run._spec("trial", 6, {"reward": {"type": "trial", "lines": ["storm", "bond"]}}))
+	_check(run.rival == null, "다음 구역에서는 물러남")
+	_props("trial")[0].use()
+	ui.asked[-1]["on_pick"].call(0)
+	_check(run.rival.phantom and run.rival.title() == "리샤의 환영", "자기 유물이면 환영과 겨룸")
+	game.lisha.invuln = 0.0
+	run.rival._wait = 0.0
+	for i in 70:
+		for foe in game.enemies:
+			foe.stun = 1.0
+		_step()
+	_check(run.rival.hits.get(0, 0) == 1, "서 있으면 맞음")
 	# 상점
 	await _start(4)
 	ui.hold = true
@@ -1122,7 +1136,49 @@ func _t_save() -> void:
 		_check(d["totals"]["boss1"] == 9 and d["totals"]["boss3"] == 5 and d["totals"]["boss4"] == 2 and d["totals"].get("boss2", 0) == 0, "보스 기록이 밀림: %s" % str(d["totals"]))
 		_check(d["seen"].has("region_1") and d["seen"].has("region_3") and not d["seen"].has("region_2") and d["voyage"]["reached"] == 4, "본 지역과 간 곳")
 		_check(d["boss_first"].has("lisha:3:4") and d["boss_first"].has("lisha:1:4") and not d["boss_first"].has("lisha:2:4") and d["works"].has("fountain_4"), "보스 첫 격파와 치료 장치")
-		_check(d["run"]["region"] == 3 and d["run"]["number"] == 38 and d["run"]["room"]["number"] == 38 and d["run"]["exits"][1]["region"] == 4 and d["run"]["exits"][1]["number"] == 45, "하던 탐사도 같은 곳: %s" % str(d["run"]))
+		_check(d["run"]["region"] == 3 and d["run"]["number"] == 39 and d["run"]["room"]["number"] == 39 and d["run"]["exits"][1]["region"] == 4 and d["run"]["exits"][1]["number"] == 45, "하던 탐사도 같은 곳: %s" % str(d["run"]))
+
+
+## 결산 창의 장부: 유물이 낸 피해와 키운 피해가 제 몫으로 적히고, 합은 입힌 피해와 같다
+func _t_ledger() -> void:
+	await _start(4)
+	ui.hold = true
+	run.enter(run._spec("fight", 5))
+	var foe := game.enemies[0] if not game.enemies.is_empty() else null
+	for i in 300:
+		if foe != null:
+			break
+		_step()
+		foe = game.enemies[0] if not game.enemies.is_empty() else null
+	foe.max_hp = 1e6
+	foe.hp = 1e6
+	foe.armor = 0.0
+	foe.stun = 1e6
+	var book := Ledger.of(run.state.record)
+	var plain := _hit(foe, 10.0)
+	_near(book["dealt"]["slot:attack"], plain, "유물이 없으면 모두 내 기술")
+	run.state.mods.attach("relic", "edge_attack")
+	run.state.mods.rng.seed = 5
+	var sum := plain
+	for i in 40:
+		sum += _hit(foe, 10.0)
+	_check(book["dealt"].get("relic:edge_attack", 0.0) > sum * 0.1, "피해와 치명타를 키운 유물의 몫: %s" % str(book["dealt"]))
+	_near(Ledger.total(book), sum, "나눠 적어도 합은 같음")
+	# 효과가 낸 피해, 상태 이상으로 낸 피해
+	run.state.mods.attach("relic", "debt_attack")
+	var before: float = Ledger.total(book, "dealt", "relic:debt_attack")
+	_hit(foe, 10.0)
+	for i in 120:
+		Status.tick(foe, 1.0 / 60.0, game)
+	_check(Ledger.total(book, "dealt", "relic:debt_attack") > before + 1.0, "늦게 터지는 피해도 그 유물의 몫")
+	_check(int(book["uses"].get("relic:debt_attack", 0)) == 1, "발동한 수")
+	_check(game.credit == "", "일이 끝나면 비워 둠")
+	var list := Ledger.relics(run.state.kit)
+	_check(list.size() == 2 and list[0]["dealt"] >= list[1]["dealt"], "많이 낸 차례")
+	var kit := Kit.from_dict(run.state.kit.to_dict().duplicate(true))
+	_near(Ledger.total(Ledger.of(kit.record)), Ledger.total(book), "저장해도 그대로")
+	_check(Ledger.relics(Kit.new()).is_empty(), "장부가 없던 저장도 읽음")
+	_check(ResultScreen.comma(1234567.4) == "1,234,567" and ResultScreen.comma(12) == "12", "쉼표")
 
 
 func _t_resume() -> void:

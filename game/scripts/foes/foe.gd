@@ -121,6 +121,8 @@ func behave(delta: float) -> void:
 			current.lock(attack_time >= current.windup() - current.aim_lock())
 			if attack_time < current.windup() - current.aim_lock():
 				attack_dir = Shapes.flat_dir(position, game.hero.position, attack_dir)
+				if statuses.has("hangover"):
+					attack_dir = attack_dir.rotated(Vector3.UP, Status.sway(self))
 				current.aim()
 			body.rotation.y = Shapes.yaw(attack_dir)
 			if attack_time >= current.windup() - Balance.EPS:

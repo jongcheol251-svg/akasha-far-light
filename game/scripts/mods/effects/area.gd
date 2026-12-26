@@ -18,15 +18,21 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 	if spec.has("size"):
 		radius = mods.stat(spec["size"], radius)
 	var angle := num(spec, "angle", entry, 360.0)
-	game.feedback.area(at, radius, color_of(entry, spec), facing, angle)
+	var line := look_of(entry, spec)
 	var chance := num(spec, "crit", entry)
 	var struck := enemies_in(game, at, radius, facing, angle)
+	if radius <= 18.0:
+		RelicFx.area(game.feedback, line, at, radius, facing, angle, spec.get("slot", "") == "call")
+	else:
+		# 방 전체에 걸리는 효과는 맞은 적마다 보인다
+		for enemy in struck:
+			RelicFx.area(game.feedback, line, enemy.position, enemy.radius + 0.6)
 	# 막기 반격은 멀리서 쏜 적에게도 뻗어 가 닿는다
 	if spec.get("slot", "") == "magic" and ctx.get("attacker") is Enemy:
 		var far: Enemy = ctx["attacker"]
 		if is_instance_valid(far) and not far.dead and far.targetable and not struck.has(far):
-			game.feedback.line(at, far.position, color_of(entry, spec), "cord")
-			game.feedback.area(far.position, far.radius + 0.5, color_of(entry, spec))
+			RelicFx.dart(game.feedback, line, at, far.position)
+			RelicFx.area(game.feedback, line, far.position, far.radius + 0.5)
 			struck.append(far)
 	for enemy in struck:
 		var amount := damage_of(spec, entry)
@@ -36,6 +42,8 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		if amount > 0.0:
 			strike(game, enemy, amount, at, spec.get("slot", ""), spec.get("tag", ""))
 		if crit:
+			if game.host != null:
+				game.host.pop_crit(enemy, amount)
 			game.event("crit", {"target": enemy, "pos": enemy.position, "dealt": amount, "slot": spec.get("slot", "")})
 		if spec.has("status"):
 			Status.add(game, enemy, spec["status"], flat(spec, "power", entry), int(num(spec, "stacks", entry, 1.0)))

@@ -32,12 +32,34 @@ func frame() -> StandardMaterial3D:
 	return iron()
 
 
-func rim() -> Material:
-	return light(Color(1.0, 0.84, 0.66), 0.8)
-
-
-func pillar_tint() -> Color:
-	return Color(1.7, 1.6, 1.7)
+## 석등이나, 금줄을 두른 붉은 기둥
+func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
+	var stone := bright(iron(), Color(1.75, 1.65, 1.7))
+	if rng.randi() % 2 == 0:
+		_drum(parent, radius, 0.2, 0.0, stone, 6)
+		_drum(parent, radius * 0.78, 0.14, 0.2, stone, 6)
+		_drum(parent, radius * 0.42, 0.5, 0.34, stone, 6)
+		_drum(parent, radius * 0.8, 0.12, 0.84, stone, 6)
+		_drum(parent, radius * 0.5, 0.4, 0.96, light(LANTERN, 1.6), 6)
+		for i in 6:
+			var turn := TAU * i / 6.0
+			_box(Vector3(0.09, 0.4, 0.09), Vector3(sin(turn) * radius * 0.54, 1.16, cos(turn) * radius * 0.54), flat(Color(0.16, 0.11, 0.16)), turn, parent)
+		_drum(parent, radius * 1.02, 0.26, 1.36, stone, 6, radius * 0.4)
+		_drum(parent, radius * 0.2, 0.2, 1.62, stone, 6, radius * 0.06)
+	else:
+		var red := flat(Color(0.78, 0.17, 0.15))
+		_drum(parent, radius, 0.26, 0.0, stone, 8, radius * 0.9)
+		_drum(parent, radius * 0.72, 1.3, 0.26, red, 10)
+		for high: float in [0.32, 1.36]:
+			_drum(parent, radius * 0.79, 0.14, high, flat(Color(0.12, 0.09, 0.13)), 10)
+		_drum(parent, radius * 0.5, 0.06, 1.56, light(Color(1.0, 0.78, 0.4), 0.9), 10)
+		# 금줄과 흰 종이
+		_drum(parent, radius * 0.86, 0.15, 0.98, flat(Color(0.9, 0.8, 0.54)), 10)
+		for i in 6:
+			var turn := TAU * i / 6.0 + rng.randf() * 0.2
+			var at := Vector3(sin(turn), 0, cos(turn)) * radius * 0.87
+			_box(Vector3(0.15, 0.17, 0.03), at + Vector3(0, 0.88, 0), flat(Color(0.97, 0.95, 0.92)), turn, parent)
+			_box(Vector3(0.15, 0.17, 0.03), at + Vector3(cos(turn) * 0.06, 0.73, -sin(turn) * 0.06), flat(Color(0.97, 0.95, 0.92)), turn, parent)
 
 
 static func iron() -> StandardMaterial3D:

@@ -8,17 +8,17 @@ extends Screen
 const NAMES := {
 	"max_hp": ["최대 체력", "n", 1], "max_over": ["보호막의 한도", "n", 1], "move_speed": ["걷는 빠르기", "x", 1], "guard_move_speed": ["막는 동안 걷는 빠르기", "x", 1],
 	"damage": ["모든 피해", "x", 1], "attack_damage": ["기본 공격의 피해", "x", 1], "magic_damage": ["막을 때 나가는 공격의 피해", "x", 1], "q_damage": ["{Q기술}의 피해", "x", 1], "e_damage": ["{E}의 피해", "x", 1], "dash_damage": ["대쉬에 딸린 피해", "x", 1],
-	"crit": ["치명타 확률", "p", 1], "attack_crit": ["기본 공격의 치명타 확률", "p", 1], "q_crit": ["{Q기술}의 치명타 확률", "p", 1], "crit_damage": ["치명타 피해", "p", 1],
+	"crit": ["치명타 확률", "p", 1], "attack_crit": ["기본 공격의 치명타 확률", "p", 1], "q_crit": ["{Q기술}의 치명타 확률", "p", 1], "crit_damage": ["치명타일 때의 피해", "p", 1],
 	"attack_speed": ["공격 속도", "x", 1], "attack_range": ["기본 공격이 닿는 거리", "x", 1], "attack_angle": ["기본 공격의 폭", "x", 1], "armor_damage": ["방어구에 주는 피해", "x", 1],
 	"damage_taken": ["받는 피해", "x", -1], "dodge": ["저절로 피할 확률", "p", 1], "heal": ["회복하는 양", "x", 1], "hurt_invuln": ["맞은 뒤의 무적 시간", "x", 1], "revive_ratio": ["일어설 때 되찾는 체력", "p", 1], "room_heal": ["구역마다 회복", "n", 1], "fountain_heal": ["생수대의 회복", "x", 1], "repair": ["수리 부품의 회복", "x", 1],
 	"dash_count": ["이어서 대쉬하는 수", "n", 1], "dash_cooldown": ["대쉬의 대기시간", "n", -1], "dash_distance": ["대쉬 거리", "x", 1],
 	"throw_cooldown": ["{Q기술}의 대기시간", "x", -1], "throw_range": ["{Q기술}이(가) 닿는 거리", "x", 1], "throw_speed": ["던지는 빠르기", "x", 1], "hover_time": ["{Q}이(가) 머무는 시간", "n", 1], "leap_width": ["{Q기술}의 폭", "x", 1],
 	"e_cooldown": ["{E}의 대기시간", "x", -1], "e_radius": ["{E}의 넓이", "x", 1], "e_duration": ["{E}의 지속 시간", "n", 1],
-	"guard_convert": ["막은 피해가 보호막이 되는 비율", "p", 1], "guard_cooldown": ["막기의 대기시간", "x", -1], "counter_damage": ["반격의 피해", "x", 1], "reflect_damage": ["되돌려 주는 피해", "x", 1], "slam_damage": ["벽에 부딪힐 때의 피해", "x", 1],
+	"guard_convert": ["막은 피해가 보호막이 되는 비율", "p", 1], "guard_cooldown": ["막기 게이지가 차는 시간, 반격의 대기시간", "x", -1], "counter_damage": ["반격의 피해", "x", 1], "reflect_damage": ["되돌려 주는 피해", "x", 1], "slam_damage": ["벽에 부딪힐 때의 피해", "x", 1],
 	"magic_radius": ["막을 때 나가는 공격의 넓이", "x", 1], "magic_time": ["막을 때 나가는 공격의 시간", "n", 1], "magic_seek": ["막을 때 나가는 공격이 적을 쫓음", "f", 1],
 	"call_start": ["전투를 시작할 때의 지원 게이지", "n", 1], "call_gain": ["지원 게이지가 차는 빠르기", "x", 1], "chain_jumps": ["번개가 더 옮겨붙는 수", "n", 1], "bolt_radius": ["벼락의 넓이", "x", 1], "jolt_keep": ["감전이 남음", "f", 1],
 	"debt_power": ["빚의 피해", "x", 1], "debt_time": ["빚이 터지기까지 더 걸리는 시간", "n", 0], "debt_repeat": ["빚이 한 번 더 터지는 피해", "n", 1], "weak_dealt": ["약화된 적이 덜 주는 피해", "p", 1], "weak_time": ["약화가 이어지는 시간", "n", 1],
-	"hangover_max": ["숙취가 쌓이는 한도", "n", 1], "hangover_speed": ["숙취에 걸린 적의 빠르기", "p", -1], "hangover_interval": ["숙취가 아프게 하는 간격", "x", -1], "chill_speed": ["얼어붙은 적의 빠르기", "p", -1],
+	"hangover_max": ["취기가 쌓이는 한도", "n", 1], "hangover_speed": ["취기에 걸린 적의 빠르기", "p", -1], "hangover_interval": ["취기가 아프게 하는 간격", "x", -1], "chill_speed": ["얼어붙은 적의 빠르기", "p", -1],
 	"rift_time": ["균열이 이어지는 시간", "n", 1], "rift_pull": ["균열이 끌어당기는 힘", "n", 1], "rift_radius": ["균열의 넓이", "x", 1], "rift_seek": ["균열이 적을 쫓음", "f", 1], "rift_ramp": ["균열의 피해가 커지는 정도", "p", 1], "rift_chill": ["균열이 적을 얼림", "f", 1],
 	"trap_damage": ["적이 지형에 다치는 피해", "x", 1], "fire_gap": ["쏘는 간격", "x", -1], "ember_damage": ["불씨의 피해", "x", 1], "thorn_damage": ["가시의 피해", "x", 1], "thorn_max": ["가시가 박히는 한도", "n", 1], "thorn_reflect": ["돌려주는 피해", "x", 1],
 	"rare_chance": ["정예품이 나올 확률", "p", 1], "epic_chance": ["걸작이 나올 확률", "p", 1], "legend_chance": ["전설이 나올 확률", "p", 1], "gold_chance": ["금빛 문이 나올 확률", "p", 1], "choice_less": ["유물 후보가 줄어든 수", "n", -1],
@@ -116,7 +116,7 @@ func _now(hero: Hero, mods: Mods, title: String) -> String:
 		"crit", "dodge":
 			return "%d%%" % roundi(clampf(mods.sum_of(title)["flat"], 0.0, 1.0) * 100.0)
 		"crit_damage":
-			return "%d%%" % roundi(mods.stat(title, Mods.CRIT) / plain * 100.0)
+			return "%s배" % Words.crit_times(mods)
 		"dash_count":
 			return "%d번" % int(mods.stat(title, 1.0))
 		"dash_cooldown":

@@ -9,5 +9,5 @@ func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> v
 		return
 	var next := nearest(game, from.position, [from], num(spec, "range", entry, 4.0))
 	if next != null:
-		game.feedback.line(from.position, next.position, color_of(entry, spec))
+		RelicFx.dart(game.feedback, look_of(entry, spec), from.position, next.position)
 		Status.add(game, next, ctx["status"], from.statuses[ctx["status"]]["power"])

@@ -26,7 +26,7 @@ static func meet(save: Save, state: RunState) -> RegionIntro:
 	if state.region == Regions.LAST:
 		out.note = "빛의 근원으로 가는 항로 좌표를 찾으세요."
 	else:
-		var left := int(Regions.ALL[state.region]["rooms"]) - state.index
+		var left := (int(state.map["nodes"][-1]["row"]) if not state.map.is_empty() else int(Regions.ALL[state.region]["rooms"])) - state.index
 		out.note = "%d번 구역  ·  보스까지 %d구역" % [state.number, left]
 	return out
 

@@ -379,6 +379,22 @@ func _own(id: String) -> void:
 			_tap(&"skill_q")
 			_step(50)
 			_check(foe.position.z > -3.5, "가벼운 적은 끌려옴: %s" % foe.position)
+			_check(bryn.thorns_of(foe) == 1, "덩굴에 걸리면 가시 하나: %d" % bryn.thorns_of(foe))
+			var health := foe.hp
+			_step(90)
+			_check(foe.hp == health, "가시는 저절로 아프지 않음")
+			bryn.plant(foe, 9)
+			_check(bryn.thorns_of(foe) == Bryn.THORN_MAX and bryn.mark_of(foe) == "가시꽃!", "가시가 가득 참: %d" % bryn.thorns_of(foe))
+			var side := _dummy(foe.position + Vector3(1.5, 0, 0))
+			health = side.hp
+			var blow := Combat.Hit.new()
+			blow.tags.assign(["attack", "step1"])
+			bryn.landed_hit(blow, foe, 1.0)
+			_check(bryn.thorns_of(foe) == Bryn.THORN_MAX and side.hp == health, "첫 타격으로는 피지 않음")
+			blow.tags.assign(["attack", "step3"])
+			bryn.landed_hit(blow, foe, 1.0)
+			_check(side.hp < health - 5.0 and bryn.thorns_of(side) == 1, "세 번째 타격에 가시꽃이 피어 옆의 적까지: %.1f" % (health - side.hp))
+			_check(bryn.thorns_of(foe) == 2, "피고 나면 그 타격의 가시부터 다시: %d" % bryn.thorns_of(foe))
 		"baekha":
 			var baekha := hero as Baekha
 			# 커서가 있는 곳에 꽂힌다

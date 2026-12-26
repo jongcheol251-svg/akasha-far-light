@@ -62,14 +62,55 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		# 남은 막대가 더 있다는 것은 미리 알려 주지 않는다
 		var title: String = boss.bars[boss.bar].get("name", boss.data["name"])
 		hud._text(rect.position + Vector2(260, -11), title + ("  (불러낸 적을 먼저 쓰러뜨리세요)" if boss.is_warded() else ""), 19, Chart.TITLE, Chart.serif())
+		_draw_states(hud, boss, rect)
 		row += 1
+	for pop in run.pops:
+		var spent: float = 1.0 - pop["left"] / RunDirector.CRIT_POP
+		var spot := hud._screen_pos((pop["at"] as Vector3) + Vector3(0, spent * 0.9, 0))
+		hud._text(spot, "치명타! %d" % roundi(pop["dealt"]), roundi(lerpf(30.0, 23.0, minf(spent * 5.0, 1.0))), Color(1.0, 0.85, 0.3, minf((1.0 - spent) * 3.0, 1.0)))
+	if run.rival != null:
+		run.rival.draw(hud)
 	if not run.chest.is_empty():
 		hud._text(Vector2(size.x * 0.5, 130), "보급 상자가 닫히기까지 %.1f초" % run.chest["left"], 26, Color(1.0, 0.85, 0.3))
+		hud._text(Vector2(size.x * 0.5, 154), "안에 든 것: %s%s" % [Rewards.title(run.chest["prize"]), "   +덤 %d 크레딧" % RunRules.CHEST_EXTRA["amount"] if run.chest["left"] >= RunRules.CHEST_TIME * RunRules.CHEST_QUICK else ""], 16, Chart.SOFT)
 	if run.notice_time > 0.0:
 		var down := FightBanner.shift(run.game)
 		var parts := run.notice.split("\n")
 		for i in parts.size():
 			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + down + i * 34), parts[i], 27, Chart.TITLE, Chart.serif())
+
+
+## 보스가 걸린 상태 이상과 모험가의 표식. 체력 막대 바로 아래에 빛깔 있는 표로 나란히 놓고, 남은 시간은 밑줄로 보인다
+static func _draw_states(hud: Hud, boss: Enemy, bar: Rect2) -> void:
+	var items := states_of(boss, hud.game.hero)
+	if items.is_empty():
+		return
+	const SIZE := 14
+	var wide := -6.0
+	for item: Dictionary in items:
+		item["wide"] = hud.font.get_string_size(item["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x + 20.0
+		wide += item["wide"] + 6.0
+	var at := Vector2(bar.get_center().x - wide * 0.5, bar.end.y + 5)
+	for item: Dictionary in items:
+		var rect := Rect2(at, Vector2(item["wide"], 18))
+		var tone: Color = item["color"]
+		hud.plate(rect, Color(tone.darkened(0.78), 0.9), Color(tone, 0.85))
+		hud._text(rect.position + Vector2(10, 14), item["text"], SIZE, tone.lightened(0.45), null, -1)
+		if item["left"] > 0.0:
+			hud._canvas.draw_rect(Rect2(rect.position + Vector2(0, 16), Vector2(rect.size.x * item["left"], 2)), tone.lightened(0.2))
+		at.x += item["wide"] + 6.0
+
+
+## [{text, color, left(남은 시간의 비율. 0이면 밑줄 없음)}]
+static func states_of(enemy: Enemy, hero: Hero) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in enemy.statuses:
+		var item: Dictionary = enemy.statuses[id]
+		var count: int = item["stacks"]
+		out.append({"text": Status.DEFS[id]["name"] + (" %d" % count if count > 1 else ""), "color": StatusLook.TONES.get(id, Color(0.8, 0.7, 1.0)), "left": clampf(float(item["time"]) / float(Status.DEFS[id]["time"]), 0.0, 1.0)})
+	for mark: Array in hero.mark_list(enemy):
+		out.append({"text": mark[0], "color": mark[1], "left": 0.0})
+	return out
 
 
 ## 먼 빛의 저주: 무엇을 견디는 중인지, 전투가 몇 번 남았는지, 끝나면 무엇이 되는지

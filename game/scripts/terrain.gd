@@ -159,6 +159,8 @@ func hit_pillar(index: int) -> void:
 	(mesh.material_override as StandardMaterial3D).albedo_color = base.lerp(Color(0.75, 0.3, 0.15) * (base.r / 0.48), pillar["hits"] / float(PILLAR_HITS))
 	mesh.rotation_degrees.z = 4.0 * pillar["hits"]
 	game.sfx.play("break")
+	if game.stage != null:
+		game.stage.crack_pillar(pillar)
 	if pillar["hits"] < PILLAR_HITS:
 		return
 	var at: Vector3 = (pillar["node"] as Node3D).position

@@ -5,7 +5,7 @@ extends RefCounted
 
 const NAMES := {"relic": "유물", "swift": "보든의 유물", "far": "먼 빛의 유물", "resonance": "공명석", "life": "생명 유지 장치", "credits": "크레딧",
 	"upgrade": "개조 부품", "shard": "기록 조각", "part": "부품", "card": "인증 카드", "beans": "원두", "fine_beans": "특급 원두",
-	"antimatter": "반전 물질", "floatstone": "부양석", "trial": "갈림길의 시험", "heal": "회복"}
+	"antimatter": "반전 물질", "floatstone": "부양석", "trial": "갈림길의 시험", "heal": "회복", "call": "지원 게이지"}
 const ABOUT := {"swift": "더 빠른 움직임과 공격", "resonance": "가진 유물 하나의 레벨 올리기", "life": "최대 체력 늘리기", "upgrade": "기술 하나를 크게 바꾸기"}
 const GOLD_COLOR := Color(1.0, 0.8, 0.35)
 const BLUE_COLOR := Color(0.45, 0.7, 1.0)
@@ -105,7 +105,7 @@ static func title(reward: Dictionary) -> String:
 ## 문에 적는 한 줄: 그 계열이나 보상이 하는 일
 static func about(reward: Dictionary) -> String:
 	if reward["type"] == "trial":
-		return "둘 중 하나를 고르고, 고르지 않은 쪽의 방해를 견딥니다"
+		return "한 사람의 유물을 먼저 받고, 다른 사람과 겨뤄 이기면 그 유물도 받습니다"
 	if reward.get("line", "") in Relics.LINES:
 		return Relics.LINES[reward["line"]]["about"]
 	return ABOUT.get(reward["type"], "")

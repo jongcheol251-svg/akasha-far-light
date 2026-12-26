@@ -12,4 +12,4 @@ func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> v
 		if enemy != null and not enemy.dead and not enemy.is_boss:
 			enemy.stun = maxf(enemy.stun, num(spec, "time", entry, 1.0) * power_of(spec, ctx))
 			enemy.cancel_attack(1.0)
-			game.feedback.area(enemy.position, enemy.radius + 0.4, color_of(entry, spec))
+			RelicFx.area(game.feedback, look_of(entry, spec), enemy.position, enemy.radius + 0.4)

@@ -189,7 +189,7 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 ## 카드에 들어갈 글 [글, 크기, 색, 왼쪽 맞춤인가]
 func _parts(option: Dictionary) -> Array:
 	var out := [[option["title"], 22, Chart.TEXT, false], [option.get("note", ""), 15, option.get("color", Chart.GOLD), false],
-		[option.get("text", ""), 16, Chart.SOFT, true], ["\n".join(Words.notes(option.get("text", ""))), 14, Chart.DIM, true]]
+		[option.get("text", ""), 16, Chart.SOFT, true], ["\n".join(Words.notes(option.get("text", ""), Words.crit_times(app.game.me.mods) if app != null and app.game != null else "3")), 14, Chart.DIM, true]]
 	return out.filter(func(part: Array) -> bool: return part[0] != "")
 
 

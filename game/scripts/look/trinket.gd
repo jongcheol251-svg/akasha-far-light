@@ -233,6 +233,15 @@ func _life(_color: Color) -> void:
 	_put(rod(0.21, 0.0, 0.32, 8), paint(Color(1.0, 0.25, 0.35), 1.5), Vector3(0, -0.12, 0))
 
 
+## 지원 게이지: 불빛 네 칸이 켜진 무전기
+func _call(color: Color) -> void:
+	_put(cube(0.5, 0.8, 0.22), paint(STEEL.lightened(0.15)), Vector3(0, -0.08, 0))
+	_put(rod(0.035, 0.035, 0.42, 6), paint(STEEL.lightened(0.4)), Vector3(0.17, 0.5, 0))
+	_put(ball(0.07), paint(Color(1.0, 0.8, 0.4), 1.8), Vector3(0.17, 0.74, 0))
+	for i in 4:
+		_put(cube(0.36, 0.1, 0.06), paint(Color(0.45, 0.9, 1.0), 1.6), Vector3(0, -0.36 + i * 0.16, 0.12))
+
+
 ## 쌓인 동전
 func _credits(_color: Color) -> void:
 	for i in 5:

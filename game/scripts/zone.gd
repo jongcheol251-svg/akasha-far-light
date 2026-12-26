@@ -3,7 +3,7 @@ extends Node3D
 ## 바닥 장판, 폭탄, 함정. 예고(delay) 뒤 time 동안 interval마다 원 안을 때린다.
 ## spec: radius, damage, delay, time(0이면 한 번), interval, cycle(>0이면 그만큼 쉬고 되풀이),
 ##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), stun(때린 적을 이만큼 기절시킴. 보스는 빼고), from(막을 때의 방향. 없으면 장판의 자리), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec),
-##       near(지뢰: 사람이 이만큼 다가올 때까지 기다렸다가 delay를 센다), life(지뢰가 저절로 꺼지기까지)
+##       line(유물의 효과로 터짐), struck(사람이 맞을 때마다 부름), near(지뢰: 사람이 이만큼 다가올 때까지 기다렸다가 delay를 센다), life(지뢰가 저절로 꺼지기까지)
 
 var game: Game
 ## 깔아 놓은 사람(적이 깐 것은 그때 노리던 사람). 적에게 주는 피해는 이 사람의 유물을 따른다
@@ -16,6 +16,8 @@ var beat: float = 0.0
 var done: bool = false
 ## 아직 아무도 밟지 않은 지뢰
 var waiting: bool = false
+## 이 장판을 깐 효과(main.gd의 credit)
+var credit: String = ""
 var _life: float = 0.0
 var _mine: MeshInstance3D
 var _outline: MeshInstance3D
@@ -35,6 +37,7 @@ var _leaving: bool = false
 func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 	game = owner_game
 	by = game.seat
+	credit = game.credit
 	spec = new_spec
 	position = Vector3(at.x, 0, at.z)
 	radius = spec.get("radius", 1.5)
@@ -157,6 +160,8 @@ func _pulse() -> void:
 			game.feedback.burst(position, radius * 0.5, spec.get("color", Color.WHITE))
 	if _plume != null:
 		_plume.burst()
+	if spec.has("line"):
+		RelicFx.area(game.feedback, spec["line"], position, radius)
 	if _lob != null:
 		_lob.queue_free()
 		_lob = null
@@ -196,6 +201,8 @@ func _scald(damage: float, status: Dictionary, from: Object, tags: Array[String]
 		return
 	var fight := game
 	game.combat.apply(game.hero, damage, "hurt", spec.get("from", position), from, tags, func(result: String) -> void:
+		if result == "hit" and spec.has("struck"):
+			(spec["struck"] as Callable).call()
 		if result != "ignored" and not status.is_empty():
 			Status.add(fight, fight.hero, status["id"], status["power"]))
 	if spec.get("wet", false):

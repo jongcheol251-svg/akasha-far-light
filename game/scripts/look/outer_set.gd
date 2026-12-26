@@ -32,12 +32,32 @@ func frame() -> StandardMaterial3D:
 	return blocks()
 
 
-func rim() -> Material:
-	return light(Color(0.8, 0.86, 1.0), 0.8)
-
-
-func pillar_tint() -> Color:
-	return Color(1.6, 1.6, 1.75)
+## 룬이 새겨진 부서진 비석이나, 받침 위에 떠 있는 별 결정
+func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
+	var stone := bright(blocks(), Color(1.75, 1.75, 1.95))
+	_drum(parent, radius, 0.16, 0.0, stone, 8)
+	_drum(parent, radius * 0.9, 0.05, 0.16, light(RUNE, 1.2), 8)
+	if rng.randi() % 2 == 0:
+		# 떠 있는 결정
+		_drum(parent, radius * 0.7, 0.18, 0.18, stone, 8, radius * 0.5)
+		var big := _drum(parent, radius * 0.1, 0.5, 0.5, light(STAR, 0.55), 6, radius * 0.52)
+		big.rotation.y = 0.3
+		_drum(parent, radius * 0.52, 0.75, 1.0, light(STAR.lerp(RUNE, 0.35), 0.7), 6, radius * 0.04).rotation.y = 0.3
+		for i in 5:
+			var turn := TAU * i / 5.0 + 0.3
+			var shard := _drum(parent, radius * 0.13, 0.42, 0.55 + 0.17 * (i % 3), light(RUNE.lightened(0.2), 0.9), 5, 0.02)
+			shard.position += Vector3(sin(turn), 0, cos(turn)) * radius * 0.78
+			shard.rotation = Vector3(0.3 * cos(turn), 0, -0.3 * sin(turn))
+	else:
+		# 쪼개져 떠 있는 비석
+		var turn := rng.randf_range(-0.4, 0.4)
+		_box(Vector3(radius * 1.15, 0.6, radius * 0.8), Vector3(0, 0.5, 0), stone, turn, parent)
+		_box(Vector3(radius * 1.1, 0.42, radius * 0.76), Vector3(0.07, 1.1, 0.02), stone, turn + 0.14, parent).rotation.z = 0.08
+		_box(Vector3(radius * 0.8, 0.32, radius * 0.6), Vector3(-0.08, 1.58, 0), stone, turn - 0.2, parent).rotation.z = -0.16
+		var front := Vector3(sin(turn), 0, cos(turn)) * radius * 0.42
+		for i in 3:
+			_box(Vector3(radius * [0.5, 0.2, 0.36][i], 0.07, 0.04), front + Vector3(0, 0.36 + 0.14 * i, 0), light(RUNE, 1.8), turn, parent)
+		_box(Vector3(radius * 0.3, 0.22, 0.04), front + Vector3(0.07, 1.12, 0), light(RUNE, 1.8), turn + 0.14, parent)
 
 
 static func blocks() -> StandardMaterial3D:

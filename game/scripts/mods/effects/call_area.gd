@@ -9,4 +9,5 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		if spec.has(key):
 			scaled[key] = num(spec, key, entry) * power
 	scaled["radius"] = num(spec, "radius", entry, 5.0) * wide_of(spec, ctx)
+	scaled["slot"] = "call"
 	super.run(mods, entry, scaled, ctx)

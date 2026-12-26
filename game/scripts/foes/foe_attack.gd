@@ -229,6 +229,36 @@ func place_filling(i: int, dir: Vector3, length: float, progress: float) -> void
 	marks[i * 2 + 1].position.y = 0.07
 
 
+## 방의 크기: dir을 따라 잰 반과 그 옆으로 잰 반
+static func along_half(dir: Vector3) -> float:
+	return Arena.half.x if absf(dir.x) > 0.5 else Arena.half.y
+
+
+static func cross_half(dir: Vector3) -> float:
+	return Arena.half.y if absf(dir.x) > 0.5 else Arena.half.x
+
+
+## 이 자리에 가까운 벽에서 맞은편을 보는 방향. 언제나 벽과 나란하다
+static func wall_dir(from: Vector3) -> Vector3:
+	if absf(from.x) / Arena.half.x > absf(from.z) / Arena.half.y:
+		return Vector3(-signf(from.x), 0, 0)
+	return Vector3(0, 0, -signf(from.z) if from.z != 0.0 else 1.0)
+
+
+## 띠의 너비를 바꾼다. 방마다 너비가 다른 예고에 쓴다
+static func resize(mark: MeshInstance3D, width: float) -> void:
+	(mark.mesh as BoxMesh).size.x = width
+	if mark.material_override is ShaderMaterial:
+		(mark.material_override as ShaderMaterial).set_shader_parameter("strip", width * 0.5)
+
+
+## i번째 쌍을 방의 좌표 from에서 dir로 놓는다
+func place_band(i: int, from: Vector3, dir: Vector3, length: float, progress: float) -> void:
+	place_filling(i, dir, length, progress)
+	for k in 2:
+		marks[i * 2 + k].position += Vector3(from.x - foe.position.x, 0, from.z - foe.position.z)
+
+
 func hurt(from: Vector3, kind: String = "melee") -> String:
 	var tags: Array[String] = [kind]
 	if spec.get("unblockable", false):

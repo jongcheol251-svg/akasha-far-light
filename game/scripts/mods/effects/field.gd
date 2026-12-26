@@ -18,7 +18,7 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 	var radius := num(spec, "radius", entry, 1.5)
 	var time := num(spec, "time", entry, 1.0)
 	var data := {"damage": damage_of(spec, entry) * power_of(spec, ctx), "interval": spec.get("interval", 0.25), "foes": true,
-		"tags": [kind] if slot == "" else [slot, kind], "color": color_of(entry, spec)}
+		"tags": [kind] if slot == "" else [slot, kind], "color": color_of(entry, spec), "line": look_of(entry, spec), "kind": kind, "way": way}
 	if kind == "rift":
 		radius = mods.stat("rift_radius", radius)
 		time += mods.stat("rift_time", 0.0)

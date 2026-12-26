@@ -173,7 +173,6 @@ class Ring extends Control:
 			Chart.star(self, center + Vector2.from_angle(deg_to_rad(item[0])) * 181.0, item[1])
 
 
-## 내용을 모두 비운다. 같은 화면을 다시 그릴 때 쓴다
 ## 연출 화면의 '꾹 눌러 건너뛰기'. 함께하는 중이면 사람 수만큼 표가 모여야 넘어간다
 func add_hold(skip: Callable) -> HoldSkip:
 	var people := app.link.party.members.size() if app.link != null and app.link.together() else 1
@@ -185,6 +184,7 @@ func add_hold(skip: Callable) -> HoldSkip:
 	return out
 
 
+## 내용을 모두 비운다. 같은 화면을 다시 그릴 때 쓴다
 func clear() -> void:
 	for holder: Container in [box, _side]:
 		if holder != null:
@@ -214,6 +214,9 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if guard > 0.0 and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_TAB:
+		# Tab을 누르고 있어도 고른 단추가 계속 옮겨 다니지 않는다
 		get_viewport().set_input_as_handled()
 
 

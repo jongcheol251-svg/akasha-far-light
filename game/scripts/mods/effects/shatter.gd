@@ -9,6 +9,6 @@ func run(_mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> v
 		return
 	var at := target.position
 	strike(game, target, target.hp + target.barrier, at, "", "shatter")
-	game.feedback.area(at, 3.0, color_of(entry, spec))
+	RelicFx.area(game.feedback, look_of(entry, spec), at, 3.0)
 	for enemy in enemies_in(game, at, 3.0):
 		strike(game, enemy, flat(spec, "hit", entry), at, "", "shatter")

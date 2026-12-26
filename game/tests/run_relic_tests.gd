@@ -605,7 +605,11 @@ func _edge() -> void:
 	await _arm("edge_call")
 	a = _foe(3)
 	_call()
-	_check([135.0, 225.0, 315.0, 405.0].any(func(v: float) -> bool: return absf(_lost(a) - v) < 0.01), "화살 3발: %.1f" % _lost(a))
+	_check(_lost(a) == 0.0, "검은 떠오른 뒤에 날아감")
+	_secs(0.38)
+	_check([45.0, 135.0].any(func(v: float) -> bool: return absf(_lost(a) - v) < 0.01), "첫 자루만 먼저: %.1f" % _lost(a))
+	_secs(0.3)
+	_check([135.0, 225.0, 315.0, 405.0].any(func(v: float) -> bool: return absf(_lost(a) - v) < 0.01), "검 3자루: %.1f" % _lost(a))
 	await _arm("edge_pressure")
 	_between(_crits(["attack"], 2000)[0], 0.01, 0.033, "치명타 +2%")
 	await _arm("edge_cleankill")
@@ -646,16 +650,16 @@ func _edge() -> void:
 	a = _foe(2)
 	b = _foe(6, 3)
 	_attack()
-	_near(_lost(b), 4.5, "지원 화살")
+	_near(_lost(b), 4.5, "따라붙는 검")
 	await _arm("edge_exit")
 	a = _foe(2)
 	b = _foe(6)
 	_hit(a, 1.0e6)
-	_near(_lost(b), 45.0, "처치 화살")
+	_near(_lost(b), 45.0, "이어 베기")
 	await _arm("edge_legend")
 	a = _foe(5)
 	_guard()
-	_near(_lost(a), 63.0, "화살 2발")
+	_near(_lost(a), 63.0, "검 2자루")
 
 
 func _venom() -> void:
@@ -667,6 +671,24 @@ func _venom() -> void:
 	for i in 7:
 		_hit(a, 10.0)
 	_check(a.statuses["hangover"]["stacks"] == 5, "최대 5중첩")
+	a.stun = 0.0
+	a.peaks.clear()
+	Status.add(game, a, "hangover", 1.0)
+	_check(a.stun > 0.5 and a.stun < 2.0 and a.frozen <= 0.0, "5번 쌓이면 만취해 쓰러짐: %.2f" % a.stun)
+	a.stun = 0.0
+	_hit(a, 10.0)
+	_check(a.stun <= 0.0, "바로 다시 쓰러지지는 않음")
+	for i in 490:
+		a.tick(1.0 / 60.0)
+	a.stun = 0.0
+	Status.add(game, a, "hangover", 1.0, 5)
+	_check(a.stun > 0.5, "8초 뒤에는 다시 만취")
+	var tough := _foe(6)
+	tough.is_boss = true
+	tough.stun = 0.0
+	Status.add(game, tough, "hangover", 1.0, 5)
+	_near(_lost(tough), 20.0, "쓰러지지 않는 적은 취기 4번치 피해")
+	_check(tough.stun <= 0.0, "보스는 쓰러지지 않음")
 	await _arm("venom_q")
 	a = _foe(3)
 	_hit(a, 10.0, ["q"])
@@ -748,6 +770,17 @@ func _frost() -> void:
 	_throw()
 	_near(_lost(a), 32.0, "Q +60%")
 	_near(Status.factor(a, "speed"), 0.92, "서리 2중첩 감속")
+	a.stun = 0.0
+	Status.add(game, a, "chill", 0.0, 8)
+	_check(a.stun > 1.0 and a.stun < 2.0 and a.frozen > 1.0, "서리 10번이면 꽁꽁 언다")
+	for i in 160:
+		a.tick(1.0 / 60.0)
+	_check(a.stun <= 0.0 and a.frozen <= 0.0, "1.2초 뒤에 풀림")
+	var stout := _foe(6)
+	stout.is_boss = true
+	stout.stun = 0.0
+	Status.add(game, stout, "chill", 0.0, 10)
+	_check(stout.stun <= 0.0 and stout.frozen <= 0.0, "보스는 얼지 않음")
 	await _arm("frost_magic")
 	a = _foe(2)
 	_guard()
@@ -1007,11 +1040,11 @@ func _swift() -> void:
 	_secs(0.1)
 	game.input.release_all()
 	# 짧게 눌러도 저스트 가드의 시간만큼은 방패를 들고 있다가 내린다
-	for i in 30:
-		if game.lisha.guard_cooldown > 0.0:
-			break
-		_step()
-	_near(game.lisha.guard_cooldown, 0.48, "막기 대기", 0.02)
+	_secs(1.0)
+	game.lisha.guard_gauge = 0.0
+	game.lisha.guard_rest = 0.0
+	_secs(1.0)
+	_near(game.lisha.guard_gauge, 42.0 / 0.8, "막기 게이지가 빨리 참", 1.5)
 	await _arm("swift_haste")
 	_near(_walk(), 7.2, "이동 +20%", 0.05)
 	await _arm("swift_sprint")

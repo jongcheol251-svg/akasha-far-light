@@ -68,25 +68,28 @@ const ALL := {
 			{"type": "fan", "start": 4.4, "windup": 0.7, "active": 0.15, "recovery": 1.1, "interval": 2.0, "range": 4.4, "angle": 130.0, "damage": 16.0}, # 자체
 			# 바위를 뱉는다. 해일을 피할 곳이 된다
 			{"type": "raise", "start": 18.0, "windup": 0.7, "active": 0.1, "recovery": 0.6, "interval": 10.0, "count": 3, "scatter": 7.0, "radius": 1.5, "fuse": 1.0, "size": 0.9, "damage": 13.0}, # 자체
-			{"type": "tide", "start": 18.0, "windup": 1.2, "active": 0.2, "recovery": 1.4, "interval": 12.0, "speed": 9.0, "damage": 16.0, "unblockable": true}, # 자체
-			{"type": "tide", "start": 18.0, "windup": 1.2, "active": 0.2, "recovery": 1.6, "interval": 14.0, "speed": 9.0, "count": 2, "damage": 16.0, "unblockable": true}, # 자체
+			{"type": "tide", "start": 18.0, "windup": 1.2, "active": 0.2, "recovery": 1.4, "interval": 12.0, "speed": 7.0, "damage": 16.0, "unblockable": true}, # 자체
+			{"type": "tide", "start": 18.0, "windup": 1.2, "active": 0.2, "recovery": 1.6, "interval": 14.0, "speed": 7.0, "count": 2, "damage": 16.0, "unblockable": true}, # 자체
 			{"type": "bomb", "start": 18.0, "windup": 0.8, "active": 0.2, "recovery": 0.8, "interval": 7.0, "count": 5, "scatter": 5.0, "radius": 1.6, "fuse": 1.0, "damage": 13.0}, # 자체
-			# 7: 발밑에 소용돌이, 8: 바닥 틈으로 솟는 물줄기
-			{"type": "pull", "start": 18.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 10.0, "damage": 13.0, "tone": Color(0.35, 0.8, 1.0), "unblockable": true}, # 자체
-			{"type": "lanes", "start": 18.0, "windup": 1.1, "active": 0.2, "recovery": 1.3, "interval": 13.0, "width": 0.9, "step": 4.4, "count": 2, "beat": 1.5, "damage": 14.0, "unblockable": true}], # 자체
-		"open": [0, 1, 2, 3], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4, 7], "summon": {"crab": 1}}, {"at": 0.33, "attacks": [0, 1, 2, 3, 5, 6, 7, 8]}]},
+			# 7: 발밑에 소용돌이
+			{"type": "pull", "start": 18.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 10.0, "damage": 13.0, "tone": Color(0.35, 0.8, 1.0), "unblockable": true}], # 자체
+		"open": [0, 1, 2, 3], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4, 7], "summon": {"crab": 1}}, {"at": 0.33, "attacks": [0, 1, 2, 3, 5, 6, 7]}]},
 	"serpent_mystic": {"title": "물뱀을 부려 바다를 가두는 수색자", "name": "요르문간드르 신비술사", "hp": 2300.0, "speed": 2.6, "radius": 0.9, "keep": 5.0, "rest": 1.0, "height": 2.6,
 		"color": Color(0.1, 0.5, 0.55), "shape": "cylinder", "tags": [],
 		"parts": [{"s": "sphere", "size": Vector3(0.6, 0, 0), "at": Vector3(0, 3.0, 0), "c": Color(0.8, 0.95, 0.9)},
 			{"s": "ring", "size": Vector3(1.6, 0, 0), "at": Vector3(0, 1.4, 0), "c": Color(0.3, 0.9, 1.0)},
 			{"s": "box", "size": Vector3(0.12, 3.2, 0.12), "at": Vector3(1.1, 1.6, 0.3), "c": Color(0.95, 0.85, 0.4)}],
 		"attacks": [{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.5, "recovery": 0.9, "interval": 2.5, "count": 3, "spread": 80.0, "volley": 2, "homing": 70.0, "speed": 7.0, "range": 16.0, "damage": 10.0}, # 자체
-			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 5.0, "count": 3, "scatter": 3.5, "radius": 1.7, "fuse": 1.0, "damage": 14.0}, # 자체
-			{"type": "tide", "start": 16.0, "windup": 1.0, "active": 0.2, "recovery": 1.2, "interval": 10.0, "speed": 9.0, "damage": 14.0, "unblockable": true}, # 자체
+			# 물뱀이 바닥을 기며 쫓아온다. 옆으로 돌면 지나친다
+			{"type": "snake", "start": 16.0, "windup": 0.8, "active": 0.2, "recovery": 1.1, "interval": 7.0, "count": 1, "speed": 5.6, "life": 4.6, "bend": 95.0, "damage": 14.0}, # 자체
+			# 벽 끝에서 차오른 물이 방을 가로지른다
+			{"type": "tide", "start": 16.0, "windup": 1.2, "active": 0.2, "recovery": 1.2, "interval": 10.0, "speed": 6.0, "damage": 14.0, "unblockable": true}, # 자체
 			{"type": "fan", "start": 3.0, "windup": 0.8, "active": 0.15, "recovery": 1.0, "interval": 3.0, "range": 3.2, "angle": 150.0, "damage": 16.0}, # 자체
 			# 방 전체에 물이 차오른다. 밝게 솟은 원 위에 올라선다
-			{"type": "safe", "start": 20.0, "windup": 1.7, "active": 0.2, "recovery": 1.4, "interval": 14.0, "count": 2, "radius": 1.9, "damage": 18.0, "unblockable": true}], # 자체
-		"open": [0, 1, 2, 3], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4], "summon": {"serpent_head": 3}, "around": true, "invuln": true}, {"at": 0.33, "summon": {"serpent_head": 6}, "around": true, "invuln": true}]},
+			{"type": "safe", "start": 20.0, "windup": 1.7, "active": 0.2, "recovery": 1.4, "interval": 14.0, "count": 2, "radius": 1.9, "damage": 18.0, "unblockable": true}, # 자체
+			# 5: 물뱀 두 마리
+			{"type": "snake", "start": 16.0, "windup": 0.9, "active": 0.2, "recovery": 1.3, "interval": 9.0, "count": 2, "speed": 5.4, "life": 4.6, "bend": 90.0, "damage": 14.0}], # 자체
+		"open": [0, 1, 2, 3], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4], "summon": {"serpent_head": 3}, "around": true, "invuln": true}, {"at": 0.33, "attacks": [0, 2, 3, 4, 5], "summon": {"serpent_head": 6}, "around": true, "invuln": true}]},
 	"serpent_head": {"name": "물뱀 머리", "hp": 170.0, "speed": 0.0, "radius": 0.65, "rest": 1.0, "height": 1.3,
 		"color": Color(0.2, 0.75, 0.5), "shape": "cylinder", "tags": [], "immovable": true, "ranged": true,
 		"parts": [{"s": "box", "size": Vector3(0.9, 0.5, 1.2), "at": Vector3(0, 1.5, 0.3), "c": Color(0.25, 0.85, 0.55)},
@@ -105,33 +108,31 @@ const ALL := {
 			# 뿌리가 세 갈래로 줄지어 솟는다
 			{"type": "march", "start": 15.0, "min": 3.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 5.0, "count": 8, "gap": 1.7, "step": 0.13, "radius": 1.0, "arms": 3, "spread": 34.0, "damage": 14.0, "plume": Color(0.5, 0.36, 0.2, 0.9)}, # 자체
 			{"type": "fan", "start": 3.6, "windup": 0.85, "active": 0.15, "recovery": 1.1, "interval": 4.5, "range": 4.0, "angle": 360.0, "damage": 15.0, "unblockable": true}, # 자체
-			# 통나무를 던져 세운다. 내리찍다 부딪히면 비틀거린다
-			{"type": "raise", "start": 18.0, "windup": 0.8, "active": 0.1, "recovery": 0.7, "interval": 10.0, "count": 3, "scatter": 6.5, "radius": 1.5, "fuse": 1.0, "size": 0.85, "damage": 13.0}, # 자체
+			# 방의 너비만 한 통나무를 굴린다. 빈틈으로 비켜선다
+			{"type": "logs", "start": 20.0, "windup": 1.1, "recovery": 1.0, "interval": 14.0, "count": 2, "beat": 1.8, "speed": 6.5, "gap": 3.6, "damage": 14.0, "unblockable": true}, # 자체
 			{"type": "summon", "start": 20.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 15.0, "kinds": {"sapling": 2}, "alive_max": 1}, # 자체
-			# 방을 가로지르는 큰 뿌리
-			{"type": "lanes", "start": 20.0, "windup": 1.1, "active": 0.2, "recovery": 1.3, "interval": 12.0, "width": 0.9, "step": 4.4, "count": 2, "beat": 1.5, "damage": 14.0, "unblockable": true}, # 자체
+			# 통나무가 네 번 잇달아 굴러온다
+			{"type": "logs", "start": 20.0, "windup": 1.1, "recovery": 1.3, "interval": 17.0, "count": 4, "beat": 1.5, "speed": 7.0, "gap": 3.4, "damage": 14.0, "unblockable": true}, # 자체
 			# 덩굴에 맞으면 끌려가고 곧바로 팔이 온다
-			{"type": "shot", "start": 13.0, "min": 4.0, "windup": 0.9, "active": 0.1, "recovery": 0.4, "interval": 7.0, "count": 3, "spread": 36.0, "speed": 15.0, "size": 0.32, "range": 13.0, "aim": 11.0, "reel": 5.0, "damage": 9.0, "then": 7}, # 자체
-			{"type": "fan", "chained": true, "windup": 0.7, "active": 0.15, "recovery": 1.1, "interval": 0.5, "range": 4.2, "angle": 150.0, "damage": 16.0}, # 자체
-			# 가시 열매
-			{"type": "bomb", "start": 18.0, "windup": 0.8, "active": 0.2, "recovery": 0.9, "interval": 7.0, "count": 5, "scatter": 5.0, "radius": 1.6, "fuse": 1.0, "damage": 13.0}], # 자체
-		"open": [0, 1, 2, 3], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4, 6], "summon": {"sapling": 2}, "around": true}, {"at": 0.33, "attacks": [0, 1, 2, 3, 4, 5, 6, 8], "summon": {"mandrake": 2}, "around": true, "speed_mul": 1.2}]},
+			{"type": "shot", "start": 13.0, "min": 4.0, "windup": 0.9, "active": 0.1, "recovery": 0.4, "interval": 6.0, "count": 3, "spread": 36.0, "speed": 15.0, "size": 0.32, "range": 13.0, "aim": 11.0, "reel": 5.0, "damage": 9.0, "then": 7}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.7, "active": 0.15, "recovery": 1.1, "interval": 0.5, "range": 4.2, "angle": 150.0, "damage": 16.0}], # 자체
+		"open": [0, 1, 2, 3], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4, 6], "summon": {"sapling": 2}, "around": true}, {"at": 0.33, "attacks": [0, 1, 2, 4, 5, 6], "summon": {"mandrake": 2}, "around": true, "speed_mul": 1.2}]},
 	# 낙인과 빛의 심판으로 방을 가른다
 	"grand_inquisitor": {"title": "숲을 태우러 온 황제교의 대심문관", "name": "대심문관", "hp": 2800.0, "speed": 3.0, "radius": 0.85, "keep": 5.0, "rest": 0.9, "height": 2.6,
 		"color": Color(0.9, 0.86, 0.74), "shape": "capsule", "tags": [],
 		"parts": [{"s": "ring", "size": Vector3(0.9, 0, 0), "at": Vector3(0, 3.0, 0), "c": Color(1.0, 0.8, 0.3)},
 			{"s": "box", "size": Vector3(0.12, 3.0, 0.12), "at": Vector3(1.0, 1.5, 0.3), "c": Color(0.95, 0.8, 0.35)}],
 		"attacks": [{"type": "brand", "start": 18.0, "windup": 1.1, "active": 0.2, "recovery": 1.0, "interval": 6.0, "radius": 1.9, "count": 3, "gap": 1.5, "step": 0.16, "arm": 0.8, "damage": 15.0}, # 자체
-			{"type": "shot", "start": 15.0, "windup": 0.75, "active": 0.6, "recovery": 0.8, "interval": 3.5, "count": 3, "spread": 50.0, "volley": 2, "speed": 9.0, "damage": 10.0}, # 자체
+			# 사슬에 매단 향로를 휘두른다. 멀어졌다가 돌아온다
+			{"type": "censer", "start": 8.0, "windup": 0.8, "active": 3.0, "recovery": 1.0, "interval": 6.0, "count": 3, "near": 1.8, "range": 6.2, "size": 0.6, "spin": 125.0, "again": 0.8, "damage": 11.0}, # 자체
 			{"type": "fan", "start": 3.4, "windup": 0.7, "active": 0.15, "recovery": 0.25, "interval": 2.5, "range": 3.8, "angle": 130.0, "damage": 13.0, "then": 3}, # 자체
 			{"type": "march", "chained": true, "windup": 0.6, "active": 0.1, "recovery": 1.1, "interval": 0.5, "count": 7, "gap": 1.6, "step": 0.11, "radius": 0.95, "damage": 13.0, "plume": Color(1.0, 0.78, 0.35, 0.9)}, # 자체
-			{"type": "blink", "start": 4.5, "windup": 0.5, "active": 0.1, "recovery": 0.4, "interval": 7.0, "distance": 7.0}, # 자체
-			# 방 전체를 태운다. 밝은 원 안에 선다
-			{"type": "safe", "start": 20.0, "windup": 1.7, "active": 0.2, "recovery": 1.4, "interval": 14.0, "count": 2, "radius": 1.9, "damage": 18.0, "unblockable": true}, # 자체
-			# 도는 십자 빛
-			{"type": "beam", "start": 15.0, "windup": 1.0, "active": 2.8, "recovery": 1.4, "interval": 11.0, "length": 16.0, "width": 0.35, "arms": 4, "sweep": -40.0, "again": 0.9, "damage": 14.0, "unblockable": true}, # 자체
-			{"type": "bomb", "start": 16.0, "windup": 0.8, "active": 0.2, "recovery": 0.9, "interval": 7.0, "count": 4, "scatter": 4.5, "radius": 1.6, "fuse": 1.0, "damage": 12.0, "pool": {"radius": 1.5, "time": 2.6, "interval": 0.5, "damage": 3.0}}], # 자체
-		"open": [0, 1, 2, 4], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 4, 5, 7], "summon": {"inquisitor": 1}}, {"at": 0.33, "attacks": [0, 1, 2, 4, 5, 6, 7], "summon": {"inquisitor": 2}, "around": true}]},
+			# 4: 빛의 감옥이 조여든다. 돌고 있는 빈틈으로 빠져나간다
+			{"type": "cage", "start": 16.0, "windup": 1.0, "active": 3.0, "recovery": 1.1, "interval": 9.0, "radius": 5.2, "inner": 1.5, "gap": 72.0, "spin": 26.0, "damage": 15.0, "unblockable": true}, # 자체
+			# 5: 심판의 저울. 방의 반을 태우고, 이어서 나머지 반을 태운다
+			{"type": "verdict", "start": 20.0, "windup": 1.3, "active": 0.2, "recovery": 1.4, "interval": 13.0, "count": 2, "beat": 1.8, "damage": 17.0, "unblockable": true}, # 자체
+			{"type": "verdict", "start": 20.0, "windup": 1.3, "active": 0.2, "recovery": 1.6, "interval": 13.0, "count": 4, "beat": 1.6, "damage": 17.0, "unblockable": true}], # 자체
+		"open": [0, 1, 2], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 4, 5], "summon": {"inquisitor": 1}}, {"at": 0.33, "attacks": [0, 1, 2, 4, 6], "summon": {"inquisitor": 2}, "around": true}]},
 
 	"pack_spear": {"title": "피 냄새를 쫓는 흡혈종 용병대", "name": "블러드팩 창잡이", "hp": 2000.0, "speed": 3.2, "radius": 0.8, "keep": 4.0, "rest": 1.1, "height": 2.2,
 		"color": Color(0.7, 0.55, 0.15), "shape": "capsule", "tags": [], "script": "res://scripts/foes/pack_mate.gd", "mate": "pack_axe",
@@ -156,8 +157,8 @@ const ALL := {
 		"attacks": [{"type": "charge", "start": 16.0, "min": 3.0, "windup": 1.0, "active": 1.0, "recovery": 0.9, "interval": 5.0, "speed": 15.0, "width": 1.1, "wall_stun": 2.0, "damage": 20.0, "unblockable": true}, # 자체
 			{"type": "fan", "start": 3.0, "windup": 0.75, "active": 0.15, "recovery": 1.1, "interval": 1.8, "range": 3.2, "angle": 130.0, "damage": 18.0}, # 자체
 			{"type": "leap", "start": 9.0, "min": 3.0, "windup": 0.9, "active": 0.4, "recovery": 1.2, "interval": 6.0, "radius": 2.4, "damage": 18.0}, # 자체
-			# 3: 도끼를 휘두르며 돌아 쫓아온다. 4: 바닥을 갈라 사방으로 돌기둥을 보낸다(짝을 잃은 뒤)
-			{"type": "whirl", "start": 9.0, "windup": 0.9, "active": 2.6, "recovery": 0.6, "interval": 10.0, "range": 2.4, "speed": 4.3, "again": 0.8, "dizzy": 2.0, "damage": 14.0}, # 자체
+			# 3: 던진 도끼가 벽에 튕기며 길을 따라 난다. 4: 바닥을 갈라 사방으로 돌기둥을 보낸다(짝을 잃은 뒤)
+			{"type": "ricochet", "start": 16.0, "windup": 1.0, "recovery": 1.5, "interval": 9.0, "legs": 5, "speed": 15.0, "width": 0.6, "reach": 42.0, "damage": 14.0}, # 자체
 			{"type": "march", "start": 12.0, "windup": 0.9, "active": 0.1, "recovery": 1.1, "interval": 6.0, "count": 6, "gap": 1.7, "step": 0.13, "radius": 0.95, "arms": 6, "spread": 60.0, "damage": 14.0, "plume": Color(0.95, 0.4, 0.5, 0.85)}]}, # 자체
 
 	"light_source": {"title": "돌아가고 싶은 마음이 모여 태어난 빛", "name": "빛의 근원", "halo": true, "hp": 3600.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.9, "height": 2.6,

@@ -105,3 +105,26 @@
 - 아래의 게이지에는 이름을 적고, 마우스를 올리면 무엇인지 설명한다.
 - 유물이 발동하면 머리 위에 유물 이름이 뜬다(1.2초에 한 번까지).
 - 조사한 예: 리스크 오브 레인 2의 레일거너는 재장전 막대가 조준점 곁에 뜬다([위키](https://riskofrain2.wiki.gg/wiki/Railgunner)). 하데스는 위험과 성공을 화면의 한 가지 색으로 읽게 한다([Nat Rowley](https://medium.com/@Nat.Rowley)).
+
+## 양자택일과 결산 (2026-12-26) [확정: 제작자 지시]
+### 항해 기록기: A와 B 가운데 하나
+| 게임 | 배운 것 | 우리 화면 |
+|---|---|---|
+| [Hades의 밤의 거울](https://hades.wiki.fextralife.com/Mirror+of+the+Night) | 줄마다 두 효과가 짝이고, 언제든 뒤집는다. 올린 단계는 양쪽에 따로 남는다 | 줄마다 두 카드가 마주 본다. 누르면 켜지고 단계는 따로 남는다 |
+| [Heroes of the Storm의 특성](https://heroesofthestorm-archive.fandom.com/wiki/Talent) | 고른 것은 빛나고 고르지 않은 것은 가라앉는다 | 끈 쪽은 어둡게, 켠 쪽으로 항로가 이어진다 |
+| [Overwatch 2의 특전](https://news.xbox.com/en-us/2025/02/12/deep-dive-overwatch-2-new-perks-system) | 둘뿐이라 나란히 놓고 큰 그림과 짧은 글로 견준다 | 카드마다 하는 일과 다음 단계의 숫자를 바로 적는다 |
+
+### 결산 창
+| 본 것 | 배운 것 | 우리 화면 |
+|---|---|---|
+| [Talented 개발 일지](https://turtlefoxgames.itch.io/talented/devlog/544243/devlog-36-life-and-death) | 누구에게 졌는지, 특성이 몇 번 발동했는지, 주고받은 피해 | '마지막으로 맞선 적', 유물마다 발동한 수 |
+| [Slay the Spire의 점수](https://slaythespire.wiki.gg/wiki/Score) | 판을 항목으로 나누어 보여 준다 | 왼쪽의 기록 칸들 |
+| [Slay the Spire 2의 피해 표(이용자가 만든 추가 기능)](https://awesome.ecosyste.ms/projects/github.com%2Fbrian-gates%2Fsts2-damage-charts) | 무엇이 피해를 냈는지 백분율로, 큰 차례로 | 유물과 기술의 막대, 피해와 백분율 |
+| [Risk of Rain 2의 물건 통계(추가 기능)](https://thunderstore.io/c/riskofrain2/p/Thrayonlosa/ItemStatistics/changelog) | 끝난 뒤에도 얻은 물건이 한 일을 살펴본다 | 유물에 커서를 올리면 설명 |
+
+- **몫을 재는 법**(`run/ledger.gd`). 유물이 스스로 낸 피해는 그 유물의 것이다. 피해나 치명타를 키우는 유물은, 그 유물들이 없었을 때보다 늘어난 만큼을 키운 힘에 따라 나눠 갖는다. 모두 더하면 입힌 피해와 같다.
+- 피해를 내지 않는 유물은 채운 체력과 보호막, 발동한 수를 보여 준다. 도중에 떠나보낸 유물도 흐리게 남는다.
+- 함께한 판이면 사람마다 볼 수 있다.
+
+### 치명타
+치명타의 배율은 능력치 창(C), 유물 카드 아래의 풀이, 기술에 커서를 올렸을 때 나온다. 터지면 적 위에 '치명타! 34'가 금빛으로 뜬다.
