@@ -162,6 +162,47 @@ func _ohsone_ground(kind: int) -> void:
 				_flat(Vector2(0.16, 0.12), Vector2(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.7, 0.7)), Color(0.8, 0.72, 0.66), rng.randf() * TAU)
 
 
+# --- 무툴루스: 고사리, 버섯, 뿌리, 쓰러진 비석, 벌목한 통나무 ---
+
+func _mutulus(kind: int) -> void:
+	var wood := StageSet.flat(Color(0.36, 0.25, 0.16))
+	match kind:
+		0, 1:
+			for i in 6:
+				var tall := rng.randf_range(0.2, 0.4 if low else 0.62)
+				_add(Vector3(0.1, tall, 0.26), Vector3(-0.4 + i * 0.16, tall * 0.45, rng.randf_range(-0.08, 0.12)), MutulusSet.leaf(i + kind), rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
+		2:
+			for i in 3:
+				var tall := rng.randf_range(0.16, 0.34)
+				var x := -0.3 + i * 0.3
+				_add(Vector3(0.08, tall, 0.08), Vector3(x, tall * 0.5, 0), StageSet.flat(Color(0.78, 0.78, 0.66)))
+				_add(Vector3(0.28, 0.1, 0.28), Vector3(x, tall + 0.04, 0), StageSet.light(MutulusSet.SHROOM.darkened(0.12 * i), 0.8), i * 0.5)
+		3:
+			for i in 3:
+				_add(Vector3(0.24, 0.22, 1.1 - i * 0.2), Vector3(-0.25 + i * 0.25, 0.1, 0.05), wood, PI * 0.5 + rng.randf_range(-0.4, 0.4), 0.12)
+		4:
+			_add(Vector3(0.62, 0.34 if low else 0.9, 0.2), Vector3(0, 0.17 if low else 0.42, -0.04), MutulusSet.blocks(), 0.1, -0.16)
+			_add(Vector3(0.66, 0.08, 0.26), Vector3(0, 0.36 if low else 0.88, -0.1), MutulusSet.leaf(1), 0.1, -0.16)
+		_:
+			for i in 3:
+				_add(Vector3(1.0, 0.26, 0.26), Vector3(0, 0.13 + (0.24 if i == 2 else 0.0), -0.13 + (0.13 if i == 2 else i * 0.27)), wood)
+				_add(Vector3(0.03, 0.18, 0.18), Vector3(0.51, 0.13 + (0.24 if i == 2 else 0.0), -0.13 + (0.13 if i == 2 else i * 0.27)), StageSet.flat(Color(0.72, 0.58, 0.38)))
+
+
+func _mutulus_ground(kind: int) -> void:
+	match kind:
+		0:
+			# 묻힌 옛길의 돌
+			for i in 4:
+				_flat(Vector2(rng.randf_range(0.5, 0.8), rng.randf_range(0.4, 0.6)), Vector2(-1.1 + i * 0.72, rng.randf_range(-0.2, 0.2)), Color(0.36, 0.38, 0.31), rng.randf_range(-0.2, 0.2))
+		1, 2:
+			for i in 7:
+				_flat(Vector2(0.16, 0.1), Vector2(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.8, 0.8)), [Color(0.42, 0.32, 0.14), Color(0.22, 0.36, 0.14), Color(0.46, 0.26, 0.14)][i % 3], rng.randf() * TAU)
+		_:
+			for i in 5:
+				_flat(Vector2(rng.randf_range(0.2, 0.55), rng.randf_range(0.2, 0.45)), Vector2(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.5, 0.5)), Color(0.17, 0.27, 0.12))
+
+
 # --- 아키츠: 기름통, 석탄, 톱니, 공구 ---
 
 func _akitsu(kind: int) -> void:

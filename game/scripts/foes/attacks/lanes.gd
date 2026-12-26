@@ -18,8 +18,7 @@ var _lines: Array[Array] = []
 func build() -> void:
 	for i in LINES:
 		# 여럿이 바닥을 덮으므로 다른 띠보다 옅다
-		add_strip(float(spec["width"]) * 2.0, 0.14)
-		add_strip(float(spec["width"]) * 2.0, 0.34)
+		add_filling(float(spec["width"]) * 2.0, 0.7)
 
 
 ## 처음 줄 하나는 모험가가 선 곳을 지난다. 예고가 시작되면 옮기지 않는다

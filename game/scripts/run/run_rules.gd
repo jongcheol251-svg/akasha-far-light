@@ -8,7 +8,7 @@ const SPAWN_REACH := 11.0
 
 ## 재미 기준(훈련실)에 맞춘 한 판의 배율. studio/tools/run-check.ps1로 다시 잰다
 ## 규칙 시험은 이 값을 비우고 돌린다
-static var scale := {"enemy_hp": 1.9, "boss_hp": 1.4, "enemy_damage": 1.02}
+static var scale := {"enemy_hp": 1.9, "boss_hp": 1.4, "enemy_damage": 1.18}
 
 # 보상 가방 [자체]
 const GOLD_BAG := {"relic": 6, "swift": 1, "resonance": 2, "life": 1, "credits": 2, "upgrade": 1}
@@ -16,19 +16,20 @@ const BLUE_BAG := {"shard": 5, "part": 3, "card": 2, "beans": 2}
 ## 보상 수량: [일반, 해골, 강화(봉쇄 구역·외우주 중간 보스)]
 const AMOUNTS := {"credits": [100, 200, 200], "resonance": [1, 1, 2], "life": [1, 1, 2],
 	"shard": [10, 25, 25], "part": [5, 10, 10], "card": [1, 2, 2], "beans": [1, 1, 1]}
-const UPGRADE_MAX := [2, 2, 2, 3]
+const UPGRADE_MAX := [2, 2, 2, 2, 3]
 ## 파란 보상 문을 고를 때마다 다음 파란 비율에 곱한다 [자체]
 const BLUE_STREAK := 0.7
 const SKULL_CHANCE := 0.15  # [자체] 지역 안 5번째 구역부터
 
 # 특별 구역 [자체]
 const VENDING := 0.20
-const LINK := 0.15
-const LINK_GAP := 5
+const LINK := 0.10
+## 먼 빛으로 가는 균열이 다시 나오기까지 지나야 하는 구역 수
+const LINK_GAP := 9
 const CHEST := 0.12
 const PURGE := 0.12
 const SEALED := 0.15
-const SEALED_HEAT := [5, 10, 15]
+const SEALED_HEAT := [5, 10, 12, 15]
 const TRIAL := 0.10
 const FOUNTAIN := 0.5
 ## 지도: 길 하나를 아무렇게나 갈 때 만나는 평균 수(보스 앞 상점은 따로 하나) [자체]
@@ -55,7 +56,7 @@ const RAISE_SHARE := 0.5
 const REVIVE_HEAL := 0.5
 const SELL := [30, 60, 120]
 const SHOP_COUNT := 3
-const LINK_COST := 20
+const LINK_COST := 10
 
 # 전투 편성 [자체]
 const BUDGET := 4.0

@@ -113,6 +113,8 @@ SOUNDS.update({
 SOUNDS.update({
     # 전투 구역 돌입: 두 판이 갈라지는 바람 소리와 낮은 북
     "dive": [noise(900, 9000, .3, 1.0, 6, floor=300, attack=.05), tone(150, 48, .5, 1.5, 8, glide=16), tone(520, 1040, .12, .3, 14, "tri", attack=.04, at=.03)],
+    # 적 증원: 짧은 경보 두 번 뒤에 낮은 북
+    "reinforce": [tone(415, 415, .13, .55, 6, "square"), tone(622, 622, .2, .6, 5, "square", at=.15), noise(2600, 500, .08, .5, 26, floor=300), tone(120, 44, .4, 1.4, 10, at=.15, glide=20)],
     # 전투 종료: 마지막 울림 뒤에 화음이 차례로 열린다
     "cleared": [tone(110, 55, .6, 1.0, 5, glide=10), bell(523, 1.0, .5, 4, at=.04), bell(784, 1.0, .5, 4, at=.12), bell(1047, 1.1, .5, 3.6, at=.2), bell(1319, 1.3, .55, 3.2, at=.3)],
     # 새 지역 도착: 별빛이 쏟아지다 잦아들고 종이 한 번 울린다
@@ -122,7 +124,7 @@ SOUNDS.update({
 BOOST = {"perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_baekha": .62, "tick_": .42}
 
 # 예전 소리의 크기: [모양, 길이]
-OLD = {"slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
+OLD = {"reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
     "throw": ("sine", .12), "catch": ("sine", .12), "fail": ("square", .08), "effect": ("tri", .05), "perfect": ("sine", .18), "shot_hit": ("square", .03),
     "gun": ("noise", .04), "bow": ("tri", .07), "zap": ("saw", .12), "swish": ("sine", .1), "versus_in": ("sine", .2), "versus": ("noise_sine", .5), "launch_hum": ("sine", .3), "launch_go": ("noise_sine", .5), "bell": ("sine", .25), "reward": ("sine", .25), "break": ("noise", .2), "dive": ("noise_sine", .3), "cleared": ("sine", .35), "arrive": ("noise_sine", .4)}
 LEVEL = {"square": .5, "noise": .404, "tri": .577, "saw": .577, "sine": .707, "noise_sine": .483}

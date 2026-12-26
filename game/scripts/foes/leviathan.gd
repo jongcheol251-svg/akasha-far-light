@@ -9,11 +9,15 @@ const RIPPLE := 0.9
 const RISE := 0.45
 const UNDER := SINK + AWAY + RIPPLE + RISE
 const SEGMENTS := 11
+const SIDES: Array[Vector3] = [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
 const SCALE := Color(0.13, 0.46, 0.55)
+## 때려도 소용없는 목과 몸통은 어둡게 가라앉힌다
+const DULL := Color(0.07, 0.2, 0.27)
+const HOT := Color(1.0, 0.86, 0.3)
 const BELLY := Color(0.8, 0.84, 0.62)
 const FIN := Color(0.98, 0.5, 0.32)
 
-## 머리를 내민 자리와, 바다를 향하는 방향
+## 머리를 내민 자리와, 바다를 향하는 방향(동서남북 가운데 하나)
 var anchor: Vector3 = Vector3.ZERO
 var out: Vector3 = Vector3.FORWARD
 ## 물속에 남은 시간
@@ -26,6 +30,8 @@ var _links: Array[Node3D] = []
 var _coils: Array[Node3D] = []
 var _jaw: Node3D
 var _ripple: MeshInstance3D
+## 머리 밑의 금빛 고리: 여기가 때릴 수 있는 곳이다
+var _aim: MeshInstance3D
 var _clock: float = 0.0
 var _placed: bool = false
 
@@ -40,33 +46,38 @@ func build() -> void:
 	_ripple = Shapes.sector(radius + 1.0, 360.0, Color(0.75, 0.95, 1.0, 0.7), radius + 0.5)
 	_ripple.visible = false
 	add_child(_ripple)
+	_aim = Shapes.sector(radius + 0.3, 360.0, Color(HOT, 0.95), radius + 0.1)
+	_aim.position.y = 0.07
+	add_child(_aim)
 
 
 # --- 자리 ---
 
-## 모험가 둘레에서 바다에 닿은 곳을 고른다. 화면 아래쪽은 몸이 싸움을 가리므로 쓰지 않는다
+## 동서남북 가운데 한 곳에서 솟는다. 몸이 늘 바다 쪽으로 곧게 뻗으므로 땅을 뚫고 나오지 않는다.
+## 방금 있던 쪽은 빼고, 모험가와 가까운 쪽을 더 자주 고른다
 func _pick() -> void:
 	var from := game.hero.position
 	var best: Array = []
-	for i in 13:
-		var turn := lerpf(-1.95, 1.95, i / 12.0) + PI
-		var dir := Vector3(sin(turn), 0, cos(turn))
-		var at := from
-		for step in 60:
-			var next := at + dir * 0.5
-			if Shapes.flat_distance(Arena.clamp_walls(next, radius), next) > 0.2:
-				break
-			at = next
-		at = Arena.clamp_walls(at, radius)
-		at.y = 0.0
-		var far := Shapes.flat_distance(at, from)
-		# 화면 안에 들 만큼 가깝고, 방금 있던 곳은 아니게
-		var score := absf(far - 6.5) + (6.0 if Shapes.flat_distance(at, anchor) < 5.0 else 0.0) + game.fight_rng.randf() * 4.0
+	for dir: Vector3 in SIDES:
+		var at := side_point(dir)
+		var score := absf(Shapes.flat_distance(at, from) - 6.5) + (30.0 if _placed and Shapes.flat_distance(at, anchor) < 1.0 else 0.0) + game.fight_rng.randf() * 7.0
 		best.append([score, at, dir])
 	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	_settle(best[0][1])
 	out = best[0][2]
 	_crush()
+
+
+## 방의 한가운데에서 그쪽으로 나아가다 바다에 닿는 곳
+func side_point(dir: Vector3) -> Vector3:
+	var at := Arena.clamp_walls(Vector3.ZERO, radius)
+	for step in 80:
+		var next := at + dir * 0.5
+		if Shapes.flat_distance(Arena.clamp_walls(next, radius), next) > 0.2:
+			break
+		at = next
+	at = Arena.clamp_walls(at + dir * 0.5, radius)
+	return Vector3(at.x, 0, at.z)
 
 
 func _settle(at: Vector3) -> void:
@@ -112,7 +123,7 @@ func behave(delta: float) -> void:
 	# 바다에 있는 몸까지 보이게 물러나고, 머리 쪽으로 조금 기운다
 	var gap := anchor - game.me.hero.position
 	gap.y = 0.0
-	game.camera_rig.ask(1.28, (gap * 0.35).limit_length(3.2))
+	game.camera_rig.ask(1.28, (gap * 0.35).limit_length(4.6 if out.z > 0.5 else 3.2))
 	if under > 0.0:
 		_swim(delta)
 	elif attack == Attack.NONE and Shapes.flat_distance(position, anchor) > 0.2:
@@ -124,8 +135,20 @@ func behave(delta: float) -> void:
 			dive()
 		else:
 			super.behave(delta)
+	_aim.visible = exposed()
+	_aim.scale = Vector3.ONE * (1.0 + 0.05 * sin(_clock * 5.0))
 	if Look.can_draw():
 		_pose()
+
+
+## 머리가 바닥 위에 나와 있어 때릴 수 있는가
+func exposed() -> bool:
+	return targetable and not dead and under <= 0.0
+
+
+## 화면에 '머리' 표시를 붙일 곳
+func head_spot() -> Vector3:
+	return position + body.position + Vector3(0, 0.25, 0)
 
 
 func _swim(delta: float) -> void:
@@ -172,9 +195,11 @@ static func _drum(low: float, high: float, tall: float) -> CylinderMesh:
 
 ## 머리는 body에, 목의 마디와 멀리 보이는 몸은 따로 둔다
 func _model() -> void:
-	_part(_cube(Vector3(1.7, 0.95, 2.1)), SCALE.lightened(0.08), Vector3(0, 0.15, 0.2), body)
-	_part(_cube(Vector3(1.25, 0.6, 1.1)), SCALE.lightened(0.2), Vector3(0, 0.05, 1.5), body)
+	_part(_cube(Vector3(1.7, 0.95, 2.1)), SCALE.lightened(0.16), Vector3(0, 0.15, 0.2), body)
+	_part(_cube(Vector3(1.25, 0.6, 1.1)), SCALE.lightened(0.3), Vector3(0, 0.05, 1.5), body)
 	_part(_cube(Vector3(1.3, 0.3, 0.5)), SCALE.darkened(0.2), Vector3(0, 0.72, 0.5), body)
+	# 이마의 빛나는 비늘: 급소
+	_part(_cube(Vector3(0.5, 0.34, 0.62)), HOT, Vector3(0, 0.78, 0.92), body, 2.6)
 	_jaw = Node3D.new()
 	_jaw.position = Vector3(0, -0.35, -0.3)
 	body.add_child(_jaw)
@@ -191,9 +216,9 @@ func _model() -> void:
 		link.top_level = true
 		add_child(link)
 		var wide := lerpf(1.35, 0.78, float(i) / SEGMENTS)
-		_part(_drum(wide, wide * 0.94, 1.25), SCALE if i % 2 == 0 else SCALE.darkened(0.1), Vector3.ZERO, link)
-		_part(_cube(Vector3(wide * 1.15, 1.1, 0.3)), BELLY, Vector3(0, 0, wide * 0.86), link)
-		_part(_cube(Vector3(0.14, 0.95, 0.85)), FIN, Vector3(0, 0.1, -wide - 0.2), link).rotation_degrees.x = 18.0
+		_part(_drum(wide, wide * 0.94, 1.25), DULL.lightened(0.05) if i % 2 == 0 else DULL, Vector3.ZERO, link)
+		_part(_cube(Vector3(wide * 1.15, 1.1, 0.3)), BELLY.darkened(0.5), Vector3(0, 0, wide * 0.86), link)
+		_part(_cube(Vector3(0.14, 0.95, 0.85)), FIN.darkened(0.45), Vector3(0, 0.1, -wide - 0.2), link).rotation_degrees.x = 18.0
 		_links.append(link)
 	# 바다 위로 드러난 몸통의 고리 둘
 	for i in 2:
@@ -202,9 +227,9 @@ func _model() -> void:
 		add_child(coil)
 		for k in 7:
 			var turn := PI * (k + 0.5) / 7.0
-			var ring := _part(_drum(1.15, 1.15, 1.7), SCALE.darkened(0.06 * (k % 2)), Vector3(cos(turn) * 3.0, sin(turn) * 2.3 - 1.0, 0), coil)
+			var ring := _part(_drum(1.15, 1.15, 1.7), DULL.darkened(0.1 * (k % 2)), Vector3(cos(turn) * 3.0, sin(turn) * 2.3 - 1.0, 0), coil)
 			ring.rotation.z = turn
-			_part(_cube(Vector3(0.8, 0.9, 0.16)), FIN, Vector3(cos(turn) * 4.3, sin(turn) * 3.5 - 1.0, 0), coil).rotation.z = turn
+			_part(_cube(Vector3(0.8, 0.9, 0.16)), FIN.darkened(0.45), Vector3(cos(turn) * 4.3, sin(turn) * 3.5 - 1.0, 0), coil).rotation.z = turn
 		_coils.append(coil)
 
 
@@ -218,19 +243,22 @@ func _pose() -> void:
 	elif under > 0.0:
 		sunk = under / RISE
 	var lying := clampf(Shapes.flat_distance(position, anchor) / 3.0, 0.0, 1.0)
-	var high := 2.3 + 0.18 * sin(_clock * 2.0)
+	# 화면 아래쪽(남쪽)에서는 목을 낮춰 싸움을 가리지 않는다
+	var near := out.z > 0.5
+	# 머리는 맞는 자리 바로 위에 낮게 떠 있다. 높으면 때리는 곳과 보이는 곳이 어긋난다
+	var high := 1.35 + 0.14 * sin(_clock * 2.0)
 	if attack == Attack.WINDUP:
 		var part := clampf(attack_time / current.windup(), 0.0, 1.0)
-		high += 1.3 * part if current.spec["type"] in ["slam", "tide"] else 0.25 * part
+		high += (0.6 if near else 1.3) * part if current.spec["type"] in ["slam", "tide"] else 0.25 * part
 	high = lerpf(high, 0.75, lying) - sunk * 6.5
-	body.position = Vector3(0, high, 0) + (out * 0.9 * (1.0 - lying) + out * sunk * 2.0)
+	body.position = Vector3(0, high, 0) + out * sunk * 2.0
 	_jaw.rotation_degrees.x = 26.0 if attack != Attack.NONE and attack != Attack.RECOVER else 6.0 + 4.0 * sin(_clock * 1.7)
 	var shown := sunk < 0.98
 	body.visible = shown
 	# 목: 바다 속의 뿌리에서 위로 휘어 머리까지
 	var root := anchor + out * 6.5 + Vector3(0, -3.2 - sunk * 5.0, 0)
 	var head := position + body.position - (body.global_basis.z * 0.9 if body.is_inside_tree() else Vector3.ZERO)
-	var bow := anchor + out * 3.6 + Vector3(0, 6.4 - lying * 2.6 - sunk * 8.0, 0)
+	var bow := anchor + out * (4.4 if near else 3.6) + Vector3(0, (2.0 if near else 5.8) - lying * (0.6 if near else 2.4) - sunk * 8.0, 0)
 	var last := root
 	for i in SEGMENTS:
 		var t := float(i + 1) / SEGMENTS
@@ -246,5 +274,5 @@ func _pose() -> void:
 		last = at
 	for i in _coils.size():
 		var across := Vector3(-out.z, 0, out.x) * (1.0 if i == 0 else -1.0)
-		_coils[i].global_position = anchor + out * (8.0 + 2.5 * i) + across * (6.5 + i) + Vector3(0, -1.0 + 0.5 * sin(_clock * 1.3 + i * 2.0) - sunk * 3.0, 0)
+		_coils[i].global_position = anchor + out * (8.0 + 2.5 * i) + across * (6.5 + i) + Vector3(0, (-2.2 if near else -1.0) + 0.5 * sin(_clock * 1.3 + i * 2.0) - sunk * 3.0, 0)
 		_coils[i].global_rotation.y = Shapes.yaw(out) + 0.35 * (1 if i == 0 else -1)

@@ -45,7 +45,7 @@ func rows() -> int:
 
 ## 지도 전체의 길이
 func length() -> float:
-	return TOP + BOTTOM + STEP * (rows() - 1) if run.state.region != 3 else _tall()
+	return TOP + BOTTOM + STEP * (rows() - 1) if run.state.region != Regions.LAST else _tall()
 
 
 func _tall() -> float:
@@ -57,7 +57,7 @@ func _limit() -> float:
 
 
 func center_on(id: int) -> void:
-	if run.state.region == 3:
+	if run.state.region == Regions.LAST:
 		return
 	var row: int = run.state.map["nodes"][maxi(id, 0)]["row"]
 	aim = clampf(length() - BOTTOM - (row - 1) * STEP - _tall() * HERE, 0.0, _limit())
@@ -70,7 +70,7 @@ func move(by: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if run.state.region == 3:
+	if run.state.region == Regions.LAST:
 		return
 	var way := Input.get_axis(&"move_up", &"move_down")
 	if absf(way) < 0.2:
@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if run.state.region == 3:
+	if run.state.region == Regions.LAST:
 		return
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
@@ -156,7 +156,7 @@ func _draw() -> void:
 		var far := 0.25 + float(a % 5) * 0.09
 		var spot := Vector2(float(a % 1009) / 1009.0 * size.x, fposmod(float(a / 1009 % 997) / 997.0 * size.y - scroll * far, size.y))
 		draw_circle(spot, 0.7 + float(a % 3) * 0.3, Color(0.85, 0.88, 1.0, 0.18 + 0.25 * float(a % 7) / 7.0))
-	if run.state.region == 3:
+	if run.state.region == Regions.LAST:
 		_draw_outer()
 	else:
 		_draw_paths()

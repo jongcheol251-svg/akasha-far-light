@@ -2,7 +2,7 @@ class_name Voyage
 extends RefCounted
 ## 본편 '먼 빛' 10편. 탐사선에 돌아올 때 조건이 되면 한 편씩, 순서대로 나온다. 기획은 studio/design/story.md
 ## 대사는 모두 임시다. 인물의 소유자가 확인하기 전에는 확정이 아니다
-## when: runs(탐사를 마친 수), reached(가 본 지역 0~3), source(빛의 근원을 만남), wins(이긴 수)
+## when: runs(탐사를 마친 수), reached(가 본 지역 0~4), source(빛의 근원을 만남), wins(이긴 수)
 ## pages: [인물, 표정, 말]. 인물이 ""이면 이야기꾼의 글. 브린·로빈·플로레인은 합류했을 때만 말한다
 
 const LATE := ["bryn", "robin", "florain"]
@@ -29,14 +29,14 @@ const CHAPTERS := [
 		["baekha", "neutral", "예언을 지우려고 과거로 가겠다는 것이군요. 물에 비친 달을 베려는 셈이지요."],
 		["louis", "curious", "저 빛을 지나면 정말 과거로 갈 수 있을까요? 이론으로는… 아니, 아니에요. 먼저 확인할 게 있어요."],
 		["rubelia", "gentle_smile", "저도 그 답이 궁금해요. 그래도 제 고향부터 지킬게요. 오닉스, 페블스, 앞장서 주렴."]]},
-	{"name": "막힌 하늘길", "when": {"reached": 2}, "last": "길을 뚫는다", "pages": [
+	{"name": "막힌 하늘길", "when": {"reached": 3}, "last": "길을 뚫는다", "pages": [
 		["baekha", "neutral", "아키츠는 제가 어릴 때 지낸 곳입니다. 부양석이 나오기 전에는 별을 보는 것 말고 할 일이 없는 동네였지요."],
 		["sirius", "neutral", "블러드팩 컴퍼니의 계약서를 입수했습니다. 의뢰인은 트라이퀘트러 순수 교단. 내용은 '외우주로 가는 길을 막을 것'입니다."],
 		["boden", "broadcast_grin", "보십쇼, 용병들이 지키는 건 광산이 아니라 하늘길이었습니다! 배가 뜨는 방향마다 서 있었거든요. 광명회가 빛을 독차지하려는 겁니다!"],
 		["lisha", "happy", "마지막 말만 빼면 맞는 것 같아요! 그런데 교단은 왜 길을 막을까요? 좋은 빛이면 같이 보면 되잖아요."],
 		["baekha", "sly_smile", "붙잡는 사람이 곁에 있으면 돌아가기 어렵지요. 그러니 길부터 막는 겁니다. 후후…. 우리는 붙잡는 쪽이 되겠군요."],
 		["louis", "concerned", "빛도 커졌어요. 잴 때마다 달랐는데, 커졌다는 것만은 이제 확실해요."]]},
-	{"name": "끊기는 목소리", "when": {"reached": 3}, "last": "귀를 기울인다", "pages": [
+	{"name": "끊기는 목소리", "when": {"reached": 4}, "last": "귀를 기울인다", "pages": [
 		["", "", "외우주에 가까워지자 통신에 잡음이 섞이기 시작했습니다. 빛이 밝아질수록 목소리는 멀어집니다."],
 		["louis", "concerned", "반전 물질이 되돌아갈 때 나오는 전자기 펄스예요. 이만한 양이면… 저 안에서 무언가가 계속 반전 물질로 바뀌고 있다는 뜻이에요."],
 		["rubelia", "neutral", "교단 사람들은 반전 세계로 돌아가면 구원받는다고 믿어요. 저 빛이 그 문이라고 생각하겠죠."],
@@ -115,7 +115,7 @@ static func ready(save: Save) -> bool:
 	var now := {"runs": int(save.data["stats"]["runs"]), "wins": int(save.data["stats"]["wins"]), "reached": int(save.data["voyage"]["reached"]), "source": int(save.data["voyage"]["source"])}
 	# 이 기능이 생기기 전에 이긴 기록
 	if now["wins"] > 0:
-		now["reached"] = 3
+		now["reached"] = Regions.LAST
 		now["source"] = 1
 	var when: Dictionary = CHAPTERS[seen(save)]["when"]
 	for key: String in when:

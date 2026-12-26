@@ -417,7 +417,7 @@ func _t_attacks() -> void:
 				game.input.held[&"guard"] = true
 			game.input.cursor_override = Vector3(0, 0, 9)
 			var unblockable: bool = spec.get("unblockable", false)
-			_secs(3.0 if unblockable else 1.5)
+			_secs(3.0 if unblockable else 2.0)
 			if guard and not unblockable:
 				_check(lisha.hp == 100.0 and game.stats["blocked"] > 0.0, "%s: 막을 수 있음" % type)
 			else:
@@ -679,25 +679,25 @@ func _t_regions() -> void:
 		var picker := RandomNumberGenerator.new()
 		picker.seed = seed_value
 		var log := await _play_through(picker)
-		var shops := [0, 0, 0, 0]
+		var shops := [0, 0, 0, 0, 0]
 		for item: Dictionary in log:
 			kinds[item["kind"]] = kinds.get(item["kind"], 0) + 1
 			if item["kind"] == "shop":
 				shops[item["region"]] += 1
 			if item["kind"] == "boss":
 				numbers.append(item["number"])
-		_check(numbers.slice(0, 3) == [14, 24, 36], "보스 번호 14, 24, 36: %s" % str(numbers))
-		_check(shops.slice(0, 3).min() >= 1, "지역마다 상점을 한 번은 만남: %s" % str(shops))
-		_check(kinds.get("rest", 0) == 3 and kinds["empty"] == 2, "휴식 3, 빈 방 2: %s" % kinds)
+		_check(numbers.slice(0, 4) == [14, 24, 32, 44], "보스 번호 14, 24, 32, 44: %s" % str(numbers))
+		_check(shops.slice(0, Regions.LAST).min() >= 1, "지역마다 상점을 한 번은 만남: %s" % str(shops))
+		_check(kinds.get("rest", 0) == 4 and kinds["empty"] == 3, "휴식 4, 빈 방 3: %s" % kinds)
 		_check(run.over and game.won, "빛의 근원까지")
 
 
 func _t_outer() -> void:
 	for seed_value in 6:
 		await _start(seed_value + 1)
-		run._open_region(3)
+		run._open_region(Regions.LAST)
 		run.enter(run._spec("hub", 1))
-		_check(run.state.number == 37 and run.doors.size() == 5, "중앙 구역에서 통로 5개")
+		_check(run.state.number == 45 and run.doors.size() == 5, "중앙 구역에서 통로 5개")
 		_check(run.state.tunnels["mids"].size() == 2, "중간 보스 통로 2개")
 		var first := true
 		while not run.state.tunnels["found"] and run.state.tunnels["done"].size() < 5:
@@ -730,7 +730,7 @@ func _t_special() -> void:
 	_check(run.doors[0].enabled and run.chest.is_empty(), "끝나면 문이 다시 열림")
 	var hp := game.lisha.hp
 	_props("link")[0].use()
-	_near(game.lisha.hp, hp - 21.0, "연결 지대 비용 20 + 1")
+	_near(game.lisha.hp, hp - 11.0, "연결 지대 비용 10 + 1")
 	_check(run.state.room["kind"] == "link" and run.doors.map(func(d: Prop) -> String: return d.label) == labels, "연결 지대의 문은 원래 갈림길과 같음")
 	_props("far")[0].use()
 	_check(run.state.mods.of_source("relic").any(func(e: Dictionary) -> bool: return e["data"]["line"] == "far"), "먼 빛 유물")
@@ -844,9 +844,9 @@ func _t_companions() -> void:
 	run.state.debt = 500
 	run._settle_debt()
 	_check(run.state.debt == 0 and run.state.credits == 0, "담보도 없으면 가진 크레딧만")
-	run.state.region = 3
+	run.state.region = Regions.LAST
 	_check(not run.can_borrow(), "갚을 보스가 없으면 외상 없음")
-	run.state.region = 2
+	run.state.region = Regions.LAST - 1
 	run.state.room = run._spec("rest", 14)
 	_check(not run.can_borrow(), "마지막 휴식 구역도 외상 없음")
 	# 처음 만난 상점에서는 시리우스가 외상부터 설명하고, 그 뒤에는 단추로 다시 듣는다
@@ -876,13 +876,13 @@ func _t_companions() -> void:
 	_check(ui.asked.size() == before + 1 and ui.asked[-1]["title"] == "시리우스 상점", "두 번째부터는 바로 상점")
 	ui.asked[-1]["reroll"].call()
 	_check(ui.asked[-1]["body"] == Texts.LOAN[0] and ui.asked[-1]["who"] == "sirius", "설명을 첫 쪽부터 다시 듣기")
-	for item: Array in [[0, "shop", 0], [0, "rest", 1], [1, "shop", 1], [1, "rest", 2]]:
+	for item: Array in [[0, "shop", 0], [0, "rest", 1], [1, "shop", 1], [1, "rest", 2], [2, "shop", 2], [2, "rest", 3]]:
 		run.state.region = item[0]
 		run.state.room = run._spec(item[1], 5)
 		_check(run._due_region() == item[2] and run.due_name(item[2]) == ("이 지역" if item[1] == "shop" else "다음 지역"), "외상을 갚는 때: %s" % str(item))
-	run.state.region = 2
+	run.state.region = 3
 	run.state.room = run._spec("shop", 5)
-	_check(run._due_region() == 2, "아키츠의 외상은 아키츠 보스 뒤")
+	_check(run._due_region() == 3, "아키츠의 외상은 아키츠 보스 뒤")
 	# 한 판에 오르는 호감도의 한도
 	for i in 5:
 		Companions.deed(save, run.state, "sirius")
@@ -1108,6 +1108,21 @@ func _t_save() -> void:
 	file.close()
 	again = _save("s")
 	_check(again.read() and again.locked and not again.write(), "더 새로운 버전은 덮어쓰지 않음")
+	# 무툴루스가 없던 저장: 아키츠는 여전히 아키츠, 외우주는 여전히 외우주
+	old = {"version": 1, "money": {"shard": 7}, "totals": {"boss1": 9, "boss2": 5, "boss3": 2}, "seen": {"region_1": true, "region_2": true},
+			"voyage": {"reached": 3}, "boss_first": {"lisha:2:4": true, "lisha:1:4": true}, "works": {"fountain_3": true},
+			"run": {"region": 2, "number": 30, "room": {"kind": "fight", "region": 2, "number": 30}, "exits": [{"kind": "boss", "region": 2, "number": 31}, {"kind": "hub", "region": 3, "number": 37}]}}
+	for time in 2:
+		file = FileAccess.open(save.path, FileAccess.WRITE)
+		file.store_string(JSON.stringify(JSON.from_native(old if time == 0 else again.data)))
+		file.close()
+		again = _save("s")
+		_check(again.read() and not again.locked, "옛 저장 읽기")
+		var d := again.data
+		_check(d["totals"]["boss1"] == 9 and d["totals"]["boss3"] == 5 and d["totals"]["boss4"] == 2 and d["totals"].get("boss2", 0) == 0, "보스 기록이 밀림: %s" % str(d["totals"]))
+		_check(d["seen"].has("region_1") and d["seen"].has("region_3") and not d["seen"].has("region_2") and d["voyage"]["reached"] == 4, "본 지역과 간 곳")
+		_check(d["boss_first"].has("lisha:3:4") and d["boss_first"].has("lisha:1:4") and not d["boss_first"].has("lisha:2:4") and d["works"].has("fountain_4"), "보스 첫 격파와 치료 장치")
+		_check(d["run"]["region"] == 3 and d["run"]["number"] == 38 and d["run"]["room"]["number"] == 38 and d["run"]["exits"][1]["region"] == 4 and d["run"]["exits"][1]["number"] == 45, "하던 탐사도 같은 곳: %s" % str(d["run"]))
 
 
 func _t_resume() -> void:
@@ -1145,7 +1160,7 @@ func _t_ends() -> void:
 	await _start(2, null, _save("win"))
 	results.clear()
 	run.run_over.connect(func(won: bool) -> void: results.append(won))
-	run._open_region(3)
+	run._open_region(Regions.LAST)
 	run.enter(run._spec("boss", 5))
 	await _finish_fight()
 	_secs(1.2)
@@ -1256,6 +1271,18 @@ func _t_app() -> void:
 	_press(&"relic_list")
 	await process_frame
 	_check(app.screens.current == null and not app.game.frozen, "I로 닫음")
+	_key(KEY_C)
+	await process_frame
+	_check(app.screens.current is StatScreen and app.game.frozen, "C: 능력치")
+	_key(KEY_I)
+	await process_frame
+	_check(app.screens.current is ModsScreen, "능력치에서 I: 가진 것")
+	_key(KEY_C)
+	await process_frame
+	_check(app.screens.current is StatScreen, "가진 것에서 C: 능력치")
+	_key(KEY_C)
+	await process_frame
+	_check(app.screens.current == null and not app.game.frozen, "C로 닫음")
 	for code: Key in [KEY_TAB, KEY_M]:
 		_key(code)
 		await process_frame

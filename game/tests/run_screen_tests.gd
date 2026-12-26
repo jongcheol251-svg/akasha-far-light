@@ -19,6 +19,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	await _cards()
+	await _stats()
 	await _map()
 	await _banners()
 	await _debug()
@@ -113,6 +114,34 @@ func _plain(text: String) -> String:
 	return text.replace("\u2060", "").replace(" ", "")
 
 
+# --- 능력치 ---
+
+func _stats() -> void:
+	# 데이터에 있는 수치에는 모두 화면에 보일 이름이 있다. 다른 화면이 이미 보여 주는 것과 안에서만 쓰는 것은 뺀다
+	var named := 0
+	for file: String in DirAccess.get_files_at("res://scripts/data"):
+		if not file.ends_with(".gd"):
+			continue
+		var text := FileAccess.get_file_as_string("res://scripts/data/" + file)
+		for hit in RegEx.create_from_string('"stat": "([a-z_]+)"').search_all(text):
+			named += 1
+			_check(StatScreen.NAMES.has(hit.get_string(1)), "%s의 화면 이름" % hit.get_string(1))
+	_check(named > 100, "수치 %d개를 확인" % named)
+	for hero: String in Heroes.ALL:
+		await _open(hero)
+		var mods := app.game.mods
+		mods.attach_data("relic", "zz_a", {"name": "시험 하나", "line": "ember", "stats": [{"stat": "damage", "add": 0.2}, {"stat": "max_hp", "flat": 25.0}, {"stat": "crit", "flat": 0.15}]})
+		mods.attach_data("upgrade", "zz_b", {"name": "시험 둘", "stats": [{"stat": "attack_damage", "add": 0.3}, {"stat": "damage_taken", "mul": 0.8}, {"stat": "q_damage", "add": 0.5, "when": {"back": true}}], "desc": "등 뒤에서만"})
+		app.screens.open(StatScreen.new())
+		await process_frame
+		var said := "\n".join(app.screens.current.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+		_check(said.contains("+50%") and said.contains("+20%") and said.contains("-20%") and said.contains("+25") and said.contains("15%"), "%s: 더한 수치가 보임" % hero)
+		_check(said.contains("시험 하나") and said.contains("시험 둘") and said.contains("등 뒤에서만"), "%s: 어디서 얻었는지 보임" % hero)
+		_check(not said.contains("{") and not said.contains("%d") and not said.contains("이(가)"), "%s: 빈칸이 남지 않음" % hero)
+		app.screens.close()
+		await _shut()
+
+
 # --- 지도 ---
 
 func _map() -> void:
@@ -163,7 +192,7 @@ func _map() -> void:
 	Input.action_release(&"move_up")
 	_check(view.aim < view._limit() - 50.0, "키로 위로")
 	app.screens.close()
-	app.run._open_region(3)
+	app.run._open_region(Regions.LAST)
 	app.run.enter(app.run._spec("hub", 1))
 	app.screens.open(MapScreen.new())
 	for i in 5:

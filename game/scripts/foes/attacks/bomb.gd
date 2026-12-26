@@ -28,7 +28,7 @@ func _throw() -> void:
 		var tags: Array[String] = ["melee", "bomb"]
 		if spec.get("unblockable", true):
 			tags.append("unblockable")
-		var zone := {"radius": spec["radius"], "damage": spec["damage"], "delay": maxf(spec.get("fuse", 0.8), FUSE_MIN if spec.get("unblockable", true) else 0.0), "lisha": true,
+		var zone := {"radius": spec["radius"], "damage": spec["damage"], "delay": fuse(), "warn": fuse(), "lisha": true,
 			"tags": tags, "color": color(1.0), "attacker": foe}
 		if spec.has("pool"):
 			var pool: Dictionary = spec["pool"].duplicate()

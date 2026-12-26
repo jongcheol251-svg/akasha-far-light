@@ -105,7 +105,7 @@ func _help(power: float) -> void:
 	else:
 		var at := target.position
 		friend.global_position = Shapes.clamp_room(at - friend.facing * (target.radius + 0.6), 0.4)
-		game.feedback.area(at, 2.0, Color(0.95, 0.7, 0.4, 0.7))
+		game.feedback.bloom("briar", at, 2.0, Color(0.9, 0.62, 0.36), [360.0])
 		for enemy in blast(at, 2.0, 12.0 * strong, "heavy", ["attack", "light"]):
 			if not enemy.dead:
 				Status.add(game, enemy, "rupture", 0.6)
@@ -126,6 +126,10 @@ func guard_look() -> Array:
 func _blocked(hit: Combat.Hit) -> void:
 	var reach := 3.2
 	game.feedback.slash(position, facing, 3, reach, 200.0, tone())
+	if spirit == "onyx":
+		game.feedback.bloom("splash", position + facing * 1.2, reach * 0.8, Color(0.4, 0.8, 1.0))
+	else:
+		game.feedback.bloom("briar", position, reach, Color(0.9, 0.62, 0.36), [200.0], 0.5, facing)
 	var struck := blast(position, reach, _m("counter_damage", COUNTER), "slash", ["magic"])
 	if spirit == "onyx":
 		# 물 방벽: 주변의 적을 적시고 밀어낸다
@@ -185,12 +189,12 @@ func _landed(_blocker: Enemy) -> void:
 func _greet(at: Vector3) -> void:
 	var strong := (1.0 + bond * 0.005) * _m("spirit_damage", 1.0)
 	if spirit == "onyx":
-		game.feedback.area(at, 2.8, Color(0.4, 0.8, 1.0, 0.8))
+		game.feedback.bloom("splash", at, 2.8, Color(0.4, 0.8, 1.0))
 		for enemy in blast(at, 2.8, 11.0 * strong, "slash", ["q", "throw"]):
 			if not enemy.dead:
 				Status.soak(enemy)
 	else:
-		game.feedback.area(at, 2.4, Color(0.95, 0.7, 0.4, 0.8))
+		game.feedback.bloom("briar", at, 2.4, Color(0.9, 0.62, 0.36), [360.0])
 		for enemy in blast(at, 2.4, 14.0 * strong, "heavy", ["q", "throw"]):
 			if not enemy.dead:
 				Status.add(game, enemy, "rupture", 1.0)
@@ -240,6 +244,9 @@ func _fire_e() -> void:
 	var reach := _m("e_radius", E_RADIUS)
 	game.sfx.play("shock")
 	game.feedback.shockwave(position, reach, tone())
+	# 합동 공격: 물기둥과 바위가 함께 솟는다
+	game.feedback.bloom("briar", position, reach * 0.9, Color(0.9, 0.62, 0.36), [360.0], 0.6)
+	game.feedback.bloom("splash", position, reach, Color(0.4, 0.8, 1.0), [], 0.65)
 	game.feedback.shake(0.35, 0.35)
 	for title: String in _pets:
 		(_pets[title] as Pet).strike = 0.5

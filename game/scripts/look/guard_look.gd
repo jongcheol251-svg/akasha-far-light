@@ -9,7 +9,7 @@ const FALL := 0.12
 const FLASH := 0.24
 ## 막아 냈을 때 튀는 조각의 색
 const CHIPS := {
-	"lisha": Color(1.0, 0.85, 0.5), "boden": Color(0.8, 0.8, 0.85), "sirius": Color(1.0, 0.8, 0.35), "bryn": Color(0.45, 0.8, 0.35),
+	"lisha": Color(1.0, 0.85, 0.5), "boden": Color(0.8, 0.8, 0.85), "sirius": Color(1.0, 0.8, 0.35), "bryn": Color(0.3, 0.24, 0.34),
 	"baekha": Color(0.6, 0.95, 1.0), "onyx": Color(0.45, 0.8, 1.0), "pebbles": Color(0.8, 0.58, 0.34), "louis": Color(0.5, 0.95, 1.0),
 	"robin": Color(0.6, 0.95, 0.95), "florain": Color(1.0, 0.95, 0.85),
 }
@@ -163,8 +163,8 @@ func _mosaic(half: float) -> void:
 ## 브린: 땅에서 솟아 몸을 감싸는 가시덩굴. 두 방향으로 감겨 그물처럼 얽힌다
 func _briar(_half: float) -> void:
 	const U := 0.1
-	const DARK := Color(0.16, 0.36, 0.17)
-	const LEAF := Color(0.34, 0.66, 0.28)
+	const DARK := Color(0.07, 0.05, 0.09)
+	const LEAF := Color(0.3, 0.23, 0.36)
 	for n in 8:
 		var way_round := 1.0 if n % 2 else -1.0
 		var start := TAU * n / 8.0 + _rng.randf() * 0.2
@@ -180,8 +180,8 @@ func _briar(_half: float) -> void:
 			_dot(at + Vector3(0, U * 0.6, 0), U * (0.95 - 0.4 * t), LEAF, order, 0.012, n + t * 4.0, 0.2)
 			# 바깥을 향한 가시
 			if k % 5 == 2:
-				_dot(at + _way(a) * 0.11, 0.075, Color(0.72, 0.62, 0.34), order, 0.012, n + t * 4.0)
-				_dot(at + _way(a) * 0.19 + Vector3(0, 0.02, 0), 0.05, Color(1.0, 0.94, 0.7), order, 0.012, n + t * 4.0)
+				_dot(at + _way(a) * 0.11, 0.075, Color(0.5, 0.42, 0.52), order, 0.012, n + t * 4.0)
+				_dot(at + _way(a) * 0.19 + Vector3(0, 0.02, 0), 0.05, Color(0.9, 0.2, 0.32), order, 0.012, n + t * 4.0)
 			if k % 9 == 6:
 				_dot(at + _way(a + 0.12) * 0.05 + Vector3(0, 0.08, 0), 0.12, LEAF.lightened(0.2), order, 0.03, n * 2.0)
 		# 끝에 맺힌 열매

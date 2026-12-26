@@ -72,6 +72,13 @@ func _landed(_blocker: Enemy) -> void:
 	game.shield.catch_shield()
 
 
+## 방패 돌진: 일곱 빛깔의 띠를 끌고 가 방패로 들이받는다
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	game.feedback.ribbons(from, to, width)
+	game.feedback.slash(to, Shapes.flat_dir(from, to, facing), 3, 2.0, 220.0, tone())
+	game.feedback.puff(to, 1.4, Color(1.0, 0.85, 0.95))
+
+
 # 방패 불러들이기는 지금 동작을 끊지 않는 명령이다
 func _guard_command() -> bool:
 	if game.shield.in_hand():
@@ -161,6 +168,8 @@ func _end_e() -> void:
 	game.sfx.play("shock")
 	game.feedback.shake(Balance.FEEDBACK["shock"]["shake"], Balance.FEEDBACK["shock"]["shake_time"])
 	game.feedback.shockwave(position, reach)
+	for i in 4:
+		game.feedback.bloom("splash", position, reach * (0.5 + 0.14 * i), Color.from_hsv(0.02 + 0.22 * i, 0.65, 1.0), [], 0.55 + 0.05 * i)
 	hitstop = Balance.FEEDBACK["shock"]["hitstop"]
 	for enemy: Enemy in game.enemies.duplicate():
 		if Shapes.flat_distance(position, enemy.position) <= reach + enemy.radius:

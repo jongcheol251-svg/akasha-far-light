@@ -10,8 +10,7 @@ var _spin: float = 0.0
 
 func build() -> void:
 	var reach: float = spec["range"] + Balance.LISHA_RADIUS
-	add_mark(Shapes.sector(reach, 360.0, color(0.18)))
-	add_mark(Shapes.sector(reach, 360.0, color(0.5))).position.y = 0.05
+	add_area(reach, 360.0)
 
 
 func place_marks(progress: float) -> void:

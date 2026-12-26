@@ -348,6 +348,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"relic_list"):
 		get_viewport().set_input_as_handled()
 		screens.open(ModsScreen.new())
+	elif event.is_action_pressed(&"stats"):
+		get_viewport().set_input_as_handled()
+		screens.open(StatScreen.new())
 	elif event.is_action_pressed(&"map"):
 		get_viewport().set_input_as_handled()
 		screens.open(MapScreen.new())

@@ -347,20 +347,6 @@ func _islets() -> void:
 
 # --- 빛 ---
 
-func _shafts() -> void:
-	for i in 6:
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://scripts/look/shaft.gdshader")
-		m.set_shader_parameter("shift", i * 1.7)
-		m.set_shader_parameter("power", 0.17 if i < 4 else 0.1)
-		var quad := QuadMesh.new()
-		quad.size = Vector2(_rng.randf_range(4.0, 7.0), 20.0)
-		var node := Shapes.instance(quad, m, Vector3((i - 2.5) * _floor.half.x * 0.62, 5.5, -_floor.half.y - 6.5 + (i % 2) * 3.0))
-		node.rotation_degrees = Vector3(0, 0, -24)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-
-
 ## 물에서 떠오르는 빛알갱이
 func _motes() -> void:
 	_sparks(GLOW, 1.6, 46, Vector3(0, SEA, -_floor.half.y - 5.0), Vector3(_floor.half.x + 8.0, 0.1, 4.0), 0.6)

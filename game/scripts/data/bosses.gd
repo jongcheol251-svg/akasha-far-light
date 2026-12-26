@@ -97,6 +97,42 @@ const ALL := {
 			# 두 머리가 서로를 향해 물줄기를 뿜어 방을 가른다
 			{"type": "link", "start": 20.0, "windup": 1.0, "active": 2.4, "recovery": 0.9, "interval": 8.0, "reach": 14.0, "most": 1, "width": 0.35, "tone": Color(0.4, 0.9, 1.0), "again": 0.9, "damage": 10.0}]}, # 자체
 
+	# 묘목을 심어 스스로를 돌본다. 묘목이 다 자라기 전에 베어야 한다
+	"elder_treant": {"title": "숲을 떠나지 않은 오래된 파수목", "name": "파수목", "hp": 2900.0, "speed": 1.5, "radius": 1.3, "keep": 3.0, "rest": 0.8, "height": 3.6, "turn": 120.0,
+		"color": Color(0.38, 0.27, 0.18), "shape": "cylinder", "tags": [],
+		"parts": [{"s": "sphere", "size": Vector3(1.5, 0, 0), "at": Vector3(0, 3.8, 0), "c": Color(0.3, 0.55, 0.22)}],
+		"attacks": [{"type": "slam", "start": 7.5, "windup": 0.9, "active": 0.2, "recovery": 1.6, "interval": 4.0, "length": 7.5, "width": 1.3, "daze": 1.4, "damage": 19.0}, # 자체
+			# 뿌리가 세 갈래로 줄지어 솟는다
+			{"type": "march", "start": 15.0, "min": 3.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 5.0, "count": 8, "gap": 1.7, "step": 0.13, "radius": 1.0, "arms": 3, "spread": 34.0, "damage": 14.0, "plume": Color(0.5, 0.36, 0.2, 0.9)}, # 자체
+			{"type": "fan", "start": 3.6, "windup": 0.85, "active": 0.15, "recovery": 1.1, "interval": 4.5, "range": 4.0, "angle": 360.0, "damage": 15.0, "unblockable": true}, # 자체
+			# 통나무를 던져 세운다. 내리찍다 부딪히면 비틀거린다
+			{"type": "raise", "start": 18.0, "windup": 0.8, "active": 0.1, "recovery": 0.7, "interval": 10.0, "count": 3, "scatter": 6.5, "radius": 1.5, "fuse": 1.0, "size": 0.85, "damage": 13.0}, # 자체
+			{"type": "summon", "start": 20.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 15.0, "kinds": {"sapling": 2}, "alive_max": 1}, # 자체
+			# 방을 가로지르는 큰 뿌리
+			{"type": "lanes", "start": 20.0, "windup": 1.1, "active": 0.2, "recovery": 1.3, "interval": 12.0, "width": 0.9, "step": 4.4, "count": 2, "beat": 1.5, "damage": 14.0, "unblockable": true}, # 자체
+			# 덩굴에 맞으면 끌려가고 곧바로 팔이 온다
+			{"type": "shot", "start": 13.0, "min": 4.0, "windup": 0.9, "active": 0.1, "recovery": 0.4, "interval": 7.0, "count": 3, "spread": 36.0, "speed": 15.0, "size": 0.32, "range": 13.0, "aim": 11.0, "reel": 5.0, "damage": 9.0, "then": 7}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.7, "active": 0.15, "recovery": 1.1, "interval": 0.5, "range": 4.2, "angle": 150.0, "damage": 16.0}, # 자체
+			# 가시 열매
+			{"type": "bomb", "start": 18.0, "windup": 0.8, "active": 0.2, "recovery": 0.9, "interval": 7.0, "count": 5, "scatter": 5.0, "radius": 1.6, "fuse": 1.0, "damage": 13.0}], # 자체
+		"open": [0, 1, 2, 3], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4, 6], "summon": {"sapling": 2}, "around": true}, {"at": 0.33, "attacks": [0, 1, 2, 3, 4, 5, 6, 8], "summon": {"mandrake": 2}, "around": true, "speed_mul": 1.2}]},
+	# 낙인과 빛의 심판으로 방을 가른다
+	"grand_inquisitor": {"title": "숲을 태우러 온 황제교의 대심문관", "name": "대심문관", "hp": 2800.0, "speed": 3.0, "radius": 0.85, "keep": 5.0, "rest": 0.9, "height": 2.6,
+		"color": Color(0.9, 0.86, 0.74), "shape": "capsule", "tags": [],
+		"parts": [{"s": "ring", "size": Vector3(0.9, 0, 0), "at": Vector3(0, 3.0, 0), "c": Color(1.0, 0.8, 0.3)},
+			{"s": "box", "size": Vector3(0.12, 3.0, 0.12), "at": Vector3(1.0, 1.5, 0.3), "c": Color(0.95, 0.8, 0.35)}],
+		"attacks": [{"type": "brand", "start": 18.0, "windup": 1.1, "active": 0.2, "recovery": 1.0, "interval": 6.0, "radius": 1.9, "count": 3, "gap": 1.5, "step": 0.16, "arm": 0.8, "damage": 15.0}, # 자체
+			{"type": "shot", "start": 15.0, "windup": 0.75, "active": 0.6, "recovery": 0.8, "interval": 3.5, "count": 3, "spread": 50.0, "volley": 2, "speed": 9.0, "damage": 10.0}, # 자체
+			{"type": "fan", "start": 3.4, "windup": 0.7, "active": 0.15, "recovery": 0.25, "interval": 2.5, "range": 3.8, "angle": 130.0, "damage": 13.0, "then": 3}, # 자체
+			{"type": "march", "chained": true, "windup": 0.6, "active": 0.1, "recovery": 1.1, "interval": 0.5, "count": 7, "gap": 1.6, "step": 0.11, "radius": 0.95, "damage": 13.0, "plume": Color(1.0, 0.78, 0.35, 0.9)}, # 자체
+			{"type": "blink", "start": 4.5, "windup": 0.5, "active": 0.1, "recovery": 0.4, "interval": 7.0, "distance": 7.0}, # 자체
+			# 방 전체를 태운다. 밝은 원 안에 선다
+			{"type": "safe", "start": 20.0, "windup": 1.7, "active": 0.2, "recovery": 1.4, "interval": 14.0, "count": 2, "radius": 1.9, "damage": 18.0, "unblockable": true}, # 자체
+			# 도는 십자 빛
+			{"type": "beam", "start": 15.0, "windup": 1.0, "active": 2.8, "recovery": 1.4, "interval": 11.0, "length": 16.0, "width": 0.35, "arms": 4, "sweep": -40.0, "again": 0.9, "damage": 14.0, "unblockable": true}, # 자체
+			{"type": "bomb", "start": 16.0, "windup": 0.8, "active": 0.2, "recovery": 0.9, "interval": 7.0, "count": 4, "scatter": 4.5, "radius": 1.6, "fuse": 1.0, "damage": 12.0, "pool": {"radius": 1.5, "time": 2.6, "interval": 0.5, "damage": 3.0}}], # 자체
+		"open": [0, 1, 2, 4], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 4, 5, 7], "summon": {"inquisitor": 1}}, {"at": 0.33, "attacks": [0, 1, 2, 4, 5, 6, 7], "summon": {"inquisitor": 2}, "around": true}]},
+
 	"pack_spear": {"title": "피 냄새를 쫓는 흡혈종 용병대", "name": "블러드팩 창잡이", "hp": 2000.0, "speed": 3.2, "radius": 0.8, "keep": 4.0, "rest": 1.1, "height": 2.2,
 		"color": Color(0.7, 0.55, 0.15), "shape": "capsule", "tags": [], "script": "res://scripts/foes/pack_mate.gd", "mate": "pack_axe",
 		"front": 0.2, "turn": 120.0, "open_recovery": true,

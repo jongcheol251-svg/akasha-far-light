@@ -15,6 +15,7 @@ func build() -> void:
 	head.add_theme_constant_override("separation", 18)
 	box.add_child(head)
 	add_label("가진 유물과 효과", 28, Chart.TITLE, head)
+	add_button("능력치 (C)", _open_stats, head)
 	add_button("지도 (M)", _open_map, head)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
@@ -80,6 +81,10 @@ func _add_lines(list: Container, entries: Array[Dictionary]) -> void:
 			add_label("%s:  %s" % [line["name"], line["about"]], 15, (line["color"] as Color).lightened(0.25), list).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
+func _open_stats() -> void:
+	screens.open(StatScreen.new())
+
+
 func _open_map() -> void:
 	screens.open(MapScreen.new())
 
@@ -89,6 +94,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"relic_list"):
 		get_viewport().set_input_as_handled()
 		close()
+	elif event.is_action_pressed(&"stats"):
+		get_viewport().set_input_as_handled()
+		_open_stats()
 	elif event.is_action_pressed(&"map"):
 		get_viewport().set_input_as_handled()
 		_open_map()

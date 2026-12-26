@@ -183,6 +183,11 @@ func excite(time: float) -> void:
 	_spur.visible = true
 
 
+## 지금 행동이 빨라진 배율. 예고의 최소 시간은 여기에 맞춰 늘어난다
+func rush() -> float:
+	return pace * (HYPE if hype > 0.0 else 1.0)
+
+
 ## 정예로 만든다: 체력과 같은 양의 방어구
 func make_elite() -> void:
 	elite = true

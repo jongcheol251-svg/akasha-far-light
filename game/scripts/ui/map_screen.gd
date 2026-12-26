@@ -47,7 +47,7 @@ func _describe(id: int) -> void:
 
 func _tell(id: int) -> void:
 	var state := run.state
-	if state.region == 3:
+	if state.region == Regions.LAST:
 		_title.text = "외우주"
 		_about.text = "항로 좌표를 찾았습니다. 중앙 구역에서 빛의 근원으로 갈 수 있습니다." if state.tunnels["found"] else "어느 한 통로의 끝에 항로 좌표가 있습니다. 좌표를 찾으면 빛의 근원으로 가는 길이 열립니다."
 		return

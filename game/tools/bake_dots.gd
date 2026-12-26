@@ -42,6 +42,10 @@ const LIST := [
 	["jelly", "make_jelly", [], FOE, 1.0, 0.95, 1.8], ["harpooner", "make_harpooner", [], FOE, 1.0, 1.75, 2.0],
 	["drummer", "make_drummer", [], FOE, 1.0, 1.15, 2.0], ["chakram", "make_chakram", [], FOE, 1.0, 1.0, 1.9],
 	["mirror", "make_mirror", [], FOE, 1.0, 1.15, 1.95], ["starfire", "make_starfire", [], FOE, 1.0, 1.05, 1.7], ["star_seed", "make_seed", [], FOE, 1.0, 0.75, 1.0],
+	["hornhare", "make_hornhare", [], FOE, 1.0, 0.75, 1.3], ["mandrake", "make_mandrake", [], FOE, 1.0, 0.85, 1.7], ["yateveo", "make_yateveo", [], FOE, 1.0, 1.35, 2.2],
+	["cockatrice", "make_cockatrice", [], FOE, 1.0, 1.35, 1.9], ["cockatrice_mid", "make_cockatrice", [], FOE, 1.5, 2.0, 2.8], ["inquisitor", "make_inquisitor", [], FOE, 1.0, 1.3, 2.3],
+	["griffin", "make_griffin", [], FOE, 1.0, 2.1, 2.2], ["griffin_mid", "make_griffin", [], FOE, 1.4, 2.9, 3.0], ["sapling", "make_sapling", [], FOE, 1.0, 0.75, 1.4],
+	["elder_treant", "make_treant", [], FOE, 1.0, 2.6, 4.7], ["grand_inquisitor", "make_grand_inquisitor", [], FOE, 1.0, 1.7, 3.6],
 	["raider_red", "make_raider", [0], FOE, 1.0, 2.6, 3.2], ["raider_blue", "make_raider", [1], FOE, 1.0, 2.2, 3.4], ["raider_green", "make_raider", [2], FOE, 1.0, 1.9, 3.2],
 ]
 

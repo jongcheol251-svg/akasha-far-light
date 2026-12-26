@@ -1,11 +1,12 @@
 class_name Goals
 extends RefCounted
-## 목표 20개. count는 진행도를 재는 이름(progress), need에 닿으면 보상을 한 번 받는다
+## 목표 21개. count는 진행도를 재는 이름(progress), need에 닿으면 보상을 한 번 받는다
 
 const ALL := {
 	"first_city": {"name": "도시 탈출", "desc": "스타폴 시티의 보스를 쓰러뜨리세요.", "count": "boss0", "need": 1, "reward": {"shard": 50}},
 	"first_sea": {"name": "바다 건너", "desc": "오숀의 보스를 쓰러뜨리세요.", "count": "boss1", "need": 1, "reward": {"card": 3}},
-	"first_town": {"name": "아키츠 돌파", "desc": "아키츠의 보스를 쓰러뜨리세요.", "count": "boss2", "need": 1, "reward": {"beans": 2}},
+	"first_forest": {"name": "숲을 지나", "desc": "무툴루스의 보스를 쓰러뜨리세요.", "count": "boss2", "need": 1, "reward": {"card": 3}},
+	"first_town": {"name": "아키츠 돌파", "desc": "아키츠의 보스를 쓰러뜨리세요.", "count": "boss3", "need": 1, "reward": {"beans": 2}},
 	"first_light": {"name": "먼 빛에 닿다", "desc": "빛의 근원에 처음으로 도달하세요.", "count": "wins", "need": 1, "reward": {"antimatter": 2}},
 	"ten_lights": {"name": "익숙한 항로", "desc": "빛의 근원에 10번 도달하세요.", "count": "wins", "need": 10, "reward": {"fine_beans": 2}},
 	"all_forms_win": {"name": "모든 방패", "desc": "서로 다른 장비 형태 4가지로 각각 빛의 근원에 도달하세요.", "count": "forms_won", "need": 4, "reward": {"antimatter": 5}},
@@ -35,6 +36,8 @@ static func progress(save: Save, id: String) -> int:
 			return int(totals.get("boss1", 0))
 		"boss2":
 			return int(totals.get("boss2", 0))
+		"boss3":
+			return int(totals.get("boss3", 0))
 		"wins":
 			return int(save.data["stats"]["wins"])
 		"forms_won":

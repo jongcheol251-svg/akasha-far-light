@@ -16,5 +16,5 @@ func _sow() -> void:
 	for i in many:
 		var way := turn + TAU * i / many
 		var away: float = 0.9 if i == 0 else game.fight_rng.randf_range(2.2, spec.get("scatter", 4.0))
-		game.add_zone(Arena.clamp_walls(game.hero.position + Vector3(sin(way), 0, cos(way)) * away, 0.3), {"radius": spec["radius"], "damage": spec["damage"], "delay": maxf(spec.get("fuse", 1.2), FUSE_MIN), "warn": 1.0,
+		game.add_zone(Arena.clamp_walls(game.hero.position + Vector3(sin(way), 0, cos(way)) * away, 0.3), {"radius": spec["radius"], "damage": spec["damage"], "delay": fuse(), "warn": fuse(),
 			"near": spec.get("near", 1.3), "life": spec.get("life", 8.0), "lisha": true, "tags": ["melee", "bomb", "unblockable"], "color": color(1.0), "attacker": foe})

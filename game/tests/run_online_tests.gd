@@ -60,6 +60,9 @@ func _go() -> void:
 	else:
 		folder = "user://online_%d" % OS.get_process_id()
 		DirAccess.make_dir_recursive_absolute(folder)
+		# 예전에 멈춘 시험이 같은 번호로 남긴 파일을 이번 결과로 읽지 않게 비운다
+		for file in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(file))
 	Engine.max_fps = 400
 	Engine.physics_ticks_per_second = what.get("speed", 400)
 	var second := float(Engine.physics_ticks_per_second)
@@ -81,7 +84,7 @@ func _go() -> void:
 		await _host()
 	else:
 		await _guest()
-	_clean()
+	await _clean()
 	print("검사 %d개, 실패 %d개" % [checks, failures])
 	app.link.stop()
 	await create_timer(0.1).timeout

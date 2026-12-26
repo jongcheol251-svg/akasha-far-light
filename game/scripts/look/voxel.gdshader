@@ -49,6 +49,10 @@ void vertex() {
 	float gray = dot(t, vec3(0.3, 0.55, 0.15));
 	vec3 deep = max(mix(vec3(gray), t, 1.35), vec3(0.0));
 	paint = heat > 0.9 ? mix(t, vec3(1.0, 0.98, 0.92), 0.7) * power : heat > 0.6 ? mix(deep, t, 0.4) * power : heat > 0.3 ? deep * 0.62 : mix(deep * 0.26, vec3(0.07, 0.025, 0.16), 0.45);
+	// 아주 어두운 색(브린의 검은 덩굴): 속은 검고 가장자리만 잿빛으로 빛난다
+	if (max(t.r, max(t.g, t.b)) < 0.3) {
+		paint = heat > 0.9 ? vec3(0.86, 0.8, 0.9) : heat > 0.6 ? vec3(0.3, 0.24, 0.35) : heat > 0.3 ? vec3(0.07, 0.05, 0.09) : vec3(0.02, 0.012, 0.03);
+	}
 	side = MODEL_NORMAL_MATRIX * NORMAL;
 }
 

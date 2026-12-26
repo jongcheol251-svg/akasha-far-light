@@ -278,7 +278,7 @@ func _t_crowd() -> void:
 	_check(absi(stuns[0] - 60) <= 1 and absi(stuns[1] - ceili(60.0 / Party.SCALE[4]["poise"])) <= 1, "기절하는 시간 %s" % [stuns])
 	# 보스의 부하
 	for count: int in [1, 4]:
-		for region in 4:
+		for region in Regions.ALL.size():
 			await _start(["lisha", "robin", "louis", "bryn"].slice(0, count), "boss", 9)
 			run.state.region = region
 			for who in game.seats:

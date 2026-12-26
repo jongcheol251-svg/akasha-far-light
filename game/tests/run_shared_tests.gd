@@ -1,7 +1,7 @@
 extends SceneTree
 ## 함께하는 탐사의 계산이 어느 컴퓨터에서나 똑같은지 시험한다. 자동 플레이로 한 판을 하며 묶음을 모두 적어 두고,
 ## 다른 사람의 자리에서, 다른 설정으로 같은 묶음을 다시 넣어 판의 모습이 한 틱도 다르지 않은지 본다.
-## 실행: … --headless --fixed-fps 60 --path game --script res://tests/run_shared_tests.gd -- [시드] [모험가,모험가…] [틱 수]
+## 실행: … --headless --fixed-fps 60 --path game --script res://tests/run_shared_tests.gd -- [시드] [모험가,모험가…] [틱 수] [시작하는 지역 0~4]
 
 const BOT := preload("res://tests/online_bot.gd")
 const EVERY := 20
@@ -11,6 +11,7 @@ var failures: int = 0
 var game: Game
 var run: RunDirector
 var shared: SharedRun
+var first_region: int = 0
 
 
 class Quiet extends RefCounted:
@@ -43,6 +44,7 @@ func _go() -> void:
 	var seed_value := int(args[0]) if args.size() > 0 else 5
 	var heroes: PackedStringArray = args[1].split(",") if args.size() > 1 else PackedStringArray(["lisha", "robin", "boden"])
 	var limit := int(args[2]) if args.size() > 2 else 60 * 60 * 6
+	first_region = int(args[3]) if args.size() > 3 else 0
 	var frames: Array = []
 	var marks: Array = []
 	var rooms: Array = []
@@ -154,6 +156,12 @@ func _open(heroes: PackedStringArray, seed_value: int, mine: int, from: Dictiona
 	game.host = run
 	run.attach_to(game)
 	root.add_child(game)
+	# 뒤쪽 지역부터 시작하기
+	if first_region > 0 and from.is_empty():
+		run._open_region(first_region)
+		state.room = run._spec("fight", 1, {"node": 0})
+		state.room["reward"] = Rewards.draw(state, state.rng, [], true)
+		run.all_seats(func() -> void: run.state.hp = run.state.mods.stat("max_hp", Balance.HP_MAX))
 	run.begin()
 
 

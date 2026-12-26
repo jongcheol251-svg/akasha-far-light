@@ -96,10 +96,10 @@ const SHIELD_RETURN_DAMAGE := 14.0
 const SHIELD_RECALL_DAMAGE := 16.0
 
 # 적. interval은 마무리가 끝난 뒤 다음 공격까지의 대기로 해석
-const ROBOT := {"hp": 45.0, "speed": 3.5, "radius": 0.5, "windup": 0.60, "active": 0.15,
+const ROBOT := {"hp": 45.0, "speed": 3.5, "radius": 0.5, "windup": 0.95, "active": 0.15,
 	"recovery": 0.80, "damage": 12.0, "range": 2.0, "start": 1.8, "angle": 90.0,
 	"interval": 1.5, "wait_distance": 3.0}
-const DRONE := {"hp": 30.0, "speed": 3.0, "radius": 0.4, "windup": 0.80, "recovery": 0.50,
+const DRONE := {"hp": 30.0, "speed": 3.0, "radius": 0.4, "windup": 1.20, "recovery": 0.50,
 	"damage": 8.0, "range": 14.0, "interval": 2.5, "keep": 7.0, "taunt_keep": 4.0,
 	"shot_speed": 10.0, "shot_radius": 0.25}
 const POD := {"hp": 150.0, "radius": 1.0, "windup": 1.50, "active": 0.10, "recovery": 1.50,
@@ -112,7 +112,8 @@ const STAGGER := 0.3
 const MELEE_SLOTS := 2
 const RANGED_SLOTS := 2
 const ATTACK_GAP := 0.4
-const AIM_LOCK := 0.2
+## 겨누던 방향과 자리가 굳은 뒤 때리기까지
+const AIM_LOCK := 0.5
 const SPAWN_WARN := 1.0
 const SPAWN_MIN_DISTANCE := 6.0
 const SPAWN_POINTS: Array[Vector3] = [
@@ -159,5 +160,5 @@ const SOUNDS := {
 	"reward": ["sine", 440.0, 880.0, 0.25], "break": ["noise", 0.0, 0.0, 0.2],
 	# 박자를 맞춘 소리와 알맞은 때를 알리는 소리. 파일이 없을 때만 쓴다
 	"perfect_lisha": ["sine", 1568.0, 2093.0, 0.18], "perfect_boden": ["sine", 1568.0, 2093.0, 0.18], "perfect_sirius": ["sine", 1568.0, 2093.0, 0.18], "perfect_bryn": ["sine", 1568.0, 2093.0, 0.18], "perfect_baekha": ["sine", 1568.0, 2093.0, 0.18], "perfect_rubelia": ["sine", 1568.0, 2093.0, 0.18], "perfect_louis": ["sine", 1568.0, 2093.0, 0.18], "perfect_robin": ["sine", 1568.0, 2093.0, 0.18], "perfect_florain": ["sine", 1568.0, 2093.0, 0.18],
-	"dive": ["noise", 0.0, 0.0, 0.3], "cleared": ["sine", 523.0, 1047.0, 0.4], "arrive": ["noise_sine", 70.0, 50.0, 1.0], "versus_in": ["noise", 300.0, 300.0, 0.2], "versus": ["noise_sine", 90.0, 40.0, 0.5], "launch_hum": ["triangle", 50.0, 70.0, 1.5], "launch_go": ["noise", 300.0, 300.0, 1.5], "tick_lisha": ["triangle", 1200.0, 1200.0, 0.04], "tick_rubelia": ["triangle", 1200.0, 1200.0, 0.04], "tick_boden": ["triangle", 1200.0, 1200.0, 0.04], "tick_louis": ["triangle", 1200.0, 1200.0, 0.04], "tick_florain": ["triangle", 1200.0, 1200.0, 0.04], "tick_robin": ["triangle", 1200.0, 1200.0, 0.04], "tick_sirius": ["triangle", 1200.0, 1200.0, 0.04], "tick_baekha": ["sine", 1760.0, 1760.0, 0.05],
+	"reinforce": ["square", 220.0, 330.0, 0.3], "dive": ["noise", 0.0, 0.0, 0.3], "cleared": ["sine", 523.0, 1047.0, 0.4], "arrive": ["noise_sine", 70.0, 50.0, 1.0], "versus_in": ["noise", 300.0, 300.0, 0.2], "versus": ["noise_sine", 90.0, 40.0, 0.5], "launch_hum": ["triangle", 50.0, 70.0, 1.5], "launch_go": ["noise", 300.0, 300.0, 1.5], "tick_lisha": ["triangle", 1200.0, 1200.0, 0.04], "tick_rubelia": ["triangle", 1200.0, 1200.0, 0.04], "tick_boden": ["triangle", 1200.0, 1200.0, 0.04], "tick_louis": ["triangle", 1200.0, 1200.0, 0.04], "tick_florain": ["triangle", 1200.0, 1200.0, 0.04], "tick_robin": ["triangle", 1200.0, 1200.0, 0.04], "tick_sirius": ["triangle", 1200.0, 1200.0, 0.04], "tick_baekha": ["sine", 1760.0, 1760.0, 0.05],
 }

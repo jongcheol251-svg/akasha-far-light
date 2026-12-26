@@ -228,7 +228,6 @@ func _attack_run(kind: String, index: int, mid: bool, guard: bool, dash_at: int)
 	game.fight_rng.seed = 7
 	if guard:
 		game.input.cursor_override = Vector3(0, 0, -9)
-		game.input.held[&"guard"] = true
 		_step(20)
 	var foe := _ready_attack(kind, index, mid)
 	var spec: Dictionary = foe.attacks[index].spec
@@ -242,6 +241,9 @@ func _attack_run(kind: String, index: int, mid: bool, guard: bool, dash_at: int)
 		if i == dash_at:
 			game.input.held.erase(&"guard")
 			game.input.pressed[&"dash"] = true
+		# 예고가 길어 처음부터 막고 있으면 팔이 풀린다. 닿기 조금 전에 든다
+		if guard and i != dash_at and (dash_at < 0 or i < dash_at) and (foe.dead or foe.attack != Enemy.Attack.WINDUP or foe.current.windup() / foe.rush() - foe.attack_time / foe.rush() < 0.4):
+			game.input.held[&"guard"] = true
 		var before := game.lisha.hp + game.lisha.over
 		_step()
 		game.input.pressed.clear()
@@ -477,11 +479,12 @@ func _t_rules() -> void:
 	await _lab()
 	var fast := game.spawn_enemy("vampire", Vector3(0, 0, -2)) as Foe
 	fast.pace = 2.0
-	_check(fast.attacks[0].windup() / fast.pace >= 0.4 - Balance.EPS, "빨라져도 예고 0.4초")
+	_check(fast.attacks[0].windup() / fast.pace >= FoeAttack.RED_MIN - Balance.EPS, "빨라져도 예고 %.2f초" % FoeAttack.RED_MIN)
+	_check(fast.attacks[0].aim_lock() / fast.pace >= 0.5 - Balance.EPS, "빨라져도 방향은 0.5초 전에 굳음")
 	await _lab()
 	var seeker := game.spawn_enemy("seeker", Vector3(0, 0, -5)) as Foe
 	seeker.start_attack(seeker.attacks[1])
-	_step(76)
+	_step(100)
 	_check(not game.rings.is_empty(), "고리가 나옴")
 	_hit(seeker, 1.0e6)
 	_step(60)
@@ -612,7 +615,7 @@ func _t_gimmicks() -> void:
 	game.lisha.position = Vector3(0, 0, 3)
 	one.start_attack(one.attacks[0])
 	_check(not two.attacks[0].usable(), "선은 한 번에 한 묶음")
-	_step(80)
+	_step(roundi(one.attacks[0].windup() * 60.0) + 8)
 	_check(one.attack == Enemy.Attack.ACTIVE, "위성: 이어짐")
 	_hit(two, 1.0e6)
 	_step(3)
@@ -719,9 +722,51 @@ func _t_gimmicks() -> void:
 		if guard:
 			game.input.cursor_override = Vector3(0, 0, -9)
 			game.input.held[&"guard"] = true
-		_step(90)
+		_step(120)
 		game.input.held.clear()
 		_check((game.lisha.position.z < -2.0) != guard, "작살: %s (%.1f)" % ["막으면 제자리" if guard else "맞으면 끌려감", game.lisha.position.z])
+	# 자귀뿌리: 쓰러진 자리에서 소리낭이 터져 다른 적이 기절한다. 물러난 모험가는 다치지 않는다
+	await _lab()
+	game.lisha.position = Vector3(6, 0, 6)
+	game.phase = Game.Phase.FIGHT
+	var root_foe := game.spawn_enemy("mandrake", Vector3(-3, 0, 0))
+	var other := game.spawn_enemy("guard", Vector3(-4.5, 0, 0))
+	other.speed = 0.0
+	other.cooldown = 99.0
+	game.combat.apply(root_foe, 999.0, "slash", Vector3.ZERO, null, [] as Array[String])
+	_check(root_foe.dead and game.zones.size() == 1, "자귀뿌리: 소리낭이 부풀음 (%d, %d)" % [game.zones.size(), game.phase])
+	_step(75)
+	_check(other.stun > 0.5 and other.hp < other.max_hp and game.lisha.hp == 100.0, "자귀뿌리: 곁의 적이 기절함")
+	# 묘목: 다 자라면 파수목이 회복하고, 베면 회복하지 않는다. 지나간 단계로 돌아가지 않는다
+	for cut: bool in [false, true]:
+		await _lab()
+		var tree := game.spawn_enemy("elder_treant", Vector3(0, 0, -6)) as Boss
+		tree.cooldown = 999.0
+		tree.speed = 0.0
+		tree.hp = tree.max_hp * 0.8
+		tree.call_in({"sapling": 1})
+		var young := game.enemies[-1]
+		_check(young.kind == "sapling", "묘목이 심어짐")
+		_step(200)
+		if cut:
+			game.combat.apply(young, 9999.0, "slash", Vector3.ZERO, null, [] as Array[String])
+		for i in 400:
+			game.lisha.invuln = 1.0
+			_step()
+		_check((tree.hp > tree.max_hp * 0.84) != cut and game.enemies.size() == 1, "묘목: %s (%.2f)" % ["베면 그대로" if cut else "자라면 회복", tree.hp / tree.max_hp])
+	# 낙인: 굳은 뒤 알려 준 자리로 비켜서면 다치지 않는다
+	await _lab()
+	var judge := game.spawn_enemy("grand_inquisitor", Vector3(0, 0, -7)) as Foe
+	for item in judge.attacks:
+		item.enabled = false
+	judge.speed = 0.0
+	judge.start_attack(judge.attacks[0])
+	for i in 200:
+		var out := judge.attacks[0].refuge(game.lisha.position)
+		if out != Vector3.INF:
+			game.lisha.position = game.lisha.position.move_toward(out, Balance.MOVE_SPEED / 60.0)
+		_step()
+	_check(game.lisha.hp == 100.0, "낙인: 굳은 뒤 걸어서 피함 (%.0f)" % game.lisha.hp)
 
 
 func _check_inside(enemy: Enemy, label: String) -> void:

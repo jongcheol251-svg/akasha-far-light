@@ -381,16 +381,51 @@ func _own(id: String) -> void:
 			_check(foe.position.z > -3.5, "가벼운 적은 끌려옴: %s" % foe.position)
 		"baekha":
 			var baekha := hero as Baekha
-			_tap(&"skill_q")
-			_step(45)
-			_check(baekha.planted != Vector3.INF and baekha.swords() == 2, "검이 꽂히고 띄운 검은 2자루")
-			var goal := baekha.planted
-			_tap(&"skill_q")
-			_step(30)
-			_check(Shapes.flat_distance(hero.position, goal) < 0.5 and baekha.swords() == 3, "그 검으로 날아가 되찾음")
+			# 커서가 있는 곳에 꽂힌다
+			var spots: Array[Vector3] = [Vector3(4, 0, -3), Vector3(-4, 0, -3), Vector3(0, 0, -6)]
+			for spot in spots:
+				game.input.cursor_override = spot
+				_tap(&"attack")
+				_step(24)
+			_check(baekha.stuck.size() == 3 and baekha.stuck.all(func(item: Dictionary) -> bool: return Shapes.flat_distance(item["at"], spots[baekha.stuck.find(item)]) < 0.3), "검 세 자루가 커서 자리에 꽂힘: %d" % baekha.stuck.size())
+			_check(baekha.held <= 1, "던진 만큼 손의 검이 줄어듦: %d" % baekha.held)
+			# 꽂힌 검의 수만큼 이어서 날아간다. 커서를 올린 검으로 간다
+			for spot: Vector3 in [spots[1], spots[2], spots[0]]:
+				game.input.cursor_override = spot
+				_tap(&"skill_q")
+				_step(30)
+				_check(Shapes.flat_distance(hero.position, spot) < 0.6, "커서를 올린 검으로 날아감: %s" % hero.position)
+			_check(baekha.stuck.is_empty() and hero.q_cooldown > 0.0, "세 번을 다 쓰면 쉼")
+			# 네 번째 검이 꽂히면 가장 먼저 꽂힌 검이 사라진다
+			_step(60 * 5)
+			for i in 4:
+				baekha.held = 3
+				game.input.cursor_override = hero.position + Vector3(-2.0 - i, 0, 1)
+				_tap(&"attack")
+				_step(24)
+			_check(baekha.stuck.size() == 3, "꽂아 둘 수 있는 검은 3자루: %d" % baekha.stuck.size())
+			# 우클릭으로 모두 거두고, 돌아오는 길의 적을 벤다
+			baekha.held = 0
+			var between := _dummy(hero.position + Vector3(-1.6, 0, 0.6))
+			var whole := between.hp
+			hero.guard_cooldown = 0.0
+			_tap(&"guard")
+			_step(40)
+			_check(baekha.stuck.is_empty() and baekha.held == 3 and between.hp < whole, "모두 거두며 벰: 검 %d, 피해 %.0f" % [baekha.held, whole - between.hp])
+			between.hp = 0.0
+			between.dead = true
+			_step(60)
 			_tap(&"skill_e")
 			_step(20)
 			_check(baekha.drawn, "청명검을 뽑음")
+			var near_foe := _dummy(hero.position + Vector3(0, 0, -3.0))
+			game.input.cursor_override = near_foe.position
+			var before := near_foe.hp
+			_tap(&"attack")
+			_step(20)
+			_check(near_foe.hp < before and baekha.stuck.is_empty(), "청명검을 뽑으면 몸으로 벰: %.0f" % (before - near_foe.hp))
+			near_foe.hp = 0.0
+			near_foe.dead = true
 			var hp := hero.hp
 			_step(60 * 10)
 			_check(not baekha.drawn and hero.hp < hp and hero.hp > 0.0, "거두지 않으면 체력을 잃음: %.0f" % hero.hp)

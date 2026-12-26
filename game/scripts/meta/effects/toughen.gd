@@ -1,5 +1,5 @@
 extends ModEffect
-## 계약의 적 강화. what: boss(지역 1~단계의 보스), mid(중간 보스), elite(정예가 특성 단계개를 얻음) # 자체
+## 계약의 적 강화. what: boss(첫 지역부터 show의 a곳의 보스), mid(중간 보스), elite(정예가 특성 단계개를 얻음) # 자체
 
 const PERKS: Array[String] = ["swift", "quick", "strong", "plated"]
 
@@ -10,7 +10,7 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 	var director := game.host as RunDirector
 	match spec["what"]:
 		"boss":
-			if director == null or not target.is_boss or director.state.region >= entry["level"]:
+			if director == null or not target.is_boss or director.state.region >= int(Mods.value("a", entry)):
 				return
 			# 두 번째 체력 막대부터는 체력만 다시 올린다
 			if not ctx.has("phase"):

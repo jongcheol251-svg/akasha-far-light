@@ -147,7 +147,8 @@ func _blocked(hit: Combat.Hit) -> void:
 	claim_from = hit.attacker as Enemy
 	var wide := has("sirius_fine")
 	var reach := 3.8 if wide else 2.6
-	game.feedback.area(position, reach, Color(tone(), 0.7))
+	game.feedback.thrust(position, facing, 2.6, 1.6, tone())
+	game.feedback.bloom("splash", position, reach, Color(1.0, 0.8, 0.3))
 	blast(position, reach, _m("punch", PUNCH) + (12.0 if wide else 0.0), "heavy", ["magic"])
 	if claim_from != null and not claim_from.dead:
 		add_debt(claim_from, hit.amount)
@@ -237,11 +238,14 @@ func _fire_e() -> void:
 	var reach := _m("e_radius", E_RADIUS)
 	game.sfx.play("shock")
 	game.feedback.shockwave(position, reach, tone())
+	# 전액 회수: 외상이 금화가 되어 쏟아진다
+	game.feedback.bloom("petals", position, reach, Color(1.0, 0.82, 0.25), [], 0.7)
 	game.feedback.shake(0.35, 0.35)
 	var paid := 0
 	for enemy in foes_in(position, reach):
 		var owed := debt_of(enemy)
 		game.feedback.line(enemy.position, position, Color(1.0, 0.82, 0.3), "cord")
+		game.feedback.fall(enemy.position, Color(1.0, 0.85, 0.35))
 		game.combat.apply(enemy, E_BASE + owed * _m("collect", 1.0), "shock", position, self, ["e"])
 		if enemy.dead:
 			paid += 1

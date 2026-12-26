@@ -71,6 +71,16 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 					out.get_or_add("gimmicks", []).append({"type": "flood", "side": side, "reach": minf(half.x, half.y) * rng.randf_range(0.75, 0.95), "first": rng.randf_range(2.0, 4.0)})
 			"belts":
 				_belt(out, blocked, rng)
+			"blooms":
+				for k in 2 if i < picked.size() else 1:
+					var at := spot(blocked, half, cut, 1.5, rng, 0.8, floor, 0.3, true)
+					if at != NOWHERE:
+						out.get_or_add("gimmicks", []).append({"type": "bloom", "at": at, "first": 1.5 + k})
+						blocked.append(Vector3(at.x, 1.5, at.z))
+			"roots":
+				var at := spot(blocked, half, cut, 1.4, rng, 0.6, floor)
+				if at != NOWHERE:
+					out.get_or_add("gimmicks", []).append({"type": "root", "at": at, "first": 2.5 + 3.0 * i})
 			"wells":
 				var at := spot(blocked, half, cut, 1.8, rng, 0.6, floor)
 				if at != NOWHERE:

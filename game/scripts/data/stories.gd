@@ -2,7 +2,7 @@ class_name Stories
 extends RefCounted
 ## 이야기 구역의 사건. 지역마다 네 가지이고, 탐사할 때마다 차례로 돌아 나온다.
 ## who: 제목, shape: person 또는 box, choices: {title, text, give(보상 하나 또는 여러 개), cost{credits|hp}, hero(그 모험가만 고를 수 있음)}
-## 인물의 이름이나 원작에 없는 설정은 만들지 않는다. 보상의 크기는 자동 판매기의 값으로 견준다(1지역 약 100, 2지역 약 150, 3지역 약 200)
+## 인물의 이름이나 원작에 없는 설정은 만들지 않는다. 보상의 크기는 자동 판매기의 값으로 견준다(1지역 약 100, 2지역 약 150, 3지역 약 170, 4지역 약 200)
 
 const ALL := {
 	"starfall": [
@@ -44,6 +44,27 @@ const ALL := {
 			{"title": "부표를 뜯어 쓴다", "text": "부품 35개를 받습니다.", "give": {"type": "part", "amount": 35}},
 			{"title": "좌표를 적어 둔다", "text": "80 크레딧을 받고, 다음 전투 구역에 먼 빛으로 가는 공간의 균열이 반드시 나타납니다.", "give": [{"type": "credits", "amount": 80}, {"type": "promise", "what": "link"}]},
 			{"title": "바람에 답장을 싣는다", "text": "지원 게이지가 4칸 차고, 60 크레딧을 받습니다.", "hero": "robin", "give": [{"type": "call", "amount": 4}, {"type": "credits", "amount": 60}]}]}],
+	"mutulus": [
+		{"who": "숲에 숨은 저항군", "text": "나무 위에서 활을 겨누던 엘프가 천천히 활을 내립니다. 제국 사람이 아니라는 것을 알아본 모양입니다.", "choices": [
+			{"title": "약초를 나눠 받는다", "text": "체력을 65 회복합니다.", "give": {"type": "heal", "amount": 65}},
+			{"title": "순찰로를 알려 준다", "text": "사례로 가진 유물 2개의 등급이 오릅니다.", "give": {"type": "rarity_up", "amount": 2}},
+			{"title": "제국의 짐수레를 함께 턴다", "text": "짐수레에서 나온 유물 가운데 하나를 고릅니다.", "cost": {"hp": 35}, "give": {"type": "relic"}},
+			{"title": "숲길을 봐 준다", "text": "체력을 45 회복하고, 전투 10번 동안 함정에서 피해를 받지 않습니다.", "hero": "robin", "give": [{"type": "heal", "amount": 45}, {"type": "mod", "id": "cold_floor"}]}]},
+		{"who": "이끼 덮인 석판", "shape": "box", "text": "옛 왕국의 글자가 새겨진 석판이 뿌리에 감겨 있습니다. 손을 대면 글자가 희미하게 빛납니다.", "choices": [
+			{"title": "글자를 옮겨 적는다", "text": "기록 조각 95개를 받습니다.", "give": {"type": "shard", "amount": 95}},
+			{"title": "뿌리를 걷어 낸다", "text": "가진 유물 3개의 등급이 오릅니다.", "cost": {"hp": 32}, "give": {"type": "rarity_up", "amount": 3}},
+			{"title": "빛을 유물에 옮긴다", "text": "가진 유물 5개의 레벨이 1씩 오릅니다.", "cost": {"credits": 60}, "give": {"type": "resonance", "amount": 5, "random": true}},
+			{"title": "소리 내어 읽는다", "text": "기록 조각 60개를 받고, 다음에 얻는 유물의 등급이 오릅니다.", "hero": "lisha", "give": [{"type": "shard", "amount": 60}, {"type": "mod", "id": "bright_thread"}]}]},
+		{"who": "일손이 달리는 벌목꾼", "text": "제국에서 옮겨 온 사람이 부러진 톱을 들고 한숨을 쉽니다. 이 숲에 와서 멀쩡한 연장이 하나도 없다고 합니다.", "choices": [
+			{"title": "연장을 고쳐 준다", "text": "품삯으로 160 크레딧을 받습니다.", "give": {"type": "credits", "amount": 160}},
+			{"title": "도시락을 나눠 먹는다", "text": "체력을 65 회복합니다.", "give": {"type": "heal", "amount": 65}},
+			{"title": "못 쓰는 연장을 얻는다", "text": "부품 40개를 받습니다.", "give": {"type": "part", "amount": 40}},
+			{"title": "저주 이야기를 들어 준다", "text": "방송 거리를 얻습니다. 지원 게이지가 3칸 차고 110 크레딧을 받습니다.", "hero": "boden", "give": [{"type": "call", "amount": 3}, {"type": "credits", "amount": 110}]}]},
+		{"who": "꽃밭의 약초꾼", "text": "귀를 막은 약초꾼이 비명꽃 사이를 발끝으로 걸어 다닙니다. 꽃이 오므린 틈에만 딸 수 있는 약초가 있다고 합니다.", "choices": [
+			{"title": "숨을 죽이고 돕는다", "text": "전투 15번 동안, 전투를 마칠 때마다 체력을 3 회복합니다.", "give": {"type": "mod", "id": "steady"}},
+			{"title": "꽃 한 송이를 꺾는다", "text": "내놓은 유물 가운데 하나를 고릅니다.", "cost": {"hp": 35}, "give": {"type": "relic"}},
+			{"title": "말린 약초를 산다", "text": "가진 유물 4개의 레벨이 1씩 오릅니다.", "cost": {"credits": 40}, "give": {"type": "resonance", "amount": 4, "random": true}},
+			{"title": "덩굴로 꽃을 감싼다", "text": "체력을 50 회복하고 기록 조각 60개를 받습니다.", "hero": "bryn", "give": [{"type": "heal", "amount": 50}, {"type": "shard", "amount": 60}]}]}],
 	"akitsu": [
 		{"who": "은퇴한 항해사", "text": "낡은 간판 아래에서 항해사가 옛 지도를 접고 있습니다.", "choices": [
 			{"title": "소생 장치 점검", "text": "긴급 소생을 쓸 수 있는 횟수가 모두 채워집니다.", "give": {"type": "revive", "fill": true}},

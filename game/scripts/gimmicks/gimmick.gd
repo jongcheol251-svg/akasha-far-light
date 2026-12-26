@@ -1,7 +1,7 @@
 class_name Gimmick
 extends Node3D
 ## 지역마다 하나씩 있는 움직이는 지형 장치. 싸우는 동안에만 움직인다. 기획은 studio/design/terrain.md
-## flood(오숀의 밀물), belt(아키츠의 운반대), well(외우주의 중력 우물)
+## flood(오숀의 밀물), bloom(무툴루스의 비명꽃), root(무툴루스의 뿌리), belt(아키츠의 운반대), well(외우주의 중력 우물)
 
 const FOLDER := "res://scripts/gimmicks/"
 

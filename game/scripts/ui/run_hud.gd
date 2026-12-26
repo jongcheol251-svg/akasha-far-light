@@ -103,7 +103,7 @@ static func _draw_curses(hud: Hud, state: RunState, at: Vector2) -> float:
 ## 왼쪽 위: 지역 이름과 지나온 구역. 지역의 층마다 별 하나, 마지막 붉은 별이 보스다
 static func _draw_route(hud: Hud, state: RunState) -> void:
 	hud._text(Vector2(28, 42), Regions.ALL[state.region]["name"], 23, Chart.TITLE, Chart.serif(), -1)
-	if state.region == 3 or state.map.is_empty():
+	if state.region == Regions.LAST or state.map.is_empty():
 		hud._text(Vector2(28, 68), "%d번 구역" % state.number, 16, Chart.SOFT, null, -1)
 		return
 	var nodes: Array = state.map["nodes"]

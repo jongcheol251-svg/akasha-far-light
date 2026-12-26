@@ -1459,7 +1459,7 @@ func _t_soak() -> void:
 			game.mods.attach("upgrade", parts[(seed_value + i * 5) % parts.size()])
 		if Offers.in_slot(run.state, "call").is_empty():
 			game.mods.attach("relic", Relics.CALLS[seed_value % 8])
-		var region := seed_value % 3
+		var region := seed_value % Regions.LAST
 		game.waves.reset()
 		run._fight(EncounterBuilder.build(region, rng.randi_range(3, 10), 1.2, int(seed_value % 4 == 0), game.fight_rng))
 		var ticks := 0

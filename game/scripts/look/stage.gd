@@ -4,6 +4,7 @@ extends Node3D
 ## 배경을 만든 지역(SETS)에서만 켜진다. 배경은 StageSet을 이어받아 만든다.
 
 const SETS := {"starfall": preload("res://scripts/look/starfall_set.gd"), "ohsone": preload("res://scripts/look/ohsone_set.gd"),
+	"mutulus": preload("res://scripts/look/mutulus_set.gd"),
 	"akitsu": preload("res://scripts/look/akitsu_set.gd"), "outer": preload("res://scripts/look/outer_set.gd"),
 	"ship": preload("res://scripts/look/ship_set.gd"), "harbor": preload("res://scripts/look/harbor_set.gd"), "cosmos": preload("res://scripts/look/cosmos_set.gd")}
 const GRID := 16.0

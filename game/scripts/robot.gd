@@ -12,9 +12,8 @@ func build() -> void:
 	body.add_child(paint(Shapes.box(Vector3(0.85, 1.0, 0.85), Color(0.55, 0.57, 0.6), Vector3(0, 0.5, 0))))
 	body.add_child(paint(Shapes.box(Vector3(0.5, 0.15, 0.2), Color(1.0, 0.4, 0.2), Vector3(0, 0.8, 0.45))))
 	var reach: float = Balance.ROBOT["range"] + Balance.LISHA_RADIUS
-	_outline = Shapes.sector(reach, Balance.ROBOT["angle"], Color(1, 0.1, 0.1, 0.18))
-	_fill = Shapes.sector(reach, Balance.ROBOT["angle"], Color(1, 0.1, 0.1, 0.55))
-	_fill.position.y = 0.05
+	_outline = Warn.area(reach, Balance.ROBOT["angle"], Color(1, 0.1, 0.1), false)
+	_fill = Warn.area(reach, Balance.ROBOT["angle"], Color(1, 0.1, 0.1), true)
 	add_child(_outline)
 	add_child(_fill)
 	update_telegraph()
@@ -46,7 +45,7 @@ func behave(delta: float) -> void:
 				walk(path(to), delta)
 		Attack.WINDUP:
 			attack_time += delta
-			if attack_time < Balance.ROBOT["windup"] - Balance.AIM_LOCK:
+			if attack_time < Balance.ROBOT["windup"] - Balance.AIM_LOCK * rush():
 				attack_dir = Shapes.flat_dir(position, lisha.position, attack_dir)
 				body.rotation.y = Shapes.yaw(attack_dir)
 			if attack_time >= Balance.ROBOT["windup"] - Balance.EPS:
@@ -103,6 +102,7 @@ func update_telegraph() -> void:
 	_outline.visible = shown
 	_fill.visible = shown
 	if shown:
+		Warn.lock(_outline, attack == Attack.WINDUP and attack_time >= float(Balance.ROBOT["windup"]) - Balance.AIM_LOCK * rush())
 		var progress := 1.0
 		if attack == Attack.WINDUP:
 			progress = clampf(attack_time / Balance.ROBOT["windup"], 0.05, 1.0)

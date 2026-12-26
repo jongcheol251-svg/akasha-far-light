@@ -6,7 +6,7 @@ extends Node
 const FOLDER := "res://assets/music/%s.wav"
 const LOUD := -9.0
 ## 지역마다 준비된 곡의 수
-const SONGS := {"starfall": 3, "ohsone": 3, "akitsu": 3, "outer": 2}
+const SONGS := {"starfall": 3, "ohsone": 3, "mutulus": 2, "akitsu": 3, "outer": 2}
 const QUIET := -60.0
 ## 곡이 바뀌는 시간과 전투로 넘어가는 시간(초)
 const SWAP := 1.4

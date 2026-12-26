@@ -2,7 +2,7 @@ class_name Zone
 extends Node3D
 ## 바닥 장판, 폭탄, 함정. 예고(delay) 뒤 time 동안 interval마다 원 안을 때린다.
 ## spec: radius, damage, delay, time(0이면 한 번), interval, cycle(>0이면 그만큼 쉬고 되풀이),
-##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), from(막을 때의 방향. 없으면 장판의 자리), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec),
+##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), stun(때린 적을 이만큼 기절시킴. 보스는 빼고), from(막을 때의 방향. 없으면 장판의 자리), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec),
 ##       near(지뢰: 사람이 이만큼 다가올 때까지 기다렸다가 delay를 센다), life(지뢰가 저절로 꺼지기까지)
 
 var game: Game
@@ -47,9 +47,14 @@ func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 		_mine = Shapes.cylinder(0.3, 0.16, color.lerp(Color(0.2, 0.2, 0.26), 0.6), Vector3(0, 0.1, 0))
 		_mine.add_child(Shapes.sphere(0.11, color.lightened(0.4), Vector3(0, 0.12, 0)))
 		add_child(_mine)
-	_outline = Shapes.sector(radius, 360.0, Color(color, 0.22))
-	_fill = Shapes.sector(radius, 360.0, Color(color, 0.5))
-	_fill.position.y = 0.05
+	# 적의 공격은 다른 예고와 같은 모습으로, 우리 편의 장판은 조용하게
+	if spec.get("lisha", false) and delay > 0.0:
+		_outline = Warn.area(radius, 360.0, color, false)
+		_fill = Warn.area(radius, 360.0, color, true)
+	else:
+		_outline = Shapes.sector(radius, 360.0, Color(color, 0.22))
+		_fill = Shapes.sector(radius, 360.0, Color(color, 0.5))
+		_fill.position.y = 0.05
 	add_child(_outline)
 	add_child(_fill)
 	if spec.has("plume"):
@@ -178,6 +183,9 @@ func _pulse() -> void:
 			game.combat.apply(enemy, hurt, "effect", position, null, hit_tags)
 			if not status.is_empty():
 				Status.add(game, enemy, status["id"], status["power"])
+			if spec.has("stun") and not enemy.dead and not enemy.is_boss:
+				enemy.cancel_attack(0.6)
+				enemy.stun = maxf(enemy.stun, spec["stun"])
 			if spec.get("wet", false) and not enemy.dead:
 				Status.soak(enemy)
 

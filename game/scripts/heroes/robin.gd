@@ -175,7 +175,7 @@ func _unmark(enemy: Enemy, title: String) -> void:
 ## 샐러맨더의 불: 닿은 자리에서 번진다
 func _flame(at: Vector3, good: bool) -> void:
 	var reach := _m("flame_radius", 1.8) * (1.3 if good else 1.0)
-	game.feedback.area(at, reach, Color(TONES["sala"], 0.8))
+	game.feedback.bloom("splash", at, reach, TONES["sala"])
 	for enemy in blast(at, reach, _m("flame_damage", 9.0) * power(), "effect", ["effect", "fire"]):
 		if not enemy.dead:
 			_mark(enemy, "ember", {"time": 5.0, "beat": 1.0}, TONES["sala"])
@@ -229,7 +229,8 @@ func guard_speed() -> float:
 func _blocked(hit: Combat.Hit) -> void:
 	ask("undine")
 	var reach := _m("undine_radius", 3.4)
-	game.feedback.area(position, reach, Color(TONES["undine"], 0.8))
+	game.feedback.bloom("splash", position, reach, TONES["undine"])
+	game.feedback.bloom("swirl", position, reach * 0.5, TONES["undine"], [1.6])
 	for enemy in blast(position, reach, 11.0 * power(), "slash", ["magic"]):
 		if enemy.dead:
 			continue
@@ -260,9 +261,15 @@ func _fire_q() -> void:
 	var front := facing
 	if has("robin_storm"):
 		blast(position, 3.0, 18.0, "slash", ["q", "throw"])
-		game.feedback.area(position, 3.0, Color(TONES["sylph"], 0.8))
+		game.feedback.bloom("swirl", position, 3.0, TONES["sylph"], [2.4])
 	leap_to(position + way * _m("hop_range", HOP), 10.0, 22.0, false)
 	facing = front
+
+
+## 실프의 바람: 초록 바람 줄기를 타고 물러난다
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	game.feedback.along("streak", from, to, width, TONES["sylph"])
+	game.feedback.bloom("swirl", from, 1.3, TONES["sylph"], [1.8])
 
 
 func _landed(_blocker: Enemy) -> void:
@@ -324,13 +331,13 @@ func _burst_marks(enemy: Enemy, struck: bool) -> void:
 		game.feedback.line(position, enemy.position, TONES["sala"] if burning else (TONES["sylph"] if windy else TONES["undine"]))
 	if burning:
 		_unmark(enemy, "ember")
-		game.feedback.area(enemy.position, 2.8, Color(TONES["sala"], 0.8))
+		game.feedback.bloom("splash", enemy.position, 2.8, TONES["sala"])
 		game.feedback.burst(enemy.position, 1.2, TONES["sala"])
 		blast(enemy.position, 2.8, 26.0 * power(), "effect", ["effect", "fire"])
 	if windy:
 		_unmark(enemy, "wind")
 		if not enemy.dead:
-			game.feedback.area(enemy.position, 1.6, Color(TONES["sylph"], 0.8))
+			game.feedback.bloom("swirl", enemy.position, 1.6, TONES["sylph"], [2.4])
 			game.combat.apply(enemy, 14.0 * power(), "effect", enemy.position, null, ["effect"])
 			enemy.stun = maxf(enemy.stun, 1.3)
 	if wet and not enemy.dead:

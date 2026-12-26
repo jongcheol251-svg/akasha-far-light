@@ -402,7 +402,7 @@ func _wants(role: String) -> bool:
 
 ## 지도에서 그 문 너머에 이어지는 길의 값. 멀수록 덜 친다
 func _ahead(room: Dictionary) -> float:
-	if not room.has("node") or run.state.region == 3:
+	if not room.has("node") or run.state.region == Regions.LAST:
 		return 0.0
 	var nodes: Array = run.state.map["nodes"]
 	var worth := {}

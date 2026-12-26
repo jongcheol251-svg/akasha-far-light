@@ -8,6 +8,7 @@ const SWIFT_PACE := 1.2
 const MEND_WAIT := 2.5
 const MEND_RATE := 0.04
 const EMBER_EVERY := 0.55
+const SPORE_EVERY := 2.6
 const LURE_REACH := 6.5
 const LURE_PULL := 1.3
 const FLICKER_REST := 3.5
@@ -51,6 +52,13 @@ func tick(delta: float) -> void:
 					game.add_zone(Arena.clamp_walls(foe.position + way * 2.6, 0.2), {"radius": 0.95, "damage": 8.0, "delay": 0.7, "warn": 0.7, "lisha": true, "wet": true, "bare": true,
 						"tags": ["melee", "march"], "color": Color(1.0, 0.1, 0.1), "plume": Color(0.5, 0.8, 1.0, 0.7), "attacker": foe})
 			_was = foe.attack
+		"spore":
+			if struck and _wait <= 0.0:
+				_wait = SPORE_EVERY
+				for i in 3:
+					var turn := game.fight_rng.randf() * TAU
+					game.add_zone(Arena.clamp_walls(foe.position + Vector3(sin(turn), 0, cos(turn)) * 2.2, 0.3), {"radius": 0.9, "damage": 9.0, "delay": 1.1, "warn": 1.1, "lisha": true,
+						"tags": ["melee", "march"], "bare": true, "color": Color(1.0, 0.1, 0.1), "plume": Color(0.75, 0.95, 0.35, 0.75), "attacker": foe})
 		"ember":
 			if _wait <= 0.0 and Shapes.flat_distance(_last, foe.position) > 0.9:
 				_wait = EMBER_EVERY

@@ -212,6 +212,177 @@ func _build_puff(size: float) -> void:
 		_put(way * _rng.randf() * size * 0.5 + Vector3(0, _rng.randf_range(0.1, 1.5), 0), _rng.randf_range(0.1, 0.2), _rng.randf_range(0.3, 1.0), way * size * _rng.randf_range(0.3, 0.9), _rng.randf() * 0.2, 0.75, 0.3)
 
 
+# --- 기술의 모습 ---
+
+## 한 줄의 칼자국. 가운데가 두껍고 양 끝이 뾰족하며, 한쪽 끝에서 다른 끝으로 그어진다
+func _stroke(middle: Vector3, way: Vector3, half: float, thick: float, birth: float, life: float, bend: float = 0.12) -> void:
+	const U := 0.085
+	var up := way.cross(Vector3.FORWARD if absf(way.z) < 0.9 else Vector3.RIGHT).normalized()
+	var cells := maxi(int(half * 2.0 / U), 3)
+	for i in cells:
+		var t := (i + 0.5) / cells * 2.0 - 1.0
+		var body := (1.0 - t * t) * thick
+		var at := middle + way * half * t + up * bend * half * (1.0 - t * t)
+		var when := birth + (t + 1.0) * 0.05
+		_put(at, U * (0.55 + body), 1.3, way * 0.25, when, life)
+		if body > 0.35:
+			_put(at - up * U, U * 0.9, 0.8, way * 0.3 - up * 0.15, when + 0.02, life * 0.9)
+		if body > 0.7:
+			_put(at - up * U * 2.0, U * 0.8, 0.45, way * 0.35 - up * 0.3, when + 0.04, life * 0.8)
+
+
+## 지나간 길을 따라 엇갈려 그어지는 검격. +Z로 length만큼
+func _build_cuts(length: float, width: float) -> void:
+	var many := maxi(int(length * 1.5), 3)
+	for i in many:
+		var t := (i + 0.5) / many
+		var tilt := _rng.randf_range(0.25, 0.75) * (1.0 if i % 2 else -1.0)
+		var way := Vector3(cos(tilt), sin(tilt), _rng.randf_range(-0.5, 0.5)).normalized() * (1.0 if i % 2 else -1.0)
+		_stroke(Vector3(_rng.randf_range(-0.2, 0.2) * width, _rng.randf_range(0.6, 1.15), t * length), way, width * _rng.randf_range(1.15, 1.6), 1.0, t * 0.4, 0.42)
+	_build_streak(length, width * 0.5)
+
+
+## 둥근 범위 안을 어지럽게 베는 검격
+func _build_storm(radius: float) -> void:
+	for i in clampi(int(radius * 5.0), 10, 26):
+		var far := radius * sqrt(_rng.randf()) * 0.75
+		var tilt := _rng.randf_range(-0.7, 0.7)
+		var way := _way(_rng.randf() * TAU) * cos(tilt) + Vector3(0, sin(tilt), 0)
+		_stroke(_way(i * 2.39996) * far + Vector3(0, _rng.randf_range(0.5, 1.3), 0), way, _rng.randf_range(0.9, 1.5), 1.1, _rng.randf() * 0.5, 0.4)
+
+
+## 빠르게 지나간 자리의 바람 줄기
+func _build_streak(length: float, width: float) -> void:
+	const U := 0.075
+	for i in 9:
+		var side := _rng.randf_range(-1.0, 1.0) * width
+		var high := _rng.randf_range(0.15, 1.35)
+		var from := _rng.randf_range(0.0, 0.45) * length
+		var long := _rng.randf_range(0.3, 0.55) * length
+		var cells := maxi(int(long / 0.13), 2)
+		for k in cells:
+			var t := float(k) / cells
+			_put(Vector3(side, high, from + t * long), U * lerpf(0.5, 1.25, t), lerpf(0.35, 1.05, t), Vector3(0, 0, 0.35), (from + t * long) / length * 0.32, 0.5)
+
+
+## 굽이치며 따라가는 띠. turn은 띠마다 다른 시작 각도
+func _build_ribbon(length: float, width: float, turn: float) -> void:
+	const U := 0.11
+	var cells := maxi(int(length / 0.1), 2)
+	for i in cells:
+		var t := float(i) / cells
+		var spin := turn + t * length * 1.1
+		var wide := width * (0.35 + 0.65 * sin(t * PI))
+		var at := Vector3(cos(spin) * wide, 0.85 + sin(spin) * wide * 0.7, t * length)
+		_put(at, U, 1.15 if i % 3 else 0.7, Vector3(cos(spin), sin(spin), 0) * 0.3, t * 0.3, 0.55)
+		_put(at - Vector3(0, U, 0), U * 0.85, 0.6, Vector3(cos(spin), sin(spin), 0) * 0.45, t * 0.3 + 0.03, 0.45)
+
+
+## 땅에서 솟는 뾰족한 가시나 바위 하나. 밖으로 조금 기운다
+func _spike(foot: Vector3, lean: Vector3, tall: float, wide: float, birth: float, life: float) -> void:
+	const U := 0.11
+	var cells := maxi(int(tall / U), 2)
+	for j in cells:
+		var t := float(j) / cells
+		var size := maxf(wide * (1.0 - t), U * 0.7)
+		_put(foot + Vector3(0, U * (j + 0.4), 0) + lean * t * t * tall, size, 0.25 + 0.95 * t, Vector3.ZERO, birth + t * 0.08, life, 0.1)
+
+
+## 바닥에서 둘레로 솟는 가시밭(색에 따라 덩굴 가시, 바위, 얼음)
+func _build_briar(radius: float, angle: float = 360.0) -> void:
+	var half := deg_to_rad(angle) * 0.5
+	for i in clampi(int(radius * radius * angle / 360.0 * 3.4), 8, 46):
+		var far := sqrt((i + 0.5) / clampi(int(radius * radius * angle / 360.0 * 3.4), 8, 46))
+		var turn := fposmod(i * 2.39996, TAU) - PI if angle >= 360.0 else _rng.randf_range(-half, half)
+		var way := _way(turn)
+		_spike(way * radius * far, way * 0.45, _rng.randf_range(0.5, 1.25) * (0.7 + 0.5 * far), 0.24, far * 0.28, 0.6)
+
+
+## 브린의 가시화원: 굵고 휜 가시가 안에서 밖으로 차례로 솟구친다. 끝만 희게 빛난다
+func _build_thorns(radius: float) -> void:
+	const U := 0.1
+	var many := clampi(int(radius * 6.5), 9, 24)
+	for i in many:
+		var far := sqrt((i + 0.6) / many)
+		var way := _way(i * 2.39996)
+		var side := way.rotated(Vector3.UP, PI * 0.5) * (0.5 if i % 2 else -0.5)
+		var foot := way * radius * far * 0.85
+		var tall := _rng.randf_range(0.9, 1.45) * (0.65 + 0.55 * far)
+		var cells := int(tall / U)
+		for j in cells:
+			var t := float(j) / cells
+			var at := foot + Vector3(0, U * (j + 0.4), 0) + (way * 0.55 + side * 0.4) * t * t * tall
+			_put(at, lerpf(0.36, 0.09, pow(t, 0.8)), 0.45 if t < 0.55 else (0.75 if t < 0.8 else 1.4), Vector3.ZERO, far * 0.22 + t * 0.09, 0.66, 0.08)
+			if j % 4 == 2 and t < 0.75:
+				_put(at + side.normalized() * 0.22 + Vector3(0, 0.05, 0), 0.11, 1.4, Vector3.ZERO, far * 0.22 + t * 0.09 + 0.03, 0.6, 0.08)
+	# 발밑에 번지는 덩굴
+	for i in many * 3:
+		var way := _way(_rng.randf() * TAU)
+		_put(way * radius * sqrt(_rng.randf()) + Vector3(0, 0.07, 0), _rng.randf_range(0.14, 0.26), 0.4, Vector3.ZERO, _rng.randf() * 0.2, 0.75)
+
+
+## 바닥을 기며 뻗는 가시덩굴. +Z로 length만큼
+func _build_vines(length: float, width: float) -> void:
+	const U := 0.13
+	var cells := maxi(int(length / 0.1), 2)
+	for s in 3:
+		for i in cells:
+			var t := float(i) / cells
+			var spin := t * length * 1.7 + TAU * s / 3.0
+			var at := Vector3(sin(spin) * width * 0.75, 0.16 + 0.22 * absf(cos(spin * 0.8)), t * length)
+			_put(at, U * 1.45, 0.5 if i % 4 else 0.8, Vector3.ZERO, t * 0.32, 0.62)
+			_put(at + Vector3(0, U, 0), U * 0.8, 1.2 if i % 3 == 0 else 0.7, Vector3.ZERO, t * 0.32, 0.6)
+			if i % 5 == s:
+				_spike(at, Vector3(signf(sin(spin)) * 0.5, 0, 0.2), _rng.randf_range(0.35, 0.8), 0.17, t * 0.32 + 0.04, 0.55)
+
+
+## 왕관처럼 튀어 오르는 물이나 가루
+func _build_splash(radius: float) -> void:
+	const U := 0.13
+	var count := int(TAU * radius / 0.42)
+	for i in count:
+		var way := _way(TAU * i / count)
+		var tall := 3 + (i * 5) % 4
+		for j in tall:
+			_put(way * radius * 0.25 + Vector3(0, U * j, 0), U * (1.1 - 0.12 * j), 0.45 + 0.16 * j, way * radius * (0.72 - 0.03 * j), 0.015 * j, 0.85, 0.5 + 0.28 * j)
+	for i in count * 2:
+		var way := _way(_rng.randf() * TAU)
+		_put(way * radius * 0.2 + Vector3(0, 0.3, 0), U * _rng.randf_range(0.5, 0.9), _rng.randf_range(0.7, 1.2), way * radius * _rng.randf_range(0.3, 1.0), 0.05, _rng.randf_range(0.6, 0.95), _rng.randf_range(0.8, 1.9))
+
+
+## 몸 둘레를 감아 오르는 회오리
+func _build_swirl(radius: float, high: float = 2.0) -> void:
+	const U := 0.1
+	for arm in 4:
+		for i in 46:
+			var t := i / 46.0
+			var turn := TAU * arm / 4.0 + t * 4.6
+			var wide := radius * lerpf(1.0, 0.45, t)
+			var way := _way(turn)
+			_put(way * wide + Vector3(0, 0.1 + t * high, 0), U * lerpf(1.2, 0.6, t), 1.15 - 0.6 * absf(t - 0.3), way.rotated(Vector3.UP, PI * 0.5) * 0.7, t * 0.4, 0.5, 0.15)
+
+
+## 주먹이나 창끝처럼 앞으로 꽂히는 힘. +Z로 reach만큼
+func _build_thrust(reach: float, wide: float) -> void:
+	const U := 0.1
+	for i in 5:
+		var ring := reach * (0.45 + 0.14 * i)
+		var size := wide * (0.35 + 0.16 * i)
+		var count := maxi(int(TAU * size / 0.16), 8)
+		for k in count:
+			var spin := TAU * k / count
+			_put(Vector3(cos(spin) * size * 0.6, 0.9 + sin(spin) * size * 0.45, ring * 0.7), U, 1.2 - 0.16 * i, Vector3(cos(spin) * size * 0.4, sin(spin) * size * 0.3, ring * 0.35), 0.06 * i, 0.55)
+	_build_streak(reach, wide * 0.35)
+
+
+## 떨어지거나 흩날리는 꽃잎, 동전, 종잇조각
+func _build_petals(radius: float) -> void:
+	for i in 44:
+		var way := _way(i * 2.39996)
+		var far := radius * sqrt(_rng.randf())
+		_put(way * far * 0.3 + Vector3(0, _rng.randf_range(0.3, 1.0), 0), _rng.randf_range(0.09, 0.17), _rng.randf_range(0.45, 1.15), way.rotated(Vector3.UP, 0.8) * far * 0.8, _rng.randf() * 0.15, _rng.randf_range(0.6, 0.85), _rng.randf_range(0.5, 1.6))
+
+
 # --- 이어지는 것 ---
 
 ## 막기: 앞에 세운 굽은 벽

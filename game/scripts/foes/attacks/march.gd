@@ -2,7 +2,7 @@ extends FoeAttack
 ## 바닥에서 솟는 것이 줄지어 다가온다. count(한 줄의 수), gap(사이), step(다음 것이 솟기까지), radius, arms(줄 수), spread(줄이 벌어진 각도), plume(색)
 ## 막을 수 있지만 줄 사이로 비켜서는 편이 쉽다
 
-const FUSE := 0.45
+const FUSE := 0.6
 
 
 func build() -> void:

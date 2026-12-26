@@ -193,6 +193,23 @@ func _sparks(color: Color, power: float, amount: int, at: Vector3, box: Vector3,
 	add_child(out)
 
 
+## 비스듬히 내려오는 빛줄기
+func _shafts(tone: Color = Color(0, 0, 0, 0)) -> void:
+	for i in 6:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/look/shaft.gdshader")
+		m.set_shader_parameter("shift", i * 1.7)
+		m.set_shader_parameter("power", 0.17 if i < 4 else 0.1)
+		if tone.a > 0.0:
+			m.set_shader_parameter("tint", tone)
+		var quad := QuadMesh.new()
+		quad.size = Vector2(_rng.randf_range(4.0, 7.0), 20.0)
+		var node := Shapes.instance(quad, m, Vector3((i - 2.5) * _floor.half.x * 0.62, 5.5, -_floor.half.y - 6.5 + (i % 2) * 3.0))
+		node.rotation_degrees = Vector3(0, 0, -24)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+
+
 func _fall(size: Vector2, at: Vector3, turn: float, speed: float, parent: Node3D = null, colors: Array = []) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://scripts/look/fall.gdshader")

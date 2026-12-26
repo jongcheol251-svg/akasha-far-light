@@ -6,8 +6,8 @@ extends Screen
 const LONG := 3.2
 const SHORT := 1.9
 const OUT := 0.5
-const ORDER: Array[String] = ["첫 번째 지역", "두 번째 지역", "세 번째 지역", "마지막 지역"]
-const TONES: Array[Color] = [Color(0.55, 0.82, 1.0), Color(0.42, 0.9, 0.82), Color(1.0, 0.62, 0.5), Color(0.78, 0.68, 1.0)]
+const ORDER: Array[String] = ["첫 번째 지역", "두 번째 지역", "세 번째 지역", "네 번째 지역", "마지막 지역"]
+const TONES: Array[Color] = [Color(0.55, 0.82, 1.0), Color(0.42, 0.9, 0.82), Color(0.62, 0.9, 0.45), Color(1.0, 0.62, 0.5), Color(0.78, 0.68, 1.0)]
 
 var region: int = 0
 var note: String = ""
@@ -23,7 +23,7 @@ static func meet(save: Save, state: RunState) -> RegionIntro:
 	var key := "region_%d" % state.region
 	out.total = SHORT if save.data["seen"].has(key) else LONG
 	save.data["seen"][key] = true
-	if state.region == 3:
+	if state.region == Regions.LAST:
 		out.note = "빛의 근원으로 가는 항로 좌표를 찾으세요."
 	else:
 		var left := int(Regions.ALL[state.region]["rooms"]) - state.index

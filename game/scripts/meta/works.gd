@@ -6,7 +6,8 @@ extends RefCounted
 const ALL := {
 	"fountain_1": {"name": "치료 장치: 스타폴 시티", "desc": "스타폴 시티에 치료 장치가 놓인 구역이 나타납니다.", "cost": {}},
 	"fountain_2": {"name": "치료 장치: 오숀", "desc": "오숀에 치료 장치가 놓인 구역이 나타납니다.", "cost": {"part": 20}},
-	"fountain_3": {"name": "치료 장치: 아키츠", "desc": "아키츠에 치료 장치가 놓인 구역이 나타납니다.", "cost": {"part": 40}},
+	"fountain_3": {"name": "치료 장치: 무툴루스", "desc": "무툴루스에 치료 장치가 놓인 구역이 나타납니다.", "cost": {"part": 30}},
+	"fountain_4": {"name": "치료 장치: 아키츠", "desc": "아키츠에 치료 장치가 놓인 구역이 나타납니다.", "cost": {"part": 40}},
 	"purified": {"name": "정수 필터", "desc": "치료 장치가 최대 체력의 10%만큼 더 회복시켜 줍니다.", "cost": {"part": 20},
 		"stats": [{"stat": "fountain_heal", "flat": 0.1}]},
 	"holy": {"name": "고급 정수 필터", "desc": "치료 장치가 최대 체력의 10%만큼 한 번 더 회복시켜 줍니다.", "cost": {"part": 40}, "needs": "purified",

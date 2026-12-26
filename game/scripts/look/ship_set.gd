@@ -388,7 +388,7 @@ func _fill_shelves() -> void:
 func _fill_goals() -> void:
 	var i := 0
 	for id: String in Goals.ALL:
-		var at := Vector3(16.22 + (i / 10) * 0.36, 0.5 + (i / 10) * 0.5, -2.2 + (i % 10) * 0.49)
+		var at := Vector3(16.22 + (i / 11) * 0.36, 0.5 + (i / 11) * 0.5, -2.2 + (i % 11) * 0.44)
 		i += 1
 		if not save.data["goals"].has(id):
 			_pile(Vector3(0.22, 0.04, 0.22), at + Vector3(0, 0.02, 0), flat(Color(0.15, 0.12, 0.13)))

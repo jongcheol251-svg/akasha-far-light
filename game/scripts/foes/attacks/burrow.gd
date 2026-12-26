@@ -4,7 +4,8 @@ extends "res://scripts/foes/attacks/vanish.gd"
 
 func during(delta: float) -> void:
 	var progress := clampf(foe.attack_time / float(spec["active"]), 0.0, 1.0)
-	var chase: float = spec.get("chase", 0.6)
+	# 솟기 전에는 자리가 굳어 있다
+	var chase := minf(spec.get("chase", 0.6), 1.0 - (Balance.AIM_LOCK + 0.1) * foe.rush() / float(spec["active"]))
 	if progress < chase:
 		# 걷는 것보다 조금 느리게 쫓으므로, 끝까지 움직이면 벗어난다
 		var goal := Shapes.clamp_room(foe.game.hero.position, foe.radius)

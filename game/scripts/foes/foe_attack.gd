@@ -6,13 +6,17 @@ extends RefCounted
 
 const FOLDER := "res://scripts/foes/attacks/"
 ## 막을 수 없는(보라색) 공격은 보고 피할 시간을 준다: 자료의 예고에 곱하는 수, 실제 예고의 최소 시간,
-## 방향이 굳은 뒤 남는 시간, '지금 대쉬' 신호가 켜지는 시점(닿기 전 초), 고리가 퍼지는 속도, 폭탄이 떨어져 터지기까지의 최소 시간
-const PURPLE_STRETCH := 1.35
-const PURPLE_MIN := 1.1
-const PURPLE_LOCK := 0.4
+## '지금 대쉬' 신호가 켜지는 시점(닿기 전 초), 고리가 퍼지는 속도, 폭탄이 떨어져 터지기까지의 최소 시간
+const PURPLE_STRETCH := 1.6
+const PURPLE_MIN := 1.4
 const PURPLE_CUE := 0.35
 const RING_SPEED := 7.5
-const FUSE_MIN := 1.2
+const FUSE_MIN := 1.3
+const FUSE_STRETCH := 1.3
+## 막을 수 있는(빨간색) 공격의 예고에 곱하는 수와 실제 예고의 최소 시간. 이어지는 공격은 앞의 것을 보고 있으므로 조금 짧다
+const RED_STRETCH := 1.4
+const RED_MIN := 0.95
+const CHAIN_MIN := 0.7
 
 var foe: Foe
 var spec: Dictionary = {}
@@ -23,6 +27,7 @@ var marks: Array[MeshInstance3D] = []
 ## 이번 공격에 이미 맞은 사람들
 var _met: Array[Hero] = []
 var _cued: bool = false
+var _locked: bool = false
 static var _glow: Material
 
 
@@ -105,9 +110,14 @@ func purple() -> bool:
 
 func windup() -> float:
 	if purple():
-		return maxf(spec.get("windup", 0.6) * PURPLE_STRETCH, PURPLE_MIN * foe.pace)
-	# 행동 속도가 빨라져도 실제 예고는 0.4초 아래로 줄지 않는다
-	return maxf(spec.get("windup", 0.6), 0.4 * foe.pace)
+		return maxf(spec.get("windup", 0.6) * PURPLE_STRETCH, PURPLE_MIN * foe.rush())
+	# 행동 속도가 빨라져도 실제 예고는 최소 시간 아래로 줄지 않는다
+	return maxf(spec.get("windup", 0.6) * RED_STRETCH, (CHAIN_MIN if spec.get("chained", false) else RED_MIN) * foe.rush())
+
+
+## 던진 것이 바닥에 표시를 띄우고 터지기까지
+func fuse() -> float:
+	return maxf(spec.get("fuse", 0.8) * FUSE_STRETCH, FUSE_MIN)
 
 
 ## 때리는 시간
@@ -115,9 +125,9 @@ func active() -> float:
 	return spec.get("active", 0.1)
 
 
-## 예고가 끝나기 얼마 전에 방향이 굳는가
+## 예고가 끝나기 얼마 전에 방향과 자리가 굳는가. 빨라진 적도 실제로 이만큼 남긴다
 func aim_lock() -> float:
-	return PURPLE_LOCK * foe.pace if purple() else Balance.AIM_LOCK
+	return Balance.AIM_LOCK * foe.rush()
 
 
 func cue_lead() -> float:
@@ -162,6 +172,7 @@ func show_mark(progress: float) -> void:
 
 func stop() -> void:
 	cue(false)
+	lock(false)
 	for mark in marks:
 		mark.visible = false
 
@@ -177,11 +188,26 @@ func add_mark(mesh: MeshInstance3D) -> MeshInstance3D:
 	return mesh
 
 
+## 자리가 굳으면 테두리가 깜박인다
+func lock(on: bool) -> void:
+	if on == _locked:
+		return
+	_locked = on
+	for mark in marks:
+		Warn.lock(mark, on)
+
+
 ## 앞으로 뻗는 띠. 길이 1짜리로 만들어 늘려 쓴다
 func add_strip(width: float, alpha: float) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(width, 0.03, 1.0)
 	return add_mark(Shapes.instance(mesh, Shapes.material(color(alpha), true)))
+
+
+## 닿는 범위와, 그 안에서 차오르는 부채꼴 한 쌍
+func add_area(radius: float, angle: float) -> void:
+	add_mark(Warn.area(radius, angle, color(1.0), false))
+	add_mark(Warn.area(radius, angle, color(1.0), true))
 
 
 func place_strip(mark: MeshInstance3D, dir: Vector3, length: float) -> void:
@@ -191,9 +217,9 @@ func place_strip(mark: MeshInstance3D, dir: Vector3, length: float) -> void:
 
 
 ## 옅은 띠(닿는 범위 그대로)와, 그 안에서 앞으로 차오르는 진한 띠 한 쌍. 끝까지 차면 공격이 나온다
-func add_filling(width: float) -> void:
-	add_strip(width, 0.22)
-	add_strip(width, 0.6)
+func add_filling(width: float, strength: float = 1.0) -> void:
+	add_mark(Warn.strip(width, color(1.0), false, strength))
+	add_mark(Warn.strip(width, color(1.0), true, strength))
 
 
 ## i번째 쌍을 놓는다

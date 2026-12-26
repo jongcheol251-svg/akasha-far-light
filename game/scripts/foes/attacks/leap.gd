@@ -7,8 +7,7 @@ var _landed: bool = false
 
 
 func build() -> void:
-	add_mark(Shapes.sector(spec["radius"], 360.0, color(0.18)))
-	add_mark(Shapes.sector(spec["radius"], 360.0, color(0.55))).position.y = 0.05
+	add_area(spec["radius"], 360.0)
 
 
 func begin() -> void:

@@ -148,12 +148,14 @@ func call_around(kinds: Dictionary) -> Array[Enemy]:
 		for i in int(kinds[title]):
 			names.append(title)
 	var out: Array[Enemy] = []
+	Reinforce.call_out(game)
 	for i in names.size():
 		# 둘이면 좌우로 마주 선다
 		var turn := TAU * i / names.size() + (PI * 0.5 if names.size() == 2 else 0.0)
 		var called := game.spawn_enemy(names[i], Shapes.clamp_room(Vector3(sin(turn) * Arena.half.x * 0.6, 0, cos(turn) * Arena.half.y * 0.6), 0.8))
 		called.caller = self
 		called.cooldown = 1.0 + 0.3 * i
+		SpawnMark.arrive(game, called.position, false)
 		out.append(called)
 	return out
 

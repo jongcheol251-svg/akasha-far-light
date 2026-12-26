@@ -516,7 +516,7 @@ func setup(owner_game: Game) -> void:
 
 
 ## 베기와 자취의 색. 빨강(적의 공격)과 보라(막을 수 없는 공격)로 보일 인물은 다른 색을 쓴다
-const HUES := {"lisha": Color(1.0, 0.72, 0.36), "bryn": Color(0.5, 0.9, 0.45), "rubelia": Color(1.0, 0.55, 0.72)}
+const HUES := {"lisha": Color(1.0, 0.72, 0.36), "bryn": Color(0.13, 0.1, 0.15), "rubelia": Color(1.0, 0.55, 0.72)}
 
 func tone() -> Color:
 	return HUES.get(id, Portraits.color(id))
@@ -951,10 +951,14 @@ func _leap(delta: float) -> void:
 		_arrive(blocker)
 
 
+## 몸을 던져 지나간 길의 모습. 모험가마다 기술의 이름에 맞게 바꾼다
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	game.feedback.along("streak", from, to, width, tone())
+
+
 func _arrive(blocker: Enemy) -> void:
-	# 지나가며 벤 넓이를 바닥에 보여 준다
 	if leap_damage > 0.0:
-		game.feedback.sweep(leap_from, position, _m("leap_width", Balance.LEAP_WIDTH), tone())
+		_show_rush(leap_from, position, _m("leap_width", Balance.LEAP_WIDTH))
 	_landed(blocker)
 	position = Shapes.clamp_room(position, radius)
 	_enter(State.LEAP_RECOVER)

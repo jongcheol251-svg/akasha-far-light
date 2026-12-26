@@ -13,7 +13,7 @@ const ALL := {
 	"crowded": {"name": "붐비는 항로", "desc": "일반 전투에 적이 {a} 더 많이 나타납니다.", "heat": [1, 1, 1],
 		"show": {"a": {"each": 0.2, "percent": true}}, "stats": [{"stat": "enemy_count", "add": {"each": 0.2}}]},
 	"extreme": {"name": "강화된 강적", "desc": "첫 지역부터 차례로 {a}곳의 보스가 강해집니다. 체력이 20%, 속도와 피해가 15% 늘어납니다.", "heat": [1, 2, 3, 4], "work": "extreme",
-		"show": {"a": {"each": 1}}, "on": [{"event": "spawn", "do": "toughen", "what": "boss"}, {"event": "boss_phase", "do": "toughen", "what": "boss"}]},
+		"show": {"a": {"rank": [1, 2, 4, 5]}}, "on": [{"event": "spawn", "do": "toughen", "what": "boss"}, {"event": "boss_phase", "do": "toughen", "what": "boss"}]},
 	"conditioning": {"name": "단련된 적", "desc": "적의 체력이 {a} 늘어납니다.", "heat": [1, 1],
 		"show": {"a": {"each": 0.15, "percent": true}},
 		"stats": [{"stat": "enemy_hp", "add": {"each": 0.15}}, {"stat": "boss_hp", "add": {"each": 0.15}}]},

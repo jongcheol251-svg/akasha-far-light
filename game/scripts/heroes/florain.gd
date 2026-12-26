@@ -141,13 +141,14 @@ func guard_speed() -> float:
 ## 공격은 김만 가르고 지나가고, 그 자리에서 김이 터진다
 func _blocked(_hit: Combat.Hit) -> void:
 	heat = minf(heat + _m("heat_gain_lid", 26.0), HEAT_MAX)
-	game.feedback.area(position, 3.0, Color(1.0, 0.93, 0.85, 0.75))
+	game.feedback.bloom("splash", position, 3.0, Color(1.0, 0.94, 0.88))
+	game.feedback.bloom("swirl", position, 1.8, Color(1.0, 0.86, 0.7), [2.2])
 	game.feedback.puff(position + Vector3(0, 0.6, 0), 2.2, Color(1.0, 0.95, 0.88))
 	for enemy in blast(position, 3.0, 12.0, "slash", ["magic", "fire"]):
 		if not enemy.dead and not enemy.immovable and enemy.armor <= 0.0:
 			enemy.push(Shapes.flat_dir(position, enemy.position, facing), 2.6)
 	if has("florain_steam"):
-		game.feedback.area(position, 3.0, Color(1.0, 0.9, 0.8, 0.7))
+		game.feedback.bloom("petals", position, 3.0, Color(1.0, 0.8, 0.6))
 		for enemy in blast(position, 3.0, 14.0, "slash", ["magic"]):
 			if not enemy.dead:
 				Status.add(game, enemy, "weak", 0.0)
@@ -162,6 +163,13 @@ func _fire_q() -> void:
 	game.event("throw", {"pos": position, "dir": facing})
 	var way := facing
 	leap_to(position + way * _m("throw_range", GUST), 14.0, 21.0, false)
+
+
+## 실피의 바람: 꽃잎을 날리며 미끄러진다
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	game.feedback.along("streak", from, to, width, Color(0.75, 1.0, 0.8))
+	for i in 3:
+		game.feedback.bloom("petals", from.lerp(to, 0.2 + 0.3 * i), 1.3, Color(1.0, 0.75, 0.8))
 
 
 func _landed(_blocker: Enemy) -> void:
@@ -232,6 +240,9 @@ func _fire_e() -> void:
 			set_boon("florain_book", [{"stat": "damage", "add": 0.05 * recipes.size()}])
 	game.sfx.play("shock")
 	game.feedback.shockwave(position, reach, tone())
+	# 요리: 재료의 빛깔대로 향이 피어오른다
+	game.feedback.bloom("petals", position, reach, tone(), [], 0.7)
+	game.feedback.bloom("swirl", position, reach * 0.55, Color(1.0, 0.45, 0.25) if spicy > 0 else Color(1.0, 0.88, 0.5), [2.6], 0.6)
 	game.feedback.shake(0.3, 0.3)
 	var tags: Array[String] = ["e"]
 	if spicy > 0:

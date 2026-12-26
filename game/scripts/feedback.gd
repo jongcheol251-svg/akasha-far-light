@@ -149,6 +149,66 @@ func sweep(from: Vector3, to: Vector3, width: float, color: Color) -> void:
 	_add(node, (from + to) * 0.5 * Vector3(1, 0, 1), 0.38, 1.0)
 
 
+# --- 기술마다의 모습. 그릴 수 없으면 예전 도형으로 대신한다 ---
+
+## 두 점 사이에 놓이는 것(cuts, streak, vines)
+func along(kind: String, from: Vector3, to: Vector3, width: float, tone: Color, more: Array = [], time: float = 0.42) -> void:
+	var length := Shapes.flat_distance(from, to)
+	if length < 0.3:
+		return
+	if not Voxel.ready():
+		sweep(from, to, width, tone)
+		return
+	var args: Array = [snappedf(length, 0.5) + 0.25, snappedf(width, 0.1)]
+	args.append_array(more)
+	_voxel(kind, args, tone, Vector3(from.x, 0, from.z), Shapes.yaw(Shapes.flat_dir(from, to, Vector3.BACK)), time)
+
+
+## 지나간 길에 어지럽게 그어지는 검격
+func cuts(from: Vector3, to: Vector3, width: float, tone: Color) -> void:
+	along("cuts", from, to, width, tone, [], 0.5)
+	_flare(to, tone, 3.0, 2.4)
+
+
+## 일곱 빛깔의 띠
+func ribbons(from: Vector3, to: Vector3, width: float, count: int = 6) -> void:
+	if not Voxel.ready():
+		sweep(from, to, width, Color(1.0, 0.75, 0.95))
+		return
+	for i in count:
+		along("ribbon", from, to, width, Color.from_hsv(float(i) / count, 0.7, 1.0), [snappedf(TAU * i / count, 0.1)], 0.55)
+	_flare(to, Color(1.0, 0.8, 0.95), 3.5, 2.8)
+
+
+## 한 자리에서 퍼지는 것(storm, briar, splash, swirl, petals)
+func bloom(kind: String, at: Vector3, radius: float, tone: Color, more: Array = [], time: float = 0.5, facing: Vector3 = Vector3.BACK) -> void:
+	if not Voxel.ready():
+		area(at, radius, Color(tone, 0.7), facing)
+		return
+	var args: Array = [snappedf(radius, 0.2)]
+	args.append_array(more)
+	_voxel(kind, args, tone, at, Shapes.yaw(facing), time)
+	_flare(at, tone, radius, 2.0)
+
+
+## 가운데에서 사방으로 뻗는 번개
+func bolts(at: Vector3, radius: float, tone: Color, count: int = 7) -> void:
+	if not Voxel.ready():
+		area(at, radius, Color(tone, 0.8))
+		return
+	for i in count:
+		var turn := TAU * (i + 0.5 * (_count % 2)) / count
+		line(at, at + Vector3(sin(turn), 0, cos(turn)) * radius, tone)
+	_voxel("burst_ring", [snappedf(radius * 0.7, 0.2)], tone, at + Vector3(0, 0.7, 0), 0.0, 0.32)
+	_flare(at, tone, radius, 3.0)
+
+
+## 앞으로 꽂히는 주먹
+func thrust(at: Vector3, facing: Vector3, reach: float, wide: float, tone: Color) -> void:
+	if Voxel.ready():
+		_voxel("thrust", [snappedf(reach, 0.2), snappedf(wide, 0.1)], tone, at, Shapes.yaw(facing), 0.34)
+
+
 ## 하늘에서 떨어지는 번개나 빛줄기
 func fall(at: Vector3, color: Color) -> void:
 	if not Voxel.ready():

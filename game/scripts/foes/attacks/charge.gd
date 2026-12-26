@@ -7,14 +7,12 @@ var _last: Vector3 = Vector3.ZERO
 
 
 func build() -> void:
-	add_strip(spec["width"] * 2.0, 0.2)
-	add_strip(spec["width"] * 2.0, 0.5)
+	add_filling(spec["width"] * 2.0)
 
 
 func place_marks(progress: float) -> void:
 	var length: float = spec["speed"] * spec["active"]
-	place_strip(marks[0], foe.attack_dir, length)
-	place_strip(marks[1], foe.attack_dir, length * progress)
+	place_filling(0, foe.attack_dir, length, progress)
 
 
 func fire() -> void:

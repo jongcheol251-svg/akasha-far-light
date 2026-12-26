@@ -118,6 +118,7 @@ func behave(delta: float) -> void:
 			roam(delta)
 		Attack.WINDUP:
 			attack_time += delta
+			current.lock(attack_time >= current.windup() - current.aim_lock())
 			if attack_time < current.windup() - current.aim_lock():
 				attack_dir = Shapes.flat_dir(position, game.hero.position, attack_dir)
 				current.aim()
@@ -221,11 +222,13 @@ func update_telegraph() -> void:
 ## 곁에 다른 적을 부른다
 func call_in(kinds: Dictionary) -> Array[Enemy]:
 	var out: Array[Enemy] = []
+	Reinforce.call_out(game)
 	for title: String in kinds:
 		for i in int(kinds[title]):
 			var side := Vector3(sin(TAU * out.size() / 5.0), 0, cos(TAU * out.size() / 5.0)) * (radius + 2.0)
 			var foe := game.spawn_enemy(title, Shapes.clamp_room(position + side, 0.8))
 			foe.caller = self
 			foe.cooldown = 1.0
+			SpawnMark.arrive(game, foe.position, false)
 			out.append(foe)
 	return out

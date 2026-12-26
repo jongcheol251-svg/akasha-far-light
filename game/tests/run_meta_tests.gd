@@ -615,7 +615,7 @@ func _m_contracts() -> void:
 func _fountains(works: Dictionary) -> int:
 	var save := _with("works", works)
 	var found := 0
-	for region in 3:
+	for region in Regions.LAST:
 		for i in 30:
 			var director := RunDirector.new(Loadout.new_run(save, hash([region, i])), save, FakeUi.new())
 			director._open_region(region)
@@ -699,11 +699,11 @@ func _m_money() -> void:
 	save.gain("shard", -5)  # 오류를 남기고 거부해야 한다
 	_check(save.data["money"]["shard"] == 0, "음수 지급은 거부")
 
-	_check(Goals.ALL.size() == 20, "목표 20개")
+	_check(Goals.ALL.size() == 21, "목표 21개")
 	for id: String in Goals.ALL:
 		_check(Goals.progress(save, id) >= 0 and not Goals.claim(save, id), "처음에는 받을 수 없음: " + id)
 	var totals: Dictionary = save.data["totals"]
-	totals.merge({"boss0": 1, "boss1": 1, "boss2": 1, "forms_won": {"a": 1, "b": 1, "c": 1, "d": 1}, "heat": 16, "kills": 10000,
+	totals.merge({"boss0": 1, "boss1": 1, "boss2": 1, "boss3": 1, "forms_won": {"a": 1, "b": 1, "c": 1, "d": 1}, "heat": 16, "kills": 10000,
 		"lines": {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}, "relics": 100, "upgrades": 10, "egg": 1}, true)
 	save.data["stats"]["wins"] = 10
 	for id: String in Keepsakes.ALL:
@@ -870,16 +870,16 @@ func _m_input() -> void:
 		_check(Keys.label(item[0], false) == item[2], "처음 키 이름: %s = %s" % [item[1], Keys.label(item[0], false)])
 	# 바꾸기, 맞바꾸기, 저장된 모양 그대로 되살리기
 	var saved := {}
-	_check(Keys.assign(saved, "skill_q", ["key", KEY_C]) == "", "빈 키로 바꾸기")
-	_check(Keys.say("Q를 누르면, (Q)로 던집니다. FQ와 Q2는 그대로") == "C를 누르면, (C)로 던집니다. FQ와 Q2는 그대로", "글도 바뀜: " + Keys.say("Q를 누르면, (Q)로 던집니다. FQ와 Q2는 그대로"))
+	_check(Keys.assign(saved, "skill_q", ["key", KEY_Y]) == "", "빈 키로 바꾸기")
+	_check(Keys.say("Q를 누르면, (Q)로 던집니다. FQ와 Q2는 그대로") == "Y를 누르면, (Y)로 던집니다. FQ와 Q2는 그대로", "글도 바뀜: " + Keys.say("Q를 누르면, (Q)로 던집니다. FQ와 Q2는 그대로"))
 	_check(Keys.assign(saved, "skill_e", ["mouse", 1]) == "attack" and Keys.now("attack") == ["key", int(KEY_E)], "쓰던 키는 서로 맞바꿈")
 	_check(Keys.say("E를 누른 채 좌클릭으로") == "좌클릭을 누른 채 E로", "맞바꾼 글과 조사: " + Keys.say("E를 누른 채 좌클릭으로"))
 	var copy: Dictionary = JSON.parse_string(JSON.stringify(saved))
 	Keys.apply({})
 	Keys.apply(copy)
-	_check(Keys.label("skill_q", false) == "C" and Keys.label("skill_e", false) == "좌클릭", "저장했다가 읽어도 같음")
+	_check(Keys.label("skill_q", false) == "Y" and Keys.label("skill_e", false) == "좌클릭", "저장했다가 읽어도 같음")
 	var press := InputEventKey.new()
-	press.physical_keycode = KEY_C
+	press.physical_keycode = KEY_Y
 	press.pressed = true
 	var input := PlayerInput.new()
 	input.handle(press)
@@ -1037,7 +1037,7 @@ func _m_lesson() -> void:
 func _m_stories() -> void:
 	var titles := {}
 	var heroes := {}
-	for region: Dictionary in Regions.ALL.slice(0, 3):
+	for region: Dictionary in Regions.ALL.slice(0, Regions.LAST):
 		var id: String = region["id"]
 		var list: Array = Stories.ALL[id]
 		_check(list.size() == 4, id + ": 사건 네 가지")
@@ -1134,7 +1134,7 @@ func _m_music() -> void:
 	# 구역을 옮기면 곡이 바뀌고, 지역과 보스마다 다른 곡이 있다
 	var played := {}
 	var kept := [run.state.region, run.state.visited]
-	for region in 4:
+	for region in Regions.ALL.size():
 		run.state.region = region
 		game.waves.plan = [[], []]
 		run.state.room["kind"] = "boss"
@@ -1147,7 +1147,7 @@ func _m_music() -> void:
 			_check(title != last and Music.stream_of(title) != null, "다음 구역은 다른 곡: %d %s" % [region, title])
 			last = title
 			played[title] = true
-	_check(played.size() == 15, "곡의 수: %s" % str(played.keys()))
+	_check(played.size() == 18, "곡의 수: %s" % str(played.keys()))
 	run.state.region = kept[0]
 	run.state.visited = kept[1]
 
@@ -1464,7 +1464,7 @@ func _m_home() -> void:
 	for i in Works.ALL.size():
 		var at := Ship.work_spot(i)
 		_check(Ship.BLOCKS.any(func(b: Array) -> bool: return absf(at.x - b[0]) <= b[2] * 0.5 and absf(at.z - b[1]) <= b[3] * 0.5), "공사 %d번의 자리가 벽 쪽 단 위" % i)
-	_check(Works.ALL.size() == 20, "공사 스무 가지와 자리 스무 곳")
+	_check(Works.ALL.size() == 21, "공사 스물한 가지와 자리 스물한 곳")
 
 	# 가벼운 화면
 	_check(not app.save.data["settings"]["light"] and root.scaling_3d_scale == 1.0, "가벼운 화면은 꺼진 채로 시작")

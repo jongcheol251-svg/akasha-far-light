@@ -164,6 +164,31 @@ func stat_of(titles: Array[String], base: float, ctx: Dictionary = {}) -> float:
 	return (base + flat) * (1.0 + add) * mul if found else base
 
 
+## 보정이 붙은 수치의 이름들
+func titles() -> Array:
+	return _stats.keys()
+
+
+## 능력치 화면용: 얻은 것들이 이 수치를 얼마나 바꾸는가. 때를 가리는 것은 sometimes에 따로 담는다
+func sum_of(title: String) -> Dictionary:
+	var out := {"flat": 0.0, "add": 0.0, "mul": 1.0, "from": [], "sometimes": []}
+	for pair: Array in _stats.get(title, []):
+		var spec: Dictionary = pair[1]
+		var flat := value(spec["flat"], pair[0]) if spec.has("flat") else 0.0
+		var add := value(spec["add"], pair[0]) if spec.has("add") else 0.0
+		var mul := value(spec["mul"], pair[0]) if spec.has("mul") else 1.0
+		if is_zero_approx(flat) and is_zero_approx(add) and is_equal_approx(mul, 1.0):
+			continue
+		if spec.has("when"):
+			out["sometimes"].append(pair[0])
+			continue
+		out["flat"] += flat
+		out["add"] += add
+		out["mul"] *= mul
+		out["from"].append(String(pair[0]["data"].get("name", "지금 걸린 효과")))
+	return out
+
+
 ## 데이터의 값 하나를 읽는다. 숫자이거나 아래 항목의 합이다.
 ## rarity: 등급별 배열, rank: 단계별 배열, each: 단계마다, level: 2레벨부터 레벨마다, stack: 겹친 수마다
 ## pom: 첫 강화의 증가 비율(일반값 대비). 이후 0.7배씩 줄고 하한은 0.1

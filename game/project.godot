@@ -80,6 +80,11 @@ relic_list={
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":73,"script":null)
 ]
 }
+stats={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":67,"script":null)
+]
+}
 map={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":77,"script":null)

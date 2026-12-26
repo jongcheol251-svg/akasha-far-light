@@ -281,14 +281,49 @@ func _t_devices() -> void:
 				zone.queue_free()
 	_check(foe.hp < 100.0 or foe.dead, "우물이 터지면 적도 다침")
 	_check(game.terrain.gimmicks[0].position != Vector3.ZERO, "우물은 터진 뒤 자리를 옮김")
+	# 비명꽃: 적이 다가가도 비명을 지르고, 멀리 있으면 조용하다
+	await _field({"gimmicks": [{"type": "bloom", "at": Vector3(0, 0, 0), "first": 0.0}], "terrain_seed": 4})
+	game.lisha.position = Vector3(9, 0, 6)
+	foe = _dummy(Vector3(4.5, 0, 0), 100.0)
+	_run_world(240)
+	_check(game.zones.is_empty() and foe.hp == 100.0, "비명꽃: 아무도 없으면 조용함")
+	foe.position = Vector3(1.0, 0, 0)
+	_run_world(2)
+	_check(game.zones.size() == 1, "비명꽃: 적이 다가가면 움츠림")
+	_ripen(90)
+	_check(foe.hp < 100.0 and foe.stun > 0.5 and game.lisha.hp == game.lisha.max_hp(), "비명꽃: 둘레의 적만 다치고 기절함")
+	_run_world(120)
+	_check(game.zones.is_empty(), "비명꽃: 지른 뒤에는 한동안 오므림")
+	# 뿌리: 금이 간 줄에 선 적과 모험가가 다치고, 다음에는 다른 줄에서 솟는다
+	await _field({"gimmicks": [{"type": "root", "at": Vector3(0, 0, 0), "first": 0.5}], "terrain_seed": 4})
+	game.lisha.position = Vector3(0.3, 0, 0)
+	foe = _dummy(Vector3(-0.4, 0, 0), 100.0)
+	_run_world(40)
+	_check(game.zones.size() >= 4, "뿌리: 줄지어 예고함 (%d)" % game.zones.size())
+	var line := game.zones.map(func(z: Zone) -> Vector3: return z.position)
+	_ripen(170)
+	_check(foe.hp < 100.0 and game.lisha.hp < game.lisha.max_hp(), "뿌리: 적과 모험가가 함께 다침")
+	_run_world(330)
+	_check(not game.zones.is_empty() and game.zones[0].position != line[0], "뿌리: 다음에는 다른 줄")
 	await _field({})
 	game.terrain.add_gimmick({"type": "well", "at": Vector3(8, 0, 0), "first": 0.0, "once": true})
 	_run_world(60 * 4)
 	_check(game.terrain.gimmicks.is_empty(), "적이 던진 별은 한 번만")
 
 
+## 지형과 장판을 함께 진행한다
+func _ripen(ticks: int) -> void:
+	for i in ticks:
+		_run_world(1)
+		for zone: Zone in game.zones.duplicate():
+			zone.tick(DELTA)
+			if zone.done:
+				game.zones.erase(zone)
+				zone.queue_free()
+
+
 func _t_affixes() -> void:
-	for region in 4:
+	for region in Regions.ALL.size():
 		var got := {}
 		for i in 80:
 			got[Affixes.roll(region, game.fight_rng)] = true
@@ -342,7 +377,7 @@ func _t_rooms() -> void:
 	run.game = game
 	var seen := {}
 	var spread := {}
-	for region in 4:
+	for region in Regions.ALL.size():
 		spread[region] = []
 		run.state.region = region
 		for kind: String in ["fight", "mid", "boss", "shop"]:
@@ -368,12 +403,12 @@ func _t_rooms() -> void:
 					_check(layout["patches"].all(func(p: Dictionary) -> bool: return not game.terrain.inside(p, at, pillar.y)), "기둥과 겹치지 않는 지형")
 				spread[region].append(layout["pillars"].size() * 100 + layout["patches"].size() * 10 + layout["traps"].size() + layout.get("gimmicks", []).size() * 1000)
 				_check((kind != "boss" or Arena.pillars.size() == 2) and (kind != "shop" or layout["patches"].is_empty() and Arena.pillars.is_empty()), "%s의 기둥과 지형" % kind)
-	for region in 4:
+	for region in Regions.ALL.size():
 		var kinds := {}
 		for one: int in spread[region]:
 			kinds[one] = true
 		_check(kinds.size() >= 6, "지역 %d의 방 구성이 다양함: %d가지" % [region, kinds.size()])
-	_check(seen.size() == 8, "지형 종류가 모두 나옴: %s" % str(seen.keys()))
+	_check(seen.size() == 10, "지형 종류가 모두 나옴: %s" % str(seen.keys()))
 	for tail: String in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(folder + tail):
 			DirAccess.remove_absolute(folder + tail)

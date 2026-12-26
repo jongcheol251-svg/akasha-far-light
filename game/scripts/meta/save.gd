@@ -2,7 +2,8 @@ class_name Save
 extends RefCounted
 ## 저장. 임시 파일에 다 쓴 뒤 바꾸고, 바로 전 파일은 .bak으로 남긴다. 깨졌으면 .bak으로 되돌린다.
 
-const VERSION := 1
+## 2: 오숀과 아키츠 사이에 무툴루스가 생겨 그 뒤 지역의 번호가 하나씩 밀렸다
+const VERSION := 2
 const CURRENCIES := {"shard": "기록 조각", "part": "부품", "card": "인증 카드", "beans": "원두", "fine_beans": "특급 원두",
 	"antimatter": "반전 물질", "floatstone": "부양석"}
 
@@ -78,9 +79,63 @@ func read() -> bool:
 		data = defaults()
 		return false
 	locked = int(found.get("version", 0)) > VERSION
+	if int(found.get("version", 0)) < 2:
+		_make_room(found)
 	data = _fill(found, defaults())
 	data["version"] = maxi(int(found.get("version", 0)), VERSION)
 	return true
+
+
+## 무툴루스(지역 번호 2)가 없던 저장: 아키츠와 외우주의 번호를 하나씩 뒤로 민다
+static func _make_room(found: Dictionary) -> void:
+	var totals: Dictionary = found.get("totals", {})
+	for old: int in [3, 2]:
+		if totals.has("boss%d" % old):
+			totals["boss%d" % (old + 1)] = totals["boss%d" % old]
+			totals.erase("boss%d" % old)
+	var seen: Dictionary = found.get("seen", {})
+	for old: int in [3, 2]:
+		if seen.has("region_%d" % old):
+			seen["region_%d" % (old + 1)] = true
+			seen.erase("region_%d" % old)
+	var voyage: Dictionary = found.get("voyage", {})
+	if int(voyage.get("reached", 0)) >= 2:
+		voyage["reached"] = int(voyage["reached"]) + 1
+	var firsts := {}
+	for key: String in found.get("boss_first", {}):
+		var parts := key.split(":")
+		if parts.size() == 3 and int(parts[1]) >= 2:
+			parts[1] = str(int(parts[1]) + 1)
+		firsts[":".join(parts)] = true
+	if found.has("boss_first"):
+		found["boss_first"] = firsts
+	# 아키츠의 치료 장치를 지었으면 그보다 싼 무툴루스의 것도 지은 것으로 친다
+	var works: Dictionary = found.get("works", {})
+	if works.has("fountain_3"):
+		works["fountain_4"] = true
+	# 하던 탐사는 지금 있는 곳에서 이어진다
+	if found.get("run") is Dictionary:
+		_shift_run(found["run"])
+
+
+## 저장된 탐사 안의 지역 번호와 구역 번호를 민다. 구역(room)과 문(exits)이 겹겹이 들어 있다
+static func _shift_run(part: Variant) -> void:
+	if part is Array:
+		for item: Variant in part:
+			_shift_run(item)
+		return
+	if not part is Dictionary:
+		return
+	if part.get("region") is int and part["region"] >= 2:
+		part["region"] += 1
+		if part.get("number") is int:
+			part["number"] += int(Regions.ALL[2]["rooms"])
+	if part.get("debt_due") is int and part["debt_due"] >= 2:
+		part["debt_due"] += 1
+	if part.get("bosses") is Array:
+		part["bosses"] = part["bosses"].map(func(b: Variant) -> Variant: return b + 1 if b is int and b >= 2 else b)
+	for key: Variant in part:
+		_shift_run(part[key])
 
 
 ## 옛 파일에 없는 항목을 채운다

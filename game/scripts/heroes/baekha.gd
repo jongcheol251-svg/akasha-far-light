@@ -1,11 +1,25 @@
 class_name Baekha
 extends Hero
-## 백하: 띄운 검 세 자루가 마지막 타격에 따라붙는다. 검을 꽂고 그 검으로 날아가며, 청명검을 뽑으면 강해지는 대신 잠식된다
+## 백하: 띄운 검을 커서가 있는 곳에 던져 꽂고, 우클릭으로 한꺼번에 거두며 반격한다. 꽂힌 검으로 날아다닌다.
+## 청명검을 뽑은 동안에만 몸으로 파고들어 벤다. 오래 뽑고 있으면 잠식된다
 
 const SWORDS := 3
-const PLANT_TIME := 6.0
-const RANGE := 8.5
+const MOST := 5
+## 꽂힌 검이 남아 있는 시간, 던질 수 있는 거리, 빈손에 검이 한 자루씩 다시 차는 시간
+const PLANT_TIME := 10.0
+const RANGE := 9.0
+const REFILL := 1.35
 const RUSH := 20.0
+## 거두는 검의 피해와 빠르기
+const RECALL := 7.0
+const RECALL_SPEED := 32.0
+## 되받아치며 둘레를 베는 넓이
+const CIRCLE := 3.4
+## 커서가 꽂힌 검에서 이만큼 안에 있으면 그 검을 고른 것이다. 패드는 바라보는 쪽으로 고른다
+const HOVER := 2.6
+const LOOK := 16.0
+## 이어서 날아갈 때 다음 검을 고를 시간
+const CHAIN := 3.0
 ## 청명검
 const DRAW_MAX := 100.0
 const DRAW_RATE := 11.0
@@ -13,18 +27,26 @@ const DRAW_HIT := 0.6
 const CALM := 9.0
 ## 착검: 꽂히는 순간 이 시간 안에 Q
 const CATCH := 0.24
+const EDGE := Color(0.45, 0.95, 1.0)
 
-var planted: Vector3 = Vector3.INF
-var planted_time: float = 0.0
-var planted_age: float = 0.0
-var flying: HeroShot = null
+## 손에 띄운 검의 수와, 다음 한 자루가 차기까지
+var held: int = SWORDS
+var refill: float = 0.0
+## 꽂힌 검 {at, left, age, node}. 앞의 것이 먼저 꽂힌 것이다
+var stuck: Array[Dictionary] = []
+## 손으로 돌아오는 검 {at, node, hit}
+var coming: Array[Dictionary] = []
+## 지금 커서가 고른 검
+var aimed: Dictionary = {}
+## 다시 쓸 수 있는 어검경공의 수와 남은 시간
+var leaps: int = 0
+var leap_time: float = 0.0
 var stain: float = 0.0
 var drawn: bool = false
+var _air: Array[HeroShot] = []
+var _goal: Dictionary = {}
 var _swords: Array[Node3D] = []
-var _stake: Node3D
 var _spin: float = 0.0
-## 검마다 날아간 뒤 돌아오기까지 남은 시간
-var _busy: Array[float] = []
 var _good: bool = false
 
 
@@ -36,75 +58,153 @@ func e_color() -> Color:
 	return Color(0.35, 0.85, 1.0, 0.45)
 
 
-static func _make_sword(tone: Color) -> Node3D:
+static func _make_sword(tone_of: Color) -> Node3D:
 	var out := Node3D.new()
 	var blade := BoxMesh.new()
 	blade.size = Vector3(0.12, 0.04, 1.0)
 	out.top_level = true
 	if Look.can_draw():
-		out.add_child(Voxel.solid("blade", [tone]))
+		out.add_child(Voxel.solid("blade", [tone_of]))
 		return out
-	out.add_child(Shapes.instance(blade, Shapes.material(tone, true), Vector3(0, 0, 0.3)))
+	out.add_child(Shapes.instance(blade, Shapes.material(tone_of, true), Vector3(0, 0, 0.3)))
 	out.add_child(Shapes.instance(blade, Shapes.material(Color(0.2, 0.35, 0.6), true), Vector3(0, 0, -0.3)))
 	(out.get_child(1) as Node3D).scale = Vector3(2.4, 1.4, 0.14)
 	return out
 
 
 func _build() -> void:
-	for i in 5:
+	for i in MOST:
 		var sword := _make_sword(Color(0.75, 0.9, 1.0))
 		add_child(sword)
 		_swords.append(sword)
-		_busy.append(0.0)
-	_stake = _make_sword(Color(0.5, 0.95, 1.0))
-	_stake.rotation_degrees = Vector3(70, 0, 0)
-	add_child(_stake)
-	_stake.add_child(Shapes.sector(0.7, 360.0, Color(0.4, 0.9, 1.0, 0.7), 0.55))
 
 
 func _reset_own() -> void:
-	planted = Vector3.INF
-	flying = null
+	for item in stuck + coming:
+		(item["node"] as Node).queue_free()
+	stuck.clear()
+	coming.clear()
+	_air.clear()
+	aimed = {}
+	_goal = {}
+	leaps = 0
+	leap_time = 0.0
+	held = most()
+	refill = 0.0
 	stain = 0.0
 	drawn = false
-	_busy.fill(0.0)
 	set_boon("baekha_drawn", [])
 
 
-func swords() -> int:
-	return clampi(int(_m("sword_count", SWORDS)) - (1 if away() else 0), 0, 5)
+func ready_for_fight() -> void:
+	held = most()
+	super()
 
 
-# --- 좌클릭: 검진 연격 ---
+## 가질 수 있는 검의 수. 꽂아 둘 수 있는 수와 같다
+func most() -> int:
+	return clampi(int(_m("sword_count", SWORDS)), 1, MOST)
+
+
+# --- 좌클릭: 어검 투척, 청명검을 뽑았으면 청명검 연격 ---
 
 func attacks() -> Array:
+	if drawn:
+		return [
+			{"windup": 0.06, "active": 0.08, "recovery": 0.08, "damage": 15.0, "range": 3.4, "angle": 150.0, "step": 0.45, "kind": "slash"},
+			{"windup": 0.06, "active": 0.08, "recovery": 0.08, "damage": 15.0, "range": 3.4, "angle": 150.0, "step": 0.45, "kind": "slash"},
+			{"windup": 0.11, "active": 0.10, "recovery": 0.16, "damage": 28.0, "range": 4.0, "angle": 220.0, "step": 0.7, "kind": "heavy"},
+		]
 	return [
-		{"windup": 0.05, "active": 0.07, "recovery": 0.07, "damage": 9.0, "range": 2.4, "angle": 120.0, "step": 0.35, "kind": "slash"},
-		{"windup": 0.05, "active": 0.07, "recovery": 0.07, "damage": 9.0, "range": 2.4, "angle": 120.0, "step": 0.35, "kind": "slash"},
-		{"windup": 0.10, "active": 0.09, "recovery": 0.16, "damage": 16.0, "range": 2.7, "angle": 140.0, "step": 0.6, "kind": "heavy"},
+		{"windup": 0.07, "active": 0.03, "recovery": 0.18, "damage": 14.0, "range": RANGE, "angle": 6.0, "step": 0.0, "kind": "slash"},
+		{"windup": 0.07, "active": 0.03, "recovery": 0.18, "damage": 14.0, "range": RANGE, "angle": 6.0, "step": 0.0, "kind": "slash"},
+		{"windup": 0.10, "active": 0.03, "recovery": 0.24, "damage": 20.0, "range": RANGE, "angle": 6.0, "step": 0.0, "kind": "heavy"},
 	]
 
 
+func attack_speed() -> float:
+	return super() if drawn else 4.4
+
+
+func _may_attack() -> bool:
+	return drawn or held > 0
+
+
 func _strike_began(data: Dictionary) -> void:
-	super(data)
-	if attack_step == 3 or (attack_step == 2 and has("baekha_second")):
-		_volley(1.0 if attack_step == 3 else 0.6)
+	if not drawn:
+		_throw(data)
+		return
+	var reach := _m("attack_range", data["range"])
+	var angle := _m("attack_angle", data["angle"])
+	# 칼날의 궤적 바깥으로 푸른 검기가 한 겹 더 지나간다
+	game.feedback.slash(position, facing, attack_step, reach, angle, EDGE)
+	game.feedback.slash(position + facing * 0.25, facing, 2 if attack_step == 1 else 1, reach * 0.78, angle * 0.8, Color(0.75, 0.85, 1.0))
+	if attack_step == 3:
+		game.feedback.bloom("storm", position + facing * 1.6, 1.8, EDGE)
+		if has("baekha_second"):
+			_join()
 
 
-## 띄운 검이 차례로 날아간다
-func _volley(power: float) -> void:
-	var target := nearest_foe(position + facing * 2.5, 7.0)
-	for i in swords():
-		if _busy[i] > 0.0:
-			continue
-		_busy[i] = 0.55
-		var from := _swords[i].global_position
-		from.y = 0.0
-		var dir := Shapes.flat_dir(from, target.position, facing) if target != null else facing
-		shoot(from, dir, {"speed": 27.0, "range": 9.0, "size": 0.25, "damage": _m("sword_damage", 9.0) * power, "kind": "shot", "tags": ["attack", "step3", "light"] if i > 0 else ["attack", "step3"],
-			"color": Color(0.6, 0.9, 1.0), "look": "blade", "homing": 200.0, "pierce": 1 if has("baekha_pierce") else 0})
-	if swords() > 0:
-		game.sfx.play("swish")
+func _strike(data: Dictionary) -> void:
+	if drawn:
+		super(data)
+
+
+## 커서가 있는 곳까지 날아가 꽂힌다. 지나가는 길의 적을 모두 꿰뚫는다
+func _throw(data: Dictionary) -> void:
+	held -= 1
+	if refill <= 0.0:
+		refill = _m("sword_refill", REFILL)
+	var reach := clampf(Shapes.flat_distance(position, game.input.cursor) - 0.3, 1.5, _m("throw_range", _m("attack_range", RANGE)))
+	game.sfx.play("throw")
+	game.feedback.muzzle(position + facing * 0.7 + Vector3(0, 0.9, 0), facing, EDGE)
+	var shot := shoot(position + facing * 0.3, facing, {"speed": 34.0 * _m("throw_speed", 1.0), "range": reach, "size": 0.38, "damage": _m("sword_damage", data["damage"]), "kind": data["kind"],
+		"tags": ["attack", "step%d" % attack_step], "color": EDGE, "look": "blade", "pierce": 99})
+	shot.spec["end"] = _plant.bind(shot)
+	_air.append(shot)
+
+
+func _plant(at: Vector3, shot: HeroShot = null) -> void:
+	_air.erase(shot)
+	while stuck.size() >= most():
+		_drop(stuck[0])
+	var spot := Shapes.clamp_room(at, radius)
+	var node := _make_sword(Color(0.5, 0.95, 1.0))
+	node.rotation = Vector3(deg_to_rad(68.0), Shapes.yaw(shot.direction) if shot != null else 0.0, 0)
+	add_child(node)
+	node.global_position = spot + Vector3(0, 0.55, 0)
+	var ring := Shapes.sector(0.62, 360.0, Color(EDGE, 0.75), 0.48)
+	ring.top_level = true
+	node.add_child(ring)
+	ring.global_position = spot + Vector3(0, 0.05, 0)
+	ring.global_rotation = Vector3.ZERO
+	stuck.append({"at": spot, "left": _m("hover_time", PLANT_TIME), "age": 0.0, "node": node, "ring": ring})
+	game.feedback.spark(spot + Vector3(0, 0.3, 0), EDGE)
+	if has("baekha_quake"):
+		game.feedback.bloom("briar", spot, 1.9, EDGE)
+		blast(spot, 1.9, 8.0, "slash", ["attack", "light"])
+
+
+func _drop(item: Dictionary) -> void:
+	stuck.erase(item)
+	if is_same(aimed, item):
+		aimed = {}
+	game.feedback.puff(item["at"], 0.6, EDGE)
+	(item["node"] as Node).queue_free()
+
+
+## 청명검의 마지막 타격에 가진 검과 꽂힌 검이 모두 검기를 보탠다. 검은 제자리에 남는다
+func _join() -> void:
+	var from: Array[Vector3] = []
+	for i in held:
+		from.append(position + facing.rotated(Vector3.UP, PI * 0.5) * (i - (held - 1) * 0.5) * 0.6)
+	for item in stuck:
+		from.append(item["at"])
+	for at in from:
+		var target := nearest_foe(at, 8.0)
+		if target != null:
+			shoot(at, Shapes.flat_dir(at, target.position, facing), {"speed": 27.0, "range": 9.0, "size": 0.25, "damage": _m("sword_damage", 6.0), "kind": "shot", "tags": ["attack", "step3", "light"],
+				"color": Color(0.6, 0.9, 1.0), "look": "blade", "homing": 200.0})
 
 
 func landed_hit(hit: Combat.Hit, _enemy: Enemy, dealt: float) -> void:
@@ -119,85 +219,139 @@ func guard_speed() -> float:
 
 
 func guard_look() -> Array:
-	return ["baekha", swords()]
+	return ["baekha", clampi(held + coming.size(), 1, MOST)]
 
 
 func guard_turn() -> float:
 	return _spin
 
 
-## 공격을 흘리며 둘레를 베고, 띄운 검들이 때린 적에게 날아간다
+## 날아간 검을 모두 불러들인다. 돌아오는 길의 적을 벤다
+func _guard_began() -> void:
+	if stuck.is_empty() and _air.is_empty():
+		return
+	for shot in _air:
+		shot.done = true
+		_call_in(Vector3(shot.position.x, 0, shot.position.z))
+	_air.clear()
+	for item in stuck:
+		_call_in(item["at"])
+		(item["node"] as Node).queue_free()
+	stuck.clear()
+	aimed = {}
+	game.sfx.play("swish")
+
+
+func _call_in(from: Vector3) -> void:
+	var node := _make_sword(EDGE)
+	add_child(node)
+	node.global_position = from + Vector3(0, 0.9, 0)
+	if Look.can_draw():
+		Voxel.trail(node, EDGE, 0.12, 12, 0.26)
+	coming.append({"at": from, "node": node, "hit": []})
+
+
+## 공격을 흘리며 둘레를 원으로 베고, 가진 검들이 때린 적에게 날아간다
 func _blocked(hit: Combat.Hit) -> void:
-	game.feedback.area(position, 2.6, Color(0.6, 0.95, 1.0, 0.7))
-	var power := _m("riposte", 9.0)
-	blast(position, 2.6, power, "slash", ["magic"])
+	var reach := _m("riposte_radius", CIRCLE)
+	game.feedback.slash(position, facing, 1, reach, 360.0, EDGE)
+	game.feedback.slash(position, -facing, 2, reach * 0.8, 360.0, Color(0.8, 0.9, 1.0))
+	game.feedback.bloom("swirl", position, reach * 0.7, EDGE, [1.8])
+	var power := _m("riposte", 11.0)
+	blast(position, reach, power, "slash", ["magic"])
 	var foe := hit.attacker as Enemy
 	var target := foe if foe != null and not foe.dead else nearest_foe(position, 9.0)
+	var many := clampi(held + coming.size(), 1, most())
 	if target != null:
-		for i in maxi(swords(), 1):
-			var way := Shapes.flat_dir(position, target.position, facing).rotated(Vector3.UP, (i - (swords() - 1) * 0.5) * 0.5)
+		for i in many:
+			var way := Shapes.flat_dir(position, target.position, facing).rotated(Vector3.UP, (i - (many - 1) * 0.5) * 0.5)
 			shoot(position, way, {"speed": 27.0, "range": 12.0, "size": 0.25, "damage": power, "kind": "slash", "tags": ["magic"] if i == 0 else ["magic", "light"], "color": Color(0.6, 0.9, 1.0), "look": "blade", "homing": 320.0})
 	if has("baekha_calm"):
 		stain = maxf(stain - 15.0, 0.0)
 
 
-# --- Q: 검 꽂기 → 어검경공 ---
+# --- Q: 어검경공 ---
 
-func away() -> bool:
-	return flying != null or planted != Vector3.INF
-
-
-func can_again() -> bool:
-	return planted != Vector3.INF
+func is_out() -> bool:
+	return not stuck.is_empty() or not _air.is_empty()
 
 
+## 가장 나중에 꽂힌 검의 자리
 func away_point() -> Vector3:
-	return planted if planted != Vector3.INF else (Vector3(flying.position.x, 0, flying.position.z) if flying != null else position)
+	return stuck[-1]["at"] if not stuck.is_empty() else position
+
+
+func q_windup() -> float:
+	return 0.0
+
+
+## 커서가 올라간 검. 없으면 바라보는 쪽에 놓인 검
+func pick() -> Dictionary:
+	var best := {}
+	var near_by := HOVER
+	for item in stuck:
+		var gap := Shapes.flat_distance(item["at"], game.input.cursor)
+		if gap < near_by:
+			near_by = gap
+			best = item
+	if not best.is_empty():
+		return best
+	var most_turn := deg_to_rad(LOOK)
+	for item in stuck:
+		var turn := facing.angle_to(Shapes.flat_dir(position, item["at"], -facing))
+		if turn < most_turn:
+			most_turn = turn
+			best = item
+	return best
+
+
+func q_ready() -> bool:
+	return (leaps > 0 or q_cooldown <= Balance.EPS) and not pick().is_empty()
 
 
 func _ignores(action: StringName) -> bool:
-	# 날아가는 동안의 누름은 미리 담아 두지 않는다. 꽂히는 순간을 보고 눌러야 한다
-	return super(action) or (action == &"skill_q" and flying != null)
+	# 던진 검이 아직 날아가는 동안의 누름은 담아 두지 않는다. 꽂히는 순간을 보고 눌러야 한다
+	return super(action) or (action == &"skill_q" and stuck.is_empty() and not _air.is_empty())
 
 
 func _fire_q() -> void:
-	q_cooldown = _m("throw_cooldown", 5.0)
-	game.sfx.play("throw")
-	game.event("throw", {"pos": position, "dir": facing})
-	flying = shoot(position + facing * 0.4, facing, {"speed": 24.0 * _m("throw_speed", 1.0), "range": _m("throw_range", RANGE), "size": 0.35, "damage": 17.0, "kind": "slash", "tags": ["q", "throw"],
-		"color": Color(0.5, 0.95, 1.0), "look": "blade", "pierce": 99, "end": _plant})
-
-
-func _plant(at: Vector3) -> void:
-	flying = null
-	planted = Shapes.clamp_room(at, radius)
-	planted_time = _m("hover_time", PLANT_TIME)
-	planted_age = 0.0
-	game.sfx.play("bell")
-	game.feedback.area(planted, 1.4, Color(0.4, 0.9, 1.0, 0.8))
-	if has("baekha_quake"):
-		blast(planted, 2.6, 20.0, "slash", ["q", "throw"])
-
-
-func _again() -> void:
-	_good = planted_age <= timing(CATCH)
+	var item := pick()
+	if item.is_empty():
+		return
+	if leaps <= 0:
+		# 처음 쓰는 순간 꽂혀 있던 검의 수만큼 이어 쓸 수 있다
+		leaps = stuck.size()
+		q_cooldown = _m("throw_cooldown", 5.0)
+		game.event("throw", {"pos": position, "dir": facing})
+	leaps -= 1
+	leap_time = CHAIN
+	_goal = item
+	_good = item["age"] <= timing(CATCH)
 	if _good:
 		perfect()
-	leap_to(planted, RUSH * (1.6 if _good else 1.0) * _m("rush_power", 1.0), 30.0)
+	game.sfx.play("swish")
+	leap_to(item["at"], RUSH * (1.6 if _good else 1.0) * _m("rush_power", 1.0), 32.0)
+
+
+## 어검경공: 지나간 길에 검격이 어지럽게 그어진다
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	game.feedback.cuts(from, to, width, EDGE)
+	game.feedback.slash(to, Shapes.flat_dir(from, to, facing), 3, 2.2, 260.0, Color(0.8, 0.95, 1.0))
 
 
 func _landed(_blocker: Enemy) -> void:
-	_take_back()
+	if stuck.has(_goal):
+		stuck.erase(_goal)
+		(_goal["node"] as Node).queue_free()
+		held = mini(held + 1, most())
+	_goal = {}
+	game.sfx.play("catch")
+	game.event("catch", {"pos": position})
 	if _good:
 		q_cooldown *= 0.4
 	if has("baekha_wind"):
+		game.feedback.bloom("swirl", position, 3.0, EDGE, [1.4])
 		blast(position, 3.0, 22.0, "heavy", ["q", "leap"])
-
-
-func _take_back() -> void:
-	planted = Vector3.INF
-	game.sfx.play("catch")
-	game.event("catch", {"pos": position})
 
 
 # --- E: 청명검 해방 ---
@@ -223,8 +377,10 @@ func _start(action: StringName) -> void:
 func _fire_e() -> void:
 	drawn = true
 	e_time = 60.0
+	combo_next = 1
 	game.sfx.play("zap")
-	game.feedback.area(position, 3.0, Color(0.35, 0.85, 1.0, 0.8))
+	game.feedback.bloom("swirl", position, 2.4, EDGE, [2.8], 0.6)
+	game.feedback.bolts(position, 2.6, EDGE, 5)
 	set_boon("baekha_drawn", [{"stat": "damage", "add": _m("drawn_power", 0.4)}, {"stat": "attack_speed", "add": 0.2}, {"stat": "move_speed", "add": 0.1}])
 
 
@@ -232,11 +388,15 @@ func _fire_e() -> void:
 func _sheathe(willing: bool) -> void:
 	drawn = false
 	e_time = 0.0
+	if state == State.ATTACK:
+		_enter(State.FREE)
+	combo_next = 1
 	e_cooldown = _m("e_cooldown", 16.0)
 	set_boon("baekha_drawn", [])
 	var reach := _m("e_radius", 4.5)
 	if willing:
 		game.feedback.shockwave(position, reach, tone())
+		game.feedback.bloom("storm", position, reach, EDGE, [], 0.6)
 		game.feedback.shake(0.3, 0.3)
 		game.sfx.play("shock")
 		blast(position, reach, 24.0 + stain * _m("sheathe_power", 0.9), "shock", ["e"])
@@ -255,6 +415,15 @@ func _sheathe(willing: bool) -> void:
 
 
 func _tick_own(delta: float) -> void:
+	if held < most():
+		refill -= delta
+		if refill <= 0.0:
+			held += 1
+			refill = _m("sword_refill", REFILL) if held < most() else 0.0
+	leap_time = maxf(leap_time - delta, 0.0)
+	if leap_time <= 0.0 or stuck.is_empty() and _air.is_empty():
+		leaps = 0
+	aimed = pick()
 	if drawn:
 		stain += _m("stain_rate", DRAW_RATE) * delta
 		if stain >= DRAW_MAX:
@@ -266,28 +435,57 @@ func _tick_own(delta: float) -> void:
 
 
 func _tick_props(delta: float) -> void:
-	for i in _busy.size():
-		_busy[i] = maxf(_busy[i] - delta, 0.0)
-	if planted != Vector3.INF:
-		planted_time -= delta
-		planted_age += delta
-		if planted_time <= 0.0 and state != State.LEAP:
-			_take_back()
-	_stake.visible = planted != Vector3.INF
-	if _stake.visible:
-		_stake.global_position = planted + Vector3(0, 0.5, 0)
+	for item: Dictionary in stuck.duplicate():
+		item["left"] -= delta
+		item["age"] += delta
+		if item["left"] <= 0.0 and not (state == State.LEAP and is_same(item, _goal)):
+			_drop(item)
+			continue
+		var ring: Node3D = item["ring"]
+		var on: bool = is_same(item, aimed)
+		ring.scale = Vector3.ONE * ((1.55 + 0.12 * sin(_spin * 3.0)) if on else 1.0)
+		# 곧 사라질 검은 깜박인다
+		(item["node"] as Node3D).visible = item["left"] > 2.0 or fmod(item["left"], 0.3) > 0.1
+	for item: Dictionary in coming.duplicate():
+		_bring(item, delta)
 	_spin += delta * (9.0 if is_blocking() else 1.6)
-	var count := swords()
+	_float(delta)
+
+
+func _bring(item: Dictionary, delta: float) -> void:
+	var from: Vector3 = item["at"]
+	var here := Vector3(position.x, 0, position.z)
+	var to := from.move_toward(here, RECALL_SPEED * delta)
+	item["at"] = to
+	var node: Node3D = item["node"]
+	node.global_position = to + Vector3(0, 0.9, 0)
+	node.rotation.y = Shapes.yaw(Shapes.flat_dir(from, here, facing))
+	for enemy: Enemy in game.enemies.duplicate():
+		if not enemy.targetable or enemy.dead or (item["hit"] as Array).has(enemy):
+			continue
+		var close := Geometry3D.get_closest_point_to_segment(Vector3(enemy.position.x, 0, enemy.position.z), from, to)
+		if Shapes.flat_distance(close, enemy.position) <= 0.5 + enemy.radius:
+			(item["hit"] as Array).append(enemy)
+			game.combat.apply(enemy, _m("sword_damage", _m("recall_damage", RECALL)), "slash", from, self, ["magic", "light"])
+	if to.distance_to(here) < 0.3:
+		coming.erase(item)
+		node.queue_free()
+		held = mini(held + 1, most())
+		game.sfx.play("catch")
+
+
+## 가진 검은 등 뒤에 떠 있고, 막는 동안에는 둘레를 돈다
+func _float(delta: float) -> void:
 	for i in _swords.size():
 		var sword := _swords[i]
-		sword.visible = i < count and _busy[i] <= 0.0
+		sword.visible = i < held
 		var goal: Vector3
 		if is_blocking():
-			var a := _spin + TAU * i / maxi(count, 1)
+			var a := _spin + TAU * i / maxi(held, 1)
 			goal = position + Vector3(sin(a), 0, cos(a)) * 1.2 + Vector3(0, 0.9, 0)
 			sword.rotation = Vector3(0, a + PI * 0.5, 0)
 		else:
-			var side := (i - (count - 1) * 0.5) * 0.55
+			var side := (i - (held - 1) * 0.5) * 0.55
 			goal = position - facing * 0.75 + facing.rotated(Vector3.UP, PI * 0.5) * side + Vector3(0, 1.5 + sin(_spin + i) * 0.08, 0)
 			sword.rotation = Vector3(0, Shapes.yaw(facing), 0)
 		sword.global_position = goal if sword.global_position.distance_to(goal) > 6.0 or is_blocking() else sword.global_position.lerp(goal, minf(delta * 14.0, 1.0))
@@ -297,13 +495,23 @@ func _tick_props(delta: float) -> void:
 
 func slots() -> Array[Dictionary]:
 	var out := super()
-	out[0].merge({"name": "검진 연격", "sub": "검 %d" % swords()}, true)
-	out[1]["name"] = "흘려 베기"
-	out[2]["name"] = "검 꽂기"
-	if planted != Vector3.INF:
-		out[2].merge({"name": "어검경공", "icon": "flight", "bright": true, "left": 0.0, "sub": "%.1f" % planted_time}, true)
+	out[0].merge({"name": "청명검 연격", "bright": true} if drawn else {"name": "어검 투척", "sub": "검 %d" % held}, true)
+	out[1].merge({"name": "흘려 베기", "sub": "회수 %d" % stuck.size() if not stuck.is_empty() else ""}, true)
+	out[2]["name"] = "어검경공"
+	if leaps > 0:
+		out[2]["left"] = 0.0
+	if not stuck.is_empty() and out[2]["left"] <= 0.0:
+		out[2].merge({"icon": "flight", "bright": not aimed.is_empty(), "sub": "%d번" % (leaps if leaps > 0 else stuck.size())}, true)
 	out[3].merge({"name": "청명검 해방", "sub": "거두기" if drawn else ""}, true)
 	return out
+
+
+## 발밑의 검: 가진 검은 밝고, 차오르는 칸은 어둡다
+func near() -> Array[Dictionary]:
+	var tints: Array = []
+	tints.resize(held)
+	tints.fill(EDGE)
+	return [{"pips": most(), "value": float(held), "tints": tints}]
 
 
 func gauge() -> Dictionary:
@@ -312,4 +520,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  검진 연격 (마지막 타격에 띄운 검이 따라붙습니다)", "우클릭  흘려 베기 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 베어 냅니다)", "Q  검 꽂기 → 다시 누르면 검으로 날아가기", "E  청명검 해방 → 다시 누르면 거두기"]
+	return ["좌클릭  어검 투척 (커서가 있는 곳에 검을 던져 꽂습니다)", "우클릭  흘려 베기 (꽂힌 검을 모두 거두고, 금빛 고리가 조여 올 때 누르면 공격을 흘리며 둘레를 벱니다)", "Q  어검경공 (꽂힌 검에 커서를 올리고 누르면 그 검으로 날아갑니다)", "E  청명검 해방 → 좌클릭이 강한 검격으로 바뀝니다. 다시 누르면 거두기"]

@@ -189,7 +189,7 @@ func _open_region(region: int) -> void:
 	state.tunnels = {}
 	state.region_time = 0.0
 	var rng := state.rng
-	if region == 3:
+	if region == Regions.LAST:
 		var order: Array = range(RunRules.TUNNELS)
 		var mids: Array = []
 		for i in 2:
@@ -207,7 +207,7 @@ func _draw_map(region: int) -> void:
 	state.map = RunMap.make(region, rng, {"fountain": fountain, "gold_chance": state.mods.stat("gold_chance", 0.0),
 		# 브린의 가시 정원: 지역 2에 하나. 지나쳤으면 지역 3에 다시
 		"garden": region in [1, 2] and not state.used.has("garden"),
-		"sealed": state.heat >= RunRules.SEALED_HEAT[mini(region, 2)] and Works.owned(save, "sealed")})
+		"sealed": state.heat >= RunRules.SEALED_HEAT[mini(region, Regions.LAST - 1)] and Works.owned(save, "sealed")})
 	state.node = 0
 	state.trail = []
 	state.goal = -1
@@ -215,7 +215,7 @@ func _draw_map(region: int) -> void:
 
 ## 지금 방이 지도의 어디인지 맞춘다. 지도가 없던 예전 저장도 이어할 수 있다
 func _locate(room: Dictionary) -> void:
-	if room["region"] == 3 or room["kind"] in ["rest", "next_region"]:
+	if room["region"] == Regions.LAST or room["kind"] in ["rest", "next_region"]:
 		return
 	if state.map.is_empty():
 		_draw_map(room["region"])
@@ -281,7 +281,7 @@ func _close_book(won: bool) -> void:
 	MetaRules.finish_run(save, state, won)
 	save.data["run"] = null
 	save.data["stats"]["runs"] += 1
-	Voyage.note(save, state.region, state.region == 3 and state.room.get("kind", "") == "boss")
+	Voyage.note(save, state.region, state.region == Regions.LAST and state.room.get("kind", "") == "boss")
 	save.data["stats"]["wins" if won else "deaths"] += 1
 	save.data["stats"]["last"] = {"won": won, "region": state.region, "number": state.number, "bosses": state.record["bosses"].size(),
 		"boss": state.room.get("kind", "") == "boss"}
@@ -449,7 +449,7 @@ func _clear_words() -> Array:
 	if feat != "":
 		spent += "  ·  " + FEATS[feat]["note"] + (", 지원 게이지 +1칸" if feat == "perfect" and not _call_relic().is_empty() else "")
 	if state.room["kind"] == "boss" and chest.is_empty():
-		return ["보스 격파", "%s  ·  %s" % [boss_name() if state.region != 3 else "빛의 근원", spent]]
+		return ["보스 격파", "%s  ·  %s" % [boss_name() if state.region != Regions.LAST else "빛의 근원", spent]]
 	return [FEATS[feat]["title"] if feat != "" else "전투 종료", spent]
 
 
@@ -559,12 +559,12 @@ func _roll_extras(kind: String) -> Dictionary:
 		return out
 	var rng := state.rng
 	var rolls := {"vending": rng.randf(), "link": rng.randf(), "chest": rng.randf(), "purge": rng.randf(), "sealed": rng.randf()}
-	var outer := state.region == 3
+	var outer := state.region == Regions.LAST
 	out["vending"] = rolls["vending"] < RunRules.VENDING
 	out["link"] = not outer and Offers.has_offer(state, "far") and state.visited - state.last_link >= RunRules.LINK_GAP and rolls["link"] < RunRules.LINK
 	out["chest"] = kind == "fight" and rolls["chest"] < state.mods.stat("chest_chance", RunRules.CHEST) and Works.owned(save, "chest_1")
 	out["purge"] = rolls["purge"] < RunRules.PURGE and not state.mods.of_source("relic").is_empty()
-	out["sealed"] = not outer and state.heat >= RunRules.SEALED_HEAT[mini(state.region, 2)] and rolls["sealed"] < RunRules.SEALED and Works.owned(save, "sealed")
+	out["sealed"] = not outer and state.heat >= RunRules.SEALED_HEAT[mini(state.region, Regions.LAST - 1)] and rolls["sealed"] < RunRules.SEALED and Works.owned(save, "sealed")
 	for what: String in state.promises:
 		if what != "link" or not outer:
 			out[what] = true
@@ -903,7 +903,7 @@ func _after_reward() -> void:
 		game.add_prop(spots[2], {"label": "시간제 보급 상자", "sub": "열면 전투가 시작됩니다", "color": Color(0.9, 0.7, 0.2),
 			"action": _open_chest, "data": {"role": "chest"}})
 	if extras.get("link", false):
-		var cost := RunRules.LINK_COST + ceili(state.number / 5.0)
+		var cost := RunRules.LINK_COST + ceili(state.number / 10.0)
 		if state.mods.has_flag("free_link"):
 			cost = 0
 		var side := _spec("link", state.index, {"cost": cost, "exits": _door_specs()})
@@ -922,7 +922,7 @@ func _after_reward() -> void:
 func _boss_down() -> void:
 	tell("%s을(를) 돌파했습니다" % Regions.ALL[state.region]["name"])
 	all_seats(_boss_pay.bind(state.region))
-	if state.region == 3:
+	if state.region == Regions.LAST:
 		all_seats(func() -> void: state.hp = game.hero.hp)
 		game._finish(true)
 		return
@@ -981,7 +981,7 @@ func collateral() -> Dictionary:
 func _exits(room: Dictionary) -> Array:
 	if room.has("exits"):
 		return room["exits"]
-	if room["region"] == 3:
+	if room["region"] == Regions.LAST:
 		return _outer_exits(room)
 	var data: Dictionary = Regions.ALL[state.region]
 	if room["kind"] == "boss":
@@ -1045,7 +1045,7 @@ func _outer_exits(room: Dictionary) -> Array:
 
 func _check_tunnel() -> void:
 	var room := state.room
-	if state.region != 3 or room.get("step", 0) != 2:
+	if state.region != Regions.LAST or room.get("step", 0) != 2:
 		return
 	state.tunnels["done"].append(room["tunnel"])
 	if room["tunnel"] == state.tunnels["holder"]:
@@ -1130,8 +1130,8 @@ func _reroll(door: Prop) -> void:
 			reward = {"type": "relic", "line": reward["lines"][0], "boost": true}
 		spec = spec.merged({"reward": reward}, true)
 	else:
-		spec = _fight_door(spec, reward, state.map["nodes"][spec["node"]]["skull"] if spec.has("node") and state.region < 3 else false)
-	if spec.has("node") and state.region < 3:
+		spec = _fight_door(spec, reward, state.map["nodes"][spec["node"]]["skull"] if spec.has("node") and state.region < Regions.LAST else false)
+	if spec.has("node") and state.region < Regions.LAST:
 		state.map["nodes"][spec["node"]]["blue"] = not Rewards.is_gold(reward)
 	for item in doors:
 		_dress(item, spec if item == door else item.data["room"])
@@ -1175,7 +1175,7 @@ func _go_on(next: Dictionary) -> void:
 	if next["kind"] == "next_region":
 		all_seats(func() -> void: state.toll = state.mods.has_flag("region_toll"))
 		_open_region(state.region + 1)
-		next = _spec("hub", 1) if state.region == 3 else _spec("empty" if Regions.ALL[state.region]["first_empty"] else "fight", 1, {"node": 0})
+		next = _spec("hub", 1) if state.region == Regions.LAST else _spec("empty" if Regions.ALL[state.region]["first_empty"] else "fight", 1, {"node": 0})
 		if next["kind"] == "fight":
 			next["reward"] = Rewards.draw(state, state.rng)
 	elif next.has("tunnel") and state.tunnels["first"] < 0:
@@ -1403,12 +1403,12 @@ func _explain_loan(then: Callable) -> void:
 
 ## 외상은 한 번에 하나. 갚을 보스가 남아 있지 않으면 빌려주지 않는다
 func can_borrow() -> bool:
-	return state.debt <= 0 and state.region < 3 and not (state.region == 2 and state.room["kind"] == "rest")
+	return state.debt <= 0 and state.region < Regions.LAST and not (state.region == Regions.LAST - 1 and state.room["kind"] == "rest")
 
 
 ## 외상을 갚는 때: 빌린 지역의 보스를 이겼을 때. 보스를 이미 이긴 휴식 구역에서 빌리면 다음 지역의 보스
 func _due_region() -> int:
-	return mini(state.region + (1 if state.room["kind"] == "rest" else 0), 2)
+	return mini(state.region + (1 if state.room["kind"] == "rest" else 0), Regions.LAST - 1)
 
 
 ## 갚는 지역을 지금 있는 곳에서 본 이름. 지역 이름만 적으면 지금 이곳인지 다음 곳인지 헷갈린다

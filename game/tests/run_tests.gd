@@ -998,14 +998,14 @@ func _t_enemy_attacks() -> void:
 	while lisha.hp >= 100.0 and frames < 120:
 		await _frames(1)
 		frames += 1
-	_near(frames / 60.0, 0.6, "예고 0.6 뒤 판정", 0.1)
+	_near(frames / 60.0, 0.95, "예고 0.95 뒤 판정", 0.1)
 	_near(lisha.hp, 88.0, "로봇 피해 12")
 	_fresh()
 	var drone := game.spawn_enemy("drone", Vector3(7, 0, 3))
 	_check(await _until(func() -> bool: return drone.attack == Enemy.Attack.WINDUP, 1.0), "드론 예고")
-	await _secs(0.75)
-	_check(game.projectiles.is_empty(), "0.8 전에는 탄 없음")
-	await _secs(0.1)
+	await _secs(1.12)
+	_check(game.projectiles.is_empty(), "1.2 전에는 탄 없음")
+	await _secs(0.13)
 	_check(game.projectiles.size() == 1, "직선탄 발사")
 	await _secs(1.0)
 	_near(lisha.hp, 92.0, "드론 피해 8")

@@ -254,6 +254,11 @@ SONGS = {
         (132, ["B:D Gb B", "G:B D G", "A:Db E A", "Gb:A Db Gb"] * 2, ["D:Gb A D", "A:Db E A", "E:G B E", "B:D Gb B"] * 2, ["G:B D G", "A:Db E A", "B:D Gb B", "B:D Gb B"] * 2, (GALLOP, JIG), (M1, M6, M3)),
         (112, ["A:C E A", "G:B D G", "F:A C F", "E:Ab B E"] * 2, ["F:A C F", "C:E G C", "G:B D G", "D:F A D"] * 2, ["D:F A D", "F:A C F", "E:Ab B D", "A:C E A"] * 2, (JIG, GALLOP), (M4, M6, M2)),
     ],
+    # 무툴루스: 피리와 나무 울림, 낮은 현. 깊은 숲을 달리는 사냥
+    "mutulus": [
+        (128, ["D:F A C", "C:E G C", "Bb:D F A", "A:C E G"] * 2, ["G:Bb D G", "D:F A D", "Bb:D F A", "C:E G C"] * 2, ["F:A C F", "C:E G C", "G:Bb D G", "D:F A D"] * 2, (ROLL, GALLOP), (M3, M6, M1)),
+        (142, ["E:G B D", "A:C E A", "C:E G B", "D:Gb A D"] * 2, ["C:E G C", "G:B D G", "A:C E A", "B:D Gb A"] * 2, ["A:C E G", "E:G B E", "D:Gb A D", "E:G B E"] * 2, (GALLOP, BREAK), (M5, M4, M3)),
+    ],
     # 아키츠: 뜯는 현과 큰북. 반음이 섞인 다섯 음
     "akitsu": [
         (138, ["D:G A D", "D:Eb G Bb", "G:Bb D G", "A:D Eb A"] * 2, ["Eb:G Bb D", "D:G A D", "Bb:D Eb G", "A:D Eb G"] * 2, ["G:Bb D G", "Eb:G Bb D", "A:D Eb A", "D:G A D"] * 2, (ROLL, GALLOP), (M5, M3, M5)),
@@ -270,6 +275,7 @@ SONGS = {
 BANDS = {
     "starfall": ("saw", "square", "saw", "saw", "square", "pad", "square", ("kick", "snare", "hat")),
     "ohsone": ("fiddle", "flute", "string", "bass", "wood", "string", "flute", ("taiko", "clap", "shaker")),
+    "mutulus": ("flute", "fiddle", "string", "bass", "wood", "choir", "flute", ("tom", "clap", "shaker")),
     "akitsu": ("pluck", "fiddle", "pluck", "saw", "wood", "flute", "pluck", ("taiko", "clap", "shaker")),
     "outer": ("choir", "string", "string", "saw", "bell", "choir", "bell", ("taiko", "snare", "hat")),
 }
@@ -314,6 +320,7 @@ def region(name, number, fight):
 BOSSES = {
     "starfall": (156, ["A:C E A", "A:C Eb Gb", "F:A C F", "E:Ab B D"] * 2, ["D:F A D", "F:Ab B D", "A:C E A", "E:Ab B D"] * 2, ["F:A C F", "G:B D F", "Ab:B D F", "A:C E A"] * 2, (DRIVE, GALLOP), (M5, M3, M2)),
     "ohsone": (144, ["E:G B E", "F:A C E", "E:G Bb Db", "B:Eb Gb A"] * 2, ["C:E G C", "B:Eb Gb A", "E:G B E", "G:Bb Db E"] * 2, ["A:C E A", "F:A C E", "B:Eb Gb A", "E:G B E"] * 2, (GALLOP, ROLL), (M2, M1, M3)),
+    "mutulus": (150, ["D:F A D", "D:F Ab B", "Bb:D F Bb", "A:Db E G"] * 2, ["G:Bb D G", "Eb:G Bb D", "D:F A D", "A:Db E G"] * 2, ["Bb:D F A", "C:E G Bb", "Db:E G Bb", "D:F A D"] * 2, (ROLL, GALLOP), (M1, M5, M2)),
     "akitsu": (164, ["D:Eb G A", "D:G A D", "Bb:D Eb G", "A:Bb D Eb"] * 2, ["G:Bb D Eb", "Eb:G A D", "A:D Eb G", "D:Eb G A"] * 2, ["Bb:D Eb A", "A:Bb D G", "Eb:G A D", "D:G A D"] * 2, (GALLOP, ROLL), (M5, M2, M3)),
     "outer": (150, ["C:Eb G C", "C:Eb Ab C", "F:Ab C F", "G:B D F"] * 2, ["Ab:C Eb Ab", "Bb:D F Ab", "C:Eb Gb A", "G:B D F"] * 2, ["Db:F Ab Db", "C:Eb G C", "B:D F Ab", "G:B D F"] * 2, (ROLL, GALLOP), (M3, M4, M1)),
 }

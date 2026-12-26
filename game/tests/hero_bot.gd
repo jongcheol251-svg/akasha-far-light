@@ -20,6 +20,9 @@ var stay: bool = false
 func _think(p: Vector3) -> void:
 	var hero := game.hero
 	var style: Dictionary = STYLE[hero.id]
+	if hero is Baekha:
+		# 청명검을 뽑은 동안에만 붙어서 싸운다
+		style = {"keep": 0.0, "reach": 3.2} if (hero as Baekha).drawn else {"keep": 4.5, "reach": 8.0}
 	var target: Enemy = null
 	var close := 0
 	for enemy: Enemy in game.enemies:
@@ -93,6 +96,16 @@ func _wants_q(hero: Hero, target: Enemy, _close: int, distance: float) -> bool:
 	if hero.q_cooldown > 0.0 and not (hero is Boden and (hero as Boden).second_ride > 0.0):
 		return false
 	match hero.id:
+		"baekha":
+			# 적 곁에 꽂힌 검으로 날아든다. 청명검을 뽑았거나 곧 뽑을 수 있을 때
+			var me := hero as Baekha
+			if me.stuck.is_empty() or not (me.drawn or hero.e_cooldown <= 0.0 or hero.hp > hero.max_hp() * 0.6 and rng.randf() < 0.25):
+				return false
+			for item in me.stuck:
+				if Shapes.flat_distance(item["at"], target.position) < target.radius + 2.0 and Shapes.flat_distance(item["at"], hero.position) > 2.5:
+					game.input.cursor_override = item["at"]
+					return true
+			return false
 		"boden":
 			return distance < 6.0
 		"sirius":
@@ -125,6 +138,9 @@ func _extra(hero: Hero, target: Enemy, _distance: float, use: bool) -> void:
 			var stain: float = (hero as Baekha).stain
 			if (hero as Baekha).drawn and (stain > 90.0 - 60.0 * profile["react"]) and rng.randf() < 0.35 + profile["skill"]:
 				_tap(&"skill_e")
+			var me := hero as Baekha
+			if me.held == 0 and me.stuck.size() >= 2 and hero.guard_cooldown <= 0.0 and clock >= guard_until and not me.drawn:
+				_tap(&"guard")
 
 
 func tick(delta: float) -> void:
@@ -152,15 +168,17 @@ func tick(delta: float) -> void:
 				_tap(&"guard" if _hp_ratio() < 0.5 and rng.randf() < 0.6 else pick)
 		"baekha":
 			var me := hero as Baekha
-			if me.flying != null:
+			# 착검: 청명검을 뽑기 전, 검이 꽂히는 순간을 노려 날아든다
+			if me.stuck.is_empty() or me.stuck[-1]["age"] > 0.1:
 				once = true
-			elif me.planted != Vector3.INF and once:
+			elif once and hero.q_ready() and hero.e_cooldown <= 0.0:
 				once = false
 				if rng.randf() < profile["skill"]:
 					again_at = clock + maxf(rng.randfn(profile["react"] * 0.55, 0.05), 0.02)
 			if again_at > 0.0 and clock >= again_at:
 				again_at = -1.0
-				if me.planted != Vector3.INF:
+				if not me.stuck.is_empty():
+					game.input.cursor_override = me.stuck[-1]["at"]
 					_tap(&"skill_q")
 		"louis":
 			if hero.state == Hero.State.ATTACK and hero.attack_step == 3:

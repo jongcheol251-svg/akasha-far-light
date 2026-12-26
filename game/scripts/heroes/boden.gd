@@ -243,6 +243,13 @@ func _grazed(enemy: Enemy) -> void:
 	_riding.append(enemy)
 
 
+## 현장 연결: 드론이 지나간 하늘길과, 흘러내린 빨간 실
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	game.feedback.along("streak", from, to, width, Color(1.0, 0.75, 0.4))
+	game.feedback.line(from, to, Color(1.0, 0.25, 0.25), "cord")
+	game.feedback.bloom("petals", to, 1.8, Color(1.0, 0.97, 0.88))
+
+
 func _landed(_blocker: Enemy) -> void:
 	# 스친 적이 적으면 가까운 적까지 실을 던진다
 	_riding = _riding.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.dead)
@@ -314,6 +321,9 @@ func _fire_e() -> void:
 	game.sfx.play("shock")
 	game.feedback.shake(0.35, 0.35)
 	game.feedback.shockwave(position, _m("e_radius", E_RADIUS), tone())
+	# 충격 결론: 호외가 사방으로 흩날린다
+	game.feedback.bloom("petals", position, _m("e_radius", E_RADIUS), Color(1.0, 0.97, 0.88), [], 0.75)
+	game.feedback.bloom("splash", position, 3.0, Color(1.0, 0.32, 0.25))
 	var many := 1.0 + 0.2 * maxi(linked - 1, 0)
 	var killed := 0
 	for enemy in hit:

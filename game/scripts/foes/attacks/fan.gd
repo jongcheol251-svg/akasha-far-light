@@ -6,8 +6,7 @@ var _side: int = 1
 
 func build() -> void:
 	var reach: float = spec["range"] + Balance.LISHA_RADIUS
-	add_mark(Shapes.sector(reach, spec["angle"], color(0.18)))
-	add_mark(Shapes.sector(reach, spec["angle"], color(0.55))).position.y = 0.05
+	add_area(reach, spec["angle"])
 
 
 func place_marks(progress: float) -> void:

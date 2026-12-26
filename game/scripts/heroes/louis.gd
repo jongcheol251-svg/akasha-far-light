@@ -197,10 +197,18 @@ func _again() -> void:
 	leap_to(away_point(), 24.0, 34.0, false)
 
 
+## 볼트에게 번개처럼 옮겨 간다
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	for i in 3:
+		game.feedback.line(from, to, Color(0.5, 0.95, 1.0))
+	game.feedback.along("streak", from, to, width, Color(0.5, 0.95, 1.0))
+	game.feedback.bolts(to, 2.2, Color(0.6, 1.0, 1.0), 5)
+
+
 func _landed(_blocker: Enemy) -> void:
 	_call_back()
 	if has("louis_boom"):
-		game.feedback.area(position, 3.0, Color(0.5, 0.95, 1.0, 0.8))
+		game.feedback.bolts(position, 3.0, Color(0.5, 0.95, 1.0))
 		blast(position, 3.0, 26.0, "heavy", ["q", "leap", "lightning"])
 
 
@@ -233,7 +241,8 @@ func _fire_e() -> void:
 		var b := points[(i + 1) % points.size()]
 		if points.size() > 1:
 			game.feedback.line(a, b, Color(0.6, 1.0, 1.0))
-		game.feedback.area(a, 3.6, Color(0.5, 0.95, 1.0, 0.8))
+		game.feedback.bolts(a, _m("e_radius", 4.2), Color(0.5, 0.95, 1.0), 8)
+		game.feedback.fall(a, Color(0.8, 1.0, 1.0))
 		for enemy: Enemy in game.enemies:
 			if not enemy.targetable or enemy.dead:
 				continue

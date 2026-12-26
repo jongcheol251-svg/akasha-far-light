@@ -64,6 +64,9 @@ func tick(delta: float) -> void:
 			item["marker"].queue_free()
 			pending.erase(item)
 			game.spawn_enemy(item["kind"], item["pos"])
+			SpawnMark.arrive(game, item["pos"], (item["kind"] as String).ends_with("+"))
+		else:
+			item["marker"].show_at(1.0 - clampf(item["time"] / Balance.SPAWN_WARN, 0.0, 1.0))
 	if break_time > 0.0:
 		break_time -= delta
 		if break_time <= Balance.EPS:
@@ -94,6 +97,9 @@ func _group_needed() -> bool:
 func _spawn_group() -> void:
 	var spec: Dictionary = plan[wave - 1][group]
 	group += 1
+	# 처음 나오는 적은 '돌입'이 알린다
+	if wave > 1 or group > 1:
+		Reinforce.call_out(game)
 	_choose()
 	var points := _free_points()
 	var used := 0
@@ -105,9 +111,9 @@ func _spawn_group() -> void:
 			if kind.begins_with("pod"):
 				game.spawn_enemy(kind, _pod_point())
 				continue
-			var marker := Shapes.sector(0.7, 360.0, Color(1.0, 1.0, 1.0, 0.45))
-			marker.position = pos + Vector3(0, 0.04, 0)
+			var marker := SpawnMark.new()
 			game.add_child(marker)
+			marker.setup(pos, kind.ends_with("+"))
 			pending.append({"kind": kind, "pos": pos, "time": Balance.SPAWN_WARN, "marker": marker})
 
 

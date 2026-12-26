@@ -316,5 +316,5 @@ static func standard_progress(path: String = "user://standard.json", hero: Strin
 		data["settings"]["open_all"] = true
 		pick_hero(save, hero)
 		data["forms"][data["form"]] = int(Heroes.FORMS[data["form"]]["base"]) + 3
-	data["works"] = {"fountain_2": true, "fountain_3": true, "chest_1": true, "keepsake_rest": true}
+	data["works"] = {"fountain_2": true, "fountain_3": true, "fountain_4": true, "chest_1": true, "keepsake_rest": true}
 	return save

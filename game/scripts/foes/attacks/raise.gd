@@ -13,7 +13,7 @@ func usable() -> bool:
 
 
 func active() -> float:
-	return float(spec["fuse"]) * foe.pace + 0.1
+	return fuse() * foe.pace + 0.1
 
 
 func fire() -> void:
@@ -28,11 +28,11 @@ func fire() -> void:
 		if Arena.touching(at, 2.4) >= 0 or _spots.any(func(p: Vector3) -> bool: return p.distance_to(at) < 3.4) or Shapes.flat_distance(at, foe.position) < foe.radius + 1.6:
 			continue
 		_spots.append(at)
-		game.add_zone(at, {"radius": spec["radius"], "damage": spec["damage"], "delay": spec["fuse"], "lisha": true, "tags": ["melee", "bomb"], "color": color(1.0), "attacker": foe})
+		game.add_zone(at, {"radius": spec["radius"], "damage": spec["damage"], "delay": fuse(), "warn": fuse(), "lisha": true, "tags": ["melee", "bomb"], "color": color(1.0), "attacker": foe})
 
 
 func during(_delta: float) -> void:
-	if _spots.is_empty() or foe.attack_time < float(spec["fuse"]) * foe.pace - Balance.EPS:
+	if _spots.is_empty() or foe.attack_time < fuse() * foe.pace - Balance.EPS:
 		return
 	for at in _spots:
 		foe.game.terrain.raise(at, spec.get("size", 0.8))

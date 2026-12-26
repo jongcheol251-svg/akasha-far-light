@@ -12,7 +12,10 @@ const BRAND_TIME := 18.0
 const BRANDS := ["might", "bark", "vigor"]
 const NAMES := {"might": "힘", "bark": "견딤", "vigor": "활력"}
 const GAINS := {"might": "피해 +18%", "bark": "받는 피해 -14%", "vigor": "빠르기 +14%, 체력 회복"}
-const TINTS := {"might": Color(1.0, 0.35, 0.4), "bark": Color(0.45, 0.85, 0.5), "vigor": Color(1.0, 0.8, 0.35)}
+const TINTS := {"might": Color(1.0, 0.35, 0.4), "bark": Color(0.72, 0.74, 0.86), "vigor": Color(1.0, 0.8, 0.35)}
+## 검은 덩굴과, 그 가시 끝의 핏빛
+const INK := Color(0.13, 0.1, 0.15)
+const THORN := Color(0.72, 0.12, 0.24)
 ## 덩굴의 이자: 대가를 낸 뒤 이 시간 안에 때리면 일부를 돌려받는다
 const INTEREST := 1.5
 const INTEREST_BACK := 0.45
@@ -41,7 +44,7 @@ func e_color() -> Color:
 func _build() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.12, 0.12, 1.0)
-	_vine = Shapes.instance(mesh, Shapes.material(Color(0.35, 0.6, 0.3), true))
+	_vine = Shapes.instance(mesh, Shapes.material(INK, true))
 	_vine.top_level = true
 	_vine.visible = false
 	add_child(_vine)
@@ -117,7 +120,9 @@ func _blocked(hit: Combat.Hit) -> void:
 	if foe == null or foe.dead:
 		return
 	plant(foe, 2)
-	game.feedback.line(position, foe.position, Color(0.5, 0.9, 0.45), "cord")
+	game.feedback.along("vines", position, foe.position, 0.5, INK)
+	game.feedback.bloom("thorns", position, 2.4, INK, [], 0.62)
+	game.feedback.spark(foe.position + Vector3(0, 0.8, 0), THORN)
 	game.combat.apply(foe, 6.0 + hit.amount * _m("thorn_reflect", 0.6), "effect", position, null, ["effect", "magic", "reflect"])
 	if has("bryn_wall"):
 		for enemy in foes_in(position, 3.2):
@@ -132,7 +137,7 @@ func _fire_q() -> void:
 	game.sfx.play("throw")
 	game.event("throw", {"pos": position, "dir": facing})
 	var shot := shoot(position + facing * 0.4, facing, {"speed": 30.0 * _m("throw_speed", 1.0), "range": _m("throw_range", VINE), "size": 0.4, "damage": 13.0, "kind": "slash", "tags": ["q", "throw"],
-		"color": Color(0.5, 0.9, 0.4), "look": "orb", "pierce": 2 if has("bryn_many") else 0, "hit": _hooked, "end": func(_at: Vector3) -> void: _vine_to = null})
+		"color": INK.lightened(0.12), "look": "orb", "pierce": 2 if has("bryn_many") else 0, "hit": _hooked, "end": func(_at: Vector3) -> void: _vine_to = null})
 	_vine_to = shot
 	_vine_time = 0.6
 
@@ -143,6 +148,7 @@ func _hooked(enemy: Enemy) -> void:
 		return
 	_vine_to = enemy
 	_vine_time = 0.35
+	game.feedback.bloom("thorns", enemy.position, enemy.radius + 0.8, INK, [], 0.55)
 	if enemy.immovable or enemy.is_boss or enemy.armor > 0.0:
 		if state in [State.FREE, State.ATTACK, State.THROW_RECOVER, State.GUARD_RECOVER]:
 			_leave()
@@ -153,9 +159,24 @@ func _hooked(enemy: Enemy) -> void:
 	_pull.append({"enemy": enemy, "left": 0.4})
 
 
+## 덩굴에 끌려간 길에는 가시덩굴이 뻗는다
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	game.feedback.along("vines", from, to, width, INK, [], 0.6)
+	game.feedback.bloom("thorns", to, 2.0, INK, [], 0.62)
+
+
+func _strike_began(data: Dictionary) -> void:
+	super(data)
+	# 덩굴 낫: 검은 궤적 안쪽으로 핏빛 가시가 스친다
+	game.feedback.slash(position, facing, attack_step, _m("attack_range", data["range"]) * 0.72, _m("attack_angle", data["angle"]) * 0.8, THORN)
+	if attack_step == 3:
+		game.feedback.bloom("thorns", position + facing * 2.4, 1.5, INK, [], 0.55)
+
+
 func _landed(_blocker: Enemy) -> void:
 	game.event("catch", {"pos": position})
 	if has("bryn_bloom"):
+		game.feedback.bloom("thorns", position, 3.0, INK, [], 0.62)
 		for enemy in blast(position, 3.0, 16.0, "slash", ["q", "leap"]):
 			plant(enemy, 2)
 
@@ -222,8 +243,11 @@ func _eat() -> void:
 	game.event("e_start", {"pos": position})
 	game.sfx.play("bell")
 	say("%s의 열매! %s" % [NAMES[picked], GAINS[picked]], (TINTS[picked] as Color).lightened(0.3), 22)
-	Plume.scatter(game, position + Vector3(0, 0.6, 0), 26, 0.6, TINTS[picked], 5.0, 0.16)
-	game.feedback.area(position, 3.2, Color(TINTS[picked], 0.7))
+	# 금단의 열매: 검은 가시밭이 솟고, 고른 낙인의 빛깔이 그 사이로 흩어진다
+	Plume.scatter(game, position + Vector3(0, 0.6, 0), 14, 0.6, TINTS[picked], 5.0, 0.13)
+	Plume.scatter(game, position + Vector3(0, 0.6, 0), 18, 0.7, INK, 4.0, 0.2)
+	game.feedback.bloom("thorns", position, _m("e_radius", 3.2), INK, [], 0.65)
+	game.feedback.bloom("swirl", position, 1.8, INK, [2.4], 0.6)
 	for enemy in blast(position, _m("e_radius", 3.2), 24.0 + paid, "shock", ["e"]):
 		plant(enemy, 2)
 	_spend_e(_m("e_radius", 3.2))

@@ -73,7 +73,7 @@ func _run() -> void:
 	app.game.add_zone(Vector3(4, 0, -3), {"radius": 1.6, "damage": 10.0, "delay": 2.0, "cycle": 3.0, "color": Color(1.0, 0.45, 0.1)})
 	await _wait(1.6)
 	await _shot("12_room_shape")
-	run._open_region(3)
+	run._open_region(Regions.LAST)
 	run.enter(run._spec("hub", 1))
 	await _wait(0.4)
 	await _shot("13_outer_hub")
