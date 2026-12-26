@@ -26,7 +26,8 @@ func _init(owner_game: Game) -> void:
 	game = owner_game
 
 
-func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = []) -> String:
+## after(결과)는 모험가가 맞은 결과가 정해졌을 때 부른다. 인터넷이 느린 사람의 결과는 조금 뒤에 정해지고("late"), 그때까지 온 막기와 대쉬를 받아 준다
+func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = [], after: Callable = Callable()) -> String:
 	var hit := Hit.new()
 	hit.target = target
 	hit.amount = amount
@@ -35,15 +36,44 @@ func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker
 	hit.attacker = attacker
 	hit.tags = tags
 	if target is Hero:
-		var was := game.seat
-		game.take(game.seat_of(target as Hero))
-		var painter := game.feedback.by
-		game.feedback.by = game.seat
-		var result := _apply_to_hero(hit)
-		game.feedback.by = painter
-		game.take(was)
-		return result
+		var who := game.seat_of(target as Hero)
+		if who.slack > 0.0 and not tags.has("status") and not _answered(who.hero):
+			who.late.append({"hit": hit, "left": who.slack, "after": after})
+			return "late"
+		return _land(who, hit, after)
 	return _apply_to_enemy(hit)
+
+
+func _land(who: Seat, hit: Hit, after: Callable) -> String:
+	var was := game.seat
+	game.take(who)
+	var painter := game.feedback.by
+	game.feedback.by = game.seat
+	var result := _apply_to_hero(hit)
+	if after.is_valid():
+		after.call(result)
+	game.feedback.by = painter
+	game.take(was)
+	return result
+
+
+## 지금 막거나 피하고 있는가(또는 이미 쓰러졌는가)
+func _answered(hero: Hero) -> bool:
+	return hero.dead or hero.invuln > Balance.EPS or hero.dash.invuln > Balance.EPS or hero.is_blocking()
+
+
+## 미뤄 둔 타격: 그사이에 막거나 피했으면 바로, 아니면 때가 다 되어 맞는다
+func tick_late(who: Seat, delta: float) -> void:
+	for item: Dictionary in who.late.duplicate():
+		item["left"] -= delta
+		if item["left"] > Balance.EPS and not _answered(who.hero):
+			continue
+		who.late.erase(item)
+		var hit: Hit = item["hit"]
+		# 때린 적이 그사이에 쓰러져 사라졌을 수 있다
+		if not is_instance_valid(hit.attacker):
+			hit.attacker = null
+		_land(who, hit, item["after"])
 
 
 func _apply_to_enemy(hit: Hit) -> String:

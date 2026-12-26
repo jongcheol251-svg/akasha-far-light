@@ -82,10 +82,14 @@ func _strike() -> bool:
 		tags.append("unblockable")
 	# 쏜 적이 이미 사라졌을 수 있다
 	var from: Object = owner_attack.foe if is_instance_valid(owner_attack.foe) else null
-	var result := game.combat.apply(game.hero, spec.get("damage", 8.0), "hurt", game.hero.position - direction, from, tags)
-	if result == "hit" and spec.has("status"):
-		Status.add(game, game.hero, spec["status"]["id"], spec["status"]["power"])
-	# 작살: 막지 못하면 던진 쪽으로 끌려간다
-	if result == "hit" and spec.has("reel"):
-		game.hero.push(-direction, spec["reel"])
+	# 탄은 결과가 정해지기 전에 사라질 수 있으므로 쓸 것을 미리 담아 둔다
+	var fight := game
+	var what := spec
+	var way := direction
+	var result := game.combat.apply(game.hero, spec.get("damage", 8.0), "hurt", game.hero.position - direction, from, tags, func(ended: String) -> void:
+		if ended == "hit" and what.has("status"):
+			Status.add(fight, fight.hero, what["status"]["id"], what["status"]["power"])
+		# 작살: 막지 못하면 던진 쪽으로 끌려간다
+		if ended == "hit" and what.has("reel"):
+			fight.hero.push(-way, what["reel"]))
 	return result != "ignored" and not spec.has("back")

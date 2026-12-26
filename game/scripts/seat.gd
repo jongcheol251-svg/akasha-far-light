@@ -20,7 +20,14 @@ var focus_prop: Prop = null
 var focus: Vector3 = Vector3.ZERO
 ## 쓰러진 뒤 동료가 일으킨 시간(초)
 var raised: float = 0.0
+## 연결이 끊겨 떠난 사람. 다음 구역으로 갈 때 자리를 치운다
+var away: bool = false
+## 박자를 맞추는 시간의 배율(설정 '박자 넉넉하게')
+var ease: float = 1.0
+## 인터넷이 느린 만큼 맞는 순간을 미뤄 주는 시간(초)과 미뤄 둔 타격(Combat.tick_late)
+var slack: float = 0.0
+var late: Array[Dictionary] = []
 
 
 func is_down() -> bool:
-	return hero != null and hero.dead
+	return hero != null and hero.dead and not away

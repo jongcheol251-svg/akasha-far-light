@@ -8,6 +8,11 @@ extends Node
 signal changed
 ## 화면에 잠깐 띄울 말
 signal told(text: String)
+## 함께하는 탐사(net/online.gd)가 듣는 것: 보낸 사람의 번호와 말, 틱마다 오가는 묶음, 끊기거나 다시 이어진 사람
+signal heard(id: int, what: String, value: Variant)
+signal streamed(id: int, data: PackedByteArray)
+signal dropped(id: int)
+signal back(id: int)
 
 enum Mode { OFF, ASKING, OPEN, CALLING, IN }
 
@@ -23,20 +28,30 @@ const KNOCK_TIME := 120.0
 const KEEP_EVERY := 10.0
 const HELLO_TIME := 6.0
 const HERE_EVERY := 0.05
+## 까다로운 인터넷의 친구를 찾아 1초에 두드리는 수(처음과, 한참 지난 뒤)와 고르는 포트
+const SPRAY_FAST := 120.0
+const SPRAY_SLOW := 25.0
+const SPRAY_TIME := 150.0
 const SIZE_MAX := 4096
+## 탐사를 시작할 때는 저마다의 성장 기록이 오간다. 방에 들어온 사람에게서만 이만큼 받는다
+const SIZE_BIG := 1 << 20
+const CHANNELS := 3
 ## 끊을 때 함께 보내는 까닭
 const CLOSED := 1
 const REFUSED := 2
-const REASONS := {"key": "다른 방의 코드입니다. 방장에게 새 초대 코드를 받아 주세요.", "build": "방장과 게임 파일이 다릅니다. 같은 파일(AKASHA.pck)로 맞춰 주세요.", "full": "방에 자리가 없습니다."}
+const REASONS := {"key": "다른 방의 코드입니다. 방장에게 새 초대 코드를 받아 주세요.", "build": "방장과 게임 파일이 다릅니다. 같은 파일(AKASHA.pck)로 맞춰 주세요.", "full": "방에 자리가 없습니다.", "away": "방장이 이미 탐사를 떠났습니다. 돌아온 뒤에 다시 들어가 주세요."}
 
 ## 주소를 묻는 공개 서버. 시험에서 바꾼다
 static var servers: Array = [["stun.cloudflare.com", 3478], ["stun.l.google.com", 19302], ["stun1.l.google.com", 19302]]
 ## 시험용: 보내는 것을 늦추고(초) 잃어버린다(0~1)
 static var lag: float = 0.0
 static var loss: float = 0.0
+static var spray_ports: Array = [1024, 65535]
 
 var mode: Mode = Mode.OFF
 var hosting: bool = false
+## 탐사 중. 연결이 끊긴 사람의 자리를 지우지 않고 다시 이어지기를 기다린다
+var playing: bool = false
 var party := Party.new()
 ## 일행 안의 내 번호. 방장은 1
 var me: int = 0
@@ -56,6 +71,13 @@ var _token: int = 0
 var _key: PackedByteArray
 var _target: Dictionary = {}
 var _wire: ENetConnection = null
+## 까다로운 길로 이어진 친구마다 하나씩 더 있는 연결
+var _more: Array[ENetConnection] = []
+var _router: Router = null
+var _closing: Array[Router] = []
+## 문 여러 개로 기다리는 중인 것, 두드리는 중인 것 [{ip, left, owed}]
+var _bursts: Array[Burst] = []
+var _sprays: Array = []
 var _udp: PacketPeerUDP = null
 var _asks: Array = []
 var _seen: Array = []
@@ -120,8 +142,15 @@ func let_in(text: String) -> bool:
 		problem = "다른 방의 답장 코드입니다. 친구에게 지금의 초대 코드를 다시 보내 주세요."
 	else:
 		problem = ""
-		warning = "두 사람 모두 바로 연결하기 어려운 인터넷입니다. 잠시 기다려도 안 되면 다른 인터넷에서 해 보세요." if found["hard"] and _hard() else ""
-		_knocks.append({"spots": _worth(found["spots"]), "left": KNOCK_TIME, "wait": 0.0})
+		warning = "두 사람 모두 바로 연결하기 어려운 인터넷입니다. 잠시 기다려도 안 되면 한 사람만 다른 인터넷(집 와이파이나 휴대전화)으로 바꿔 보세요." if found["hard"] and _hard() else ""
+		var spots := _worth(found["spots"])
+		_knocks.append({"spots": spots, "left": KNOCK_TIME, "wait": 0.0})
+		var far := _far(spots)
+		if not far.is_empty() and found["hard"] and not _hard():
+			_sprays.append({"ip": far[0], "left": SPRAY_TIME, "owed": 0.0})
+		elif not far.is_empty() and _hard() and not found["hard"]:
+			# 이쪽의 포트를 친구가 알 수 없으니 이쪽에서 건다
+			_bursts.append(Burst.new(far))
 	changed.emit()
 	return problem == ""
 
@@ -163,8 +192,15 @@ func stop() -> void:
 		for peer: Variant in _guests.values() + _new.keys() + [_host_peer, _call]:
 			if peer != null:
 				(peer as ENetPacketPeer).peer_disconnect_now(CLOSED)
-		_wire.flush()
-		_wire.destroy()
+		for wire in [_wire] + _more:
+			wire.flush()
+			wire.destroy()
+	for burst in _bursts:
+		burst.close()
+	if _router != null:
+		_router.close()
+		_closing.append(_router)
+		_router = null
 	if _udp != null:
 		_udp.close()
 	_wire = null
@@ -172,7 +208,7 @@ func stop() -> void:
 	_host_peer = null
 	_call = null
 	_call_at = 0
-	for list: Array in [_asks, _seen, _knocks, _late]:
+	for list: Array in [_asks, _seen, _knocks, _late, _more, _bursts, _sprays]:
 		list.clear()
 	for table: Dictionary in [_guests, _new, _tokens, mates, delays]:
 		table.clear()
@@ -185,12 +221,16 @@ func stop() -> void:
 	warning = ""
 	var was := mode
 	mode = Mode.OFF
+	playing = false
 	if was != Mode.OFF:
 		changed.emit()
 
 
 func _exit_tree() -> void:
 	stop()
+	for router in _closing:
+		router.finish()
+	_closing.clear()
 
 
 ## 게임 파일의 확인 번호. 다른 버전끼리 만나지 않게 한다
@@ -198,7 +238,7 @@ static func build() -> int:
 	if _build < 0:
 		var pack := OS.get_executable_path().get_basename() + ".pck"
 		# 제작 중에는 묶음이 없어 프로젝트의 버전만 본다
-		_build = (FileAccess.get_sha256(pack) if FileAccess.file_exists(pack) else str(ProjectSettings.get_setting("application/config/version", ""))).left(16).hash() & 0xffffffff
+		_build = (FileAccess.get_sha256(pack) if FileAccess.file_exists(pack) else str(ProjectSettings.get_setting("application/config/version", ""))).left(16).insert(0, "debug" if Companions.all_joined else "").hash() & 0xffffffff
 	return _build
 
 
@@ -214,6 +254,8 @@ func _begin(title: String, hero_id: String) -> void:
 		_fail("이 컴퓨터에서 연결을 열지 못했습니다.")
 		return
 	_port = _udp.get_local_port()
+	_router = Router.new()
+	_router.ask(_port)
 	for server: Array in servers:
 		_asks.append({"id": IP.resolve_hostname_queue_item(server[0], IP.TYPE_IPV4), "ip": "", "port": server[1], "data": Stun.ask(), "wait": 0.0, "got": []})
 	changed.emit()
@@ -246,7 +288,8 @@ func _tick_ask(delta: float) -> void:
 			var got := Stun.read(data, ask["data"])
 			if not got.is_empty():
 				ask["got"] = got
-	if _left <= 0.0 or _asks.all(func(ask: Dictionary) -> bool: return not ask["got"].is_empty()):
+	# 공유기의 답은 조금 더 기다린다
+	if (_left <= 0.0 or _asks.all(func(ask: Dictionary) -> bool: return not ask["got"].is_empty())) and (_router.done() or _left <= -2.0):
 		_asked()
 
 
@@ -260,13 +303,15 @@ func _asked() -> void:
 			ask["id"] = -1
 		if not ask["got"].is_empty() and not ask["got"] in _seen:
 			_seen.append(ask["got"])
-	_wire = ENetConnection.new()
-	if _wire.create_host_bound("0.0.0.0", _port, 32, 2) != OK:
-		_wire = null
+	_wire = _bind(_port)
+	if _wire == null:
 		_fail("이 컴퓨터에서 연결을 열지 못했습니다. 다시 해 보세요.")
 		return
-	_wire.compress(ENetConnection.COMPRESS_RANGE_CODER)
 	var spots := _seen.duplicate()
+	# 공유기가 열어 준 문이 있으면 그것이 가장 확실하다
+	if _opened():
+		spots.erase(_router.spot)
+		spots.push_front(_router.spot)
 	for ip in _own():
 		if spots.size() < Invite.SPOTS_MAX and not [ip, _port] in spots:
 			spots.append([ip, _port])
@@ -287,12 +332,41 @@ func _asked() -> void:
 		mode = Mode.CALLING
 		_call_left = 0.0
 		_target["spots"] = _worth(_target["spots"])
+		var far := _far(_target["spots"])
+		if not far.is_empty() and _hard() and not _target["hard"]:
+			_bursts.append(Burst.new(far))
+		elif not far.is_empty() and _target["hard"] and not _hard():
+			_sprays.append({"ip": far[0], "left": SPRAY_TIME, "owed": 0.0})
 	changed.emit()
 
 
-## 물은 서버마다 바깥 포트가 다르면, 친구에게 보이는 포트도 달라서 길을 열기 어렵다
+func _bind(port: int) -> ENetConnection:
+	var out := ENetConnection.new()
+	if out.create_host_bound("0.0.0.0", port, 32, CHANNELS) != OK:
+		return null
+	out.compress(ENetConnection.COMPRESS_RANGE_CODER)
+	return out
+
+
+## 물은 서버마다 바깥 포트가 다르면, 친구에게 보이는 포트도 달라서 길을 열기 어렵다. 공유기가 문을 열어 주었으면 괜찮다
 func _hard() -> bool:
-	return _seen.size() > 1
+	return _seen.size() > 1 and not _opened()
+
+
+## 공유기가 열어 준 문이 정말 바깥에서 보이는가. 공유기 바깥에 공유기가 또 있으면 소용없다
+func _opened() -> bool:
+	if _router == null:
+		return false
+	var spot := _router.take()
+	return not spot.is_empty() and Invite.usable(spot[0]) and _rank(spot[0]) == 4 and (_seen.is_empty() or _seen.any(func(seen: Array) -> bool: return seen[0] == spot[0]))
+
+
+## 상대의 바깥 주소
+static func _far(spots: Array) -> Array:
+	for spot: Array in spots:
+		if _rank(spot[0]) == 4:
+			return spot
+	return []
 
 
 ## 상대의 주소 가운데 두드려 볼 만한 것. 집 안의 주소는 같은 집에서만 뜻이 있고, 그때는 그것이 먼저다.
@@ -341,22 +415,21 @@ func _fail(text: String) -> void:
 # --- 매 화면마다 ---
 
 func _process(delta: float) -> void:
+	for router: Router in _closing.duplicate():
+		if router.done():
+			router.finish()
+			_closing.erase(router)
 	if mode == Mode.OFF:
 		return
 	if mode == Mode.ASKING:
 		_tick_ask(delta)
 		return
 	_tick_late(delta)
-	for i in 64:
-		if _wire == null:
-			return
-		var event: Array = _wire.service(0)
-		if event[0] == ENetConnection.EVENT_NONE or event[0] == ENetConnection.EVENT_ERROR:
-			break
-		_event(event[0], event[1], event[2], event[3])
+	pump()
 	if _wire == null:
 		return
 	_tick_knock(delta)
+	_tick_search(delta)
 	if mode == Mode.CALLING:
 		_tick_call(delta)
 	for peer: ENetPacketPeer in _new.keys():
@@ -375,6 +448,59 @@ func _process(delta: float) -> void:
 		for id: int in _guests:
 			delays[id] = int((_guests[id] as ENetPacketPeer).get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
 		_say_all(["net", delays])
+
+
+## 도착한 것을 모두 읽는다. 탐사 중에는 틱마다도 부른다
+func pump() -> void:
+	if _wire == null:
+		return
+	for wire in [_wire] + _more:
+		for i in 256:
+			# 읽다가 끊으면 연결이 사라진다
+			if wire != _wire and not wire in _more:
+				break
+			var event: Array = wire.service(0)
+			if event[0] == ENetConnection.EVENT_NONE or event[0] == ENetConnection.EVENT_ERROR:
+				break
+			_event(event[0], event[1], event[2], event[3])
+
+
+## 까다로운 인터넷끼리 길을 찾는다. 한쪽은 문을 여러 개 열고, 다른 쪽은 아무 포트나 두드린다
+func _tick_search(delta: float) -> void:
+	if not hosting and mode != Mode.CALLING:
+		for burst in _bursts:
+			burst.close()
+		_bursts.clear()
+		_sprays.clear()
+		return
+	for spray: Dictionary in _sprays:
+		spray["left"] -= delta
+		spray["owed"] += delta * (SPRAY_FAST if spray["left"] > 0.0 else (SPRAY_SLOW if not hosting else 0.0))
+		while spray["owed"] >= 1.0:
+			spray["owed"] -= 1.0
+			_wire.socket_send(spray["ip"], randi_range(spray_ports[0], spray_ports[1]), PackedByteArray([0]))
+	for burst: Burst in _bursts.duplicate():
+		var port := burst.tick(delta)
+		if port == 0:
+			continue
+		_bursts.erase(burst)
+		var wire := _bind(port)
+		if wire == null:
+			continue
+		if hosting:
+			_more.append(wire)
+			wire.connect_to_host(burst.spot[0], burst.spot[1], CHANNELS)
+		else:
+			# 이 문으로만 갈 수 있다
+			if _call != null:
+				_call.reset()
+				_call = null
+			_wire.destroy()
+			_wire = wire
+			_port = port
+			_target["spots"] = [burst.spot]
+			_call_left = 0.0
+			return
 
 
 ## 공유기의 길이 닫히지 않게 하고, 답장 코드에 적힌 주소를 두드린다. 한 글자짜리는 연결 기능이 못 본 척한다
@@ -412,7 +538,7 @@ func _tick_call(delta: float) -> void:
 	var spot: Array = spots[_call_at % spots.size()]
 	_call_at += 1
 	_call_left = CALL_FAR if _rank(spot[0]) == 4 else CALL_NEAR
-	_call = _wire.connect_to_host(spot[0], spot[1], 2)
+	_call = _wire.connect_to_host(spot[0], spot[1], CHANNELS)
 
 
 # --- 사건 ---
@@ -425,6 +551,9 @@ func _event(kind: int, peer: ENetPacketPeer, data: int, channel: int) -> void:
 			elif mode == Mode.CALLING and _host_peer == null:
 				peer.set_timeout(32, 4000, 10000)
 				_host_peer = peer
+				# 방장이 걸어온 길로 이어졌으면 이쪽에서 걸던 것은 거둔다
+				if _call != null and _call != peer:
+					_call.reset()
 				_call = null
 				_say(peer, ["hello", {"key": _key, "build": build(), "name": _name, "hero": _hero, "token": _token}])
 			else:
@@ -433,7 +562,12 @@ func _event(kind: int, peer: ENetPacketPeer, data: int, channel: int) -> void:
 			_lost(peer, data)
 		ENetConnection.EVENT_RECEIVE:
 			var packet := peer.get_packet()
-			if packet.size() > SIZE_MAX:
+			if packet.size() > (SIZE_MAX if _new.has(peer) else SIZE_BIG):
+				return
+			if channel == 2:
+				var from: Variant = _guests.find_key(peer) if hosting else (1 if peer == _host_peer else null)
+				if from != null:
+					streamed.emit(from, packet)
 				return
 			if channel == 1:
 				_hear_here(peer, packet)
@@ -455,8 +589,12 @@ func _lost(peer: ENetPacketPeer, data: int) -> void:
 		_call = null
 	if hosting:
 		var id: Variant = _guests.find_key(peer)
-		if id != null:
+		if id != null and playing and data != CLOSED:
+			_guests.erase(id)
+			dropped.emit(id)
+		elif id != null:
 			_forget(id, "나갔습니다." if data == CLOSED else "연결이 끊겼습니다.")
+			dropped.emit(id)
 		return
 	if peer != _host_peer:
 		return
@@ -464,6 +602,7 @@ func _lost(peer: ENetPacketPeer, data: int) -> void:
 	if data == CLOSED:
 		told.emit("방장이 방을 닫았습니다.")
 		_fail("방장이 방을 닫았습니다.")
+		dropped.emit(1)
 	elif data == REFUSED:
 		_fail(problem if problem != "" else "방장이 연결을 받지 않았습니다.")
 	else:
@@ -475,6 +614,26 @@ func _lost(peer: ENetPacketPeer, data: int) -> void:
 		if was_in:
 			told.emit("방장과 연결이 끊겨 다시 연결하고 있습니다.")
 		changed.emit()
+
+
+## 탐사가 끝났다. 끝내 돌아오지 않은 사람의 자리를 치우고 다시 준비부터 한다
+func rest() -> void:
+	playing = false
+	if not hosting:
+		return
+	for member: Dictionary in party.members.duplicate():
+		if member["id"] != me and not _guests.has(member["id"]):
+			_forget(member["id"], "연결이 끊겼습니다.")
+	for member in party.members:
+		member["ready"] = false
+	_share()
+
+
+## 기다리지 않기로 한 사람의 자리를 치운다
+func drop(id: int) -> void:
+	if _guests.has(id):
+		(_guests[id] as ENetPacketPeer).peer_disconnect_now(REFUSED)
+	_forget(id, "연결이 끊겼습니다.")
 
 
 func _forget(id: int, why: String) -> void:
@@ -505,6 +664,8 @@ func _hear_guest(peer: ENetPacketPeer, what: String, value: Variant) -> void:
 			if value is bool:
 				party.set_ready(id, value)
 				_share()
+		_:
+			heard.emit(id, what, value)
 
 
 func _welcome(peer: ENetPacketPeer, value: Variant) -> void:
@@ -517,15 +678,21 @@ func _welcome(peer: ENetPacketPeer, value: Variant) -> void:
 	var id: int = _tokens.find_key(value["token"]) if value["token"] in _tokens.values() else 0
 	if no == "" and id == 0 and party.members.size() >= Party.MOST:
 		no = "full"
+	if no == "" and id == 0 and playing:
+		no = "away"
 	if no != "":
 		_say(peer, ["no", no])
 		peer.peer_disconnect_later(REFUSED)
 		return
-	if id != 0:
-		(_guests[id] as ENetPacketPeer).reset()
+	var again := id != 0
+	if again:
+		if _guests.has(id):
+			(_guests[id] as ENetPacketPeer).reset()
 	else:
 		id = _next
 		_next += 1
+		# 이 사람의 길을 찾던 것은 그만둔다. 다른 사람을 찾는 중이면 그대로 둔다
+		_sprays = _sprays.filter(func(spray: Dictionary) -> bool: return spray["ip"] != peer.get_remote_address())
 		party.join(id, _unused(clean(value["name"])), value["hero"])
 	peer.set_timeout(32, 4000, 10000)
 	_guests[id] = peer
@@ -533,8 +700,10 @@ func _welcome(peer: ENetPacketPeer, value: Variant) -> void:
 	problem = ""
 	warning = ""
 	_say(peer, ["in", id])
-	told.emit("%s 님이 들어왔습니다." % party.find(id)["name"])
+	told.emit("%s 님이 %s" % [party.find(id)["name"], "다시 이어졌습니다." if again else "들어왔습니다."])
 	_share()
+	if again:
+		back.emit(id)
 
 
 ## 같은 닉네임이 있으면 뒤에 숫자를 붙여 알아볼 수 있게 한다
@@ -582,6 +751,8 @@ func _hear_host(what: String, value: Variant) -> void:
 		"net":
 			if value is Dictionary and value.size() <= Party.MOST and value.values().all(func(ms: Variant) -> bool: return ms is int):
 				delays = value
+		_:
+			heard.emit(1, what, value)
 
 
 # --- 자리 알리기: 놓쳐도 다음 것이 온다 ---
@@ -658,6 +829,32 @@ func _say(peer: ENetPacketPeer, what: Array) -> void:
 func _say_all(what: Array) -> void:
 	for peer: ENetPacketPeer in _guests.values():
 		_say(peer, what)
+
+
+## 방장이면 그 손님에게(0이면 모두에게), 손님이면 방장에게
+func send(what: String, value: Variant, id: int = 0) -> void:
+	if not hosting:
+		_say(_host_peer, [what, value])
+	elif id == 0:
+		_say_all([what, value])
+	else:
+		_say(_guests.get(id), [what, value])
+
+
+## 틱마다의 묶음. 놓쳐도 다음 것에 다시 담긴다
+func stream(id: int, data: PackedByteArray) -> void:
+	_push(_guests.get(id) if hosting else _host_peer, 2, data, ENetPacketPeer.FLAG_UNSEQUENCED)
+
+
+func flush() -> void:
+	if _wire != null:
+		for wire in [_wire] + _more:
+			wire.flush()
+
+
+## 지금 이어져 있는가
+func has(id: int) -> bool:
+	return _guests.has(id) if hosting else _host_peer != null
 
 
 func _push(peer: ENetPacketPeer, channel: int, data: PackedByteArray, flags: int) -> void:

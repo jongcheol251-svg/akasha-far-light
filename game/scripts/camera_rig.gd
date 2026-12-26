@@ -83,6 +83,17 @@ func is_on_screen(point: Vector3, center: Vector3 = focus) -> bool:
 	return absf(local.y) <= half and absf(local.x) <= half * aspect
 
 
+## 함께할 때의 화면 안: 정해 둔 각도와 16:9로 본다. 사람마다 답이 다르면 두 컴퓨터의 싸움이 갈라진다
+static func covers(point: Vector3, center: Vector3) -> bool:
+	var lean := deg_to_rad(45.0)
+	var basis := Basis(Vector3.RIGHT, -lean)
+	var local := Transform3D(basis, center + Vector3(0, sin(lean), cos(lean)) * Balance.CAMERA_DISTANCE).affine_inverse() * point
+	if local.z >= 0.0:
+		return false
+	var half := tan(deg_to_rad(Balance.CAMERA_FOV) * 0.5) * -local.z
+	return absf(local.y) <= half and absf(local.x) <= half * 16.0 / 9.0
+
+
 ## 화면 좌표 아래의 바닥 위치
 func floor_point(screen: Vector2) -> Vector3:
 	var from := camera.project_ray_origin(screen)

@@ -67,7 +67,7 @@ static func clear(owner_game: Game, words: Array, boss: bool) -> void:
 	out.big = boss
 	out.total = END_BOSS if boss else END
 	# 화면 흔들림을 끈 사람에게는 느려지는 연출도 하지 않는다
-	if Feedback.shake_scale > 0.0:
+	if Feedback.shake_scale > 0.0 and owner_game.net == null:
 		out._slow = SLOW_BOSS if boss else SLOW_TIME
 		Engine.time_scale = SLOW
 	owner_game.sfx.play("cleared")

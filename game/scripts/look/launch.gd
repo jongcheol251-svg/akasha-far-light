@@ -26,6 +26,8 @@ var _over: bool = false
 var _went: bool = false
 var _spray: CPUParticles3D
 var _air: ProceduralSkyMaterial
+## 함께 떠날 때만 있다. 모두가 꾹 눌러야 넘어간다
+var _hold: HoldSkip = null
 var _day: Environment
 
 
@@ -65,6 +67,11 @@ func _ready() -> void:
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_words.draw.connect(_draw_words)
 	layer.add_child(_words)
+	if app.online != null and app.online.active():
+		_hold = HoldSkip.new(app.link.party.members.size(), app.link.me)
+		_hold.agreed.connect(finish)
+		layer.add_child(_hold)
+		app.online.watch(_hold, "launch")
 	_game.sfx.play("launch_hum")
 	show_at(0.0)
 
@@ -83,6 +90,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _hold != null:
+		_hold.hear(event)
+		return
 	if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) or (event is InputEventJoypadButton and event.pressed):
 		if clock > 0.3:
 			get_viewport().set_input_as_handled()

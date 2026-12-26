@@ -45,6 +45,8 @@ var rings: Array[ShockRing] = []
 
 ## 훈련실에서는 비어 있다
 var host: RoomHost = null
+## 인터넷으로 함께하는 탐사(net/shared_run.gd). 있으면 한 틱씩 그쪽이 부르고, 멈춤과 선택 화면은 내 화면에만 있다
+var net: SharedRun = null
 var mods: Mods:
 	get:
 		return seat.mods
@@ -59,6 +61,8 @@ var focus_prop: Prop:
 		seat.focus_prop = value
 ## 적의 공격 선택 등 전투 안의 난수(한 판에서는 구역마다 시드가 정해진다)
 var fight_rng := RandomNumberGenerator.new()
+## 이 구역에서 나타난 적의 수. 적마다 차례대로 번호를 준다
+var _born: int = 0
 ## 선택 화면이 열려 전투가 멈췄다
 var frozen: bool = false
 ## 있으면 '종료' 단추가 게임을 끄는 대신 부른다
@@ -184,6 +188,7 @@ func _clear_field() -> void:
 	props.clear()
 	for who in seats:
 		who.focus_prop = null
+		who.late.clear()
 		who.input.release_all()
 	waves.reset()
 	turns.reset()
@@ -198,6 +203,7 @@ func load_room(layout: Dictionary) -> void:
 	_build_room(layout)
 	phase = Phase.READY
 	phase_time = 0.0
+	_born = 0
 	for i in seats.size():
 		take(seats[i])
 		# 함께면 나란히 선다
@@ -206,10 +212,10 @@ func load_room(layout: Dictionary) -> void:
 		shield.reset()
 		seat.focus = hero.position
 		seat.raised = 0.0
-	take(me)
+	take(seats[0])
 	if stage != null:
 		stage.open_room()
-	camera_rig.reset(hero.position)
+	camera_rig.reset(me.hero.position)
 
 
 func add_prop(at: Vector3, spec: Dictionary) -> Prop:
@@ -326,12 +332,17 @@ func world_stat(title: String, base: float, ctx: Dictionary = {}) -> float:
 
 ## 인원에 따라 적의 체력이나 수에 곱하는 값
 func crowd(what: String) -> float:
-	return Party.SCALE[clampi(seats.size(), 1, Party.MOST)][what]
+	var people := 0
+	for who in seats:
+		if not who.away:
+			people += 1
+	return Party.scales[clampi(people, 1, Party.MOST)][what]
 
 
 ## 지금 차례인 사람의 화면 안인가. 적은 노리는 사람의 화면 안에서만 공격을 시작한다
 func sees(point: Vector3) -> bool:
-	return camera_rig.is_on_screen(point) if seat == me else camera_rig.is_on_screen(point, seat.focus)
+	# 함께면 창의 크기나 화면 설정과 상관없이 누구에게나 같은 넓이로 본다
+	return camera_rig.is_on_screen(point) if seats.size() == 1 and net == null else CameraRig.covers(point, seat.focus)
 
 
 ## 방 전체의 사건. 사람마다 자기 유물이 듣는다
@@ -366,6 +377,9 @@ func event(title: String, ctx: Dictionary) -> void:
 
 func set_frozen(value: bool) -> void:
 	frozen = value
+	if net != null:
+		net.rest_keys(not value and not paused)
+		return
 	for who in seats:
 		who.input.release_all()
 	if not value:
@@ -393,9 +407,12 @@ func restart() -> void:
 
 func set_paused(value: bool) -> void:
 	paused = value
-	input.release_all()
-	if not value:
-		input.sync_held()
+	if net != null:
+		net.rest_keys(not value and not frozen)
+	else:
+		input.release_all()
+		if not value:
+			input.sync_held()
 	hud.pause_panel.visible = value
 	if value:
 		hud.pause_focus.grab_focus()
@@ -416,11 +433,15 @@ func _unhandled_input(input_event: InputEvent) -> void:
 		if phase != Phase.RESULT and phase != Phase.ENDING:
 			set_paused(not paused)
 	elif not paused and phase != Phase.RESULT:
-		input.handle(input_event)
+		(net.keys if net != null else input).handle(input_event)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if net != null:
+			# 함께할 때는 혼자 멈출 수 없다. 손만 뗀다
+			net.keys.release_all()
+			return
 		input.release_all()
 		# 앱 없이 전투 장면만 띄운 시험에는 on_quit가 없다
 		if on_quit.is_valid() and not paused and not frozen and phase in [Phase.STARTING, Phase.FIGHT]:
@@ -428,23 +449,30 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if net != null:
+		return
 	tick_count += 1
 	if paused or frozen:
 		return
-	if input.cursor_override != null:
-		input.cursor = input.cursor_override
-	elif Keys.pad:
-		input.read_pad()
-		input.cursor = input.pad_cursor(hero.position, hero.facing, enemies)
-	else:
-		input.stick = Vector2.ZERO
-		input.cursor = camera_rig.floor_point(get_viewport().get_mouse_position())
+	aim(input)
 	for who in seats:
 		if who != me and who.input.cursor_override != null:
 			who.input.cursor = who.input.cursor_override
 	_tick(delta)
 	for who in seats:
 		who.input.end_tick()
+
+
+## 내 마우스나 게임패드가 가리키는 자리를 읽는다
+func aim(keys: PlayerInput) -> void:
+	if keys.cursor_override != null:
+		keys.cursor = keys.cursor_override
+	elif Keys.pad:
+		keys.read_pad()
+		keys.cursor = keys.pad_cursor(me.hero.position, me.hero.facing, enemies)
+	else:
+		keys.stick = Vector2.ZERO
+		keys.cursor = camera_rig.floor_point(get_viewport().get_mouse_position())
 
 
 func _tick(delta: float) -> void:
@@ -459,6 +487,8 @@ func _tick(delta: float) -> void:
 		if phase_time <= Balance.EPS:
 			phase = Phase.RESULT
 			input.release_all()
+			if net != null:
+				net.over = true
 			if host != null:
 				host.finished(won)
 			else:
@@ -474,13 +504,15 @@ func _tick(delta: float) -> void:
 		if hero is Lisha:
 			shield.tick(delta)
 		hero.tick_things(delta)
+		if not who.late.is_empty():
+			combat.tick_late(who, delta)
 	feedback.by = null
 	for enemy: Enemy in enemies.duplicate():
 		face(enemy)
 		enemy.tick(delta)
 		if enemy.affix != null and not enemy.dead:
 			enemy.affix.tick(delta)
-	take(me)
+	take(seats[0])
 	_separate_enemies()
 	turns.tick(delta)
 	for shot: Projectile in projectiles.duplicate():
@@ -501,13 +533,13 @@ func _tick(delta: float) -> void:
 			zones.erase(zone)
 			zone.queue_free()
 	feedback.by = null
-	take(me)
+	take(seats[0])
 	terrain.tick(delta)
 	if is_watched():
 		for who in seats:
 			take(who)
 			Status.tick(hero, delta, self)
-		take(me)
+		take(seats[0])
 		for enemy: Enemy in enemies.duplicate():
 			Status.tick(enemy, delta, self)
 	_prune()
@@ -554,7 +586,7 @@ func _tick_phase(delta: float) -> void:
 			if room_root == here and not who.hero.dead:
 				take(who)
 				_tick_props()
-		take(me)
+		take(seats[0])
 		return
 	if phase == Phase.STARTING:
 		phase_time -= delta
@@ -606,6 +638,8 @@ func spawn_enemy(kind: String, pos: Vector3) -> Enemy:
 	enemy.setup(self, data)
 	enemy.position = Shapes.clamp_room(enemy.position, maxf(enemy.radius, 0.4))
 	enemies.append(enemy)
+	_born += 1
+	enemy.serial = _born
 	if is_watched():
 		enemy.max_hp = world_stat("boss_hp" if enemy.is_boss else "enemy_hp", enemy.max_hp) * crowd("boss" if enemy.is_boss else "hp")
 		enemy.hp = enemy.max_hp

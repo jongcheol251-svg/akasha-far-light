@@ -6,9 +6,19 @@ extends RefCounted
 const LEAST := 2
 const MOST := 4
 const NAME_LENGTH := 12
-## 인원에 따라 곱하는 적의 체력(boss는 보스)과 수. 주는 피해는 혼자일 때와 같다. 한 방을 끝내는 데 걸리는 시간이
-## 혼자일 때와 비슷하거나 조금 짧도록 맞춘다. 적의 눈길이 여럿에게 나뉘므로 tempo만큼 공격 사이의 쉬는 시간이 짧다. Game.crowd가 읽는다
-const SCALE := {1: {"hp": 1.0, "boss": 1.0, "count": 1.0, "tempo": 1.0}, 2: {"hp": 1.75, "boss": 2.1, "count": 1.2, "tempo": 1.4}, 3: {"hp": 2.15, "boss": 3.0, "count": 1.4, "tempo": 1.7}, 4: {"hp": 2.35, "boss": 4.2, "count": 1.6, "tempo": 2.0}}
+## 인원에 따라 달라지는 싸움. 주는 피해는 언제나 혼자일 때와 같다. 왜 이렇게 했는지와 잰 값은 studio/design/balance.md, Game.crowd가 읽는다
+## hp, boss: 적과 보스의 체력. 한 방을 끝내는 데 걸리는 시간을 혼자일 때와 비슷하거나 조금 짧게 맞춘다
+## count: 적의 총량, group: 한꺼번에 나와 있는 적, left: 이만큼 남으면 다음 조가 온다. 사람마다 상대할 적이 있어야 한다
+## elite: 정예가 나올 확률에 더하는 값, tempo: 공격 사이의 쉬는 시간이 짧아지는 배율
+## poise: 맞아서 멈칫하고 기절하는 시간이 짧아지는 배율. 여럿이 번갈아 때려 꼼짝 못 하게 하지 못한다
+## help: 보스가 이만큼(초)마다 부하를 부른다. 0이면 부르지 않는다. 누군가는 부하를 맡아야 한다
+const SCALE := {
+	1: {"hp": 1.0, "boss": 1.0, "count": 1.0, "group": 1.0, "left": 1.0, "elite": 0.0, "tempo": 1.0, "poise": 1.0, "help": 0.0},
+	2: {"hp": 1.35, "boss": 2.2, "count": 1.6, "group": 1.9, "left": 2.0, "elite": 0.05, "tempo": 1.4, "poise": 1.4, "help": 0.0},
+	3: {"hp": 1.5, "boss": 3.1, "count": 2.2, "group": 2.6, "left": 3.0, "elite": 0.1, "tempo": 1.7, "poise": 1.8, "help": 12.0},
+	4: {"hp": 1.55, "boss": 4.0, "count": 2.9, "group": 3.5, "left": 4.0, "elite": 0.15, "tempo": 2.0, "poise": 2.2, "help": 9.0}}
+## 쓰는 값. 재 볼 때만 바꾼다(tests/run_sim.gd의 crowd=)
+static var scales: Dictionary = SCALE.duplicate(true)
 
 ## [{id, name, hero, ready}]. 첫 사람이 방장이다
 var members: Array[Dictionary] = []
@@ -66,7 +76,7 @@ func can_start() -> bool:
 
 
 func scale() -> Dictionary:
-	return SCALE[clampi(members.size(), 1, MOST)]
+	return scales[clampi(members.size(), 1, MOST)]
 
 
 func to_dict() -> Dictionary:

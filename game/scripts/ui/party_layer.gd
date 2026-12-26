@@ -60,6 +60,9 @@ func _draw_all() -> void:
 		_canvas.draw_rect(Rect2(left - 18, y - 21, wide + 36, 32), Color(Chart.NIGHT, 0.86 * shade))
 		_canvas.draw_string(Chart.strong(), Vector2(left, y), note[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(Chart.TITLE, shade))
 		y += 38.0
+	if app.online.active() and app.game != null:
+		_draw_run()
+		return
 	if open or app.game == null or not app.game.host is Home or not app.link.together() or app.link.party.members.size() < 2:
 		return
 	y = 40.0
@@ -75,3 +78,68 @@ func _draw_all() -> void:
 			var delay: Variant = app.link.delays.get(member["id"])
 			_canvas.draw_string(Chart.body(), Vector2(210, y), delay_text(delay), HORIZONTAL_ALIGNMENT_RIGHT, 48, 13, delay_color(delay))
 		y += 32.0
+
+
+# --- 함께하는 탐사 ---
+
+func _draw_run() -> void:
+	var online := app.online
+	if online.notice != "":
+		_plate(Vector2(_canvas.size.x * 0.5, 150), online.notice, 19, Color(1.0, 0.85, 0.5))
+	var shared := online.shared
+	if shared == null or shared.over or not is_instance_valid(shared.game):
+		return
+	_draw_delay()
+	if app.screens.current != null:
+		return
+	# 고르는 사람이 있으면 기다리는 까닭을 알려 준다
+	var picking: PackedStringArray = []
+	var watching: PackedStringArray = []
+	for who in shared.run.people():
+		if who == shared.game.me:
+			continue
+		if shared.asks.has(who.index):
+			picking.append(who.name)
+		if shared.waiting.has(who.index):
+			watching.append(who.name)
+	if not picking.is_empty():
+		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 고르는 중" % ", ".join(picking), 16, Chart.SOFT)
+	elif not watching.is_empty() and not shared.waiting.has(shared.mine):
+		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 장면을 보는 중" % ", ".join(watching), 16, Chart.SOFT)
+	if shared.votes.is_empty():
+		return
+	var people := shared.run.people()
+	for prop: Prop in shared.game.props:
+		var chosen := shared.voters(prop)
+		if chosen.is_empty():
+			continue
+		var at := shared.game.camera_rig.camera.unproject_position(prop.position + Vector3(0, 3.3, 0))
+		var left := at.x - (chosen.size() - 1) * 18.0
+		for who in chosen:
+			var tone := Portraits.color(who.hero.id)
+			var face := Portraits.face(who.hero.id)
+			_canvas.draw_circle(Vector2(left, at.y), 17.0, Color(Chart.NIGHT, 0.9))
+			if face != null:
+				_canvas.draw_texture_rect(face, Rect2(left - 14, at.y - 14, 28, 28), false)
+			_canvas.draw_arc(Vector2(left, at.y), 16.5, 0.0, TAU, 32, tone, 2.5, true)
+			left += 36.0
+	var words := "갈 곳을 고른 사람 %d/%d   모두 고르면 떠납니다 (%d초)" % [shared.votes.size(), people.size(), ceili(shared.door_left)]
+	if not shared.votes.has(shared.mine):
+		words = "갈 곳을 골라 주세요   " + words
+	_plate(Vector2(_canvas.size.x * 0.5, 74), words, 17, Color(1.0, 0.9, 0.55) if not shared.votes.has(shared.mine) else Chart.TEXT)
+
+
+## 방장까지의 반응 속도. 방장에게는 가장 느린 사람의 것
+func _draw_delay() -> void:
+	var delay: Variant = app.link.delays.get(app.link.me)
+	if app.link.hosting:
+		delay = app.link.delays.values().max() if not app.link.delays.is_empty() else null
+	if delay is int:
+		_canvas.draw_string(Chart.body(), Vector2(_canvas.size.x - 92, _canvas.size.y - 14), "반응 " + delay_text(delay), HORIZONTAL_ALIGNMENT_RIGHT, 82, 13, delay_color(delay))
+
+
+func _plate(at: Vector2, words: String, size: int, tone: Color) -> void:
+	var text := Words.josa(words)
+	var wide := Chart.strong().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	_canvas.draw_rect(Rect2(at.x - wide * 0.5 - 16, at.y - size - 4, wide + 32, size + 15), Color(Chart.NIGHT, 0.8))
+	_canvas.draw_string(Chart.strong(), Vector2(at.x - wide * 0.5, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, tone)

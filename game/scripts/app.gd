@@ -14,6 +14,8 @@ var run: RunDirector = null
 var screens: Screens
 ## 함께하기의 연결. 항구와 탐사선을 오가도 이어진다
 var link: Link
+## 인터넷으로 함께하는 탐사
+var online: Online
 
 
 func _ready() -> void:
@@ -27,6 +29,8 @@ func _ready() -> void:
 	apply_settings()
 	link = Link.new()
 	add_child(link)
+	online = Online.new(self)
+	add_child(online)
 	screens = Screens.new()
 	screens.app = self
 	add_child(screens)
@@ -74,6 +78,8 @@ func use_debug() -> void:
 # --- 타이틀 ---
 
 func show_title() -> void:
+	# 함께하던 탐사를 그만두면 방에서도 나간다. 저장은 마지막 구역에 들어설 때로 돌아간다
+	online.leave()
 	_drop_game()
 	var options := [{"title": "새로 시작", "do": _new_game}, {"title": "이어하기", "do": resume, "enabled": save.exists()},
 		{"title": "훈련실", "do": start_training}, {"title": "설정", "do": open_settings}, {"title": "만든 사람들", "do": _open_credits}, {"title": "종료", "do": get_tree().quit}]
@@ -180,6 +186,7 @@ func _pad_changed(_id: int, connected: bool) -> void:
 
 ## from_harbor: 항구의 훈련장에서 들어왔으면 나갈 때 항구로 돌아간다
 func start_training(from_harbor: bool = false) -> void:
+	_stay_back()
 	_open_game(null)
 	if from_harbor:
 		game.on_quit = go_harbor.bind(Harbor.FROM_TRAINING)
@@ -257,6 +264,10 @@ func depart() -> void:
 
 
 func start_run(seed_value: int = 0) -> void:
+	if online.active():
+		online.open()
+		return
+	_stay_back()
 	_open_run(Loadout.new_run(save, seed_value if seed_value != 0 else int(randi()) + 1))
 
 
@@ -266,6 +277,21 @@ func _open_run(state: RunState) -> void:
 	run = director
 	director.run_over.connect(_show_result)
 	director.begin()
+
+
+## 함께하는 탐사를 연다. 틱은 net/online.gd가 넣는다
+func open_shared(director: RunDirector) -> void:
+	_open_game(director)
+	game.hud.name_quit("탐사 그만두기")
+	run = director
+	director.run_over.connect(_show_result)
+	director.begin()
+
+
+## 혼자 떠나거나 훈련실에 들어가면 함께 떠날 준비는 풀린다
+func _stay_back() -> void:
+	if link.together():
+		link.set_ready(false)
 
 
 func _show_result(won: bool) -> void:

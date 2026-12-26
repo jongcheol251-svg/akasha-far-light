@@ -1580,8 +1580,8 @@ func _m_party() -> void:
 	_check(to.unpack(from.pack()) and to.held == from.held and to.pressed == from.pressed and to.cursor == from.cursor and to.stick.distance_to(from.stick) < 0.01, "입력을 보내고 받아도 같음")
 	_check(not to.unpack(PackedByteArray([1, 2, 3])), "길이가 다른 입력은 받지 않음")
 	var wrong := from.pack()
-	wrong.encode_float(6, NAN)
-	_check(not to.unpack(wrong), "숫자가 아닌 자리는 받지 않음")
+	wrong.encode_s16(6, -32768)
+	_check(to.unpack(wrong) and absf(to.cursor.x) < 330.0, "이상한 커서도 가까운 자리로 읽힘")
 
 
 # --- 보스와의 대결 장면 ---

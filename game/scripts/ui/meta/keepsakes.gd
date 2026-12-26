@@ -27,6 +27,10 @@ func fill() -> void:
 
 
 func _take(id: String) -> void:
+	if app.run != null and app.run.net != null:
+		app.run.net.order(["keepsake", id])
+		close()
+		return
 	MetaRules.equip_keepsake(save, id)
 	if app.run != null:
 		app.run.change_mods(func() -> void: Loadout.put_keepsake(save, app.run.state))

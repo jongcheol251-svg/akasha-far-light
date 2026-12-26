@@ -21,8 +21,16 @@ var lead_save: Save
 ## 선택 화면. ask(request) 하나만 쓴다. request는 scripts/ui/screens.gd 참고
 var ui: Object:
 	get:
-		return _screen if game == null or game.seats.size() == 1 else Desk.new(self, game.seat, game.seat.ui if game.seat.ui != null else _screen)
+		if game == null or (game.seats.size() == 1 and net == null):
+			return _screen
+		# 이야기를 넘기는 동안 껍데기가 사라지지 않게 사람마다 하나를 붙들어 둔다
+		if not _desks.has(game.seat):
+			_desks[game.seat] = Desk.new(self, game.seat, game.seat.ui if game.seat.ui != null else _screen)
+		return _desks[game.seat]
 var _screen: Object
+var _desks: Dictionary = {}
+## 인터넷으로 함께하는 탐사. 혼자거나 한 컴퓨터의 시험이면 비어 있다
+var net: SharedRun = null
 ## 사람마다의 상점 물건: [가게, 자리 번호] → 품목
 var _stocks: Dictionary = {}
 var doors: Array[Prop] = []
@@ -73,6 +81,9 @@ class Desk:
 		screen = owner_screen
 
 	func ask(request: Dictionary) -> void:
+		if run.net != null:
+			run.net.ask(who, request)
+			return
 		for key: String in ["on_pick", "on_cancel", "reroll"]:
 			if request.has(key):
 				var work: Callable = request[key]
@@ -84,7 +95,8 @@ class Desk:
 			screen.call("open", what)
 
 	func station(id: String, info: Dictionary = {}) -> void:
-		screen.call("station", id, info)
+		if run.net == null or who == run.game.me:
+			screen.call("station", id, info)
 
 
 # --- 시작과 끝 ---
@@ -94,13 +106,19 @@ func attach_to(owner_game: Game) -> void:
 	game.seats.clear()
 	for i in state.kits.size():
 		var who := Seat.new()
-		who.index = i
+		who.index = i if net == null or net.from.is_empty() else net.from["numbers"][i]
 		who.kit = state.kits[i]
 		who.name = who.kit.name
 		who.mods = who.kit.mods
+		if who.kit.save != null and who.kit.save.data["settings"]["easy_timing"]:
+			who.ease = 1.5
 		game.seats.append(who)
 	game.me = game.seats[0]
-	game.seat = game.me
+	for who in game.seats:
+		if net != null and who.index == net.mine:
+			game.me = who
+	game.seat = game.seats[0]
+	game.net = net
 	state.kit = state.kits[0]
 
 
@@ -122,10 +140,26 @@ func as_lead(work: Callable) -> void:
 	as_seat(game.seats[0], work)
 
 
+## 지금 함께 있는 사람들. 쓰러진 사람은 들어 있고, 연결이 끊겨 떠난 사람은 빠진다
+func people() -> Array[Seat]:
+	return game.seats.filter(func(who: Seat) -> bool: return not who.away)
+
+
 ## 한 사람씩 차례로. 쓰러진 사람도 함께 한다
 func all_seats(work: Callable) -> void:
-	for who in game.seats:
+	for who in people():
 		as_seat(who, work)
+
+
+## 떠난 사람의 자리를 치운다. 구역을 옮길 때만 부른다
+func _clear_away() -> void:
+	for who: Seat in game.seats.duplicate():
+		if who.away:
+			game.seats.erase(who)
+			state.kits.erase(who.kit)
+			_desks.erase(who)
+			who.hero.queue_free()
+			who.shield.queue_free()
 
 
 ## 새 판의 첫 구역, 또는 저장된 구역
@@ -137,8 +171,12 @@ func begin() -> void:
 		state.room = first
 		all_seats(func() -> void: state.hp = state.mods.stat("max_hp", Balance.HP_MAX))
 	enter(state.room)
-	if save.data["settings"]["lesson"]:
-		lesson = Lesson.new(game, save)
+	if net != null:
+		net.entered()
+		net.resume()
+	as_seat(game.me, func() -> void:
+		if save.data["settings"]["lesson"]:
+			lesson = Lesson.new(game, save))
 
 
 func _open_region(region: int) -> void:
@@ -193,6 +231,9 @@ func _locate(room: Dictionary) -> void:
 
 ## 지도에서 누른 방을 갈 곳으로 정한다. 다시 누르면 지운다
 func set_goal(id: int) -> void:
+	if net != null and not net.obeying:
+		net.order(["goal", id])
+		return
 	state.goal = id if id != state.goal and id != state.node and RunMap.reaches(state.map, state.node, id) else -1
 	_mark_doors()
 
@@ -221,8 +262,18 @@ func finished(won: bool) -> void:
 		return
 	over = true
 	all_seats(_close_book.bind(won))
-	lead_save.write()
+	_keep()
+	game.take(game.me)
 	run_over.emit(won)
+
+
+## 파일에 적는다. 함께하는 탐사에서는 저마다 제 컴퓨터의 제 기록만 적고, 이어할 판은 남기지 않는다
+func _keep() -> void:
+	if net == null:
+		lead_save.write()
+	else:
+		game.me.kit.save.data["run"] = null
+		game.me.kit.save.write()
 
 
 ## 한 사람의 저장에 이번 판을 적는다
@@ -250,10 +301,14 @@ func hero_id() -> String:
 
 
 func enter(room: Dictionary) -> void:
+	_clear_away()
 	_locate(room)
 	state.room = room
-	lead_save.data["run"] = state.to_dict()
-	lead_save.write()
+	if net != null:
+		net.entering()
+	else:
+		lead_save.data["run"] = state.to_dict()
+	_keep()
 	state.region = room["region"]
 	state.index = room["index"]
 	state.number = room["number"]
@@ -280,13 +335,13 @@ func enter(room: Dictionary) -> void:
 	all_seats(func() -> void: state.call = maxf(state.call, state.mods.stat("call_start", 0.0)))
 	match kind:
 		"fight", "sealed":
-			_fight(EncounterBuilder.build(state.region, state.index, _scale(room), 1 if room.get("skull", false) else 0, game.fight_rng))
+			_fight(EncounterBuilder.build(state.region, state.index, _scale(room), 1 if room.get("skull", false) else 0, game.fight_rng, game.crowd("group"), game.crowd("elite")))
 		"mid":
 			_fight(EncounterBuilder.mid(state.region, game.fight_rng))
 		"boss":
 			var plan := EncounterBuilder.boss(state.region, game.fight_rng, state.map.get("boss", -1))
 			_fight(plan)
-			if BossIntro.wanted() and not save.data["settings"]["skip_vs"]:
+			if net == null and BossIntro.wanted() and not save.data["settings"]["skip_vs"]:
 				ui.open(BossIntro.meet(save, state.hero, Regions.ALL[state.region]["bosses"][int(state.map.get("boss", 0))]))
 		"trial":
 			_setup_trial(room["reward"]["lines"])
@@ -312,11 +367,23 @@ func _pay_tolls() -> void:
 			_pay_toll())
 
 
+## 마지막으로 돌입 장면을 보여 준 지역
+func shown_region() -> int:
+	return _shown_region
+
+
+func set_shown_region(region: int) -> void:
+	_shown_region = region
+
+
 ## 새 지역이면 돌입 장면, 전투 구역이면 돌입 띠. 보스는 대결 장면이 맡는다.
 ## 돌입 장면을 띄웠으면 true. 그때는 통관 절차도 장면이 끝난 뒤에 한다
 func _announce(kind: String) -> bool:
 	var fresh := _shown_region != state.region
 	_shown_region = state.region
+	if net != null:
+		_announce_all(kind, kind == "boss" or (fresh and kind != "rest"))
+		return false
 	if kind == "boss" or not FightBanner.wanted():
 		return false
 	var words := _entry_words(kind)
@@ -331,6 +398,30 @@ func _announce(kind: String) -> bool:
 	if not words.is_empty():
 		FightBanner.enter(game, words, _entry_tone(kind), true)
 	return false
+
+
+## 함께할 때: 장면이 있는 구역은 모두가 볼 때까지 싸움이 시작되지 않는다. 장면은 저마다 제 설정대로 본다
+func _announce_all(kind: String, scene: bool) -> void:
+	var words := _entry_words(kind)
+	if scene:
+		net.wait_for_all()
+	as_seat(game.me, func() -> void:
+		var shown: Screen = null
+		if scene and FightBanner.wanted() and not save.data["settings"]["skip_vs"]:
+			if kind == "boss":
+				shown = BossIntro.meet(save, state.hero, Regions.ALL[state.region]["bosses"][int(state.map.get("boss", 0))])
+			else:
+				shown = RegionIntro.meet(save, state)
+		var after := func() -> void:
+			if not words.is_empty():
+				FightBanner.enter(game, words, _entry_tone(kind), shown == null)
+			if scene:
+				net.order(["ready"])
+		if shown == null:
+			after.call()
+		else:
+			shown.on_close = after
+			ui.open(shown))
 
 
 ## 돌입 띠의 [큰 글, 작은 글]. 바로 싸우지 않는 구역은 빈 배열
@@ -493,7 +584,7 @@ func _fight(plan: Array) -> void:
 func tick(delta: float) -> void:
 	notice_time = maxf(notice_time - delta, 0.0)
 	if lesson != null:
-		lesson.tick(delta)
+		as_seat(game.me, lesson.tick.bind(delta))
 	for coin in coins.duplicate():
 		coin["left"] -= delta
 		if coin["left"] <= 0.0:
@@ -515,7 +606,7 @@ func tick(delta: float) -> void:
 		game.take(who)
 		if game.input.was_pressed(&"support"):
 			_support()
-	game.take(game.me)
+	game.take(game.seats[0])
 	if game.seats.size() > 1:
 		_tick_raise(delta)
 
@@ -551,7 +642,7 @@ func _tick_raise(delta: float) -> void:
 			game.feedback.heal(game.hero, back)
 			game.feedback.area(game.hero.position, 1.8, Color(0.6, 1.0, 0.75, 0.8))
 			game.sfx.play("reward")
-	game.take(game.me)
+	game.take(game.seats[0])
 
 
 ## mate가 who를 일으키면 건네는 체력. 건네다가 쓰러지는 일은 없다
@@ -605,17 +696,19 @@ func notify(event: String, ctx: Dictionary) -> void:
 
 ## 처음 보는 지형은 한 번 알려 준다
 func _meet_ground(patches: Array) -> void:
-	for patch: Dictionary in patches:
-		if patch["type"] == "gap" and patch.has("travel") and not save.data["seen"].has("moving_gap"):
-			save.data["seen"]["moving_gap"] = true
-			say("보랏빛으로 찢어진 틈이 점선을 따라 오갑니다. 빠지면 다치니, 비켜서거나 대쉬로 건너세요.")
+	if patches.any(func(patch: Dictionary) -> bool: return patch["type"] == "gap" and patch.has("travel")):
+		all_seats(func() -> void:
+			if not save.data["seen"].has("moving_gap"):
+				save.data["seen"]["moving_gap"] = true
+				say("보랏빛으로 찢어진 틈이 점선을 따라 오갑니다. 빠지면 다치니, 비켜서거나 대쉬로 건너세요."))
 
 
 ## 처음 보는 정예의 특성은 한 번 알려 준다
 func meet_affix(id: String) -> void:
-	if not save.data["seen"].has("affix_" + id):
-		save.data["seen"]["affix_" + id] = true
-		say("정예의 특성 '%s': %s" % [Affixes.ALL[id]["name"], Affixes.ALL[id]["say"]])
+	all_seats(func() -> void:
+		if not save.data["seen"].has("affix_" + id):
+			save.data["seen"]["affix_" + id] = true
+			say("정예의 특성 '%s': %s" % [Affixes.ALL[id]["name"], Affixes.ALL[id]["say"]]))
 
 
 ## 쓰러뜨린 적이 크레딧을 준다. 불러낸 적은 끝없이 나올 수 있으므로 주지 않는다
@@ -689,7 +782,7 @@ func try_revive() -> float:
 
 func _cleared() -> void:
 	game.phase = Game.Phase.READY
-	FightBanner.clear(game, _clear_words(), state.room["kind"] == "boss" and chest.is_empty())
+	as_seat(game.me, func() -> void: FightBanner.clear(game, _clear_words(), state.room["kind"] == "boss" and chest.is_empty()))
 	game.waves.reset()
 	for shot in game.projectiles:
 		shot.queue_free()
@@ -706,7 +799,7 @@ func _cleared() -> void:
 		var prize: Dictionary = chest["prize"].duplicate()
 		prize["amount"] = ceili(prize["amount"] * ratio)
 		chest = {}
-		say("보급 상자에서 %s을(를) 얻었습니다." % Rewards.title(prize))
+		tell("보급 상자에서 %s을(를) 얻었습니다." % Rewards.title(prize))
 		_share(prize, _open_doors)
 		return
 	game.event_all("room_end", func() -> Dictionary: return {"kind": state.room["kind"], "hurt": hurt_here})
@@ -721,7 +814,7 @@ func _cleared() -> void:
 		"sealed":
 			if state.kits.any(func(k: Kit) -> bool: return k.hurt_here):
 				reward = {"type": "heal", "amount": 1}
-				say("피해를 받아 봉쇄 구역의 보상이 사라졌습니다.")
+				tell("피해를 받아 봉쇄 구역의 보상이 사라졌습니다.")
 	_check_tunnel()
 	if reward.is_empty():
 		_after_reward()
@@ -755,7 +848,7 @@ func _share(reward: Dictionary, done: Callable) -> void:
 	if game.seats.size() == 1:
 		give(reward, done)
 		return
-	var left := [game.seats.size()]
+	var left := [people().size()]
 	all_seats(func() -> void: give(reward.duplicate(true), func() -> void:
 		left[0] -= 1
 		if left[0] == 0 and done.is_valid():
@@ -783,7 +876,7 @@ func _remove(role: String) -> void:
 		for prop in game.props:
 			if prop.data.get("role", "") == role:
 				prop.done_by[game.seat.index] = true
-				if prop.done_by.size() < game.seats.size():
+				if people().any(func(who: Seat) -> bool: return not prop.done_by.has(who.index)):
 					return
 	for prop: Prop in game.props.duplicate():
 		if prop.data.get("role", "") == role:
@@ -827,7 +920,7 @@ func _after_reward() -> void:
 
 
 func _boss_down() -> void:
-	say("%s을(를) 돌파했습니다" % Regions.ALL[state.region]["name"])
+	tell("%s을(를) 돌파했습니다" % Regions.ALL[state.region]["name"])
 	all_seats(_boss_pay.bind(state.region))
 	if state.region == 3:
 		all_seats(func() -> void: state.hp = game.hero.hp)
@@ -957,7 +1050,7 @@ func _check_tunnel() -> void:
 	state.tunnels["done"].append(room["tunnel"])
 	if room["tunnel"] == state.tunnels["holder"]:
 		state.tunnels["found"] = true
-		say("항로 좌표를 찾았습니다! 중앙 구역에서 빛의 근원으로 갈 수 있습니다.")
+		tell("항로 좌표를 찾았습니다! 중앙 구역에서 빛의 근원으로 갈 수 있습니다.")
 
 
 func _add_doors(specs: Array) -> void:
@@ -1054,10 +1147,14 @@ func _open_doors() -> void:
 
 
 func _leave(next: Dictionary) -> void:
+	if next.get("cost", 0) > 0 and game.hero.hp <= next["cost"]:
+		say("체력이 부족합니다.")
+		return
+	# 함께할 때는 저마다 갈 곳에 서서 고르고, 모두 고르면 떠난다
+	if net != null and not net.leaving:
+		net.choose_door(game.seat, game.focus_prop)
+		return
 	if next.get("cost", 0) > 0:
-		if game.hero.hp <= next["cost"]:
-			say("체력이 부족합니다.")
-			return
 		game.hero.hp -= next["cost"]
 		for who in game.seats:
 			if who != game.seat:
@@ -1088,7 +1185,11 @@ func _go_on(next: Dictionary) -> void:
 			state.tunnels["holder"] = (int(next["tunnel"]) + state.rng.randi_range(1, RunRules.TUNNELS - 1)) % RunRules.TUNNELS
 	if not next["reward"].is_empty():
 		state.blue_streak = 0 if Rewards.is_gold(next["reward"]) else state.blue_streak + 1
-	enter(next)
+	if net != null:
+		# 한 틱의 계산을 모두 마친 뒤에 옮긴다. 그래야 옮긴 순간의 판을 그대로 다시 만들 수 있다
+		net.next_room = next
+	else:
+		enter(next)
 
 
 # --- 전투가 없는 구역 ---
@@ -1336,12 +1437,15 @@ func _purge() -> void:
 
 
 func _open_chest() -> void:
+	if net != null and net.busy():
+		say("다른 사람이 고르는 중입니다.")
+		return
 	_remove("chest")
 	for door in doors:
 		door.enabled = false
 	chest = {"left": RunRules.CHEST_TIME, "prize": RunRules.CHEST_REWARDS[game.fight_rng.randi_range(0, RunRules.CHEST_REWARDS.size() - 1)].duplicate()}
 	chest["prize"]["amount"] = state.mods.stat("chest_reward", chest["prize"]["amount"])
-	_fight(EncounterBuilder.build(state.region, state.index, 0.6, 0, game.fight_rng))
+	_fight(EncounterBuilder.build(state.region, state.index, 0.6, 0, game.fight_rng, game.crowd("group"), game.crowd("elite")))
 	FightBanner.enter(game, ["적 출현", "빨리 이길수록 상자에 많이 남습니다"], Color(1.0, 0.8, 0.4), false)
 
 
@@ -1356,7 +1460,7 @@ func _pick_trial(line: String, other: String) -> void:
 	_share({"type": "relic", "line": line}, func() -> void:
 		trial_line = other
 		trial_wait = RunRules.TRIAL_GAP
-		_fight(EncounterBuilder.build(state.region, state.index, _scale(state.room), 0, game.fight_rng))
+		_fight(EncounterBuilder.build(state.region, state.index, _scale(state.room), 0, game.fight_rng, game.crowd("group"), game.crowd("elite")))
 		FightBanner.enter(game, ["시험 시작", "%s의 힘이 방해합니다" % Relics.LINES[other]["kind"]], Relics.LINES[other]["color"], false))
 
 
@@ -1570,6 +1674,14 @@ func _pick_level(amount: int, done: Callable) -> void:
 
 
 # --- 화면 ---
+
+## 모두에게 알리는 소식
+func tell(text: String) -> void:
+	if game == null:
+		say(text)
+	else:
+		as_seat(game.me, say.bind(text))
+
 
 func say(text: String) -> void:
 	# 내 화면에는 내 소식만 뜬다

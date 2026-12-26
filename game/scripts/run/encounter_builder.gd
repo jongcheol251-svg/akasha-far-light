@@ -24,20 +24,21 @@ static func pool(region: int, index: int) -> Array[String]:
 	return out
 
 
-static func build(region: int, index: int, scale: float, elite_min: int, rng: RandomNumberGenerator) -> Array:
+## wide: 한꺼번에 나오는 수의 배율, elites: 정예 확률에 더하는 값. 함께할 때 커진다(Party.SCALE)
+static func build(region: int, index: int, scale: float, elite_min: int, rng: RandomNumberGenerator, wide: float = 1.0, elites: float = 0.0) -> Array:
 	var total := budget(region, index, scale)
 	var waves := wave_count(total)
 	var kinds := pool(region, index)
 	var data: Dictionary = Regions.ALL[region]
-	var chance: float = data["elite"] if index >= data["elite_from"] else 0.0
+	var chance: float = data["elite"] + elites if index >= data["elite_from"] else 0.0
 	var plan: Array = []
 	for w in waves:
 		var left := total / waves
 		var picked: Array[String] = []
 		var counts := {}
-		while picked.size() < 14:
+		while picked.size() < int(14 * wide):
 			var fits := kinds.filter(func(k: String) -> bool:
-				return Foes.ALL[k]["cost"] <= left + 0.001 and counts.get(k, 0) < Foes.ALL[k].get("max", 99))
+				return Foes.ALL[k]["cost"] <= left + 0.001 and counts.get(k, 0) < ceili(Foes.ALL[k].get("max", 99) * wide))
 			if fits.is_empty():
 				break
 			var kind: String = fits[rng.randi_range(0, fits.size() - 1)]
@@ -52,17 +53,17 @@ static func build(region: int, index: int, scale: float, elite_min: int, rng: Ra
 			picked.append(kind)
 		if picked.is_empty():
 			picked.append(kinds[0])
-		plan.append(group(picked))
+		plan.append(group(picked, wide))
 	return plan
 
 
 ## 한 번에 다 나오지 않게 조로 나눈다
-static func group(picked: Array[String]) -> Array:
+static func group(picked: Array[String], wide: float = 1.0) -> Array:
 	var groups: Array = [{}]
 	var sum := 0.0
 	for kind in picked:
 		var cost: float = Foes.ALL[kind.trim_suffix("+")]["cost"]
-		if sum > 0.0 and sum + cost > RunRules.GROUP_COST + 0.001:
+		if sum > 0.0 and sum + cost > RunRules.GROUP_COST * wide + 0.001:
 			groups.append({})
 			sum = 0.0
 		sum += cost

@@ -21,9 +21,9 @@ var last_hit: String = ""
 class Meter extends Combat:
 	var sim: SceneTree
 
-	func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = []) -> String:
+	func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = [], after: Callable = Callable()) -> String:
 		var before: float = game.stats["taken"]
-		var result := super.apply(target, amount, kind, source, attacker, tags)
+		var result := super.apply(target, amount, kind, source, attacker, tags, after)
 		var hurt := float(game.stats["taken"]) - before
 		if target is Hero and hurt > 0.0:
 			var from := "field"
@@ -70,6 +70,10 @@ func _go() -> void:
 			# just=off: 리샤의 자동 플레이가 저스트 가드를 노리지 않는다
 			choices["just_on"] = pair[1] != "off"
 			choices["just_all"] = pair[1] == "all"
+		elif pair[0].begins_with("crowd"):
+			# crowd4=hp:2.1,group:2.5 네 명일 때의 값을 바꿔 잰다
+			for item in pair[1].split(","):
+				Party.scales[int(pair[0].trim_prefix("crowd"))][item.get_slice(":", 0)] = float(item.get_slice(":", 1))
 		elif pair[0] in ["pact", "loan"]:
 			choices[pair[0]] = pair[1]
 		else:

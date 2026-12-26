@@ -186,7 +186,9 @@ func _pulse() -> void:
 func _scald(damage: float, status: Dictionary, from: Object, tags: Array[String]) -> void:
 	if Shapes.flat_distance(position, game.hero.position) > radius + game.hero.radius:
 		return
-	if game.combat.apply(game.hero, damage, "hurt", spec.get("from", position), from, tags) != "ignored" and not status.is_empty():
-		Status.add(game, game.hero, status["id"], status["power"])
+	var fight := game
+	game.combat.apply(game.hero, damage, "hurt", spec.get("from", position), from, tags, func(result: String) -> void:
+		if result != "ignored" and not status.is_empty():
+			Status.add(fight, fight.hero, status["id"], status["power"]))
 	if spec.get("wet", false):
 		Status.soak(game.hero)

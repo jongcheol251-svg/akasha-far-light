@@ -89,11 +89,14 @@ func sync_held() -> void:
 			held[action] = true
 
 
-# --- 함께하기 준비: 한 틱의 입력을 주고받는 모양(14바이트) ---
+# --- 함께하기: 한 틱의 입력을 주고받는 모양(10바이트). 커서는 1cm 단위로 줄인다 ---
+
+const PACKED := 10
+
 
 func pack() -> PackedByteArray:
 	var out := PackedByteArray()
-	out.resize(14)
+	out.resize(PACKED)
 	var down := 0
 	var hit := 0
 	for i in ACTIONS.size():
@@ -103,14 +106,14 @@ func pack() -> PackedByteArray:
 	out.encode_u16(2, hit)
 	out.encode_s8(4, roundi(clampf(stick.x, -1.0, 1.0) * 127.0))
 	out.encode_s8(5, roundi(clampf(stick.y, -1.0, 1.0) * 127.0))
-	out.encode_float(6, cursor.x)
-	out.encode_float(10, cursor.z)
+	out.encode_s16(6, clampi(roundi(cursor.x * 100.0), -32000, 32000))
+	out.encode_s16(8, clampi(roundi(cursor.z * 100.0), -32000, 32000))
 	return out
 
 
-## 남이 보낸 입력. 길이가 다르거나 자리가 숫자가 아니면 받지 않는다
+## 남이 보낸 입력. 길이가 다르면 받지 않는다
 func unpack(data: PackedByteArray) -> bool:
-	if data.size() != 14 or not is_finite(data.decode_float(6)) or not is_finite(data.decode_float(10)):
+	if data.size() != PACKED:
 		return false
 	held.clear()
 	pressed.clear()
@@ -120,7 +123,7 @@ func unpack(data: PackedByteArray) -> bool:
 		if data.decode_u16(2) >> i & 1:
 			pressed[ACTIONS[i]] = true
 	stick = Vector2(data.decode_s8(4), data.decode_s8(5)) / 127.0
-	cursor = Vector3(data.decode_float(6), 0, data.decode_float(10))
+	cursor = Vector3(data.decode_s16(6) / 100.0, 0, data.decode_s16(8) / 100.0)
 	return true
 
 

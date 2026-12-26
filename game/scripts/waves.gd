@@ -88,7 +88,7 @@ func _group_needed() -> bool:
 				return false
 		else:
 			remaining += 1
-	return remaining <= Balance.NEXT_GROUP_REMAINING
+	return remaining <= Balance.NEXT_GROUP_REMAINING * int(game.crowd("left"))
 
 
 func _spawn_group() -> void:

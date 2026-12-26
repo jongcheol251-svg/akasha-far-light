@@ -423,7 +423,9 @@ func set_boon(title: String, stats: Array, seconds: float = 0.0) -> void:
 
 ## 박자를 맞추는 시간. 설정 '넉넉하게'면 길어진다
 func timing(seconds: float) -> float:
-	return seconds * timing_scale
+	if game.seats.size() == 1 and game.net == null:
+		return seconds * timing_scale
+	return seconds * game.seat_of(self).ease
 
 
 ## 알맞은 때가 열리는 순간 한 번 작은 소리를 낸다. now는 매 틱 커지는 값, start는 열리는 때

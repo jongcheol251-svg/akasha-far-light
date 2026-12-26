@@ -3,10 +3,11 @@ extends RefCounted
 ## 판 밖 성장을 한 판에 싣는다: 기록기, 물건, 장비 형태, 계약. 공사와 도움 모드는 MetaRules.attach_ship_mods가 구역마다 붙인다.
 
 
-static func new_run(save: Save, seed_value: int) -> RunState:
+## hero: 함께할 때 고른 모험가. 아직 합류하지 않은 모험가도 고를 수 있다
+static func new_run(save: Save, seed_value: int, hero: String = "") -> RunState:
 	var state := RunState.new()
 	state.kit.save = save
-	state.hero = save.data["hero"] if save.data["hero"] in MetaRules.heroes(save) else "lisha"
+	state.hero = hero if hero != "" else (save.data["hero"] if save.data["hero"] in MetaRules.heroes(save) else "lisha")
 	state.start(seed_value)
 	var data := save.data
 	# 계약 '정기 점검'은 기록기를 아래 줄부터 끈다
@@ -17,8 +18,11 @@ static func new_run(save: Save, seed_value: int) -> RunState:
 	for id: String in data["recorder"]:
 		if data["recorder"][id] > 0 and RecorderData.ALL.has(id) and is_on(save, id) and RecorderData.ALL[id]["row"] <= rows:
 			state.mods.attach("recorder", id, {"level": data["recorder"][id]})
-	if Heroes.FORMS.has(data["form"]) and Heroes.FORMS[data["form"]]["hero"] == state.hero:
-		state.mods.attach("form", data["form"], {"level": data["forms"].get(data["form"], 1)})
+	var form: String = data["form"]
+	if hero != "" and not (Heroes.FORMS.has(form) and Heroes.FORMS[form]["hero"] == hero):
+		form = data["form_by"].get(hero, Heroes.ALL[hero]["forms"][0])
+	if Heroes.FORMS.has(form) and Heroes.FORMS[form]["hero"] == state.hero:
+		state.mods.attach("form", form, {"level": data["forms"].get(form, 1 if hero == "" else int(Heroes.FORMS[form]["base"]))})
 	for id: String in data["contracts"]:
 		var level: int = data["contracts"][id]
 		if level > 0 and Contracts.ALL.has(id):

@@ -291,6 +291,12 @@ func to_list() -> Array:
 	return out
 
 
+## 내용까지 그대로 담긴 목록으로 바꾼다. 잠깐 붙은 효과와 남은 대기시간도 지킨다
+func restore(list: Array) -> void:
+	entries.assign(list)
+	_rebuild()
+
+
 func from_list(list: Array) -> void:
 	entries.clear()
 	for item: Dictionary in list:

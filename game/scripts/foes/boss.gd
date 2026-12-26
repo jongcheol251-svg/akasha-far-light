@@ -12,6 +12,8 @@ var next_phase: int = 0
 var shifting: float = 0.0
 ## 이 적들이 모두 쓰러질 때까지 무적
 var wards: Array[Enemy] = []
+## 함께할 때 부하를 부를 때까지 남은 시간
+var _help_left: float = -1.0
 
 
 func build() -> void:
@@ -53,7 +55,35 @@ func tick(delta: float) -> void:
 		shifting = maxf(shifting - delta, 0.0)
 		wards = wards.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.dead)
 		targetable = shifting <= Balance.EPS and wards.is_empty()
+	_tick_help(delta)
 	super.tick(delta)
+
+
+## 셋 이상이면 때때로 그 지역의 작은 적을 부른다. 앞서 부른 것이 남아 있으면 기다린다
+func _tick_help(delta: float) -> void:
+	var every := game.crowd("help")
+	if every <= 0.0 or dead or shifting > 0.0 or is_warded() or not game.host is RunDirector:
+		return
+	if _help_left < 0.0:
+		_help_left = every * 0.6
+	_help_left -= delta
+	if _help_left > 0.0:
+		return
+	_help_left = every
+	if game.enemies.any(func(e: Enemy) -> bool: return e != self and e.is_boss and e.serial < serial) or game.enemies.count(self) == 0 or _helpers() > 0:
+		return
+	var kinds := EncounterBuilder.pool((game.host as RunDirector).state.region, 2).filter(func(kind: String) -> bool: return Foes.ALL[kind]["cost"] <= 1.5 and not Foes.ALL[kind].has("builtin"))
+	if kinds.is_empty():
+		return
+	call_around({kinds[game.fight_rng.randi_range(0, kinds.size() - 1)]: 2})
+
+
+func _helpers() -> int:
+	var out := 0
+	for enemy in game.enemies:
+		if not enemy.is_boss and not enemy.dead:
+			out += 1
+	return out
 
 
 func behave(delta: float) -> void:

@@ -8,6 +8,8 @@ const HURRY_FROM := 9.0
 const HURRY := 1.5
 const HYPE := 1.3
 
+## 이 구역에서 몇 번째로 나타났는가. 함께할 때 같은 적을 가리키는 이름이다
+var serial: int = 0
 var game: Game
 var kind: String = ""
 var tags: Array[String] = ["machine"]
@@ -112,7 +114,8 @@ func update_telegraph() -> void:
 
 func tick(delta: float) -> void:
 	tick_flash(delta)
-	if dead or consume_hitstop(delta):
+	var poise := game.crowd("poise")
+	if dead or consume_hitstop(delta * poise):
 		return
 	tick_knock(delta)
 	delta *= pace
@@ -124,13 +127,13 @@ func tick(delta: float) -> void:
 		delta *= Status.factor(self, "pace")
 	taunt = maxf(taunt - delta, 0.0)
 	if stun > Balance.EPS:
-		stun -= delta
+		stun -= delta * poise
 		# 소수점 오차가 남으면 기절이 끝나지 않은 것으로 여겨 다시는 공격하지 못한다
 		if stun <= Balance.EPS:
 			stun = 0.0
 		return
 	if stagger > Balance.EPS:
-		stagger -= delta
+		stagger -= delta * poise
 		if stagger <= Balance.EPS:
 			stagger = 0.0
 		return

@@ -32,7 +32,7 @@ func _go() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
-	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_down, _t_rewards, _t_doors, _t_save, _t_veil]:
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_doors, _t_save, _t_veil]:
 		section = test.get_method().trim_prefix("_t_")
 		await test.call()
 		await _drop()
@@ -237,6 +237,67 @@ func _t_world() -> void:
 	var taken := other.stat("damage_taken", 10.0)
 	state.kits[1].follow(state.kits[0])
 	_check(is_equal_approx(other.stat("enemy_hp", 10.0), 10.0) and is_equal_approx(other.stat("damage_taken", 10.0), taken * 1.5), "계약은 한 번만 적을 바꾸고 모두가 더 아프다")
+
+
+## 여럿일 때의 싸움: 한꺼번에 나오는 수, 정예, 멈칫하는 시간, 보스가 부르는 부하
+func _t_crowd() -> void:
+	var most := func(plan: Array) -> Array:
+		var out := [0, 0, 0]
+		for wave: Array in plan:
+			for group: Dictionary in wave:
+				var here := 0
+				for kind: String in group:
+					here += group[kind]
+					if kind.ends_with("+"):
+						out[1] += group[kind]
+				out[0] = maxi(out[0], here)
+				out[2] += here
+		return out
+	var sums := {1: [0, 0, 0], 4: [0, 0, 0]}
+	for people: int in sums:
+		var spec: Dictionary = Party.SCALE[people]
+		for seed_value in 40:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_value
+			var got: Array = most.call(EncounterBuilder.build(seed_value % 4, 7, spec["count"], 0, rng, spec["group"], spec["elite"]))
+			for i in 3:
+				sums[people][i] += got[i]
+	_check(sums[4][0] > sums[1][0] * 1.5, "네 명이면 한꺼번에 더 많이 %s" % [sums])
+	_check(sums[4][1] > sums[1][1] * 1.3 and sums[4][2] > sums[1][2] * 1.5, "정예도 전체 수도 더 많이")
+	# 기절은 사람이 많을수록 빨리 풀린다
+	var stuns := []
+	for heroes: Array in [["lisha"], ["lisha", "robin", "louis", "bryn"]]:
+		await _start(heroes)
+		var enemy := game.spawn_enemy("robot", Vector3(12, 0, 8))
+		enemy.stun = 1.0
+		var ticks := 0
+		while enemy.stun > 0.0 and ticks < 100:
+			_step()
+			ticks += 1
+		stuns.append(ticks)
+	_check(absi(stuns[0] - 60) <= 1 and absi(stuns[1] - ceili(60.0 / Party.SCALE[4]["poise"])) <= 1, "기절하는 시간 %s" % [stuns])
+	# 보스의 부하
+	for count: int in [1, 4]:
+		for region in 4:
+			await _start(["lisha", "robin", "louis", "bryn"].slice(0, count), "boss", 9)
+			run.state.region = region
+			for who in game.seats:
+				who.hero.invuln = 9999.0
+			var boss := game.spawn_enemy(Regions.ALL[region]["bosses"][0][0], Vector3.ZERO) as Boss
+			boss.cooldown = 999.0
+			boss.shifting = 0.0
+			boss.wards.clear()
+			boss._help_left = 0.1
+			_step(12)
+			_check(boss._helpers() == (2 if count == 4 else 0), "%d명 지역 %d: 부하 %d" % [count, region, boss._helpers()])
+			boss._help_left = 0.1
+			_step(12)
+			_check(boss._helpers() <= 2, "앞서 부른 부하가 있으면 부르지 않음")
+	# 떠난 사람은 세지 않는다
+	await _start(["lisha", "robin", "louis"])
+	var three := game.crowd("hp")
+	game.seats[2].away = true
+	_check(three == Party.SCALE[3]["hp"] and game.crowd("hp") == Party.SCALE[2]["hp"], "떠난 사람은 빼고 센다")
 
 
 func _t_down() -> void:

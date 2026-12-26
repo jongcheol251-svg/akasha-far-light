@@ -17,11 +17,11 @@ class Recorder extends Combat:
 	var enemy_hp: float = 1.0
 	var enemy_damage: float = 1.0
 
-	func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = []) -> String:
+	func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = [], after: Callable = Callable()) -> String:
 		var mine := target == game.lisha
 		amount = amount * enemy_damage if mine else amount / enemy_hp
 		var before: float = game.stats["taken"] if mine else (target as Enemy).hp
-		var result := super.apply(target, amount, kind, source, attacker, tags)
+		var result := super.apply(target, amount, kind, source, attacker, tags, after)
 		if mine:
 			var from := "melee"
 			if tags.has("projectile"):

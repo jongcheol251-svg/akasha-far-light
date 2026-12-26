@@ -16,8 +16,9 @@ func _initialize() -> void:
 func _go() -> void:
 	await process_frame
 	Invite.allow_self = true
+	Link.spray_ports = [NetStreet.FROM, NetStreet.TO]
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_n_codes, _n_stun, _n_punch, _n_home, _n_refuse, _n_four, _n_slow, _n_break, _n_junk, _n_app]:
+	for test: Callable in [_n_codes, _n_stun, _n_punch, _n_home, _n_refuse, _n_four, _n_slow, _n_break, _n_junk, _n_spray, _n_router, _n_app]:
 		var title := test.get_method().trim_prefix("_n_")
 		if not only.is_empty() and not title in only:
 			continue
@@ -343,13 +344,15 @@ func _n_app() -> void:
 	guest.here("ship", Vector3(1, 0, 1), 0.0)
 	_check(await _until(2.0, func() -> bool: return (app.game.host as Home).mates.shown.size() == 1), "친구가 따라오면 보임")
 	app.open_station("party")
-	_press(app, "준비")
+	var go := func() -> Array: return app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text.begins_with("함께 출발"))
+	_check(go.call().size() == 1 and go.call()[0].disabled, "친구가 준비하기 전에는 출발할 수 없음")
 	guest.set_ready(true)
-	_check(await _until(2.0, func() -> bool: return app.link.party.can_start()), "둘 다 준비")
+	_check(await _until(2.0, func() -> bool: return not go.call()[0].disabled), "친구가 준비하면 방장이 출발할 수 있음")
 	await _until(1.2)
 	app.start_run(3)
 	_check(await _until(2.0, func() -> bool: return guest.mates[1]["place"] == ""), "혼자 탐사를 떠나도 이어져 있음")
 	_check(app.game.hero.id == "lisha", "혼자 하는 탐사는 내 모험가로")
+	_check(not app.link.party.can_start() and not app.online.active(), "혼자 떠난 것은 함께 떠난 것이 아님")
 	app.run.over = true
 	app.go_harbor()
 	app.open_station("party")
@@ -389,3 +392,157 @@ func _n_junk() -> void:
 	_check(host.party.to_dict() == before and guest.mode == Link.Mode.IN and guest.party.to_dict() == before, "이상한 자료는 무시")
 	for text: String in ["", "   ", "\n\t", "가나다라마바사아자차카타파하"]:
 		_check(Link.clean(text).length() in range(1, Party.NAME_LENGTH + 1), "이름 다듬기")
+
+
+# --- 까다로운 인터넷 ---
+
+## 이 사람들의 공유기는 상대마다 바깥 포트가 다르다. 문 여러 개를 열어 둔 것도 그 집의 것이다
+func _behind_hard(people: Array) -> void:
+	Link.servers = [["127.0.0.1", street.port(0)], ["127.0.0.1", street.port(1)]]
+	street.hard = func(inside: int) -> bool:
+		for link: Link in people:
+			if link._port == inside or link._bursts.any(func(burst: Burst) -> bool: return inside in burst.ports()) or link.get_meta("ports", []).has(inside):
+				return true
+			# 맞은 문은 닫히고 그 자리에 연결이 열린다
+			for burst in link._bursts:
+				link.set_meta("ports", burst.ports())
+		return false
+
+
+func _n_spray() -> void:
+	# 손님 쪽이 까다롭다
+	var guest := _link()
+	_behind_hard([guest])
+	var host := await _host()
+	_check(not Invite.read(host.code)["hard"], "방장은 쉬운 인터넷")
+	_check(guest.join_room(_outside(host.code), "손님", "bryn"), "초대 코드를 받음")
+	_check(await _until(4.0, func() -> bool: return guest.code != ""), "답장 코드가 나옴")
+	_check(Invite.read(guest.code)["hard"], "손님은 까다로운 인터넷")
+	await _until(1.5)
+	_check(guest.mode == Link.Mode.CALLING, "그냥은 이어지지 않음")
+	_check(host.let_in(_outside(guest.code)), "답장 코드를 받음")
+	var start := Time.get_ticks_msec()
+	_check(await _until(25.0, func() -> bool: return guest.mode == Link.Mode.IN), "문을 여러 개 열어 이어짐")
+	print("  손님이 까다로울 때 %.1f초" % ((Time.get_ticks_msec() - start) / 1000.0))
+	await _until(1.0)
+	_check(host._sprays.is_empty() and guest._bursts.is_empty(), "찾은 뒤에는 그만 두드림")
+	host.here("harbor", Vector3(1, 0, 1), 0.0)
+	_check(await _until(1.0, func() -> bool: return not guest.mate_at(1).is_empty()), "이어진 길로 주고받음")
+	for link in links:
+		link.stop()
+	await _until(0.3)
+	# 방장 쪽이 까다롭다. 손님은 저마다 다른 문으로 이어진다
+	var far := _link()
+	_behind_hard([far])
+	far.open_room("방장", "lisha")
+	_check(await _until(4.0, func() -> bool: return far.mode == Link.Mode.OPEN), "방이 열림")
+	_check(Invite.read(far.code)["hard"], "방장이 까다로운 인터넷")
+	for i in 2:
+		var mate := _link()
+		_check(mate.join_room(_outside(far.code), "친구 %d" % i, ["robin", "louis"][i]), "초대 코드를 받음")
+		_check(await _until(4.0, func() -> bool: return mate.code != ""), "답장 코드가 나옴")
+		_check(far.let_in(_outside(mate.code)), "답장 코드를 받음")
+		start = Time.get_ticks_msec()
+		_check(await _until(25.0, func() -> bool: return mate.mode == Link.Mode.IN), "방장이 까다로워도 이어짐")
+		print("  방장이 까다로울 때 %.1f초" % ((Time.get_ticks_msec() - start) / 1000.0))
+	_check(await _until(2.0, func() -> bool: return far.party.members.size() == 3 and links[-1].party.members.size() == 3), "세 사람이 모임")
+	_check(far._more.size() == 2, "손님마다 다른 길 (%d)" % far._more.size())
+	var said: Array = []
+	far.streamed.connect(func(id: int, data: PackedByteArray) -> void: said.append([id, data[0]]))
+	links[-1].stream(1, PackedByteArray([7]))
+	links[-2].stream(1, PackedByteArray([8]))
+	_check(await _until(1.0, func() -> bool: return said.size() == 2), "두 길 모두로 들음 %s" % [said])
+
+
+# --- 공유기에 부탁하기 ---
+
+## 이 컴퓨터 안의 가짜 공유기. 진짜 공유기에는 아무것도 보내지 않는다
+class FakeRouter extends RefCounted:
+	var server := TCPServer.new()
+	var opened: Dictionary = {}
+	var taken: int = 0
+	var forever: bool = false
+	var talks: Array = []
+
+	func _init() -> void:
+		server.listen(0, "127.0.0.1")
+
+	func find() -> UPNP:
+		var out := UPNP.new()
+		var gate := UPNPDevice.new()
+		gate.igd_control_url = "http://127.0.0.1:%d/ctl" % server.get_local_port()
+		gate.igd_service_type = "urn:schemas-upnp-org:service:WANIPConnection:1"
+		gate.igd_our_addr = "127.0.0.1"
+		gate.igd_status = UPNPDevice.IGD_STATUS_OK
+		out.add_device(gate)
+		return out
+
+	func tick() -> void:
+		while server.is_connection_available():
+			talks.append([server.take_connection(), ""])
+		for talk: Array in talks:
+			var peer: StreamPeerTCP = talk[0]
+			peer.poll()
+			if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+				continue
+			if peer.get_available_bytes() > 0:
+				talk[1] += peer.get_utf8_string(peer.get_available_bytes())
+			if talk[1].contains("</s:Envelope>") or talk[1].contains("</SOAP-ENV:Envelope>"):
+				var body := answer(talk[1])
+				peer.put_data(("HTTP/1.1 %s\r\nContent-Type: text/xml\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % ["500 Error" if body.contains("errorCode") else "200 OK", body.length(), body]).to_utf8_buffer())
+				talk[1] = ""
+
+	func _value(text: String, title: String) -> String:
+		return text.get_slice("<%s>" % title, 1).get_slice("</", 0)
+
+	func answer(text: String) -> String:
+		var inner := ""
+		if text.contains(":AddPortMapping"):
+			var port := int(_value(text, "NewExternalPort"))
+			var lease := int(_value(text, "NewLeaseDuration"))
+			if port == taken:
+				inner = "<s:Fault><detail><UPnPError><errorCode>718</errorCode></UPnPError></detail></s:Fault>"
+			elif forever and lease != 0:
+				inner = "<s:Fault><detail><UPnPError><errorCode>725</errorCode></UPnPError></detail></s:Fault>"
+			else:
+				opened[port] = [int(_value(text, "NewInternalPort")), _value(text, "NewProtocol")]
+				inner = "<u:AddPortMappingResponse xmlns:u=\"urn:schemas-upnp-org:service:WANIPConnection:1\"/>"
+		elif text.contains(":GetExternalIPAddress"):
+			inner = "<u:GetExternalIPAddressResponse xmlns:u=\"urn:schemas-upnp-org:service:WANIPConnection:1\"><NewExternalIPAddress>127.0.0.1</NewExternalIPAddress></u:GetExternalIPAddressResponse>"
+		elif text.contains(":DeletePortMapping"):
+			opened.erase(int(_value(text, "NewExternalPort")))
+			inner = "<u:DeletePortMappingResponse xmlns:u=\"urn:schemas-upnp-org:service:WANIPConnection:1\"/>"
+		return "<?xml version=\"1.0\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body>%s</s:Body></s:Envelope>" % inner
+
+
+func _n_router() -> void:
+	for forever: bool in [false, true]:
+		var box := FakeRouter.new()
+		box.forever = forever
+		Router.finder = box.find
+		var host := _link()
+		_behind_hard([host])
+		host.open_room("방장", "lisha")
+		if forever:
+			box.taken = host._port
+		_check(await _until(8.0, func() -> bool:
+			box.tick()
+			return host.mode == Link.Mode.OPEN), "방이 열림")
+		var got := Invite.read(host.code)
+		_check(box.opened.size() == 1 and box.opened.values()[0] == [host._port, "UDP"], "공유기에 문이 하나 열림 %s" % [box.opened])
+		_check(not got["hard"] and got["spots"][0] == ["127.0.0.1", box.opened.keys()[0]], "그 문이 코드의 맨 앞에 들어감")
+		_check((box.opened.keys()[0] == host._port) != forever, "쓰고 있는 번호면 다른 번호로")
+		_check(host.warning == "", "까다로운 인터넷이라는 말이 없음")
+		host.stop()
+		_check(await _until(5.0, func() -> bool:
+			box.tick()
+			return box.opened.is_empty()), "방을 닫으면 문도 닫힘")
+		box.server.stop()
+	# 답이 없는 공유기: 조금만 기다리고 하던 대로 한다
+	Router.finder = func() -> UPNP: return null
+	var plain := _link()
+	Link.servers = [["127.0.0.1", street.port()]]
+	street.hard = Callable()
+	plain.open_room("방장", "lisha")
+	_check(await _until(4.0, func() -> bool: return plain.mode == Link.Mode.OPEN) and Invite.read(plain.code)["spots"].size() >= 1, "공유기가 답하지 않아도 방이 열림")
+	Router.finder = Callable()

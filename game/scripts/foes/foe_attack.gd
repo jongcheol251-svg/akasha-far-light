@@ -208,10 +208,10 @@ func hurt(from: Vector3, kind: String = "melee") -> String:
 	if spec.get("unblockable", false):
 		tags.append("unblockable")
 	var game := foe.game
-	var result := game.combat.apply(game.hero, spec.get("damage", 10.0), "hurt", from, foe, tags)
-	if result == "hit" and spec.has("status"):
-		Status.add(game, game.hero, spec["status"]["id"], spec["status"]["power"])
-	return result
+	var status: Dictionary = spec.get("status", {})
+	return game.combat.apply(game.hero, spec.get("damage", 10.0), "hurt", from, foe, tags, func(result: String) -> void:
+		if result == "hit" and not status.is_empty():
+			Status.add(game, game.hero, status["id"], status["power"]))
 
 
 ## 지금 차례인 사람이 이번 공격에 이미 맞았는가

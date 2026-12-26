@@ -41,7 +41,7 @@ func tick(delta: float) -> void:
 	for who in game.seats:
 		game.take(who)
 		_tick_one(delta)
-	game.take(game.me)
+	game.take(game.seats[0])
 
 
 func _tick_one(delta: float) -> void:

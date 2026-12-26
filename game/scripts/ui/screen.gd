@@ -180,6 +180,8 @@ func add_hold(skip: Callable) -> HoldSkip:
 	var out := HoldSkip.new(people, app.link.me if people > 1 else 0)
 	out.agreed.connect(skip)
 	add_child(out)
+	if app.online != null and app.online.active():
+		app.online.watch(out)
 	return out
 
 

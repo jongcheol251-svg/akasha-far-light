@@ -70,7 +70,7 @@ func _say(quiet: String = "") -> void:
 # --- 처음 ---
 
 func _build_start() -> void:
-	add_label("친구와 초대 코드를 주고받아 항구와 탐사선에 함께 모입니다. (%d명까지)\n함께 싸우는 탐사는 준비하고 있습니다. 지금은 서로 만나는 것까지 할 수 있습니다." % Party.MOST, 18, Chart.SOFT)
+	add_label("친구와 초대 코드를 주고받아 함께 탐사를 떠납니다. (%d명까지)\n서로 다른 집에 있어도 됩니다. 저마다 제 성장 기록으로 싸우고, 얻은 것도 저마다 가져갑니다." % Party.MOST, 18, Chart.SOFT)
 	var line := _line()
 	add_label("닉네임", 20, Chart.TITLE, line)
 	_title = LineEdit.new()
@@ -87,7 +87,7 @@ func _build_start() -> void:
 	_title.add_theme_stylebox_override("normal", edge)
 	line.add_child(_title)
 	add_label("방을 만들 때도, 친구의 방에 들어갈 때도 이 닉네임으로 보입니다. (%d글자까지)" % Party.NAME_LENGTH, 15, Chart.SOFT)
-	add_label("초대 코드에는 지금 쓰는 인터넷 주소가 들어 있습니다. 함께할 친구에게만 보내 주세요.\n주소를 알아내려고 Google과 Cloudflare의 주소 확인 서버에 물어봅니다. 닉네임이나 게임 기록은 보내지 않습니다.", 15, Color(1.0, 0.85, 0.5))
+	add_label("초대 코드에는 지금 쓰는 인터넷 주소가 들어 있습니다. 함께할 친구에게만 보내 주세요.\n주소를 알아내려고 Google과 Cloudflare의 주소 확인 서버에 물어봅니다. 닉네임이나 게임 기록은 보내지 않습니다.\n방을 여는 동안 집의 공유기에 이 게임이 쓸 길 하나를 열어 달라고 부탁하고, 끝나면 닫습니다.", 15, Color(1.0, 0.85, 0.5))
 	_say()
 	var doing := _line()
 	add_button("방 만들기", _open, doing)
@@ -117,7 +117,7 @@ func _join() -> void:
 func _build_reply() -> void:
 	add_label("1. 답장 코드를 복사해서 방장에게 보내 주세요.\n2. 방장이 답장 코드를 넣으면 저절로 이어집니다.", 20)
 	_show_code()
-	_say("방장을 기다리고 있습니다…")
+	_say("방장을 기다리고 있습니다. 답장 코드를 넣은 뒤에도 길을 찾는 데 1분쯤 걸릴 수 있습니다.")
 	var doing := _line()
 	add_button("답장 코드 복사", _copy, doing)
 	add_button("그만두기", _leave, doing)
@@ -140,10 +140,12 @@ func _build_room() -> void:
 	for i in Party.MOST:
 		row.add_child(_slot(i))
 	_faces()
-	if link.hosting and link.party.members.size() < Party.MOST:
+	if app.online.active():
+		_say("함께 떠날 준비를 하고 있습니다…")
+	elif link.hosting and link.party.members.size() < Party.MOST:
 		_say("초대 코드를 친구에게 보내고, 친구가 보낸 답장 코드를 복사해서 넣어 주세요.")
 	else:
-		_say("모두 준비했습니다. 함께 싸우는 탐사는 준비하고 있으니, 지금은 항구와 탐사선을 함께 둘러보세요." if link.party.can_start() else "")
+		_say("")
 	if link.hosting:
 		var codes := _line()
 		var full := link.party.members.size() >= Party.MOST
@@ -151,7 +153,15 @@ func _build_room() -> void:
 		add_button("복사한 답장 코드 넣기", _let_in, codes).disabled = full
 	var doing := _line()
 	var ready: bool = link.party.find(link.me).get("ready", false)
-	add_button("준비 풀기" if ready else "준비", func() -> void: link.set_ready(not ready), doing)
+	if link.hosting and link.party.members.size() >= Party.LEAST:
+		# 방장은 따로 준비하지 않아도 된다. 모두 준비하면 단추가 켜진다
+		var others := link.party.members.filter(func(m: Dictionary) -> bool: return not m["ready"] and m["id"] != link.me)
+		var go := add_button("함께 출발" if others.is_empty() else "함께 출발 (%d명 준비 중)" % others.size(), _go, doing)
+		go.disabled = not others.is_empty() or app.online.active()
+	elif not link.hosting and ready:
+		add_label("방장이 출발하기를 기다립니다", 16, Chart.SOFT, doing)
+	if not link.hosting:
+		add_button("준비 풀기" if ready else "준비", func() -> void: link.set_ready(not ready), doing)
 	add_button("방 닫기" if link.hosting else "방에서 나가기", _leave, doing)
 	add_button("닫고 둘러보기", close, doing)
 
@@ -209,7 +219,8 @@ func _slot(index: int) -> Control:
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 10)
 	inner.add_child(line)
-	add_label("준비 완료" if member["ready"] else "준비 중", 14, Color(0.6, 1.0, 0.7) if member["ready"] else Chart.DIM, line)
+	if not link.party.is_host(member["id"]):
+		add_label("준비 완료" if member["ready"] else "준비 중", 14, Color(0.6, 1.0, 0.7) if member["ready"] else Chart.DIM, line)
 	if link.party.is_host(member["id"]):
 		add_label("방장", 14, Chart.GOLD, line)
 	else:
@@ -241,6 +252,11 @@ func _let_in() -> void:
 	_said = "답장 코드를 받았습니다. 친구와 길을 잇고 있습니다…"
 	if not link.let_in(paste()):
 		_said = ""
+
+
+func _go() -> void:
+	link.set_ready(true)
+	app.online.begin()
 
 
 func _leave() -> void:
