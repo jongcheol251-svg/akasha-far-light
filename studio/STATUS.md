@@ -25,7 +25,7 @@
 - 손님의 주소를 중계(ntfy.sh)로 전하는 길이 실제 인터넷에서 되는지. 가짜 중계로만 시험했다
 - 하데스와 다른 특색 세 가지 안 가운데 고르기(`identity.md`)
 - 돌입과 전투 종료 연출의 길이가 알맞은지, 넓어진 지도가 보기 좋은지
-- GitHub 백업: 비공개 저장소 `jongcheol251-svg/akasha-far-light`, 다시 올리기는 `studio/tools/backup.sh`. 플레이테스트 파일은 `playtest` 가지(가장 새것은 9번째 디버그판). 한 파일은 100MiB까지라, 묶는 사본에서만 초상화의 `.import`를 `compress/mode=1`, `lossy_quality=0.9`로 바꾸고 `--import`한 뒤 묶는다(8번째는 99.3MiB)
+- GitHub 백업: 비공개 저장소 `jongcheol251-svg/akasha-far-light`, 다시 올리기는 `studio/tools/backup.sh`. 플레이테스트 파일은 `playtest` 가지(올라간 가장 새것은 8번째 디버그판. 9번째는 `build/`에 있고, 2026-12-26에 저장소가 공개로 바뀐 것을 보고 올리기를 멈췄다). 한 파일은 100MiB까지라, 묶는 사본에서만 초상화의 `.import`를 `compress/mode=1`, `lossy_quality=0.9`로 바꾸고 `--import`한 뒤 묶는다(8번째는 99.3MiB)
 - 쉬워진 저스트 가드(0.35초와 금빛 고리)가 손에 맞는지. 효과음은 적당하다는 의견을 받았다
 - **함께하기: 다른 집의 친구와 실제로 되는지.** 방법은 나눠 주는 파일의 `읽어주세요.txt`. 이어졌는지, 반응 속도, 여럿일 때의 난이도
 - 함께하기의 규칙(`multiplayer.md` 3절)
