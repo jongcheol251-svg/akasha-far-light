@@ -14,6 +14,8 @@ const CASES := {
 	"gone": {"heroes": ["sirius", "florain", "lisha"], "lag": 2, "loss": 0.0, "quit": 1200, "speed": 240},
 	"close": {"heroes": ["rubelia", "boden"], "lag": 2, "loss": 0.0, "close": 1500},
 	"whole": {"heroes": ["lisha", "louis"], "lag": 3, "loss": 0.03},
+	# 모두 리샤만 있는 새 저장
+	"fresh": {"heroes": ["lisha", "lisha", "lisha", "lisha"], "lag": 2, "loss": 0.02, "speed": 240, "fresh": true},
 	"end": {"heroes": ["lisha", "robin", "sirius"], "lag": 3, "loss": 0.03, "idle": true},
 }
 
@@ -70,7 +72,7 @@ func _go() -> void:
 	await process_frame
 	app = App.new()
 	app.save_path = "%s/save_%d.json" % [folder, seat]
-	var made := MetaRules.standard_progress(app.save_path, what["heroes"][seat])
+	var made := Save.new(app.save_path) if what.has("fresh") else MetaRules.standard_progress(app.save_path, what["heroes"][seat])
 	made.write()
 	root.add_child(app)
 	app.go_harbor()
@@ -143,7 +145,8 @@ func _result() -> Dictionary:
 	var shared := bot_for
 	return {"ticks": shared.count, "marks": app.online._marks.duplicate(), "over": shared.run.over, "won": shared.run.game.won if is_instance_valid(shared.run.game) else false,
 		"credits": shared.run.state.kits.map(func(k: Kit) -> int: return k.credits), "rooms": shared.run.state.kits[0].record["rooms"], "number": shared.run.state.number,
-		"shard": app.save.data["money"]["shard"], "wait": most_wait, "told": told, "slack": shared.game.me.slack if is_instance_valid(shared.game) else -1.0}
+		"shard": app.save.data["money"]["shard"], "wait": most_wait, "told": told, "hero": app.save.data["hero"], "crew": app.save.data["crew"].duplicate(), "played": shared.run.state.kits.map(func(k: Kit) -> String: return k.hero),
+		"open": MetaRules.heroes(app.save), "slack": shared.game.me.slack if is_instance_valid(shared.game) else -1.0}
 
 
 # --- 방장 ---
@@ -216,6 +219,14 @@ func _host() -> void:
 		if what.has("drop"):
 			_check(got["told"].any(func(text: String) -> bool: return text.contains("다시 연결")) and told.any(func(text: String) -> bool: return text.contains("다시 이어졌습니다")), "끊겼다가 다시 이어짐 %s" % [told])
 		print("  손님 %d: 가장 오래 멈춘 시간 %dms" % [i, got["wait"]])
+	if what.has("fresh"):
+		var used := {}
+		for id: String in mine["played"]:
+			used[id] = true
+		_check(used.size() == many and mine["played"][0] == "lisha", "모두 리샤로 들어와도 저마다 다른 모험가 %s" % [mine["played"]])
+		for i in many:
+			var one: Dictionary = mine if i == 0 else _take("result_%d" % i)
+			_check(one["hero"] == "lisha" and one["open"] == ["lisha"] and one["played"] == mine["played"], "%d번 자리: 혼자 하는 저장은 리샤 그대로 %s" % [i, one["open"]])
 	if what.get("idle", false):
 		_check(mine["over"], "모두 쓰러져 판이 끝남")
 	if mine["over"]:

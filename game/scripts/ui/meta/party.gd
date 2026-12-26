@@ -140,10 +140,13 @@ func _build_room() -> void:
 	for i in Party.MOST:
 		row.add_child(_slot(i))
 	_faces()
+	add_label("함께할 때는 아직 합류하지 않은 모험가도 고를 수 있습니다. 한 모험가는 한 사람만 맡습니다.", 15, Chart.SOFT)
 	if app.online.active():
 		_say("함께 떠날 준비를 하고 있습니다…")
 	elif link.hosting and link.party.members.size() < Party.MOST:
 		_say("초대 코드를 친구에게 보내고, 친구가 보낸 답장 코드를 복사해서 넣어 주세요.")
+	elif link.moved:
+		_say("고른 모험가가 먼저 온 사람과 겹쳐 '%s' 자리로 들어왔습니다. 얼굴을 눌러 바꿀 수 있습니다." % Heroes.ALL[link.hero()]["name"])
 	else:
 		_say("")
 	if link.hosting:

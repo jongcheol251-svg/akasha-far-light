@@ -208,6 +208,12 @@ func _n_four() -> void:
 	for member in host.party.members:
 		heroes[member["hero"]] = true
 	_check(heroes.size() == 4, "모험가가 겹치지 않음")
+	_check(not host.moved and guests.all(func(g: Link) -> bool: return g.moved and g.hero() != "lisha"), "겹쳐서 바뀐 사람은 그것을 앎")
+	guests[2].pick("florain")
+	_check(await _until(2.0, func() -> bool: return guests[2].hero() == "florain" and host.party.find(guests[2].me)["hero"] == "florain") and not guests[2].moved, "합류하지 않은 모험가로 바꿀 수 있음")
+	guests[2].pick("lisha")
+	await _until(0.4)
+	_check(guests[2].hero() == "florain", "남이 맡은 모험가로는 바꿀 수 없음")
 	for i in 3:
 		guests[i].here("harbor", Vector3(i, 0, i * 2), 0.0)
 	host.here("harbor", Vector3(9, 0, 9), 0.0)

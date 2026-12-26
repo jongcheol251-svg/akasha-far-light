@@ -159,7 +159,7 @@ func _apply_to_hero(hit: Hit) -> String:
 				hit.amount *= Status.factor(foe, "dealt")
 		if hit.tags.has("fire") and lisha.statuses.has("wet"):
 			hit.amount *= WET_FIRE
-		hit.amount = game.mods.stat("damage_taken", game.world_stat("enemy_damage", hit.amount, ctx), ctx)
+		hit.amount = game.mods.stat("damage_taken", game.world_stat("enemy_damage", hit.amount, ctx) * game.crowd("hurt"), ctx)
 	var guarding := lisha.is_blocking()
 	var outcome := lisha.receive(hit)
 	var result: String = outcome["result"]

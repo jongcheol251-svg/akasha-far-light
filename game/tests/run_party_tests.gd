@@ -293,6 +293,16 @@ func _t_crowd() -> void:
 			boss._help_left = 0.1
 			_step(12)
 			_check(boss._helpers() <= 2, "앞서 부른 부하가 있으면 부르지 않음")
+	# 적이 주는 피해
+	var hurts := []
+	for heroes: Array in [["lisha"], ["lisha", "robin"], ["lisha", "robin", "louis", "bryn"]]:
+		await _start(heroes)
+		var foe := game.spawn_enemy("robot", Vector3(3, 0, 0))
+		_place([Vector3.ZERO])
+		var before := _hero(0).hp
+		_as(0, func() -> void: game.combat.apply(_hero(0), 20.0, "hurt", foe.position, foe, ["melee"]))
+		hurts.append(before - _hero(0).hp)
+	_check(hurts[0] > 0.0 and is_equal_approx(hurts[1], hurts[0] * 1.2) and is_equal_approx(hurts[2], hurts[0] * 1.2), "여럿이면 1.2배로 아픔 %s" % [hurts])
 	# 떠난 사람은 세지 않는다
 	await _start(["lisha", "robin", "louis"])
 	var three := game.crowd("hp")

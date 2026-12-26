@@ -67,6 +67,8 @@ var delays: Dictionary = {}
 
 var _name: String = ""
 var _hero: String = "lisha"
+## 고른 모험가가 먼저 온 사람과 겹쳐 다른 모험가를 받았는가. 직접 고르면 풀린다
+var moved: bool = false
 var _token: int = 0
 var _key: PackedByteArray
 var _target: Dictionary = {}
@@ -156,6 +158,8 @@ func let_in(text: String) -> bool:
 
 
 func pick(hero: String) -> void:
+	_hero = hero
+	moved = false
 	if hosting:
 		if party.pick(me, hero):
 			_share()
@@ -744,6 +748,7 @@ func _hear_host(what: String, value: Variant) -> void:
 					mates.erase(id)
 			if mode != Mode.IN:
 				mode = Mode.IN
+				moved = hero() != _hero
 				problem = ""
 				warning = ""
 				told.emit("%s 님의 방에 들어왔습니다." % got.members[0]["name"])

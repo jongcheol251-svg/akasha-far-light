@@ -24,7 +24,6 @@
 - GitHub 백업: 비공개 저장소 `jongcheol251-svg/akasha-far-light`, 다시 올리기는 `studio/tools/backup.sh`. 플레이테스트 파일은 `playtest` 가지
 - 쉬워진 저스트 가드(0.35초와 금빛 고리)가 손에 맞는지. 효과음은 적당하다는 의견을 받았다
 - **함께하기: 다른 집의 친구와 실제로 되는지.** 방법은 나눠 주는 파일의 `읽어주세요.txt`. 이어졌는지, 반응 속도, 여럿일 때의 난이도
-- 여럿일 때만 적의 피해를 1.2배로 올릴지(`balance.md`의 마지막 표)
 - 함께하기의 규칙(`multiplayer.md` 3절)
 - 본편 대사의 소유자 확인(`story.md`의 표), `lore-intake.md`의 질문
 - Git이 `C:\Users\Laptop\Documents\Codex\2026-11-17\workspace-output-akasha-project-handoff-md\work\git\`에 설치되어 있다. 이 폴더를 지우면 Git도 사라진다. 옮길지 확인 필요
