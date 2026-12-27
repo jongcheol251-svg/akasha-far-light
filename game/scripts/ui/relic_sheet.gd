@@ -115,7 +115,20 @@ func link(source: String, id: String, hero: String, held: Array, known: bool, li
 	card.add_child(inside)
 	var kind := "각성" if source == "awaken" else "공명"
 	var title := "%s '%s'" % [kind, data["name"]] if known else "아직 켜 보지 못한 " + kind
-	say(title + ("  켜짐" if lit else ""), 16, tone.lightened(0.45) if known else Chart.DIM, inside).add_theme_font_override("font", Chart.strong())
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	inside.add_child(top)
+	var emblem := Links.art(source, id)
+	if emblem != "":
+		var picture := TextureRect.new()
+		picture.texture = Chart.art_of(emblem)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.custom_minimum_size = Vector2(48, 48)
+		picture.modulate = Color.WHITE if known else Color(0.3, 0.32, 0.45, 0.8)
+		top.add_child(picture)
+	var naming := say(title + ("  켜짐" if lit else ""), 16, tone.lightened(0.45) if known else Chart.DIM, top)
+	naming.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	naming.add_theme_font_override("font", Chart.strong())
 	if known:
 		say(Mods.describe(data, {"data": data, "level": 1}), 14, INK, inside)
 	else:

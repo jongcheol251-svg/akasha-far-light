@@ -9,6 +9,7 @@ var lit: bool
 var big: bool
 ## 아직 켜지지 않은 각성이 얼마나 찼는가(0~1). 음수면 그리지 않는다
 var share: float = -1.0
+var art: String
 
 func _init(source: String, id: String, is_lit: bool) -> void:
 	var data := Links.find(source, id)
@@ -17,6 +18,7 @@ func _init(source: String, id: String, is_lit: bool) -> void:
 	tone = Relics.LINES[data["line"]]["color"]
 	tone2 = Relics.LINES[data.get("line2", data["line"])]["color"]
 	words = data["name"] if lit or big else "%s ✦ %s" % [Relics.short(data["line"]), Relics.short(data["line2"])]
+	art = Links.art(source, id)
 	tooltip_text = words
 	custom_minimum_size = Vector2(268, 32)
 	var clear := StyleBoxEmpty.new()
@@ -31,7 +33,9 @@ func _draw() -> void:
 		draw_rect(Rect2(1, size.y - 4, (size.x - 2) * share, 3), Color(tone, 0.85))
 	var mid := size.y * 0.5
 	var pale := 1.0 if lit else 0.4
-	if big:
+	if art != "":
+		draw_texture_rect(Chart.art_of(art), Rect2(5, mid - 17, 34, 34), false, Color.WHITE if lit else Color(0.38, 0.4, 0.55, 0.75))
+	elif big:
 		Chart.star(self, Vector2(20, mid), 10.0, Color(tone, pale))
 	else:
 		draw_line(Vector2(12, mid), Vector2(29, mid), Color(tone.lerp(tone2, 0.5), pale), 1.5, true)

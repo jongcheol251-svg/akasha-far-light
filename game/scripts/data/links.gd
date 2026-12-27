@@ -203,6 +203,12 @@ static func find(source: String, id: String) -> Dictionary:
 	return RESONANCE.get(id, {}) if source == "resonance" else AWAKEN.get(id, {})
 
 
+## 상징 그림의 자리. 그림이 없으면 빈 글
+static func art(source: String, id: String) -> String:
+	var path := "res://assets/icons/link/%s_%s.png" % [source, id]
+	return path if ResourceLoader.exists(path) else ""
+
+
 static func color(data: Dictionary) -> Color:
 	var one: Color = Relics.LINES[data["line"]]["color"]
 	return one.lerp(Relics.LINES[data["line2"]]["color"], 0.5) if data.has("line2") else one

@@ -11,7 +11,7 @@
 ## 다음 할 일
 순서와 기준은 `studio/design/next-steps.md`.
 1. 플레이 의견 반영 (새 화면과 이펙트, 여덟 명의 손맛, 보스방, 새로 쓴 글, 음악과 효과음)
-2. 최종 그림(`studio/design/art-production.md`). **Codex에 맡길 명세가 준비되었다: `studio/art/codex/`.** 첫 일은 유물 아이콘 15개(A1)와 리샤의 설계도(B1). 받은 그림은 `studio/art/inbox/`
+2. 최종 그림(`studio/design/art-production.md`). **Codex에 맡길 명세가 준비되었다: `studio/art/codex/`.** 유물 아이콘 180개(A1, A2)와 공명·각성 상징 30개(A3)는 받아서 게임에 넣었다. 다음은 인물(B). 받은 그림은 `studio/art/inbox/`
 3. 함께하기: 손님의 지연을 줄인 것(`multiplayer.md` 5.1절)이 실제 다른 집 사이에서 느껴지는지 확인
 4. 공명과 각성을 사람이 해 본 느낌을 듣고 이름과 세기를 다듬는다(`resonance.md`)
 

@@ -110,6 +110,17 @@ func _draw() -> void:
 			draw_line(points[i], points[i].lerp(points[i + 1], part), Color(from.lerp(to, 0.5), alpha * [0.16, 0.35, 1.0][k]), [11.0, 5.0, 1.8][k], true)
 		Chart.star(self, points[i].lerp(points[i + 1], part), 9.0 + 3.0 * sin(clock * 9.0), Color(1.0, 0.97, 0.85, alpha))
 	draw_set_transform(Vector2.ZERO)
+	# 상징: 공명은 두 유물의 선이 만나는 자리에, 각성은 이름의 양옆에 떠오른다
+	var emblem := Links.art(item["source"], item["id"])
+	if emblem != "" and drawn >= maxf(points.size() - 1, 0.0):
+		var swell := clampf((clock - 0.8) / 0.25, 0.0, 1.0)
+		var side := 66.0 * lerpf(1.6, 1.0, swell)
+		var spots: Array = [Vector2(middle.x, y)]
+		if big:
+			var reach_name := Chart.serif().get_string_size(data["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x * 0.5 + 48.0
+			spots = [Vector2(middle.x - reach_name, y + 74), Vector2(middle.x + reach_name, y + 74)]
+		for spot: Vector2 in spots:
+			draw_texture_rect(Chart.art_of(emblem), Rect2(spot - Vector2.ONE * side * 0.5, Vector2.ONE * side), false, Color(1, 1, 1, alpha * swell))
 	for i in points.size():
 		var pop := clampf((clock - 0.08 * i) / 0.25, 0.0, 1.0)
 		if pop > 0.0 and alpha > 0.35:

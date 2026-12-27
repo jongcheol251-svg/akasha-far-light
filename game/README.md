@@ -50,7 +50,7 @@
 
 **공명과 각성**: `data/links.gd`에 한 줄. 붙이고 떼는 일은 유물이 바뀔 때 `Mods`가 저절로 한다(source `resonance`, `awaken`). 새 유물을 더하면 공명의 `needs`에 넣을지 보고, 도감의 말 `data/codex_lines.gd`와 그림 내용 `studio/art/codex/relic-icons.md`도 더한다. 정점은 `run/peak.gd`.
 
-**유물의 그림**: `assets/icons/relic/<id>.png`를 두면 저절로 쓴다. 없으면 기술이나 하는 일의 그림.
+**유물의 그림**: `assets/icons/relic/<id>.png`를 두면 저절로 쓴다. 공명과 각성의 상징은 `assets/icons/link/<resonance|awaken>_<id>.png`. 받은 그림은 `tools/bring_art.gd`로 옮긴다. 없으면 기술이나 하는 일의 그림.
 
 **유물 화면**: 도감 `ui/meta/album.gd`(모든 유물과 얻는 법), 유물 현황 `ui/mods_screen.gd`(지금 든 것, 함께하면 모두의 것), 훑어보기 `ui/peek.gd`(V를 누르는 동안). 셋이 `RelicCell`, `RelicSheet`, `LinkChip`을 함께 쓴다.
 

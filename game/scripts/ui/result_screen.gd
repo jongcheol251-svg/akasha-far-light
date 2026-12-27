@@ -158,7 +158,9 @@ func _draw_main(kit: Kit) -> void:
 		if item["uses"] > 0:
 			note.append("%s번 발동" % comma(item["uses"]))
 		var row := Row.new(item["data"]["name"], " · ".join(note), item["dealt"], most, all, tone, i)
-		row.medal = [item["data"]["line"], ""]
+		row.art = Links.art(item["source"], item["id"])
+		if row.art == "":
+			row.medal = [item["data"]["line"], ""]
 		row.idle = "피해 대신 다른 도움을 준 조합"
 		row.tooltip_text = _wrap(Mods.describe(item["data"], {"data": item["data"]}))
 		rows.add_child(row)
@@ -414,7 +416,7 @@ class Row extends Control:
 		if not medal.is_empty():
 			Chart.medal(self, Vector2(21, HIGH * 0.5), 34.0, medal[0], medal[1])
 		elif art != "":
-			draw_texture_rect(Chart.art_of(art), Rect2(5, HIGH * 0.5 - 16, 32, 32), false)
+			draw_texture_rect(Chart.art_of(art), Rect2(3, HIGH * 0.5 - 18, 36, 36), false)
 		draw_string(Chart.strong(), Vector2(46, 18 if note != "" else 27), title, HORIZONTAL_ALIGNMENT_LEFT, NAME - 50, 17, Color(Chart.TEXT, ink))
 		if note != "":
 			draw_string(Chart.body(), Vector2(46, 35), note, HORIZONTAL_ALIGNMENT_LEFT, NAME - 46, 13, Color(Chart.DIM, ink))

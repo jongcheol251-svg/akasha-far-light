@@ -589,7 +589,13 @@ class LinkRing extends Control:
 		if not last.is_empty():
 			draw_line(last[0], last[1], Color(last[2], 0.35), 9.0, true)
 			draw_line(last[0], last[1], (last[2] as Color).lightened(0.4), 3.0, true)
-			Chart.star(self, ((last[0] as Vector2) + last[1]) * 0.5, 11.0, Color.WHITE)
+			var middle: Vector2 = ((last[0] as Vector2) + last[1]) * 0.5
+			var emblem := Links.art("resonance", chosen.get_slice(":", 1))
+			if emblem == "":
+				Chart.star(self, middle, 11.0, Color.WHITE)
+			else:
+				draw_circle(middle, 25.0, Color(Chart.NIGHT, 0.9))
+				draw_texture_rect(Chart.art_of(emblem), Rect2(middle - Vector2.ONE * 25, Vector2.ONE * 50), false, Color.WHITE if Album.lit(save, chosen) > 0 else Color(0.35, 0.37, 0.5))
 		for line: String in Links.AWAKEN:
 			var who: String = Relics.LINES[line]["who"]
 			var at := _spot(line)
