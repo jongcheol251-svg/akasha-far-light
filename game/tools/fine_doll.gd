@@ -42,6 +42,9 @@ func put(mesh: Mesh, tone: String, parent: Node3D, at: Vector3 = Vector3.ZERO, t
 	m.set_shader_parameter("part", float(_part % 60 + 1))
 	m.set_shader_parameter("bias", bias)
 	node.material_override = m
+	node.set_meta("tone", tone)
+	node.set_meta("part", _part)
+	node.set_meta("bias", bias)
 	node.position = at
 	node.rotation_degrees = turn
 	parent.add_child(node)

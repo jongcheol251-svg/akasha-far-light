@@ -83,8 +83,7 @@ func _run() -> void:
 
 ## 최종 인형(fine_이름.gd)
 func _fine(item: Array, cell: Vector2i, middle: float) -> Image:
-	var kind: GDScript = load("res://tools/%s.gd" % item[1])
-	var make := func(action: String, n: int, count: int) -> FineDoll: return kind.make(item[2][0], action, n, count)
+	var make := func(action: String, n: int, count: int) -> FineDoll: return FineModel.doll(item[1]).start(item[2][0], action, n, count)
 	return await BakeFine.sheet(root, make, cell, middle, item[3], PITCH, PER_METER)
 
 
