@@ -3,9 +3,6 @@ extends Node3D
 ## 도형으로 만든 임시 인형. bake_dots.gd가 작은 크기로 찍어 도트 그림으로 바꾼다. +Z가 앞이다.
 ## 게임을 하는 동안에는 쓰지 않는다. 새 인물은 make_이름()을 더하고 bake_dots.gd의 표에 한 줄 적는다.
 
-const HAIR := Color(0.84, 0.2, 0.3)
-const NAVY := Color(0.2, 0.19, 0.32)
-const RED := Color(1.0, 0.12, 0.3)
 const SKIN := Color(1.0, 0.84, 0.76)
 const STEEL := Color(0.62, 0.66, 0.74)
 const DARK := Color(0.2, 0.21, 0.28)
@@ -68,48 +65,10 @@ static func tube(low: float, high: float, tall: float) -> CylinderMesh:
 	return m
 
 
-# --- 리샤 (표정 그림의 색과 옷) ---
-
-func make_lisha(shield: bool = true) -> void:
-	limb("leg_l", Vector3(0.17, 0.5, 0.2), DARK, Vector3(-0.13, 0.5, 0))
-	limb("leg_r", Vector3(0.17, 0.5, 0.2), DARK, Vector3(0.13, 0.5, 0))
-	for side in ["l", "r"]:
-		add("boot_" + side, box(Vector3(0.2, 0.2, 0.26)), NAVY.lightened(0.18), Vector3(0, -0.4, 0.02), Vector3.ZERO, parts["leg_" + side])
-	var body := add("body", tube(0.24, 0.2, 0.46), NAVY, Vector3(0, 0.76, 0))
-	add("coat", tube(0.34, 0.22, 0.34), NAVY.darkened(0.12), Vector3(0, -0.28, -0.02), Vector3.ZERO, body)
-	add("coat_edge", tube(0.35, 0.335, 0.05), RED, Vector3(0, -0.43, -0.02), Vector3.ZERO, body, 0.5)
-	add("emblem", box(Vector3(0.2, 0.18, 0.04)), Color(0.92, 0.92, 1.0), Vector3(0, 0.08, 0.2), Vector3(0, 0, 45), body)
-	add("strap", box(Vector3(0.09, 0.5, 0.05)), Color(0.62, 0.36, 0.26), Vector3(0, 0.0, 0.215), Vector3(0, 0, 38), body)
-	add("scarf", tube(0.15, 0.14, 0.12), Color(0.95, 0.93, 0.97), Vector3(0, 0.27, 0), Vector3.ZERO, body)
-	var head := add("head", ball(0.28, 1.95), SKIN, Vector3(0, 0.54, 0.03), Vector3.ZERO, body)
-	add("hair", ball(0.34, 1.95), HAIR, Vector3(0, 0.07, -0.08), Vector3.ZERO, head)
-	add("bangs", box(Vector3(0.46, 0.13, 0.1)), HAIR.lightened(0.08), Vector3(0, 0.15, 0.24), Vector3(-14, 0, 0), head)
-	add("bang_mid", box(Vector3(0.1, 0.16, 0.06)), HAIR.lightened(0.08), Vector3(0.02, 0.06, 0.285), Vector3(0, 0, 8), head)
-	add("side_l", box(Vector3(0.1, 0.46, 0.14)), HAIR, Vector3(-0.27, -0.08, 0.13), Vector3(0, 0, -5), head)
-	add("side_r", box(Vector3(0.1, 0.46, 0.14)), HAIR, Vector3(0.27, -0.08, 0.13), Vector3(0, 0, 5), head)
-	add("eye_l", box(Vector3(0.075, 0.11, 0.03)), Color(0.7, 0.05, 0.16), Vector3(-0.115, -0.03, 0.275), Vector3.ZERO, head, 0.3)
-	add("eye_r", box(Vector3(0.075, 0.11, 0.03)), Color(0.7, 0.05, 0.16), Vector3(0.115, -0.03, 0.275), Vector3.ZERO, head, 0.3)
-	add("ahoge", box(Vector3(0.05, 0.26, 0.05)), HAIR.lightened(0.15), Vector3(0.06, 0.44, 0.0), Vector3(0, 0, -38), head)
-	var tail := add("tail", box(Vector3(0.44, 0.5, 0.14)), HAIR.darkened(0.1), Vector3(0, -0.16, -0.3), Vector3(10, 0, 0), head)
-	add("tail2", box(Vector3(0.36, 0.46, 0.12)), HAIR.darkened(0.2), Vector3(0, -0.42, -0.04), Vector3(6, 0, 0), tail)
-	var arm_r := limb("arm_r", Vector3(0.13, 0.4, 0.15), NAVY.lightened(0.08), Vector3(0.29, 0.2, 0), body)
-	add("pad_r", ball(0.14), NAVY.lightened(0.22), Vector3(0.02, 0.0, 0), Vector3.ZERO, arm_r)
-	add("glove_r", box(Vector3(0.14, 0.12, 0.16)), DARK, Vector3(0, -0.4, 0), Vector3.ZERO, arm_r)
-	add("blade", box(Vector3(0.05, 0.13, 1.05)), Color(0.94, 0.95, 1.0), Vector3(0, -0.42, 0.68), Vector3.ZERO, arm_r, 0.35)
-	add("guard", box(Vector3(0.1, 0.32, 0.08)), RED, Vector3(0, -0.42, 0.14), Vector3.ZERO, arm_r, 0.5)
-	var arm_l := limb("arm_l", Vector3(0.13, 0.4, 0.15), NAVY.lightened(0.08), Vector3(-0.29, 0.2, 0), body)
-	add("pad_l", ball(0.17), NAVY.lightened(0.22), Vector3(-0.02, 0.0, 0), Vector3.ZERO, arm_l)
-	add("pad_line", box(Vector3(0.05, 0.05, 0.3)), RED, Vector3(-0.13, 0.08, 0), Vector3.ZERO, arm_l, 0.5)
-	if shield:
-		# 방패의 겉면은 팔의 바깥쪽을 본다
-		add("shield", box(Vector3(0.08, 0.74, 0.54)), Color(0.44, 0.4, 0.55), Vector3(-0.15, -0.26, 0.06), Vector3.ZERO, arm_l)
-		add("shield_in", box(Vector3(0.04, 0.6, 0.4)), NAVY, Vector3(-0.19, -0.26, 0.06), Vector3.ZERO, arm_l)
-		for i in 5:
-			add("rainbow%d" % i, box(Vector3(0.03, 0.09, 0.3 - absf(i - 2.0) * 0.06)), Color.from_hsv(i * 0.17, 0.7, 1.0), Vector3(-0.22, -0.08 - i * 0.09, 0.06), Vector3.ZERO, arm_l, 0.8)
-
+# --- 모험가의 뼈대와 동작. 리샤는 최종 인형(fine_lisha.gd)으로 옮겼다 ---
 
 ## [왼다리, 오른다리, 몸(x, y, z), 오른팔(x, y, z), 왼팔(x, y, z), 몸 높이]
-func pose_lisha(action: String, n: int, count: int) -> void:
+func pose_body(action: String, n: int, count: int) -> void:
 	var t := float(n) / count
 	var swing := sin(t * TAU)
 	var legs := Vector2.ZERO
@@ -397,7 +356,7 @@ func _hero_weapon(weapon: String) -> void:
 
 
 func pose_hero(action: String, n: int, count: int) -> void:
-	pose_lisha(action, n, count)
+	pose_body(action, n, count)
 	var gun := parts.has("frame")
 	var bow := parts.has("string")
 	var held: Node3D = parts["held"]

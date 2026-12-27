@@ -5,8 +5,8 @@ extends RefCounted
 
 const PER_METER := 32.0
 const ALL := {
-	"lisha": {"cell": Vector2i(92, 108), "middle": 0.749, "rows": {"burst": [23, 1], "dash": [20, 1], "guard": [17, 1], "hurt": [22, 1], "idle": [0, 2], "leap": [21, 1], "run": [2, 6], "slash_a": [8, 3], "slash_b": [11, 3], "smash": [14, 3], "throw": [18, 2]}},
-	"lisha_bare": {"cell": Vector2i(92, 108), "middle": 0.749, "rows": {"burst": [23, 1], "dash": [20, 1], "guard": [17, 1], "hurt": [22, 1], "idle": [0, 2], "leap": [21, 1], "run": [2, 6], "slash_a": [8, 3], "slash_b": [11, 3], "smash": [14, 3], "throw": [18, 2]}},
+	"lisha": {"cell": Vector2i(112, 120), "middle": 0.749, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
+	"lisha_bare": {"cell": Vector2i(112, 120), "middle": 0.749, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
 	"hero_boden": {"cell": Vector2i(84, 104), "middle": 0.768, "rows": {"burst": [23, 1], "dash": [20, 1], "guard": [17, 1], "hurt": [22, 1], "idle": [0, 2], "leap": [21, 1], "run": [2, 6], "slash_a": [8, 3], "slash_b": [11, 3], "smash": [14, 3], "throw": [18, 2]}},
 	"hero_sirius": {"cell": Vector2i(76, 96), "middle": 0.749, "rows": {"burst": [23, 1], "dash": [20, 1], "guard": [17, 1], "hurt": [22, 1], "idle": [0, 2], "leap": [21, 1], "run": [2, 6], "slash_a": [8, 3], "slash_b": [11, 3], "smash": [14, 3], "throw": [18, 2]}},
 	"hero_bryn": {"cell": Vector2i(116, 124), "middle": 0.827, "rows": {"burst": [23, 1], "dash": [20, 1], "guard": [17, 1], "hurt": [22, 1], "idle": [0, 2], "leap": [21, 1], "run": [2, 6], "slash_a": [8, 3], "slash_b": [11, 3], "smash": [14, 3], "throw": [18, 2]}},

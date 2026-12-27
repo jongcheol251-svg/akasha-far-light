@@ -24,7 +24,7 @@ func _run() -> void:
 	var only: PackedStringArray = ",".join(OS.get_cmdline_user_args()).split(",", false)
 	for test: Callable in [_t_bindings, _t_move, _t_device, _t_attack, _t_guard, _t_shield, _t_recall, _t_leap,
 			_t_dash, _t_ring, _t_e, _t_cancel, _t_both_clicks, _t_feedback, _t_enemy_attacks, _t_pod, _t_turns,
-			_t_waves, _t_end, _t_pause, _t_ui_clicks]:
+			_t_waves, _t_end, _t_pause, _t_ui_clicks, _t_poses]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -39,6 +39,22 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	quit(1 if failures > 0 else 0)
+
+
+## 리샤의 두 벌: 장수가 정해진 대로이고, 없는 장면을 고르지 않는다
+func _t_poses() -> void:
+	for sheet: String in ["lisha", "lisha_bare"]:
+		for want: Array in [["idle", 4], ["run", 8], ["slash_a", 4], ["slash_b", 4], ["smash", 5], ["guard", 3], ["throw", 3], ["dash", 2], ["leap", 2], ["burst", 4], ["hurt", 1], ["down", 3]]:
+			_check(DotActor.frames(sheet, want[0]) == want[1], "%s의 %s %d장" % [sheet, want[0], want[1]])
+	_check(PoseCheck.bad(game.hero).is_empty(), "방패를 든 리샤: %s" % ", ".join(PoseCheck.bad(game.hero).slice(0, 3)))
+	var swing: Dictionary = game.hero.attacks()[2]
+	game.hero.state = Hero.State.ATTACK
+	game.hero.attack_step = 3
+	game.hero.state_time = swing["windup"] + 0.01
+	_check(game.hero.pose() == ["smash", 2], "내려치는 장면은 판정과 함께: %s" % [game.hero.pose()])
+	game.hero.state = Hero.State.FREE
+	game.shield.throw_shield(Vector3.BACK)
+	_check(game.hero.sheet() == "lisha_bare" and PoseCheck.bad(game.hero).is_empty(), "방패를 던진 리샤")
 
 
 # --- 도우미 ---

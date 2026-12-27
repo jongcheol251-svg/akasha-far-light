@@ -44,6 +44,9 @@ func _go() -> void:
 			continue
 		section = id
 		_data(id)
+		await _open(id)
+		var odd := PoseCheck.bad(game.hero)
+		_check(odd.is_empty(), "그림에 없는 장면: %s" % ", ".join(odd.slice(0, 3)))
 		await _fight_all(id)
 		await _own(id)
 		await _walls(id)

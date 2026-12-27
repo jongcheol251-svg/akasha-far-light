@@ -11,6 +11,8 @@ var _last: Vector3
 var _walk: float = 0.0
 var _moving: float = 0.0
 var _middle: float = 0.0
+## 쓰러진 뒤 흐른 시간
+var _down: float = 0.0
 
 
 static func sheet_of(enemy: Enemy) -> String:
@@ -23,6 +25,23 @@ static func sheet_of(enemy: Enemy) -> String:
 	if enemy is Foe and (enemy as Foe).data.get("mid_boss", false):
 		title += "_mid"
 	return title if DotSheets.ALL.has(title) else ""
+
+
+## 그 그림에 그 동작이 몇 장인가. 없으면 0
+static func frames(sheet: String, action: String) -> int:
+	return int(DotSheets.ALL[sheet]["rows"].get(action, [0, 0])[1])
+
+
+## 서 있는 장면. 장수가 많으면 더 자주 바뀐다
+static func idle_frame(sheet: String) -> int:
+	var count := frames(sheet, "idle")
+	return int(Time.get_ticks_msec() / (550.0 if count <= 2 else 1500.0 / count)) % count
+
+
+## 걸은 거리로 정하는 달리기 장면
+static func run_frame(sheet: String, walked: float) -> int:
+	var count := frames(sheet, "run")
+	return int(walked / 2.6 * count) % count
 
 
 func setup(new_actor: Actor, new_body: Node3D, sheet: String) -> void:
@@ -87,7 +106,7 @@ static func still(sheet: String) -> DotActor:
 
 
 func stand(at: Vector3, camera: Camera3D) -> void:
-	_mat.set_shader_parameter("pick", Vector2(0, int(Time.get_ticks_msec() / 600.0) % 2))
+	_mat.set_shader_parameter("pick", Vector2(0, idle_frame(_sheet)))
 	global_basis = camera.global_basis
 	global_position = at + camera.global_basis.y * _middle
 	(get_child(0) as Node3D).global_transform = Transform3D(Basis.IDENTITY, at + Vector3(0, 0.75, 0))
@@ -146,8 +165,11 @@ func refresh(delta: float, camera: Camera3D) -> void:
 		global_basis *= Basis(Vector3.BACK, Status.sway(actor) * 1.3)
 	elif actor is Enemy and (actor as Enemy).stun > 0.0 and actor.statuses.has("hangover") and (actor as Enemy).frozen <= 0.0:
 		global_basis *= Basis(Vector3.BACK, 0.5)
+	_down = _down + delta if actor is Hero and (actor as Hero).dead else 0.0
 	# 동료가 일으켜 주기를 기다리는 동안 누워 있다
-	if actor is Hero and (actor as Hero).dead and (actor as Hero).game.seats.size() > 1:
+	if actor is Hero and (actor as Hero).dead and frames(_sheet, "down") > 0:
+		visible = true
+	elif actor is Hero and (actor as Hero).dead and (actor as Hero).game.seats.size() > 1:
 		visible = true
 		global_basis = camera.global_basis * Basis(Vector3.BACK, PI * 0.5)
 		global_position = actor.global_position + camera.global_basis.y * 0.35
@@ -158,12 +180,15 @@ func _loop(count: int, stride: float) -> int:
 
 
 func _hero_action() -> Array:
+	var fallen := frames(_sheet, "down")
+	if (actor as Hero).dead and fallen > 0:
+		return ["down", mini(int(_down / 0.16), fallen - 1)]
 	var action := (actor as Hero).pose()
 	if not action.is_empty():
 		return action
 	if _moving > 0.0:
-		return ["run", _loop(6, 2.6)]
-	return ["idle", int(Time.get_ticks_msec() / 550.0) % 2]
+		return ["run", run_frame(_sheet, _walk)]
+	return ["idle", idle_frame(_sheet)]
 
 
 func _foe_action() -> Array:

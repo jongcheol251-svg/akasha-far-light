@@ -62,7 +62,8 @@ func _draw_mate(mate: Dictionary, at: Array, delta: float) -> void:
 	if dots:
 		mate["still"] = 0.0 if at[2] else mate.get("still", 1.0) + delta
 		var running: bool = mate["still"] < 0.09
-		dot.place(at[0], at[1], "run" if running else "idle", int(mate["walk"] / 2.6 * 6.0) if running else int(Time.get_ticks_msec() / 550.0), game.camera_rig.camera, 1.0)
+		var sheet := "lisha" if mate["hero"] == "lisha" else "hero_%s" % mate["hero"]
+		dot.place(at[0], at[1], "run" if running else "idle", DotActor.run_frame(sheet, mate["walk"]) if running else DotActor.idle_frame(sheet), game.camera_rig.camera, 1.0)
 
 
 ## 친구의 이름과 모험가의 색. 화면 밖에 있으면 화살표로 알린다

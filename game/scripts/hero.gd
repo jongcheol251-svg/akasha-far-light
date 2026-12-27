@@ -89,6 +89,9 @@ var _guard: GuardLook
 var _block_arc: MeshInstance3D
 var _e_ring: MeshInstance3D
 var _cue_last: float = -1.0
+## 튕겨 내는 장면을 보여 주는 시간(밀리초)과 시작한 때. 그림에만 쓴다
+const SHINE := 220
+var _shone: int = -SHINE
 ## 대쉬하고 뛰어들 때 뒤에 남는 조각
 var _streak: CPUParticles3D
 
@@ -326,23 +329,40 @@ func pose() -> Array:
 	match state:
 		State.ATTACK:
 			var data: Dictionary = attacks()[attack_step - 1]
-			var frame := 0 if state_time < data["windup"] else (1 if state_time < data["windup"] + data["active"] else 2)
-			return [["slash_a", "slash_b", "smash"][(attack_step - 1) % 3], frame]
+			var action: String = ["slash_a", "slash_b", "smash"][(attack_step - 1) % 3]
+			var count := DotActor.frames(sheet(), action)
+			# 준비, 휘두름, 돌아옴에 나눠 주는 장수. 휘두르는 장면은 언제나 판정 구간과 같다
+			var ready := maxi(count - 3, 1)
+			if state_time < data["windup"]:
+				return [action, _beat(state_time, data["windup"], ready)]
+			if state_time < data["windup"] + data["active"]:
+				return [action, ready]
+			return [action, ready + 1 + _beat(state_time - data["windup"] - data["active"], data["recovery"], count - ready - 1)]
 		State.GUARD_WINDUP, State.GUARD_HOLD:
-			return ["guard", 0]
+			# 박자를 맞춘 순간(perfect의 흰 섬광)부터 잠깐은 튕겨 내는 장면이다
+			if flash > 0.0 and flash_color == Color.WHITE:
+				_shone = Time.get_ticks_msec()
+			if DotActor.frames(sheet(), "guard") < 3:
+				return ["guard", 0]
+			return ["guard", 2 if Time.get_ticks_msec() - _shone < SHINE else (0 if state == State.GUARD_WINDUP else 1)]
 		State.THROW_WINDUP:
 			return ["throw", 0]
 		State.THROW_RECOVER:
-			return ["throw", 1]
+			return ["throw", 1 + _beat(state_time, Balance.THROW_RECOVERY, DotActor.frames(sheet(), "throw") - 1)]
 		State.LEAP:
-			return ["leap", 0]
+			return ["leap", _beat(state_time, 0.24, DotActor.frames(sheet(), "leap"))]
 		State.DASH:
-			return ["dash", 0]
+			return ["dash", _beat(state_time, Balance.DASH_TIME, DotActor.frames(sheet(), "dash"))]
 		State.HURT:
 			return ["hurt", 0]
 		State.E_WINDUP:
-			return ["burst", 0]
+			return ["burst", _beat(state_time, Balance.E_WINDUP, DotActor.frames(sheet(), "burst"))]
 	return []
+
+
+## 시간을 장수로 나눈 몇 번째 장면
+static func _beat(time: float, full: float, count: int) -> int:
+	return clampi(int(time / maxf(full, 0.01) * count), 0, maxi(count - 1, 0))
 
 
 ## 하단 칸 다섯 개: {key, name, icon, left(남은 대기), full(전체 대기), bright, active, sub}

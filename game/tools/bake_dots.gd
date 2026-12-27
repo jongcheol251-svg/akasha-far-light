@@ -1,20 +1,22 @@
 extends SceneTree
-## 임시 인형(tools/doll.gd)을 8방향 도트 그림으로 굽는다. 창이 필요하므로 --headless 없이 실행한다.
+## 임시 인형(tools/doll.gd)과 최종 인형(tools/fine_doll.gd)을 8방향 도트 그림으로 굽는다. 창이 필요하므로 --headless 없이 실행한다.
 ## 실행: Godot --path game --script res://tools/bake_dots.gd [-- 이름의 앞부분]   → assets/dots/이름.png와 scripts/look/dot_sheets.gd
 ## 가로 8칸은 방향(+Z에서 45도씩), 세로는 동작
 
 const PER_METER := 32.0
 const PITCH := 38.0
-const LISHA := [["idle", 2], ["run", 6], ["slash_a", 3], ["slash_b", 3], ["smash", 3], ["guard", 1], ["throw", 2], ["dash", 1], ["leap", 1], ["hurt", 1], ["burst", 1]]
+const HERO := [["idle", 2], ["run", 6], ["slash_a", 3], ["slash_b", 3], ["smash", 3], ["guard", 1], ["throw", 2], ["dash", 1], ["leap", 1], ["hurt", 1], ["burst", 1]]
+## 최종 도트의 장수(art-production.md 5절). 장면이 언제 바뀌는지는 Hero.pose()가 정한다
+const FINE := [["idle", 4], ["run", 8], ["slash_a", 4], ["slash_b", 4], ["smash", 5], ["guard", 3], ["throw", 3], ["dash", 2], ["leap", 2], ["burst", 4], ["hurt", 1], ["down", 3]]
 const PERSON := [["idle", 2]]
 const FOE := [["idle", 1], ["run", 4], ["windup", 1], ["strike", 1]]
 ## 이름, 만드는 함수, 인자, 동작, 크기, 옆으로 뻗는 반지름, 키
 const LIST := [
-	["lisha", "make_lisha", [true], LISHA, 1.0, 1.35, 1.9], ["lisha_bare", "make_lisha", [false], LISHA, 1.0, 1.35, 1.9],
-	["hero_boden", "make_hero", ["boden"], LISHA, 1.0, 1.2, 1.95], ["hero_sirius", "make_hero", ["sirius"], LISHA, 1.0, 1.1, 1.9],
-	["hero_bryn", "make_hero", ["bryn"], LISHA, 1.0, 1.7, 2.1], ["hero_baekha", "make_hero", ["baekha"], LISHA, 1.0, 1.4, 2.1],
-	["hero_rubelia", "make_hero", ["rubelia"], LISHA, 1.0, 1.4, 2.1], ["hero_louis", "make_hero", ["louis"], LISHA, 1.0, 1.9, 2.0],
-	["hero_robin", "make_hero", ["robin"], LISHA, 1.0, 1.2, 2.0], ["hero_florain", "make_hero", ["florain"], LISHA, 1.0, 1.35, 2.0],
+	["lisha", "fine_lisha", [true], FINE, 1.0, 1.65, 1.9], ["lisha_bare", "fine_lisha", [false], FINE, 1.0, 1.65, 1.9],
+	["hero_boden", "make_hero", ["boden"], HERO, 1.0, 1.2, 1.95], ["hero_sirius", "make_hero", ["sirius"], HERO, 1.0, 1.1, 1.9],
+	["hero_bryn", "make_hero", ["bryn"], HERO, 1.0, 1.7, 2.1], ["hero_baekha", "make_hero", ["baekha"], HERO, 1.0, 1.4, 2.1],
+	["hero_rubelia", "make_hero", ["rubelia"], HERO, 1.0, 1.4, 2.1], ["hero_louis", "make_hero", ["louis"], HERO, 1.0, 1.9, 2.0],
+	["hero_robin", "make_hero", ["robin"], HERO, 1.0, 1.2, 2.0], ["hero_florain", "make_hero", ["florain"], HERO, 1.0, 1.35, 2.0],
 	["spirit_onyx", "make_beast", [Color(0.16, 0.36, 0.72), Color(0.45, 0.85, 1.0), "dog"], FOE, 1.0, 0.95, 1.1],
 	["spirit_pebbles", "make_beast", [Color(0.55, 0.4, 0.28), Color(0.95, 0.72, 0.4), "bear"], FOE, 1.0, 1.1, 1.3],
 	["spirit_volt", "make_beast", [Color(0.25, 0.7, 1.0), Color(0.75, 1.0, 1.0), "fox"], FOE, 0.8, 0.85, 1.1],
@@ -69,7 +71,7 @@ func _run() -> void:
 			rows[action[0]] = [count, action[1]]
 			count += action[1]
 		if only == "" or String(item[0]).begins_with(only):
-			var image := await _sheet(item, cell, middle, count)
+			var image := await _fine(item, cell, middle) if item[3] == FINE else await _sheet(item, cell, middle, count)
 			image.save_png("res://assets/dots/%s.png" % item[0])
 			print(item[0], " ", cell, " ", image.get_size())
 		out += "\t\"%s\": {\"cell\": Vector2i%s, \"middle\": %.3f, \"rows\": %s},\n" % [item[0], cell, middle * cos(lean), JSON.stringify(rows).replace(":", ": ").replace(",", ", ")]
@@ -77,6 +79,13 @@ func _run() -> void:
 	file.store_string(out + "}\n")
 	file.close()
 	quit()
+
+
+## 최종 인형(fine_이름.gd)
+func _fine(item: Array, cell: Vector2i, middle: float) -> Image:
+	var kind: GDScript = load("res://tools/%s.gd" % item[1])
+	var make := func(action: String, n: int, count: int) -> FineDoll: return kind.make(item[2][0], action, n, count)
+	return await BakeFine.sheet(root, make, cell, middle, item[3], PITCH, PER_METER)
 
 
 func _even(meters: float) -> int:
@@ -114,7 +123,7 @@ func _sheet(item: Array, cell: Vector2i, middle: float, count: int) -> Image:
 			for d in 8:
 				var doll := Doll.new()
 				doll.callv(item[1], item[2])
-				doll.call(("pose_hero" if item[1] == "make_hero" else "pose_lisha") if item[3] == LISHA else ("pose_person" if item[3] == PERSON else "pose_foe"), action[0], n, action[1])
+				doll.call("pose_hero" if item[3] == HERO else ("pose_person" if item[3] == PERSON else "pose_foe"), action[0], n, action[1])
 				doll.scale *= float(item[4])
 				doll.rotation.y = d * TAU / 8.0
 				doll.position = cam.basis.x * ((d - 3.5) * cell.x / PER_METER) - cam.basis.y * ((row - (count - 1) * 0.5) * cell.y / PER_METER) - Vector3(0, middle, 0)
