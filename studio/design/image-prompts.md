@@ -113,7 +113,7 @@ Character design reference sheet, the same character shown three times in full b
 ### 무기와 함께 싸우는 것 → `weapons.png`, `spirits.png`
 도트에서는 무기의 윤곽이 인물을 구분해 준다. 한 장에 모아 만든다.
 ```
-Weapon design sheet, side view, evenly spaced on a plain light gray background, clean lines, bold readable silhouettes, no text: a longsword and a dark hexagonal shield with red edges; a heavy six-shot revolver and a round metal shield; three slim katanas with glowing blue edges; a pair of heavy golden gauntlets; a one-handed sword with a red gem; a huge steampunk greatsword shaped like a screwdriver with brass gears; a slender recurve bow with green ribbons; a war scythe made of black thorny vines; a tall elegant longbow with leaf carvings.
+Weapon design sheet, side view, evenly spaced on a plain light gray background, clean lines, bold readable silhouettes, no text: a longsword and a dark hexagonal shield with red edges; a compact machine pistol with a long magazine and a round metal shield; three slim katanas with glowing blue edges; a pair of heavy golden gauntlets; a one-handed sword with a red gem; a huge steampunk greatsword shaped like a screwdriver with brass gears; a slender recurve bow with green ribbons; a war scythe made of black thorny vines; a tall elegant longbow with leaf carvings.
 ```
 ```
 Creature design sheet, front view and side view of each, plain light gray background, simple bold shapes, no text: a small dog made of clear dark blue water; a small bear made of brown stones and moss; a small indigo fox made of lightning with a bolt mark on its forehead; a tiny pale green wind spirit shaped like a bird.
