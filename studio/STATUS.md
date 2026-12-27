@@ -6,7 +6,7 @@
 아홉 명이 모두 동맹 본부의 항구 → 탐사선 → 5지역 → 마지막 보스 → 결말까지 플레이할 수 있다. 그림, 음악, 효과음, 본편 대사는 임시다. 완성까지의 계획은 `studio/design/roadmap.md`(확정).
 
 ## 진행 중
-플레이테스트. 나눠 줄 파일은 꼬리표를 올리면 GitHub가 만들어 Releases에 올린다(`design/distribution.md`. **첫 배포는 사용자의 승인을 기다린다**). 이 컴퓨터에서 만들기는 `studio/tools/make-release.ps1 -Unlock`. 사용자와 참여자의 의견을 기다린다
+플레이테스트. 나눠 줄 파일은 꼬리표를 올리면 GitHub가 만들어 Releases에 올린다(`design/distribution.md`. 올릴 때마다 사용자의 승인을 받는다). 이 컴퓨터에서 만들기는 `studio/tools/make-release.ps1 -Unlock`. 사용자와 참여자의 의견을 기다린다
 
 ## 다음 할 일
 순서와 기준은 `studio/design/next-steps.md`.
@@ -18,7 +18,6 @@
 ## 사용자 확인 대기
 - **유물을 새로 지은 이름과 설명, 공명 21개와 각성 9개의 이름, 도감에서 하는 말 전부**(`data/relics.gd`, `links.gd`, `codex_lines.gd`). 특히 로빈, 브린, 플로레인의 소유자
 - **2026-12-27에 총책임자가 새로 지은 말과 이름**: 시리우스가 상점에서 하는 말(`data/shop_lines.gd`), 브린·플로레인·로빈의 소지품 아홉 개(`data/keepsakes.gd`), 카페와 항로 훈장의 이름, 보든의 채팅
-- **셋과 넷일 때 보스의 체력을 15% 올릴지**(`design/balance.md`의 마지막 표. 총책임자는 권한다)
 - 새 배경, 2페이즈와 쓰러지는 연출, 사슬 낫이 마음에 드는지
 - 여덟 모험가의 이명(`design/characters.md`의 표). 브린 말고는 총책임자의 제안
 - **유물을 건네는 말은 총책임자가 쓴 임시 대사다.** 아홉 명의 소유자가 확인해 주어야 한다(`game/scripts/data/aid_lines.gd`). 누가 어떤 유물을 맡는지도(`companions.md`)

@@ -16,8 +16,8 @@ const NAME_LENGTH := 12
 const SCALE := {
 	1: {"hp": 1.0, "boss": 1.0, "hurt": 1.0, "count": 1.0, "group": 1.0, "left": 1.0, "elite": 0.0, "tempo": 1.0, "poise": 1.0, "help": 0.0},
 	2: {"hp": 1.35, "boss": 2.2, "hurt": 1.2, "count": 1.6, "group": 1.9, "left": 2.0, "elite": 0.05, "tempo": 1.4, "poise": 1.4, "help": 0.0},
-	3: {"hp": 1.5, "boss": 3.1, "hurt": 1.2, "count": 2.2, "group": 2.6, "left": 3.0, "elite": 0.1, "tempo": 1.7, "poise": 1.8, "help": 12.0},
-	4: {"hp": 1.55, "boss": 4.0, "hurt": 1.2, "count": 2.9, "group": 3.5, "left": 4.0, "elite": 0.15, "tempo": 2.0, "poise": 2.2, "help": 9.0}}
+	3: {"hp": 1.5, "boss": 3.55, "hurt": 1.2, "count": 2.2, "group": 2.6, "left": 3.0, "elite": 0.1, "tempo": 1.7, "poise": 1.8, "help": 12.0},
+	4: {"hp": 1.55, "boss": 4.6, "hurt": 1.2, "count": 2.9, "group": 3.5, "left": 4.0, "elite": 0.15, "tempo": 2.0, "poise": 2.2, "help": 9.0}}
 ## 쓰는 값. 재 볼 때만 바꾼다(tests/run_sim.gd의 crowd=)
 static var scales: Dictionary = SCALE.duplicate(true)
 

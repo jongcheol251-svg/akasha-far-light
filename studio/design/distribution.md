@@ -22,7 +22,7 @@
 2. GitHub의 빌드 컴퓨터가 공식 Godot 4.8과 배포용 실행 파일을 받아 **서명 값(SHA-512)을 맞춰 보고**, 게임을 만들고, 압축을 풀어 실제로 켜 본다. 오류가 있으면 올리지 않는다.
 3. 저장소의 [Releases](https://github.com/jongcheol251-svg/akasha-far-light/releases)에 압축 파일과 바뀐 점이 뜬다. 친구에게는 이 주소 하나만 알려 주면 언제나 최신 판을 받는다.
 
-- 만드는 법: `.github/workflows/release.yml` → `studio/tools/release-ci.ps1`. 인터넷 없이 만들 때는 예전의 `make-release.ps1`이 그대로 있다.
+- 올리는 법: `studio/tools/publish.sh playtest-<번호>`. 만드는 법: `.github/workflows/release.yml` → `studio/tools/release-ci.ps1`. 인터넷 없이 만들 때는 예전의 `make-release.ps1`이 그대로 있다.
 - 공개 저장소의 빌드는 [무료](https://blog.github.com/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/)다. 저장소를 비공개로 바꾸면 Releases도 로그인한 초대받은 사람만 받을 수 있으므로, 그때는 itch.io로 옮긴다.
 - 예전의 `playtest` 가지는 그대로 둔다. 새 파일은 더하지 않는다.
 
