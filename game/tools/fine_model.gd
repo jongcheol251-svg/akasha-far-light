@@ -12,7 +12,7 @@ var _info: Dictionary = {}
 
 
 ## 인형 하나를 고른다. 이름이면 tools의 코드, 폴더면 그 안의 doll.gd, 없으면 doll.glb와 doll.json
-static func doll(where: String) -> FineHero:
+static func doll(where: String) -> FineDoll:
 	if not where.contains("/"):
 		return (load("res://tools/%s.gd" % where) as GDScript).new()
 	var folder_at := where if where.is_absolute_path() else ProjectSettings.globalize_path("res://").path_join("..").path_join(where).simplify_path()
@@ -29,6 +29,7 @@ static func open(where: String) -> FineModel:
 	if not _meshes.has(where):
 		_meshes[where] = _read(where)
 	out._info = _meshes[where]["info"]
+	out.tall = int(out._info.get("ratio", 3)) == 4
 	return out
 
 
@@ -47,6 +48,7 @@ static func _read(where: String) -> Dictionary:
 		if not info.has(key):
 			_fault("doll.json에 %s가 없다" % key)
 	var parts: Array = []
+	var spots: Dictionary = TALL if int(info.get("ratio", 3)) == 4 else STAND
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	if doc.append_from_file(where.path_join("doll.glb"), state) != OK:
@@ -62,8 +64,8 @@ static func _read(where: String) -> Dictionary:
 		if mesh == null:
 			continue
 		var words := String(node.name).split("__")
-		words[0] = _bare(words[0], STAND)
-		if not STAND.has(words[0]):
+		words[0] = _bare(words[0], spots)
+		if not spots.has(words[0]):
 			_fault("이름의 앞부분이 관절 이름이 아니다: %s" % node.name)
 			continue
 		var at := Transform3D.IDENTITY
@@ -73,7 +75,7 @@ static func _read(where: String) -> Dictionary:
 			up = up.get_parent()
 		if at.basis.determinant() <= 0.0:
 			_fault("뒤집힌(음수 크기) 물체다. 크기를 적용해서 내보낸다: %s" % node.name)
-		at = Transform3D(Basis.IDENTITY, -STAND[words[0]]) * at
+		at = Transform3D(Basis.IDENTITY, -spots[words[0]]) * at
 		for i in mesh.get_surface_count():
 			var skin := mesh.surface_get_material(i)
 			var tone := _bare(words[1] if words.size() > 1 else (skin.resource_name if skin != null else ""), info.get("tones", {}))
@@ -153,14 +155,14 @@ func _dress(_variant: Variant) -> void:
 		_part = kept
 	for lock: Dictionary in _info.get("strands", []):
 		if tones.has(lock.get("tone", "")):
-			_strand(joints["head"], _vec(lock["from"]) if lock.has("from") else _skull(lock["yaw"], lock["down"]), _vec(lock["way"]), lock["length"], lock["radius"], lock["tone"], lock.get("wave", 0.03), lock.get("phase", 0.0), lock.get("out", 0.0))
+			_strand(joints["head"], _vec(lock["from"]) if lock.has("from") else (TallHero.skull(lock["yaw"], lock["down"]) if tall else _skull(lock["yaw"], lock["down"])), _vec(lock["way"]), lock["length"], lock["radius"], lock["tone"], lock.get("wave", 0.03), lock.get("phase", 0.0), lock.get("out", 0.0))
 		else:
 			_fault("strands에 tones에 없는 재질: %s" % lock.get("tone", ""))
 	var eye: Dictionary = _info.get("eyes", {})
 	if eye.is_empty():
 		_fault("doll.json에 eyes가 없다")
 		return
-	eyes(int(eye["lid"]), int(eye["dark"]), int(eye["iris"]), _vec(eye.get("at", [0.098, 0.165, 0.205])))
+	eyes(int(eye["lid"]), int(eye["dark"]), int(eye["iris"]), _vec(eye["at"]) if eye.has("at") else Vector3.INF)
 	# 뺨의 표시나 입처럼 얼굴에 직접 찍는 점
 	for mark: Dictionary in _info.get("marks", []):
 		var spot := joint("mark", _vec(mark["at"]), joints["head"])

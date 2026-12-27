@@ -1,11 +1,11 @@
 extends SceneTree
 ## 코드로 만든 인형을 다른 3D 도구에서 볼 수 있게 GLB로 내보낸다. 모든 관절의 각도가 0인 자세다.
 ## 색과 머리카락 다발은 옆의 doll.json에 적는다. 이 두 파일이 studio/modeling의 '나' 방식 결과물과 같은 꼴이다
-## 실행: Godot --headless --path game --script res://tools/export_fine.gd -- fine_lisha 저장할파일.glb [장비 값]
+## 실행: Godot --headless --path game --script res://tools/export_fine.gd -- fine_lisha(또는 studio/modeling/… 폴더) 저장할파일.glb [장비 값]
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	var doll: FineHero = (load("res://tools/%s.gd" % args[0]) as GDScript).new()
+	var doll := FineModel.doll(args[0]) as FineHero
 	doll.still = true
 	doll.start(args.size() < 3 or args[2] == "1", "idle", 0, 4)
 	var out := Node3D.new()
@@ -36,7 +36,7 @@ func _initialize() -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	doc.append_from_scene(out, state)
-	var info := {"colors": {}, "tones": doll.tones, "deeper": doll.deeper, "weights": doll.weights, "strands": doll.strands, "marks": [], "light": {}}
+	var info := {"colors": {}, "tones": doll.tones, "deeper": doll.deeper, "weights": doll.weights, "strands": doll.strands, "marks": [], "light": {}, "ratio": 4 if doll.tall else 3}
 	for node: MeshInstance3D in doll.find_children("*", "MeshInstance3D", true, false):
 		# 얼굴처럼 그늘지지 않아야 하는 재질
 		if float(node.get_meta("bias")) > 0.0:

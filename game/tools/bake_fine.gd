@@ -7,7 +7,7 @@ const CROWD := 0.42
 const GAP := 0.09
 
 
-static func sheet(root: Window, make: Callable, cell: Vector2i, middle: float, actions: Array, pitch: float, per_meter: float) -> Image:
+static func sheet(root: Window, make: Callable, cell: Vector2i, middle: float, actions: Array, pitch: float, per_meter: float, clean: bool = false) -> Image:
 	var count := 0
 	for action: Array in actions:
 		count += action[1]
@@ -39,7 +39,7 @@ static func sheet(root: Window, make: Callable, cell: Vector2i, middle: float, a
 				await RenderingServer.frame_post_draw
 			var big := studio.get_texture().get_image()
 			big.convert(Image.FORMAT_RGBA8)
-			_paint(out, big.get_data(), cell, row, dolls, cam, per_meter)
+			_paint(out, big.get_data(), cell, row, dolls, cam, per_meter, clean)
 			for doll in dolls:
 				doll.queue_free()
 			row += 1
@@ -47,7 +47,7 @@ static func sheet(root: Window, make: Callable, cell: Vector2i, middle: float, a
 	return out
 
 
-static func _paint(out: Image, raw: PackedByteArray, cell: Vector2i, row: int, dolls: Array[FineDoll], cam: Camera3D, per_meter: float) -> void:
+static func _paint(out: Image, raw: PackedByteArray, cell: Vector2i, row: int, dolls: Array[FineDoll], cam: Camera3D, per_meter: float, clean: bool = false) -> void:
 	var wide := cell.x * 8
 	var size := wide * cell.y
 	var ids := PackedByteArray()
@@ -86,6 +86,8 @@ static func _paint(out: Image, raw: PackedByteArray, cell: Vector2i, row: int, d
 			ids[y * wide + x] = best
 			parts[y * wide + x] = votes[best][1]
 			depths[y * wide + x] = votes[best][2] / 255.0 * 4.0
+	if clean:
+		_tidy(ids, parts, weights, wide, cell.y)
 	var done := ids.duplicate()
 	var ink := FineDoll.INK
 	for y in cell.y:
@@ -134,6 +136,39 @@ static func _paint(out: Image, raw: PackedByteArray, cell: Vector2i, row: int, d
 			var id := done[y * wide + x]
 			if id != 0:
 				out.set_pixel(x, row * cell.y + y, dolls[0].colors[id])
+
+
+## 같은 색이 셋도 이어지지 않은 얼룩을 가장 많이 맞닿은 색으로 바꾼다. weights가 1을 넘는 색(눈, 장식)은 그대로 둔다
+static func _tidy(ids: PackedByteArray, parts: PackedByteArray, weights: PackedFloat32Array, wide: int, high: int) -> void:
+	var seen := PackedByteArray()
+	seen.resize(ids.size())
+	for start in ids.size():
+		var id := ids[start]
+		if id == 0 or seen[start] == 1 or weights[id] > 1.0:
+			continue
+		var spot: Array[int] = [start]
+		seen[start] = 1
+		var tally := {}
+		var k := 0
+		while k < spot.size():
+			var p := spot[k]
+			k += 1
+			for q: int in [p - 1 if p % wide > 0 else -1, p + 1 if p % wide < wide - 1 else -1, p - wide, p + wide if p + wide < ids.size() else -1]:
+				if q < 0:
+					continue
+				if ids[q] == id:
+					if seen[q] == 0:
+						seen[q] = 1
+						spot.append(q)
+				elif ids[q] != 0 and parts[q] == parts[p]:
+					tally[ids[q]] = int(tally.get(ids[q], 0)) + 1
+		if spot.size() < 3 and not tally.is_empty():
+			var best := 0
+			for other: int in tally:
+				if int(tally[other]) > int(tally.get(best, 0)):
+					best = other
+			for p in spot:
+				ids[p] = best
 
 
 ## 눈과 입: 얼굴의 자리를 화면에 옮겨 정해 둔 점을 그대로 찍는다. 머리카락이나 무기에 가려진 점은 찍지 않는다

@@ -11,6 +11,9 @@ var _last: Vector3
 var _walk: float = 0.0
 var _moving: float = 0.0
 var _middle: float = 0.0
+## 적의 공격 단계가 바뀐 뒤 흐른 시간
+var _beat: float = 0.0
+var _stage: int = -1
 ## 쓰러진 뒤 흐른 시간
 var _down: float = 0.0
 
@@ -129,7 +132,7 @@ func use_sheet(sheet: String) -> void:
 	var texture: Texture2D = load("res://assets/dots/%s.png" % sheet)
 	_mat.set_shader_parameter("sheet", texture)
 	_mat.set_shader_parameter("cell", Vector2(info["cell"]) / texture.get_size())
-	(mesh as QuadMesh).size = Vector2(info["cell"]) / DotSheets.PER_METER
+	(mesh as QuadMesh).size = Vector2(info["cell"]) / float(info["per"])
 	_middle = info["middle"]
 
 
@@ -147,7 +150,7 @@ func refresh(delta: float, camera: Camera3D) -> void:
 	# 그리는 속도가 갱신 속도보다 빠르면 움직이지 않은 화면이 끼므로 잠깐 이어서 걷는다
 	_moving = 0.09 if step.length() > 0.002 else maxf(_moving - delta, 0.0)
 	_walk += step.length()
-	var action := _hero_action() if actor is Hero else _foe_action()
+	var action := _hero_action() if actor is Hero else _foe_action(delta)
 	var rows: Array = DotSheets.ALL[_sheet]["rows"][action[0]]
 	var frame := clampi(action[1], 0, int(rows[1]) - 1)
 	var turn := posmod(roundi(body.global_rotation.y / (TAU / 8.0)), 8)
@@ -191,11 +194,16 @@ func _hero_action() -> Array:
 	return ["idle", idle_frame(_sheet)]
 
 
-func _foe_action() -> Array:
+func _foe_action(delta: float) -> Array:
 	var enemy := actor as Enemy
+	_beat = 0.0 if _stage != enemy.attack else _beat + delta
+	_stage = enemy.attack
 	match enemy.attack:
 		Enemy.Attack.WINDUP:
-			return ["windup", 0]
+			# 셋째 장(가장 크게 모은 자세)에서 맞을 때까지 버틴다
+			return ["windup", int(_beat / 0.13)]
 		Enemy.Attack.ACTIVE:
-			return ["strike", 0]
-	return ["run", _loop(4, 1.7)] if _moving > 0.0 else ["idle", 0]
+			return ["strike", int(_beat / 0.07)]
+	if _moving > 0.0:
+		return ["run", _loop(4, 1.7) if frames(_sheet, "run") <= 4 else run_frame(_sheet, _walk)]
+	return ["idle", idle_frame(_sheet)]

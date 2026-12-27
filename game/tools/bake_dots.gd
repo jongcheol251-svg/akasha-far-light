@@ -1,10 +1,16 @@
 extends SceneTree
 ## 임시 인형(tools/doll.gd)과 최종 인형(tools/fine_doll.gd)을 8방향 도트 그림으로 굽는다. 창이 필요하므로 --headless 없이 실행한다.
-## 실행: Godot --path game --script res://tools/bake_dots.gd [-- 이름의 앞부분]   → assets/dots/이름.png와 scripts/look/dot_sheets.gd
+## 실행: Godot --path game --script res://tools/bake_dots.gd -- 이름의 앞부분 | all   → assets/dots/이름.png와 scripts/look/dot_sheets.gd
+## 새 인형은 studio/modeling/out/<이름>에서 찾는다: hero_boden → boden, lisha와 lisha_bare → lisha, katana_mid → katana(크기만 키움)
 ## 가로 8칸은 방향(+Z에서 45도씩), 세로는 동작
 
 const PER_METER := 32.0
 const PITCH := 38.0
+## 4등신 새 그림(2026-12-28 제안 채택): 더 촘촘하고 더 낮은 각도에서 본다
+const TALL_PER_METER := 40.0
+const TALL_PITCH := 20.0
+## 새 인형이 오는 곳. 여기에 이름이 있으면 LIST의 옛 인형 대신 이것을 굽는다
+const NEW := "studio/modeling/out"
 const HERO := [["idle", 2], ["run", 6], ["slash_a", 3], ["slash_b", 3], ["smash", 3], ["guard", 1], ["throw", 2], ["dash", 1], ["leap", 1], ["hurt", 1], ["burst", 1]]
 ## 최종 도트의 장수(art-production.md 5절). 장면이 언제 바뀌는지는 Hero.pose()가 정한다
 const FINE := [["idle", 4], ["run", 8], ["slash_a", 4], ["slash_b", 4], ["smash", 5], ["guard", 3], ["throw", 3], ["dash", 2], ["leap", 2], ["burst", 4], ["hurt", 1], ["down", 3]]
@@ -57,38 +63,109 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var out := "class_name DotSheets\nextends RefCounted\n## tools/bake_dots.gd가 만든 파일. 손으로 고치지 않는다.\n## cell: 한 칸의 픽셀, middle: 그림의 가운데가 발에서 얼마나 위인가(화면 위쪽으로, m), rows: 동작 → [첫 줄, 장면 수]\n\nconst PER_METER := %.1f\nconst ALL := {\n" % PER_METER
+	var out := "class_name DotSheets\nextends RefCounted\n## tools/bake_dots.gd가 만든 파일. 손으로 고치지 않는다.\n## cell: 한 칸의 픽셀, middle: 그림의 가운데가 발에서 얼마나 위인가(화면 위쪽으로, m), per: 1m의 픽셀, rows: 동작 → [첫 줄, 장면 수]\n\nconst ALL := {\n"
 	var only: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
+	if only == "":
+		print("구울 이름을 적는다. 예: -- lisha (모두 굽기는 -- all)")
+		quit(1)
+		return
 	for item: Array in LIST:
-		var tall: float = item[6]
-		var wide: float = item[5]
-		var middle := tall * 0.5
-		var lean := deg_to_rad(PITCH)
-		var cell := Vector2i(_even(wide * 2.0), _even(tall * cos(lean) + wide * 2.0 * sin(lean)))
-		var rows := {}
-		var count := 0
-		for action: Array in item[3]:
-			rows[action[0]] = [count, action[1]]
-			count += action[1]
-		if only == "" or String(item[0]).begins_with(only):
-			var image := await _fine(item, cell, middle) if item[3] == FINE else await _sheet(item, cell, middle, count)
-			image.save_png("res://assets/dots/%s.png" % item[0])
-			print(item[0], " ", cell, " ", image.get_size())
-		out += "\t\"%s\": {\"cell\": Vector2i%s, \"middle\": %.3f, \"rows\": %s},\n" % [item[0], cell, middle * cos(lean), JSON.stringify(rows).replace(":", ": ").replace(",", ", ")]
+		var info: Dictionary = DotSheets.ALL.get(item[0], {})
+		if only == "all" or String(item[0]).begins_with(only) or info.is_empty():
+			info = await _one(item)
+		out += "\t\"%s\": {\"cell\": Vector2i%s, \"middle\": %.3f, \"per\": %.1f, \"rows\": %s},\n" % [item[0], info["cell"], info["middle"], info["per"], JSON.stringify(info["rows"]).replace(":", ": ").replace(",", ", ").replace(".0", "")]
 	var file := FileAccess.open("res://scripts/look/dot_sheets.gd", FileAccess.WRITE)
 	file.store_string(out + "}\n")
 	file.close()
 	quit()
 
 
+## 그 그림의 새 인형이 있는 폴더. 없으면 빈 글
+static func fresh(title: String) -> String:
+	var name := title.trim_prefix("hero_").trim_suffix("_mid").trim_suffix("_bare")
+	var where := NEW.path_join(name)
+	var full := ProjectSettings.globalize_path("res://").path_join("..").path_join(where).simplify_path()
+	for file: String in ["doll.gd", "doll.glb"]:
+		if FileAccess.file_exists(full.path_join(file)):
+			var doll: Object = FineModel.doll(where)
+			# 옛 3등신으로 만든 인형은 새 인형으로 치지 않는다
+			var ok: bool = doll is FineFoe or (doll is FineHero and doll.tall)
+			if doll != null:
+				doll.free()
+			return where if ok else ""
+	return ""
+
+
+## 한 이름을 굽고 그 그림의 정보를 돌려준다
+func _one(item: Array) -> Dictionary:
+	var where := fresh(item[0])
+	var moves: Array = item[3]
+	var wide: float = item[5]
+	var tall: float = item[6]
+	var per := PER_METER
+	var pitch := PITCH
+	if where != "":
+		var probe := FineModel.doll(where)
+		var room: Vector2 = probe.room() if probe.has_method("room") else Vector2(1.7, 2.3)
+		moves = FineFoe.MOVES if probe is FineFoe else FINE
+		probe.free()
+		wide = room.x * float(item[4])
+		tall = room.y * float(item[4])
+		per = TALL_PER_METER
+		pitch = TALL_PITCH
+	var lean := deg_to_rad(pitch)
+	var middle := tall * 0.5
+	var cell := cell_of(wide, tall, pitch, per)
+	var rows := {}
+	var count := 0
+	for action: Array in moves:
+		rows[action[0]] = [count, action[1]]
+		count += action[1]
+	var image: Image
+	if where != "":
+		image = final(where, item, cell, count)
+		if image == null:
+			image = await BakeFine.sheet(root, maker(where, item[2][0] if not item[2].is_empty() else null, float(item[4])), cell, middle, moves, pitch, per, true)
+	elif item[3] == FINE:
+		image = await _fine(item, cell, middle)
+	else:
+		image = await _sheet(item, cell, middle, count)
+	image.save_png("res://assets/dots/%s.png" % item[0])
+	print(item[0], " ", cell, " ", image.get_size(), " 새 인형" if where != "" else "")
+	return {"cell": cell, "middle": middle * cos(lean), "per": per, "rows": rows}
+
+
+static func maker(where: String, variant: Variant, size: float = 1.0) -> Callable:
+	return func(action: String, n: int, count: int) -> FineDoll:
+		var doll := FineModel.doll(where)
+		doll.start(variant, action, n, count)
+		doll.scale = Vector3.ONE * size
+		return doll
+
+
+## 손으로 다듬은 그림(final.png, 방패 없는 리샤는 final_bare.png)이 있으면 인형을 굽지 않고 그것을 쓴다
+static func final(where: String, item: Array, cell: Vector2i, count: int) -> Image:
+	var title := "final_bare.png" if String(item[0]).ends_with("_bare") else "final.png"
+	var path := ProjectSettings.globalize_path("res://").path_join("..").path_join(where).path_join(title).simplify_path()
+	if float(item[4]) != 1.0 or not FileAccess.file_exists(path):
+		return null
+	var image := Image.load_from_file(path)
+	image.convert(Image.FORMAT_RGBA8)
+	if image.get_size() != Vector2i(cell.x * 8, cell.y * count):
+		push_error("%s의 크기가 %s이어야 한다" % [title, Vector2i(cell.x * 8, cell.y * count)])
+		return null
+	return image
+
+
+static func cell_of(wide: float, tall: float, pitch: float, per: float) -> Vector2i:
+	var lean := deg_to_rad(pitch)
+	return Vector2i(ceili((wide * 2.0 * per + 4.0) / 4.0) * 4, ceili(((tall * cos(lean) + wide * 2.0 * sin(lean)) * per + 4.0) / 4.0) * 4)
+
+
 ## 최종 인형(fine_이름.gd)
 func _fine(item: Array, cell: Vector2i, middle: float) -> Image:
 	var make := func(action: String, n: int, count: int) -> FineDoll: return FineModel.doll(item[1]).start(item[2][0], action, n, count)
 	return await BakeFine.sheet(root, make, cell, middle, item[3], PITCH, PER_METER)
-
-
-func _even(meters: float) -> int:
-	return ceili((meters * PER_METER + 4.0) / 4.0) * 4
 
 
 func _sheet(item: Array, cell: Vector2i, middle: float, count: int) -> Image:

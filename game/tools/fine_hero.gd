@@ -13,6 +13,15 @@ const STAND := {
 	"skirt_fr": Vector3(0, 0.6, 0), "skirt_fl": Vector3(0, 0.6, 0), "skirt_br": Vector3(0, 0.6, 0), "skirt_bl": Vector3(0, 0.6, 0),
 	"hair": Vector3(0, 1.27, -0.14), "tail": Vector3(0, 0.6, -0.14),
 }
+## 4등신 뼈대(2026-12-28부터 만드는 모든 인물). tall이 참이면 이것을 쓴다
+const TALL := {
+	"hip": Vector3(0, 0.80, 0), "body": Vector3(0, 0.83, 0), "head": Vector3(0, 1.36, 0.01),
+	"arm_r": Vector3(-0.2, 1.26, 0), "fore_r": Vector3(-0.2, 1.02, 0), "hand_r": Vector3(-0.2, 0.78, 0),
+	"arm_l": Vector3(0.2, 1.26, 0), "fore_l": Vector3(0.2, 1.02, 0), "hand_l": Vector3(0.2, 0.78, 0), "shield": Vector3(0.28, 0.9, 0.06),
+	"leg_r": Vector3(-0.095, 0.80, 0), "shin_r": Vector3(-0.095, 0.41, 0), "leg_l": Vector3(0.095, 0.80, 0), "shin_l": Vector3(0.095, 0.41, 0),
+	"skirt_fr": Vector3(0, 0.85, 0), "skirt_fl": Vector3(0, 0.85, 0), "skirt_br": Vector3(0, 0.85, 0), "skirt_bl": Vector3(0, 0.85, 0),
+	"hair": Vector3(0, 1.56, -0.12), "tail": Vector3(0, 0.84, -0.12),
+}
 ## 동작마다의 자세. 각도는 [앞뒤(x), 돌리기(y), 벌리기(z)]. 앞으로 드는 것이 음수다
 const REST := {
 	"lift": 0.0, "body": Vector3(2, -8, 0), "head": Vector3(-17, 8, 0),
@@ -23,6 +32,8 @@ const REST := {
 }
 
 var pose: Dictionary = {}
+## 4등신인가. TallHero와 "ratio": 4를 적은 doll.json이 켠다
+var tall: bool = false
 
 
 ## 관절의 각도를 모두 0으로 세운다(export_fine.gd가 쓴다)
@@ -36,9 +47,23 @@ func start(variant: Variant, action: String, n: int, count: int) -> FineDoll:
 	if still:
 		for key: String in pose:
 			pose[key] = Vector3.ZERO if pose[key] is Vector3 else (false if pose[key] is bool else 0.0)
+	elif tall:
+		# 기본 동작은 38도 위에서 볼 때 얼굴이 보이게 고개를 든 자세다. 20도에서는 그만큼 덜 든다
+		pose["head"] += Vector3(11, 0, 0)
+		pose["lift"] = float(pose["lift"]) * 1.4
 	_skeleton()
 	_dress(variant)
 	return self
+
+
+## 모든 각도가 0일 때 관절의 자리
+func stand() -> Dictionary:
+	return TALL if tall else STAND
+
+
+## 부모 관절에서 잰 자리
+func _off(child: String, parent: String) -> Vector3:
+	return stand()[child] - stand()[parent]
 
 
 ## 이 인물이 가만히 서 있는 자세. 바꿀 관절만 적는다. 아래 frame()이 적지 않은 관절은 모두 이것을 따른다
@@ -59,31 +84,32 @@ func _dress(_variant: Variant) -> void:
 func _skeleton() -> void:
 	var flare: float = pose["flare"]
 	var wind: Vector3 = pose["wind"]
-	var hip := joint("hip", Vector3(0, 0.55 + float(pose["lift"]), 0) + pose["shift"])
+	var hip := joint("hip", stand()["hip"] + Vector3(0, float(pose["lift"]), 0) + pose["shift"])
 	hip.rotation_degrees = pose["tilt"] + Vector3(0, pose["body"].y * 0.4, 0)
-	var body := joint("body", Vector3(0, 0.02, 0), hip)
+	var body := joint("body", _off("body", "hip"), hip)
 	body.rotation_degrees = Vector3(pose["body"].x, pose["body"].y * 0.6, pose["body"].z)
 	for side: Array in [["r", -1.0], ["l", 1.0]]:
 		var way: float = side[1]
+		var end: String = side[0]
 		var step: float = pose["leg_" + side[0]].x
-		joint("leg_" + side[0], Vector3(0.1 * way, 0, 0), hip).rotation_degrees = pose["leg_" + side[0]]
-		joint("shin_" + side[0], Vector3(0, -0.27, 0), joints["leg_" + side[0]]).rotation_degrees.x = pose["shin_" + side[0]]
+		joint("leg_" + side[0], _off("leg_" + end, "hip"), hip).rotation_degrees = pose["leg_" + side[0]]
+		joint("shin_" + side[0], _off("shin_" + end, "leg_" + end), joints["leg_" + side[0]]).rotation_degrees.x = pose["shin_" + side[0]]
 		# 옷자락은 다리를 따라 들리고 flare만큼 퍼진다
 		for back in [false, true]:
-			var panel := joint("skirt_%s%s" % ["b" if back else "f", side[0]], Vector3(0, 0.05, 0), hip)
+			var panel := joint("skirt_%s%s" % ["b" if back else "f", side[0]], _off("skirt_fr", "hip"), hip)
 			panel.rotation_degrees.x = (maxf(step, 0.0) * 0.55 + flare) if back else minf(step, 0.0) * 0.6 + flare * 0.35
 			panel.rotation_degrees.z = flare * 0.25 * way
-		joint("arm_" + side[0], Vector3(0.215 * way, 0.35, 0), body).rotation_degrees = pose["arm_" + side[0]]
-		joint("fore_" + side[0], Vector3(0, -0.17, 0), joints["arm_" + side[0]]).rotation_degrees.x = pose["fore_" + side[0]]
-		joint("hand_" + side[0], Vector3(0, -0.2, 0), joints["fore_" + side[0]]).rotation_degrees = pose["wrist" if side[0] == "r" else "wrist_l"]
+		joint("arm_" + side[0], _off("arm_" + end, "body"), body).rotation_degrees = pose["arm_" + side[0]]
+		joint("fore_" + side[0], _off("fore_" + end, "arm_" + end), joints["arm_" + side[0]]).rotation_degrees.x = pose["fore_" + side[0]]
+		joint("hand_" + side[0], _off("hand_" + end, "fore_" + end), joints["fore_" + side[0]]).rotation_degrees = pose["wrist" if side[0] == "r" else "wrist_l"]
 	# 팔을 어떻게 굽혀도 방패는 서 있다: 바라보는 쪽만 정한다
-	var hold := joint("shield", Vector3(0.07, -0.1, 0.05), joints["fore_l"])
+	var hold := joint("shield", _off("shield", "fore_l"), joints["fore_l"])
 	var up := _world(joints["fore_l"]).basis.orthonormalized().inverse()
 	hold.basis = up * Basis.from_euler(Vector3(deg_to_rad(pose["shield"].x), deg_to_rad(pose["shield"].y), deg_to_rad(pose["shield"].z)))
-	var head := joint("head", Vector3(0, 0.45, 0.01), body)
+	var head := joint("head", _off("head", "body"), body)
 	head.rotation_degrees = pose["head"]
 	# 통째로 흔들리는 뒷머리와 꼬리: 몸이 기울어도 아래를 보고, 뒤에서 부는 만큼 들린다
-	for item: Array in [["hair", Vector3(0, 0.25, -0.15), head, 1.0], ["tail", Vector3(0, 0.05, -0.14), hip, 0.7]]:
+	for item: Array in [["hair", _off("hair", "head"), head, 1.0], ["tail", _off("tail", "hip"), hip, 0.7]]:
 		var swing := joint(item[0], item[1], item[2])
 		var lean := clampf(rad_to_deg(atan2(-wind.z, maxf(1.0 - wind.y, 0.25))), -30.0, 100.0) * float(item[3])
 		# 고개를 숙여도 등 속으로 들어가지 않는다
@@ -91,7 +117,9 @@ func _skeleton() -> void:
 
 
 ## 눈 두 개: 눈꺼풀, 어두운 눈동자, 눈동자의 색 번호. 자리는 head에서 잰다
-func eyes(lid: int, dark: int, iris: int, at: Vector3 = Vector3(0.098, 0.165, 0.205)) -> void:
+func eyes(lid: int, dark: int, iris: int, at: Vector3 = Vector3.INF) -> void:
+	if at == Vector3.INF:
+		at = Vector3(0.078, 0.15, 0.168) if tall else Vector3(0.098, 0.165, 0.205)
 	for side: float in [-1.0, 1.0]:
 		var eye := joint("eye%d" % int(side), Vector3(at.x * side, at.y, at.z), joints["head"])
 		eye.rotation_degrees = Vector3(0, 24 * side, 0)
@@ -207,10 +235,10 @@ func _world(node: Node3D) -> Transform3D:
 	return out
 
 
-static func _skull(yaw: float, down: float, r: float = 0.262) -> Vector3:
+static func _skull(yaw: float, down: float, r: float = 0.262, mid: float = 0.25) -> Vector3:
 	var a := deg_to_rad(yaw)
 	var b := deg_to_rad(down)
-	return Vector3(sin(a) * sin(b) * r, 0.25 + cos(b) * r, cos(a) * sin(b) * r - 0.02)
+	return Vector3(sin(a) * sin(b) * r, mid + cos(b) * r, cos(a) * sin(b) * r - 0.02)
 
 
 ## 머리에서 나와 늘어지는 한 다발. 아래와 바람 쪽으로 휘고, 몸을 뚫지 않게 밖으로 민다
@@ -244,7 +272,7 @@ func _strand(head: Node3D, from: Vector3, start: Vector3, length: float, radius:
 func _clear(p: Vector3, axis: Transform3D, room: float) -> Vector3:
 	p.y = maxf(p.y, 0.04)
 	var local := axis.affine_inverse() * p
-	if local.y > 0.42 or local.y < -0.6:
+	if local.y > 0.42 or local.y < (-0.8 if tall else -0.6):
 		return p
 	var r := lerpf(0.33, 0.17, clampf((local.y + 0.35) / 0.4, 0.0, 1.0)) if local.y < 0.05 else lerpf(0.17, 0.2, clampf(local.y / 0.3, 0.0, 1.0))
 	var flat := Vector2(local.x, local.z)
