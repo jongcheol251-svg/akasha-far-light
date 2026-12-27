@@ -5,7 +5,7 @@ func _palette() -> void:
 	var swatches := ["1a1636","f4f4fb","cdd3e6","949cbd","62647f","43435e","2c293f","ff931c","fff0de","efac99","ffb21e","ffd84a","fff3b0","ffd362","e39e29","95521e","763e42"]
 	for i in swatches.size():
 		colors[i+1] = Color.html(swatches[i])
-	tones = {"hair":[2,3,4],"snow":[2,2,3],"yellow":[12,12,8],"skin":[9,9,10],
+	tones = {"hair":[2,3,4],"snow":[2,2,3],"yellow":[12,12,14],"skin":[9,9,10],
 		"cloth":[5,6,7],"black":[6,7,7],"grey":[4,5,6],"trim":[2,3,4],
 		"orange":[8,8,8],"gold":[14,15,16],"glint":[13,14,15]}
 	deeper = {2:4,3:4,4:5,5:7,6:7,7:1,8:16,9:10,10:17,12:8,13:15,14:16,15:16,16:7}
@@ -58,8 +58,8 @@ func frame(action: String, n: int, count: int) -> Dictionary:
 			return [
 				_lunge({"body":Vector3(15,-27,0),"head":Vector3(-28,17,0),"lift":-.1,"arm_r":Vector3(-35,24,-16),"fore_r":-85},.75),
 				_lunge({"body":Vector3(8,24,0),"head":Vector3(-22,-21,0),"arm_r":Vector3(-92,-29,-11),"fore_r":-12,"wrist":Vector3(-41,0,0),"open_r":true,"wind":Vector3(0,.5,-1),"flare":13},.92),
-				{"arm_r":Vector3(-164,0,-35),"fore_r":-18,"open_r":true,"arm_l":Vector3(12,0,46),"fore_l":-26,"head":Vector3(-34,-18,0),"wind":Vector3(0,1.63,-.48),"flare":33,"lift":.04},
-				{"arm_r":Vector3(-187,0,-22),"fore_r":-13,"arm_l":Vector3(9,0,37),"fore_l":-44,"head":Vector3(-28,-11,0),"wind":Vector3(0,1.43,-.57),"flare":27}
+				{"body":Vector3(-4,0,8),"arm_r":Vector3(-168,0,-44),"fore_r":-4,"open_r":true,"arm_l":Vector3(12,0,46),"fore_l":-26,"head":Vector3(-26,-14,8),"wind":Vector3(0,1.12,-.6),"flare":33,"lift":.05},
+				{"body":Vector3(-5,0,10),"arm_r":Vector3(-176,0,-40),"fore_r":-3,"arm_l":Vector3(9,0,37),"fore_l":-44,"head":Vector3(-24,-10,10),"wind":Vector3(0,1.0,-.6),"flare":27,"lift":.04}
 			][n]
 	var base := super(action,n,count)
 	match action:
@@ -83,7 +83,10 @@ func _dress(_variant: Variant) -> void:
 			var a := Vector2(78,183) if back else Vector2(23,104)
 			var b := Vector2(76,181) if back else Vector2(26,105)
 			put(gore(a*s,b*s,Vector2(.202,.176),Vector2(.31,.247),.34),"cloth",panel)
-			if not back:
+			if back:
+				# 어두운 바닥에서 외투가 묻히지 않게 두른 밝은 단
+				put(gore(a*s,b*s,Vector2(.202,.176),Vector2(.31,.247),.34,Vector2(.89,1),.011),"trim",panel)
+			else:
 				var top := Vector2(.202,.176)
 				var low := Vector2(.31,.247)
 				put(gore(Vector2(33,59)*s,Vector2(33,96)*s,top,low,.34,Vector2(.61,.89),.013),"trim",panel)

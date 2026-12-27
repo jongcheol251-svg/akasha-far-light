@@ -1,5 +1,5 @@
 모두 통과
 색 17가지(외곽선 포함, 17까지)
-부위의 면 6924개
+부위의 면 7116개
 인형의 크기 가로 0.81 높이 1.64 앞뒤 0.96 m(첫 장면. 서 있는 키는 더듬이 머리를 빼고 1.45~1.65m가 알맞다)
 검사한 동작 idle, run, slash_a, slash_b, smash, guard, throw, dash, leap, burst, hurt, down

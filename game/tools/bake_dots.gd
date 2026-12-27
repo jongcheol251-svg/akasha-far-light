@@ -13,7 +13,7 @@ const FOE := [["idle", 1], ["run", 4], ["windup", 1], ["strike", 1]]
 ## 이름, 만드는 함수, 인자, 동작, 크기, 옆으로 뻗는 반지름, 키
 const LIST := [
 	["lisha", "fine_lisha", [true], FINE, 1.0, 1.65, 1.9], ["lisha_bare", "fine_lisha", [false], FINE, 1.0, 1.65, 1.9],
-	["hero_boden", "make_hero", ["boden"], HERO, 1.0, 1.2, 1.95], ["hero_sirius", "make_hero", ["sirius"], HERO, 1.0, 1.1, 1.9],
+	["hero_boden", "make_hero", ["boden"], HERO, 1.0, 1.2, 1.95], ["hero_sirius", "studio/modeling/out/sirius", [null], FINE, 1.0, 1.65, 1.9],
 	["hero_bryn", "make_hero", ["bryn"], HERO, 1.0, 1.7, 2.1], ["hero_baekha", "make_hero", ["baekha"], HERO, 1.0, 1.4, 2.1],
 	["hero_rubelia", "make_hero", ["rubelia"], HERO, 1.0, 1.4, 2.1], ["hero_louis", "make_hero", ["louis"], HERO, 1.0, 1.9, 2.0],
 	["hero_robin", "make_hero", ["robin"], HERO, 1.0, 1.2, 2.0], ["hero_florain", "make_hero", ["florain"], HERO, 1.0, 1.35, 2.0],

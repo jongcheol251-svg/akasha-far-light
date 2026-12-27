@@ -9,6 +9,7 @@
 | Windblown 화면 5장 | 참고 그림 | Motion Twin의 게임 화면, 사용자가 전달 | 없음. **게임에 넣거나 나눠 주지 않는다** | — | 아니요 | `studio/reference/windblown/` (2026-12-25 철회한 화풍. 원본만 보관) |
 | 드래곤 퀘스트 I & II HD-2D Remake 화면 3장 | 참고 그림 | © ARMOR PROJECT/BIRD STUDIO/SPIKE CHUNSOFT/SQUARE ENIX, 사용자가 전달 | 없음. **게임에 넣거나 나눠 주지 않는다** | — | 아니요 | `studio/reference/dq-hd2d/` (구도와 빛 참고용) |
 | 리샤의 도트 두 벌(`lisha.png`, `lisha_bare.png`) | 그림, 투명 PNG | 직접 제작(2026-12-27). Codex가 그린 설계도(B1)와 표정 그림을 보고 코드로 인형을 만들어 `game/tools/bake_dots.gd`로 변환. 설계도의 그림은 들어 있지 않다 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/tools/fine_lisha.gd` |
+| 시리우스의 도트(`hero_sirius.png`) | 그림, 투명 PNG | 직접 제작(2026-12-27). 다른 AI 에이전트가 설계도(B3)와 표정 그림을 보고 코드로 인형을 만들고 총책임자가 다듬어 `game/tools/bake_dots.gd`로 변환. 설계도의 그림은 들어 있지 않다 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `studio/modeling/out/sirius/doll.gd` |
 | 임시 도트 그림 (다섯 지역의 적과 보스, 상점과 이야기의 인물) | 그림, 투명 PNG | 직접 제작. 코드로 만든 도형 인형을 `game/tools/bake_dots.gd`로 변환 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/dots/`. 최종 도트로 바꿀 때까지 쓴다 |
 | 브린·로빈·플로레인의 표정 초상화 21장 (7장씩) | 그림, 1024×1024 투명 PNG | 사용자가 제작해 전달 | 사용자 제작물 | 아니요 | 확인 필요(NAI로 만들 예정이라고 했음) | `studio/art/portraits/{bryn,robin,florain}/`. 2026-12-25에 받았고 원본과 같은 파일임을 확인. 게임에는 같은 사본을 쓴다 |
 | 효과음 20개 | 소리, WAV | 직접 제작. `studio/tools/make-sounds.py`가 계산으로 만든다(외부 음원 없음) | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/sounds/`. 임시이며 사람이 들어 보지 않았다. 공격 예고음 3개는 예전 그대로 |
