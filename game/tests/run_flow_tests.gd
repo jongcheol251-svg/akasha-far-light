@@ -796,6 +796,20 @@ func _t_special() -> void:
 	ui.asked[-1]["on_pick"].call(0)
 	_check(run.state.credits == 150 and game.lisha.hp == 80.0 and stock[0]["sold"], "도시락: 50 크레딧, 체력 30%")
 	_check(not ui.asked[-1]["options"][0]["enabled"], "팔린 것은 다시 살 수 없음")
+	# 마지막 상점에만 나오는 비싼 두 물건도 실제로 산다
+	run._remove("shop")
+	run._add_merchant(Vector3(0, 0, 4), true)
+	stock = _props("shop")[0].data["stock"]
+	_check(stock[-1]["id"] == "antimatter" and stock[-2]["id"] == "floatstone", "마지막 상점의 비싼 물건 2개")
+	run.state.credits = 1100
+	for i in [stock.size() - 2, stock.size() - 1]:
+		var kind: String = stock[i]["id"]
+		var had: int = run.save.data["money"][kind]
+		_props("shop")[0].use()
+		ui.asked[-1]["on_pick"].call(i)
+		_check(run.save.data["money"][kind] == had + 1 and stock[i].get("sold", false), "%s을 사면 받고 품절이 됨" % stock[i]["name"])
+		run.save.data["money"][kind] = had
+	_check(run.state.credits == 0, "값은 한 번씩만 치름")
 	# 모든 판매 품목을 실제로 준다
 	for item: Dictionary in Shop.MERCHANT:
 		if run._sellable(item["give"]):

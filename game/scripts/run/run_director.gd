@@ -1462,7 +1462,7 @@ func _add_merchant(at: Vector3, last: bool) -> void:
 			item["name"] = Rewards.title(item["give"])
 		stock.append(item)
 	if last:
-		stock.append_array(Shop.MERCHANT.filter(func(item: Dictionary) -> bool: return item.get("last", false)))
+		stock.append_array(Shop.MERCHANT.filter(func(item: Dictionary) -> bool: return item.get("last", false)).duplicate(true))
 	var away := _keeper_away()
 	game.add_prop(at, {"label": _shop_name(), "sub": "주인은 지금 탐사 중" if away else "", "shape": "box" if away else "person", "color": Color(0.85, 0.85, 0.9), "data": {"role": "shop", "stock": stock, "away": away},
 		"action": _visit_sirius.bind(stock)})
