@@ -987,6 +987,7 @@ func _won_here() -> void:
 	_reward_feat()
 	hero.heal(state.mods.stat("room_heal", 0.0))
 	state.mods.encounter_done()
+	_note_blessings()
 	if chest.is_empty():
 		MetaRules.encounter(save, state)
 
@@ -1466,6 +1467,13 @@ func _add_merchant(at: Vector3, last: bool) -> void:
 	var away := _keeper_away()
 	game.add_prop(at, {"label": _shop_name(), "sub": "주인은 지금 탐사 중" if away else "", "shape": "box" if away else "person", "color": Color(0.85, 0.85, 0.9), "data": {"role": "shop", "stock": stock, "away": away},
 		"action": _visit_sirius.bind(stock)})
+
+
+## 저주가 끝나고 남은 축복은 고르는 유물이 아니므로 여기서 도감에 적는다
+func _note_blessings() -> void:
+	for entry in state.mods.of_source("relic"):
+		if not entry["data"].get("pickable", true) and not save.data["album"]["relics"].has(entry["id"]):
+			Album.take(save, entry["id"])
 
 
 func _sellable(reward: Dictionary) -> bool:

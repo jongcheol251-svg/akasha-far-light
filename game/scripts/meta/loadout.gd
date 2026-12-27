@@ -47,11 +47,20 @@ static func is_on(save: Save, id: String) -> bool:
 	return save.data["recorder_side"].get(line["row"], "A") == line["side"]
 
 
+## 이번 탐사에서 이미 놓은 물건인가
+static func left_behind(state: RunState, id: String) -> bool:
+	return state.used.has("left_" + id)
+
+
 ## 물건은 한 번에 하나. 휴식 구역에서 바꿀 때도 이것을 부른다
 static func put_keepsake(save: Save, state: RunState) -> void:
+	var id: String = save.data["keepsake"]
+	# 놓은 물건은 이번 탐사에서 다시 지닐 수 없다
+	for entry in state.mods.of_source("keepsake"):
+		if entry["id"] != id:
+			state.used["left_" + entry["id"]] = true
 	state.mods.detach_source("keepsake")
 	state.mods.detach_source("keepsake_bonus")
-	var id: String = save.data["keepsake"]
 	if not Keepsakes.ALL.has(id):
 		return
 	var level: int = save.data["keepsakes"].get(id, {}).get("level", 1)

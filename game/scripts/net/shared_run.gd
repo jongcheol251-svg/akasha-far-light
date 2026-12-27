@@ -146,7 +146,7 @@ func _obey(what: Array) -> void:
 			run.set_goal(what[2])
 		"keepsake":
 			run.as_seat(who, func() -> void:
-				if run.state.room["kind"] == "rest" and MetaRules.equip_keepsake(run.save, what[2]):
+				if run.state.room["kind"] == "rest" and not Loadout.left_behind(run.state, what[2]) and MetaRules.equip_keepsake(run.save, what[2]):
 					run.change_mods(func() -> void: Loadout.put_keepsake(run.save, run.state)))
 		"slack":
 			who.slack = clampi(what[2], 0, 8) * DELTA

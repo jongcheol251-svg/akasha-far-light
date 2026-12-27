@@ -328,6 +328,16 @@ func _m_keepsakes() -> void:
 	Loadout.put_keepsake(run.save, run.state)
 	_hurt(999.0)
 	_check(game.lisha.dead, "lucky_cog: 다시 지녀도 판마다 한 번")
+	# 탐사 도중 놓은 소지품은 그 탐사에서 다시 지닐 수 없다
+	await _keep("coin_pouch")
+	run.save.data["keepsakes"]["lucky_cog"] = {"battles": 0, "level": 1}
+	run.save.data["keepsake"] = "lucky_cog"
+	Loadout.put_keepsake(run.save, run.state)
+	_check(Loadout.left_behind(run.state, "coin_pouch") and not Loadout.left_behind(run.state, "lucky_cog"), "바꾸면 놓은 소지품만 막힘")
+	Loadout.put_keepsake(run.save, run.state)
+	_check(not Loadout.left_behind(run.state, "lucky_cog"), "그대로 지니면 막히지 않음")
+	var again := RunState.from_dict(run.state.to_dict())
+	_check(Loadout.left_behind(again, "coin_pouch"), "이어서 해도 막힘")
 
 	for id: String in Keepsakes.ALL:
 		var line: String = Keepsakes.ALL[id].get("line", "")

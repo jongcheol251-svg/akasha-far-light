@@ -7,7 +7,7 @@ func title_text() -> String:
 
 
 func note_text() -> String:
-	return "소지품은 하나만 지닐 수 있습니다. 지닌 채로 전투를 %d번 치르면 2등급, %d번 치르면 3등급이 됩니다." % Keepsakes.RANK_BATTLES
+	return "소지품은 하나만 지닐 수 있습니다. 지닌 채로 전투를 %d번 치르면 2등급, %d번 치르면 3등급이 됩니다.%s" % (Keepsakes.RANK_BATTLES + [" 바꾸면 놓은 소지품은 이번 탐사에서 다시 지닐 수 없습니다." if app.run != null else ""])
 
 
 func fill() -> void:
@@ -23,10 +23,16 @@ func fill() -> void:
 		var item: Dictionary = save.data["keepsakes"][id]
 		var level := int(item.get("level", 1))
 		row("%s  %d등급 (%s)  · %s" % [data["name"], level, MetaRules.rank_text(item), giver], Mods.describe(data, {"level": level}),
-			[["지니는 중" if held == id else "지니기", held != id, _take.bind(id)]], Chart.TITLE if held == id else Color.WHITE)
+			[["지니는 중" if held == id else "이번 탐사에서 놓음" if _gone(id) else "지니기", held != id and not _gone(id), _take.bind(id)]], Chart.TITLE if held == id else Color.WHITE)
+
+
+func _gone(id: String) -> bool:
+	return app.run != null and Loadout.left_behind(app.run.state, id)
 
 
 func _take(id: String) -> void:
+	if _gone(id):
+		return
 	if app.run != null and app.run.net != null:
 		app.run.net.order(["keepsake", id])
 		close()

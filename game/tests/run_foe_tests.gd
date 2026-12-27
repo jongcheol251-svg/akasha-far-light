@@ -102,7 +102,36 @@ func _t_purple() -> void:
 
 
 ## 빛의 근원: 두 번째 막대는 숨겨져 있다가 열리고, 도는 광선은 반 바퀴 넘게 돌며 다른 공격이 함께 나온다
+## 파도를 부르다 쓰러지면 솟던 물이 함께 사라진다
+func _t_tide() -> void:
+	await _lab()
+	var spec: Dictionary = {}
+	for one: Dictionary in Bosses.ALL["leviathan"]["attacks"]:
+		if one["type"] == "tide":
+			spec = one
+	var foe := Foe.new()
+	game.add_child(foe)
+	foe.setup(game, {"hp": 10.0, "radius": 0.9, "speed": 0.0, "attacks": [spec]})
+	game.enemies.append(foe)
+	foe.start_attack(foe.attacks[0])
+	for i in 10:
+		_step()
+	var walls := func() -> int: return game.get_children().filter(func(n: Node) -> bool: return n is RollingWall and not n.is_queued_for_deletion()).size()
+	_check(walls.call() == 1, "파도가 솟는 중")
+	var blow := Combat.Hit.new()
+	blow.target = foe
+	blow.amount = 999.0
+	blow.kind = "effect"
+	foe.receive(blow)
+	for i in 5:
+		_step()
+	await process_frame
+	await process_frame
+	_check(walls.call() == 0, "쓰러지면 파도도 사라짐")
+
+
 func _t_source() -> void:
+	await _t_tide()
 	await _lab()
 	var boss := game.spawn_enemy("light_source", Vector3(0, 0, -5)) as Boss
 	for spec in boss.data["attacks"]:

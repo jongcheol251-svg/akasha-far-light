@@ -266,6 +266,10 @@ func _t_mods() -> void:
 	mods.attach("relic", "far_edge", {"rarity": 1})
 	for i in 3:
 		mods.encounter_done()
+	run.save.data["album"]["relics"].erase("far_edge_bless")
+	run._note_blessings()
+	run._note_blessings()
+	_check(int(run.save.data["album"]["relics"].get("far_edge_bless", 0)) == 1, "저주 뒤의 축복이 도감에 한 번 적힘")
 	_check(mods.find("relic", "far_edge").is_empty() and mods.find("relic", "far_edge_bless").get("rarity") == 1, "저주 뒤 축복, 등급 유지")
 	# 모든 데이터의 효과, 조건, 상태가 실제로 있는지
 	for source: String in ModsScreen.GROUPS:
