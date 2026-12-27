@@ -734,6 +734,38 @@ func _solid_bubble(radius: float, tone: Color) -> void:
 					_dot(Vector3(x, y, z) * U, U, Color.WHITE if x < 0 and y > 0 and Vector2(x + wide * 0.4, y - wide * 0.4).length() < 1.1 else tone.lerp(Color.WHITE, 0.15 * z / wide))
 
 
+## 작은 고추. variety 1은 뒤집힌 모양
+func _solid_pepper(variety: int) -> void:
+	const U := 0.06
+	var red := Color(0.95, 0.2, 0.12)
+	for item: Array in [[0, 3, 2], [0, 2, 2], [0, 1, 2], [1, 0, 1], [1, -1, 1], [2, -2, 1], [3, -3, 0]]:
+		var side: int = item[0] * (1 if variety == 0 else -1)
+		for k in range(0, int(item[2]) + 1):
+			_dot(Vector3((side + k * 0.7) * U, item[1] * U, 0), U * 1.15, red.lightened(0.45) if k == 0 and item[1] > 0 else red.darkened(0.12 * k))
+			if item[2] == 2:
+				_dot(Vector3((side + k * 0.7) * U, item[1] * U, U), U, red.lightened(0.15))
+	for k in 3:
+		_dot(Vector3((0.5 + k * 0.3) * U, (4 + k) * U, 0), U, Color(0.35, 0.75, 0.25))
+
+
+## 꼬리를 끄는 작은 정령: 밝은 알맹이와 흐려지는 꼬리
+func _solid_wisp(tone: Color) -> void:
+	const U := 0.075
+	for item: Vector3 in [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(0, 0, 1), Vector3(1, 1, 1), Vector3(1, 0, 1), Vector3(0, 1, 1)]:
+		_dot(item * U, U * 1.15, tone.lerp(Color.WHITE, 0.6))
+	for item: Vector3 in [Vector3(-1, 0, 0), Vector3(2, 1, 0), Vector3(0, 2, 0), Vector3(1, -1, 0), Vector3(0, 1, 2)]:
+		_dot(item * U, U, tone)
+	for k in 3:
+		_dot(Vector3(0.4 - 0.35 * k, 2.8 + k * 0.9, 0) * U, U * (0.9 - 0.22 * k), tone.lerp(Color.WHITE, 0.25))
+
+
+func _solid_heart(tone: Color) -> void:
+	const U := 0.065
+	for item: Array in [[2, [-2, -1, 1, 2]], [1, [-3, -2, -1, 0, 1, 2, 3]], [0, [-3, -2, -1, 0, 1, 2, 3]], [-1, [-2, -1, 0, 1, 2]], [-2, [-1, 0, 1]], [-3, [0]]]:
+		for x: int in item[1]:
+			_dot(Vector3(x, item[0], 0) * U, U * 1.05, Color.WHITE if x == -2 and item[0] == 1 else (tone if item[0] > -1 else tone.darkened(0.12)))
+
+
 ## 몸에서 삐죽 나온 검은 가시. 끝이 핏빛이다. +Z로 뻗는다
 func _solid_thorn(long: int) -> void:
 	const U := 0.09

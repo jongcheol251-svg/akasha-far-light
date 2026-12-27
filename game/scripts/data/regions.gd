@@ -15,7 +15,7 @@ const ALL: Array[Dictionary] = [
 	{"id": "ohsone", "name": "오숀", "first": 12, "rooms": 11, "budget": 1.35, "elite": 0.3, "elite_from": 1,
 		"widths": [3, 4], "blue": 0.40, "first_empty": true, "color": Color(0.14, 0.25, 0.27), "sea": true,
 		"sizes": [Vector2(12, 9), Vector2(13, 9), Vector2(12, 10)], "cuts": [0.0, 3.0, 4.0], "terrain": {"pillars": [0, 3], "sets": [["flood"], ["flood", "water"], ["flood", "geyser"], ["water", "geyser"], ["flood"]], "boss": [["water"], ["water", "water"]]},
-		"tips": ["밀물은 물빛 빗금이 그어진 쪽으로 들어옵니다. 잠긴 곳에서는 모두 느려지지만, 젖은 적에게는 번개와 서리가 더 잘 듭니다.", "얕은 물은 걸어서 건널 수 있지만, 몸이 젖으면 느려집니다.", "물에 젖은 적은 번개와 서리에 약합니다.", "해일은 막을 수 없습니다. 기둥 뒤에 숨거나, 물마루가 닿는 순간 대쉬로 통과하세요.", "물뱀의 머리가 솟아 있는 동안에는 보스가 다치지 않습니다. 머리부터 노리세요."],
+		"tips": ["밀물은 물빛 빗금이 그어진 쪽으로 들어옵니다. 잠긴 곳에서는 모두 느려지지만, 젖은 적에게는 번개가 더 아프고 정령이 더 꼬입니다.", "얕은 물은 걸어서 건널 수 있지만, 몸이 젖으면 느려집니다.", "물에 젖은 적은 번개와 서리에 약합니다.", "해일은 막을 수 없습니다. 기둥 뒤에 숨거나, 물마루가 닿는 순간 대쉬로 통과하세요.", "물뱀의 머리가 솟아 있는 동안에는 보스가 다치지 않습니다. 머리부터 노리세요."],
 		"mids": ["crab", "seeker"], "bosses": [["leviathan"], ["serpent_mystic"]], "boss_shard": 100, "boss_part": 20, "boss_first": "floatstone"},
 	# 거대한 나무와 옛 엘프 왕국의 폐허가 덮은 행성. 제국의 벌목과 엘프의 저항 사이를 지난다(위키의 무툴루스 행성)
 	{"id": "mutulus", "name": "무툴루스", "first": 23, "rooms": 11, "budget": 1.62, "elite": 0.35, "elite_from": 1,

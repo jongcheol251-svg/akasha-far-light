@@ -127,15 +127,16 @@ func _bond(color: Color) -> void:
 	_put(rod(0.0, 0.11, 0.18, 4), paint(color, 2.0), Vector3(-0.17, 0.36, 0))
 
 
-## 반쪽만 웃는 가면
+## 가시 덩굴에 달린 포도송이
 func _mirage(color: Color) -> void:
-	_put(cube(0.56, 0.5, 0.12), paint(PALE), Vector3(0, 0.08, 0))
-	_put(cube(0.4, 0.18, 0.12), paint(PALE.darkened(0.08)), Vector3(0, -0.24, 0))
-	_put(cube(0.28, 0.52, 0.02), paint(color, 0.5), Vector3(0.14, 0.08, 0.07))
+	for item: Array in [[0.22, 3, 0.15], [0.02, 3, 0.13], [-0.18, 2, 0.09], [-0.36, 1, 0.0]]:
+		for i in int(item[1]) * 2 if item[1] > 1 else 1:
+			var a: float = TAU * i / maxf(item[1] * 2.0, 1.0) + float(item[0]) * 4.0
+			_put(ball(0.13), paint(color.lightened(0.25) if i % 3 == 0 else color.darkened(0.1 * (i % 2)), 0.5), Vector3(sin(a) * item[2] * 1.5, item[0], cos(a) * item[2] * 1.5))
+	_put(rod(0.03, 0.05, 0.26, 6), paint(Color(0.24, 0.16, 0.2)), Vector3(0, 0.44, 0), Vector3(0, 0, 14))
 	for side: float in [-1.0, 1.0]:
-		_put(cube(0.14, 0.07, 0.04), paint(Color(0.12, 0.05, 0.18)), Vector3(side * 0.14, 0.12, 0.09), Vector3(0, 0, side * 14))
-		_put(rod(0.0, 0.08, 0.34, 5), paint(BRASS), Vector3(side * 0.24, 0.46, 0), Vector3(0, 0, -side * 22))
-	_put(cube(0.2, 0.05, 0.04), paint(Color(0.6, 0.12, 0.25)), Vector3(0, -0.2, 0.08))
+		_put(rod(0.0, 0.05, 0.2, 5), paint(Color(0.16, 0.08, 0.2)), Vector3(side * 0.1, 0.5, 0), Vector3(0, 0, -side * 70))
+		_put(cube(0.26, 0.05, 0.2), paint(Color(0.35, 0.6, 0.35)), Vector3(side * 0.2, 0.36, 0.06), Vector3(20, side * 30, side * 18))
 
 
 ## 자물쇠를 채운 장부
@@ -162,25 +163,29 @@ func _edge(color: Color) -> void:
 	_put(ball(0.08), paint(BRASS), Vector3(0, -0.54, 0), Vector3.ZERO, blade)
 
 
-## 부글거리는 플라스크
+## 김이 오르는 솥
 func _venom(color: Color) -> void:
-	_put(ball(0.34), paint(color, 0.9), Vector3(0, -0.14, 0))
-	_put(rod(0.1, 0.13, 0.34), paint(color.lightened(0.45)), Vector3(0, 0.26, 0))
-	_put(rod(0.15, 0.15, 0.07), paint(BRASS), Vector3(0, 0.42, 0))
-	_put(rod(0.09, 0.08, 0.13), paint(Color(0.5, 0.32, 0.2)), Vector3(0, 0.51, 0))
-	for p: Vector3 in [Vector3(0.12, 0.02, 0.28), Vector3(-0.14, -0.1, 0.29), Vector3(0.02, -0.26, 0.29)]:
-		_put(ball(0.055), paint(color.lightened(0.6), 1.6), p)
+	_put(rod(0.4, 0.3, 0.4), paint(STEEL.lightened(0.1)), Vector3(0, -0.2, 0))
+	_put(hoop(0.45, 0.36), paint(BRASS), Vector3(0, 0.02, 0))
+	_put(rod(0.36, 0.36, 0.06), paint(color, 1.4), Vector3(0, 0.0, 0))
+	for side: float in [-1.0, 1.0]:
+		_put(hoop(0.13, 0.08), paint(BRASS), Vector3(side * 0.45, -0.1, 0), Vector3(90, 0, 0))
+	for item: Array in [[Vector3(-0.12, 0.22, 0.05), 0.1], [Vector3(0.1, 0.34, -0.03), 0.085], [Vector3(-0.03, 0.5, 0.02), 0.065]]:
+		_put(ball(item[1]), paint(Color(1.0, 0.95, 0.88), 0.9), item[0])
+	_put(rod(0.0, 0.07, 0.3, 6), paint(Color(0.95, 0.2, 0.12), 0.8), Vector3(0.18, 0.12, 0.16), Vector3(0, 0, 200))
+	_put(rod(0.03, 0.03, 0.08, 5), paint(Color(0.35, 0.75, 0.25)), Vector3(0.13, 0.28, 0.16), Vector3(0, 0, 20))
 
 
-## 얼음 결정
+## 고리를 도는 세 정령: 불, 바람, 물
 func _frost(color: Color) -> void:
-	for item: Array in [[0.0, 0.0, 0.15, 0.95], [26.0, 60.0, 0.1, 0.62], [-30.0, 20.0, 0.11, 0.66], [24.0, 200.0, 0.09, 0.56]]:
-		var arm := Node3D.new()
-		arm.position.y = -0.36
-		arm.rotation_degrees = Vector3(0, item[1], item[0])
-		_item.add_child(arm)
-		_put(rod(item[2], item[2] * 0.8, item[3] * 0.7, 6), paint(color.lightened(0.15), 0.7), Vector3(0, item[3] * 0.35, 0), Vector3.ZERO, arm)
-		_put(rod(0.0, item[2], item[3] * 0.3, 6), paint(PALE, 1.2), Vector3(0, item[3] * 0.85, 0), Vector3.ZERO, arm)
+	_put(hoop(0.46, 0.42), paint(color, 1.2), Vector3.ZERO, Vector3(20, 0, 12))
+	_put(rod(0.0, 0.12, 0.2, 6), paint(PALE, 1.4), Vector3(0, 0.1, 0))
+	_put(rod(0.12, 0.0, 0.2, 6), paint(PALE, 1.4), Vector3(0, -0.1, 0))
+	for i in 3:
+		var a := TAU * i / 3.0
+		var spot := Vector3(sin(a) * 0.42, 0.12 * cos(a), cos(a) * 0.42)
+		_put(ball(0.15), paint(StatusLook.SPIRITS[i], 1.5), spot)
+		_put(rod(0.0, 0.11, 0.24, 6), paint(StatusLook.SPIRITS[i].lightened(0.3), 1.2), spot + Vector3(0, 0.19, 0))
 
 
 ## 날개 달린 발찌

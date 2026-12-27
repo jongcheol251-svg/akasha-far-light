@@ -237,6 +237,19 @@ func focus_first() -> void:
 			return
 
 
+## 이동 키(WASD)로도 고른 칸을 옮긴다. 방향키는 엔진이 옮겨 준다
+func walk(event: InputEvent) -> bool:
+	for item: Array in [[&"move_up", SIDE_TOP], [&"move_down", SIDE_BOTTOM], [&"move_left", SIDE_LEFT], [&"move_right", SIDE_RIGHT]]:
+		if event is InputEventKey and event.is_action_pressed(item[0], true) and not event.is_action_pressed(&"ui_up", true) and not event.is_action_pressed(&"ui_down", true):
+			var from := get_viewport().gui_get_focus_owner()
+			var to: Control = from.find_valid_focus_neighbor(item[1]) if from != null else null
+			get_viewport().set_input_as_handled()
+			if to != null:
+				to.grab_focus()
+			return true
+	return false
+
+
 func close() -> void:
 	screens.close()
 	if on_close.is_valid():

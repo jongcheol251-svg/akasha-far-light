@@ -141,7 +141,7 @@ func refresh(delta: float, camera: Camera3D) -> void:
 		_mat.set_shader_parameter("flash", Color(actor.flash_color, 0.75) if flashing else Color(0, 0, 0, 0))
 	global_basis = camera.global_basis * Basis.from_scale(body.scale)
 	global_position = actor.global_position + Vector3(0, body.position.y, 0) + camera.global_basis.y * _middle * body.scale.y
-	# 취한 적은 그림이 비틀거린다
+	# 매운맛을 본 적은 그림이 비틀거린다
 	if actor is Enemy and actor.statuses.has("hangover") and (actor as Enemy).stun <= 0.0:
 		global_basis *= Basis(Vector3.BACK, Status.sway(actor) * 1.3)
 	elif actor is Enemy and (actor as Enemy).stun > 0.0 and actor.statuses.has("hangover") and (actor as Enemy).frozen <= 0.0:

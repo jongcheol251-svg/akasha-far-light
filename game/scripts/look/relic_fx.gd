@@ -1,9 +1,11 @@
 class_name RelicFx
 extends RefCounted
 ## 유물 효과의 겉모습. 유물을 준 사람마다 다르다. 규칙은 건드리지 않는다.
-## 루이 번개 / 루벨리아 파도 / 리샤 방패 / 플로레인 아지랑이와 꽃잎 / 시리우스 금화와 주먹 / 백하 검 / 브린 검은 가시와 독주 / 로빈 얼음 / 보든 바람 / 먼 빛 별
+## 루이 번개 / 루벨리아 파도 / 리샤 방패 / 브린 검은 가시덤불과 꽃잎 / 시리우스 금화와 주먹 / 백하 검 / 플로레인 튀는 양념과 김 / 로빈 세 빛깔의 정령(불, 바람, 물) / 보든 바람 / 먼 빛 별
 
 const INK := Color(0.1, 0.07, 0.13)
+## 플로레인의 솥에서 오르는 김
+const STEAM := Color(1.0, 0.93, 0.85)
 ## 시리우스의 주먹 갑옷. 적의 예고(빨강, 보라)와 헷갈리지 않게 금빛으로 그린다
 const FIST := Color(1.0, 0.72, 0.26)
 const GOLD := Color(1.0, 0.8, 0.28)
@@ -35,24 +37,31 @@ static func area(fb: Feedback, line: String, at: Vector3, radius: float, facing:
 		"bond":
 			fb.voxel("bulwark", [wide, span], color, at, turn, 0.7 if big else 0.5)
 		"mirage":
-			fb.voxel("shimmer", [wide, span], color, at, turn, 1.0 if big else 0.7)
-			fb.voxel("petals", [wide], Color(1.0, 0.82, 0.86), at, turn, 0.8)
+			fb.voxel("thorns", [minf(wide, 6.0)], INK, at, turn, 0.75)
+			fb.voxel("petals", [wide], color.lightened(0.25), at, turn, 1.0 if big else 0.8)
 		"debt":
 			fb.voxel("coins", [wide, span], GOLD, at, turn, 0.7)
 			fb.voxel("fists", [minf(wide, 3.0)], FIST, at + facing * (radius * 0.4 if angle < 360.0 else 0.0), turn, 0.5)
 		"edge":
 			fb.voxel("blades", [wide, span], color, at, turn, 0.5)
 		"venom":
-			fb.voxel("thorns", [minf(wide, 6.0)], INK, at, turn, 0.75)
 			fb.voxel("splash", [wide], color, at, turn, 0.8 if big else 0.55)
+			fb.voxel("puff", [minf(wide * 0.7, 3.0)], STEAM, at + Vector3(0, 0.3, 0), turn, 0.7)
 		"frost":
-			fb.voxel("crystal", [wide, span], color, at, turn, 0.75)
+			_spirits(fb, at, wide, turn, big)
 		"swift":
 			fb.voxel("swirl", [wide, 1.4], color, at, turn, 0.45)
 		_:
 			fb.voxel("stars", [wide], color, at, turn, 0.8)
 	if radius >= 2.0:
 		fb.flare(at, color, radius, 3.4 if big else 2.0)
+
+
+## 세 정령이 함께 지나간 자리: 실프의 바람이 돌고, 운디네의 물이 튀고, 샐러맨더의 불티가 터진다
+static func _spirits(fb: Feedback, at: Vector3, wide: float, turn: float, big: bool) -> void:
+	fb.voxel("swirl", [wide, 1.2], StatusLook.SPIRITS[1], at, turn, 0.6)
+	fb.voxel("splash", [snappedf(wide * 0.75, 0.2)], StatusLook.SPIRITS[2], at, turn, 0.8 if big else 0.55)
+	fb.voxel("burst_ring", [snappedf(maxf(wide * 0.6, 0.6), 0.2)], StatusLook.SPIRITS[0], at + Vector3(0, 0.7, 0), 0.0, 0.4)
 
 
 static func _storm(fb: Feedback, at: Vector3, radius: float, facing: Vector3, angle: float, color: Color, big: bool) -> void:
@@ -116,13 +125,18 @@ static func pulse(fb: Feedback, line: String, kind: String, at: Vector3, radius:
 				fb.voxel("fists", [wide], FIST, at, fb.spin(), 0.5)
 				fb.voxel("coins", [wide, 360.0], GOLD, at, fb.spin(), 0.6)
 		"frost", "orb":
-			fb.voxel("blizzard", [wide], Color(0.82, 0.95, 1.0), at, fb.spin(), 0.75)
+			if line == "venom":
+				# 화덕에서 튀는 불티
+				fb.voxel("splash", [wide], color, at, fb.spin(), 0.6)
+			else:
+				fb.voxel("blizzard", [wide], StatusLook.SPIRITS[2].lightened(0.35), at, fb.spin(), 0.75)
+				fb.voxel("swirl", [wide, 1.4], StatusLook.SPIRITS[1], at, fb.spin(), 0.6)
 			if kind == "orb":
-				fb.voxel("crystal", [wide, 360.0], color, at, fb.spin(), 0.6)
+				fb.voxel("splash", [wide], StatusLook.SPIRITS[2], at, fb.spin(), 0.6)
 		"storm":
 			for i in 3:
 				fb.fall(at + facing.rotated(Vector3.UP, TAU * i / 3.0 + fb.spin()) * radius * 0.6, color)
 			fb.voxel("puff", [wide], Color(0.45, 0.42, 0.6), at + Vector3(0, 1.8, 0), 0.0, 0.9)
 		"mist":
-			fb.voxel("shimmer", [wide, 360.0], color, at, fb.spin(), 0.9)
-			fb.voxel("puff", [wide], color, at, 0.0, 0.8)
+			fb.voxel("shimmer", [wide, 360.0], STEAM, at, fb.spin(), 0.9)
+			fb.voxel("puff", [wide], STEAM.lerp(color, 0.25), at, 0.0, 0.8)

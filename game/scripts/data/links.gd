@@ -1,0 +1,208 @@
+class_name Links
+extends RefCounted
+## 공명과 각성.
+## 공명: 두 사람의 유물이 하나씩 갖춰지면(needs의 두 묶음마다 하나 이상) 저절로 켜지는 이름 붙은 조합. 고르는 유물이 아니다
+## 각성: 한 사람의 유물을 COUNT개(보든은 COUNT_SWIFT개) 모으면 그 사람의 힘이 몸을 두르고, 규칙 하나가 바뀐다
+## 붙이고 떼는 일은 Mods._settle이 유물이 바뀔 때마다 한다. 효과의 형식은 relics.gd와 같다(game/README.md)
+## tie: 두 사람이 어떻게 이어지는지 한 줄(도감). 근거는 studio/design/resonance.md
+
+const COUNT := 6
+const COUNT_SWIFT := 5
+
+const RESONANCE := {
+	# ── 리샤 ──
+	"tide_bond": {"line": "tide", "line2": "bond", "name": "함께 맞는 파도", "needs": [["tide_magic", "tide_boil", "tide_call"], ["bond_magic", "bond_thorns", "bond_skin"]],
+		"tie": "같은 기억을 나눈 두 사람은 파도 앞에서도 나란히 섭니다.",
+		"desc": "공격을 막아 내면 지원 게이지가 {d}칸 차고, 2초 동안 받는 피해가 15% 줄어듭니다.",
+		"show": {"d": 0.12},
+		"on": [{"event": "guard", "cooldown": 1.0, "do": "gauge", "amount": "d"}, {"event": "guard", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "damage_taken", "add": -0.15}]}}]},
+	"storm_bond": {"line": "storm", "line2": "bond", "name": "둘이서 모는 로봇", "needs": [["storm_attack", "storm_cloud", "storm_swell"], ["bond_attack", "bond_bearing", "bond_q"]],
+		"tie": "센티넬 유니온의 로봇을 함께 몰던 두 사람. 한 사람이 달리면 한 사람은 겨눕니다.",
+		"desc": "지원을 부르면 8초 동안 기본 공격이 {d} 빨라지고, 모든 피해가 {d} 늘어납니다.",
+		"show": {"d": {"base": 0.15, "percent": true}},
+		"on": [{"event": "call", "do": "grant", "data": {"time": 8.0, "stats": [{"stat": "attack_speed", "add": "d"}, {"stat": "damage", "add": "d"}]}}]},
+	"bond_mirage": {"line": "bond", "line2": "mirage", "name": "값을 묻지 않는 손", "needs": [["bond_attack", "bond_deathless", "bond_laststand"], ["mirage_attack", "mirage_life", "mirage_surrender"]],
+		"tie": "리샤는 대가를 묻지 않고 손을 내밀고, 브린은 아직도 그 계산을 이해하지 못합니다.",
+		"desc": "약화된 적을 쓰러뜨리면 체력을 {d} 회복합니다. 1초에 한 번만 회복합니다.",
+		"show": {"d": 0.9},
+		"on": [{"event": "kill", "when": {"status": "weak"}, "cooldown": 1.0, "do": "heal", "amount": "d"}]},
+	"bond_venom": {"line": "bond", "line2": "venom", "name": "건네는 도시락", "needs": [["bond_dash", "bond_bearing", "bond_laststand"], ["venom_vintage", "venom_party", "venom_outlook"]],
+		"tie": "늘 남부터 챙기는 리샤에게, 플로레인은 말없이 도시락을 하나 더 쌉니다.",
+		"desc": "새 구역에 들어설 때 보호막 {d}을(를) 얻습니다.",
+		"show": {"d": 9},
+		"on": [{"event": "room_start", "do": "shield", "amount": "d"}]},
+	# ── 루이 ──
+	"storm_edge": {"line": "storm", "line2": "edge", "name": "소드캐리어 시운전", "needs": [["storm_q", "storm_bounce", "storm_double"], ["edge_support", "edge_exit", "edge_call"]],
+		"tie": "검집의 구조를 묻는 루이와, 기꺼이 뚜껑을 열어 보이는 백하.",
+		"desc": "치명타를 낸 적에게 번개가 떨어져 {d}의 피해를 줍니다. 0.5초에 한 번만 떨어집니다.",
+		"show": {"d": {"base": 22, "flat": true}},
+		"on": [{"event": "crit", "cooldown": 0.5, "do": "area", "at": "target", "radius": 1.4, "hit": "d", "tag": "lightning"}]},
+	"storm_tide": {"line": "storm", "line2": "tide", "name": "먹구름과 밀물", "needs": [["storm_dash", "storm_call", "storm_voltage"], ["tide_attack", "tide_dash", "tide_surge"]],
+		"tie": "루벨리아가 물을 부르면 루이가 하늘을 켭니다. 비가 온 자리에는 전기가 잘 흐릅니다.",
+		"desc": "밀쳐 낸 적이 {d}초 동안 흠뻑 젖습니다. 젖은 적은 번개에 더 크게 다치고, 정령도 더 꼬입니다.",
+		"show": {"d": 5},
+		"stats": [{"stat": "wet_time", "flat": 3.0}],
+		"on": [{"event": "shove", "do": "status", "status": "wet"}]},
+	"storm_frost": {"line": "storm", "line2": "frost", "name": "볼트와 실프의 산책", "needs": [["storm_attack", "storm_static", "storm_reflex"], ["frost_attack", "frost_dash", "frost_q"]],
+		"tie": "로빈의 실프가 요즘 볼트의 날개에 앉아 다닙니다. 둘 다 싫지 않은 눈치입니다.",
+		"desc": "번개에 맞은 적에게 정령이 {d}번 꼬입니다.",
+		"show": {"d": 1},
+		"on": [{"event": "effect_hit", "when": {"tag": "lightning"}, "do": "status", "status": "chill", "stacks": "d"}]},
+	# ── 루벨리아 ──
+	"tide_frost": {"line": "tide", "line2": "frost", "name": "물가에 모인 정령들", "needs": [["tide_magic", "tide_q", "tide_rip"], ["frost_magic", "frost_soul", "frost_touch"]],
+		"tie": "루벨리아의 정령과 로빈의 정령이 같은 물가에서 놉니다. 부르는 말투만 서로 다릅니다.",
+		"desc": "정령이 가득 꼬여 붙들린 적에게서 물결이 터져 {d}의 피해를 주고 주변의 적을 밀쳐 냅니다.",
+		"show": {"d": {"base": 90, "flat": true}},
+		"on": [{"event": "peak", "when": {"applied": "chill"}, "do": "area", "at": "target", "radius": 3.2, "hit": "d", "push": 1.0}]},
+	"tide_venom": {"line": "tide", "line2": "venom", "name": "바다를 건너온 손님", "needs": [["tide_bounty", "tide_treasure", "tide_surge"], ["venom_call", "venom_drink", "venom_influence"]],
+		"tie": "먼 바다의 재료가 들어오는 날이면 플로레인은 투덜대면서도 상을 하나 더 차립니다.",
+		"desc": "전투를 마칠 때마다 크레딧을 {d} 얻고, 체력을 {h} 회복합니다.",
+		"show": {"d": 5, "h": 2},
+		"on": [{"event": "room_end", "do": "reward", "credits": "d"}, {"event": "room_end", "do": "heal", "amount": "h"}]},
+	"tide_debt": {"line": "tide", "line2": "debt", "name": "파도에 실린 청구서", "needs": [["tide_pound", "tide_shoals", "tide_call"], ["debt_q", "debt_vengeance", "debt_looming"]],
+		"tie": "파도는 어디든 닿고, 시리우스의 청구서도 그렇습니다.",
+		"desc": "채무가 터질 때 적을 밀쳐 내며 {d}의 피해를 더 줍니다.",
+		"show": {"d": {"base": 14, "flat": true}},
+		"on": [{"event": "burst", "when": {"applied": "debt"}, "cooldown": 0.15, "do": "shove", "push": 1.0, "hit": "d"}]},
+	# ── 시리우스 ──
+	"debt_frost": {"line": "debt", "line2": "frost", "name": "가장 짧은 회의", "needs": [["debt_attack", "debt_dash", "debt_urge"], ["frost_q", "frost_crop", "frost_ravenous"]],
+		"tie": "시리우스와 로빈의 회의는 세 마디면 끝납니다. 표적, 순서, 이상.",
+		"desc": "정령이 셋 넘게 꼬인 적에게 주는 피해가 {d} 늘어납니다.",
+		"show": {"d": {"base": 0.12, "percent": true}},
+		"stats": [{"stat": "damage", "add": "d", "when": {"status_stacks": ["chill", 3]}}, {"stat": "effect_damage", "add": "d", "when": {"status_stacks": ["chill", 3]}}]},
+	"debt_mirage": {"line": "debt", "line2": "mirage", "name": "두 장의 계약서", "needs": [["debt_magic", "debt_misfortune", "debt_looming"], ["mirage_call", "mirage_empty", "mirage_resolve"]],
+		"tie": "끝나는 빚을 파는 사람과 끝나지 않는 빚을 권하는 사람. 문구 하나로 한나절을 겨룹니다.",
+		"desc": "약화된 적의 채무가 터지면 주변의 적에게도 {d}의 피해를 줍니다.",
+		"show": {"d": {"base": 30, "flat": true}},
+		"on": [{"event": "burst", "when": {"applied": "debt", "status": "weak"}, "cooldown": 0.2, "do": "area", "at": "target", "radius": 2.8, "hit": "d"}]},
+	"debt_edge": {"line": "debt", "line2": "edge", "name": "맨손과 칼끝", "needs": [["debt_attack", "debt_metal", "debt_rage"], ["edge_attack", "edge_hide", "edge_cleankill"]],
+		"tie": "한 사람은 주먹을 쥐고 한 사람은 칼을 쥡니다. 서로의 손을 신기하게 봅니다.",
+		"desc": "채무가 있는 적에게 치명타를 낼 확률이 {d} 늘어납니다.",
+		"show": {"d": {"base": 0.08, "percent": true}},
+		"stats": [{"stat": "crit", "flat": "d", "when": {"status": "debt"}}]},
+	# ── 백하 ──
+	"mirage_edge": {"line": "mirage", "line2": "edge", "name": "꽃을 베는 검", "needs": [["mirage_q", "mirage_despair", "mirage_lament"], ["edge_dash", "edge_mark", "edge_flawless"]],
+		"tie": "백하가 베고 지나간 화원에서는 이튿날 꽃이 두 배로 핍니다. 브린은 굳이 말리지 않습니다.",
+		"desc": "약화된 적에게 치명타를 내면 꽃잎이 터져 주변에 {d}의 피해를 주고 약화시킵니다. 0.8초에 한 번만 터집니다.",
+		"show": {"d": {"base": 36, "flat": true}},
+		"on": [{"event": "crit", "when": {"status": "weak"}, "cooldown": 0.8, "do": "area", "at": "target", "radius": 2.8, "hit": "d", "status": "weak"}]},
+	"edge_frost": {"line": "edge", "line2": "frost", "name": "바람을 타는 검", "needs": [["edge_call", "edge_dash", "edge_exit"], ["frost_dash", "frost_glare", "frost_killing"]],
+		"tie": "검이 바람을 타면 더 멀리 납니다. 실프는 이 놀이를 아주 좋아합니다.",
+		"desc": "대쉬를 마치면 검 한 자루가 가까운 적에게 날아가 {d}의 피해를 줍니다. 1초에 한 번만 날아갑니다.",
+		"show": {"d": {"base": 36, "flat": true}},
+		"on": [{"event": "dash_end", "cooldown": 1.0, "do": "arrows", "count": 1, "hit": "d", "crit": 0.25}]},
+	# ── 로빈, 브린, 플로레인 ──
+	"venom_frost": {"line": "venom", "line2": "frost", "name": "티격태격 모닥불", "needs": [["venom_attack", "venom_magic", "venom_tolerance"], ["frost_burst", "frost_touch", "frost_arctic"]],
+		"tie": "활 솜씨는 인정하고 식사는 다툽니다. 모닥불은 샐러맨더가 지킵니다.",
+		"desc": "매운맛이 다섯 번 쌓인 적의 주변에 정령이 {d}번 꼬입니다.",
+		"show": {"d": 3},
+		"on": [{"event": "peak", "when": {"applied": "hangover"}, "do": "area", "at": "target", "radius": 3.4, "hit": 24, "status": "chill", "stacks": "d", "look": "frost"}]},
+	"mirage_venom": {"line": "mirage", "line2": "venom", "name": "화원에서 온 식재료", "needs": [["mirage_dash", "mirage_league", "mirage_life"], ["venom_dash", "venom_q", "venom_peer"]],
+		"tie": "브린은 열매를 권하고 플로레인은 값부터 묻습니다. 맛만큼은 둘 다 토를 달지 않습니다.",
+		"desc": "적을 약화시키면 매운맛도 함께 먹입니다. 0.5초마다 {d}의 피해를 줍니다.",
+		"show": {"d": {"base": 5, "flat": true}},
+		"on": [{"event": "status", "when": {"applied": "weak"}, "do": "status", "status": "hangover", "power": "d"}]},
+	# ── 보든 ──
+	"swift_edge": {"line": "swift", "line2": "edge", "name": "미소라는 단서", "needs": [["swift_guard", "swift_evasion", "swift_strike"], ["edge_magic", "edge_pressure", "edge_instinct", "edge_flawless"]],
+		"tie": "보든은 백하의 미소를 단서로 삼고, 백하는 그것을 즐깁니다. 추측이 가끔 맞아서 더 그렇습니다.",
+		"desc": "공격을 피하거나 막아 내면 3초 동안 치명타 확률이 {d} 늘어납니다.",
+		"show": {"d": {"base": 0.12, "percent": true}},
+		"on": [{"event": "evade", "do": "grant", "data": {"time": 3.0, "stats": [{"stat": "crit", "flat": "d"}]}}, {"event": "guard", "do": "grant", "data": {"time": 3.0, "stats": [{"stat": "crit", "flat": "d"}]}}]},
+	"swift_debt": {"line": "swift", "line2": "debt", "name": "구독자 전용 론", "needs": [["swift_hustle", "swift_haste", "swift_favor"], ["debt_harvest", "debt_rage", "debt_frenzy"]],
+		"tie": "투자 상담으로 시작해 론 권유로 끝나는 방송. 조회 수만은 잘 나옵니다.",
+		"desc": "적을 쓰러뜨리면 {c}의 확률로 크레딧을 {d} 얻고, 3초 동안 이동 속도가 15% 빨라집니다.",
+		"show": {"c": {"base": 0.15, "percent": true}, "d": 2},
+		"on": [{"event": "kill", "chance": "c", "do": "reward", "credits": "d"}, {"event": "kill", "do": "grant", "data": {"time": 3.0, "stats": [{"stat": "move_speed", "add": 0.15}]}}]},
+	"swift_storm": {"line": "swift", "line2": "storm", "name": "장비 협찬", "needs": [["swift_favor", "swift_wind", "swift_throw"], ["storm_cloud", "storm_swell", "storm_reflex"]],
+		"tie": "방송 장비를 고쳐 준 사람은 루이, 그 회차의 제목은 '천재 공학자의 비밀'이었습니다.",
+		"desc": "지원을 부르면 쓴 게이지가 {d}칸 되돌아옵니다.",
+		"show": {"d": 0.35},
+		"on": [{"event": "call", "do": "gauge", "amount": "d"}]},
+	"swift_bond": {"line": "swift", "line2": "bond", "name": "끝까지 남는 카메라", "needs": [["swift_sprint", "swift_rally", "swift_reflex"], ["bond_deathless", "bond_footing", "bond_dash", "bond_flash"]],
+		"tie": "리샤가 물러서지 않는 자리에서는 보든도 카메라를 끄지 않습니다.",
+		"desc": "체력이 절반보다 낮으면 이동 속도가 {d} 빨라지고, 받는 피해가 {d} 줄어듭니다.",
+		"show": {"d": {"base": 0.12, "percent": true}},
+		"stats": [{"stat": "move_speed", "add": "d", "when": {"hp_below": 0.5}}, {"stat": "damage_taken", "add": -0.12, "when": {"hp_below": 0.5}}]},
+}
+
+const AWAKEN := {
+	"storm": {"line": "storm", "name": "멈추지 않는 전류", "desc": "번개에 맞은 적이 반드시 감전되고, 감전이 터질 때마다 가까운 적 {n}명에게 번개가 옮겨 가 {d}의 피해를 줍니다.",
+		"show": {"d": {"base": 40, "flat": true}, "n": 2},
+		"on": [{"event": "effect_hit", "when": {"tag": "lightning"}, "do": "status", "status": "jolt", "power": "d"}, {"event": "jolted", "do": "chain", "damage": "d", "jumps": "n"}]},
+	"tide": {"line": "tide", "name": "바다가 따르는 사람", "desc": "밀쳐 낸 적이 물결이 되어 주변의 적까지 밀쳐 내고 {d}의 피해를 줍니다. 0.6초에 한 번만 일어납니다.",
+		"show": {"d": {"base": 45, "flat": true}},
+		"on": [{"event": "shove", "cooldown": 0.6, "do": "area", "at": "target", "radius": 3.0, "hit": "d", "push": 1.4}]},
+	"bond": {"line": "bond", "name": "놓지 않는 손", "desc": "공격을 막거나 탄환을 튕겨 내면 보호막을 {d} 얻고, 0.8초 동안 다치지 않습니다. 4초에 한 번만 일어납니다.",
+		"show": {"d": 6},
+		"on": [{"event": "guard", "cooldown": 4.0, "do": "shield", "amount": "d", "time": 0.8}, {"event": "deflect", "cooldown": 4.0, "do": "shield", "amount": "d", "time": 0.8}]},
+	"mirage": {"line": "mirage", "name": "가시화원의 주인", "desc": "약화된 적이 쓰러지면 주변의 적이 {d}초 동안 매혹됩니다. 보스에게는 통하지 않는 대신, 약화된 보스에게 주는 피해가 15% 늘어납니다.",
+		"show": {"d": 1.2},
+		"stats": [{"stat": "damage", "add": 0.15, "when": {"boss": true, "status": "weak"}}, {"stat": "effect_damage", "add": 0.15, "when": {"boss": true, "status": "weak"}}],
+		"on": [{"event": "kill", "when": {"status": "weak"}, "cooldown": 1.5, "do": "stun", "time": "d", "radius": 4.0, "at": "target"}]},
+	"debt": {"line": "debt", "name": "거두는 자", "desc": "채무가 터지면 그 피해의 {d}만큼이 가까운 적 2명에게 새 채무로 옮겨 갑니다.",
+		"show": {"d": {"base": 0.4, "percent": true}},
+		"on": [{"event": "burst", "when": {"applied": "debt"}, "do": "pass_on", "ratio": "d", "count": 2}]},
+	"edge": {"line": "edge", "name": "뽑아 든 청명", "desc": "치명타를 낼 때마다 검 한 자루가 뒤따라 {d}의 피해를 줍니다. 0.4초에 한 번만 날아갑니다.",
+		"show": {"d": {"base": 45, "flat": true}},
+		"on": [{"event": "crit", "cooldown": 0.4, "do": "arrows", "count": 1, "hit": "d", "crit": 0.25}]},
+	"venom": {"line": "venom", "name": "숲의 맛을 잇는 사람", "desc": "매운맛이 다섯 번 쌓인 적에게서 매운맛이 주변으로 {n}번 번지고, 체력을 {h} 회복합니다.",
+		"show": {"n": 3, "h": 1.0},
+		"on": [{"event": "peak", "when": {"applied": "hangover"}, "do": "area", "at": "target", "radius": 4.0, "hit": 20, "status": "hangover", "power": 12, "stacks": "n"}, {"event": "peak", "when": {"applied": "hangover"}, "cooldown": 1.0, "do": "heal", "amount": "h"}]},
+	"frost": {"line": "frost", "name": "세 정령의 벗", "desc": "정령이 여섯만 꼬여도 적이 붙들리고, 그때마다 주변에 {d}의 피해를 줍니다. 붙들리지 않는 보스에게도 피해는 들어갑니다.",
+		"show": {"d": {"base": 90, "flat": true}},
+		"stats": [{"stat": "chill_peak", "flat": -4.0}],
+		"on": [{"event": "peak", "when": {"applied": "chill"}, "do": "area", "at": "target", "radius": 2.6, "hit": "d"}]},
+	"swift": {"line": "swift", "name": "실시간 특종", "desc": "대쉬를 마치거나 공격을 피하면 2초 동안 모든 피해와 공격 속도가 {d} 늘어납니다.",
+		"show": {"d": {"base": 0.15, "percent": true}},
+		"on": [{"event": "dash_end", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "damage", "add": "d"}, {"stat": "attack_speed", "add": "d"}]}}, {"event": "evade", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "damage", "add": "d"}, {"stat": "attack_speed", "add": "d"}]}}]},
+}
+
+
+static func need_of(line: String) -> int:
+	return COUNT_SWIFT if line == "swift" else COUNT
+
+
+## 각성에 세는 유물의 수. 융합 유물은 두 사람 모두에게 센다
+static func count_of(ids: Array, line: String) -> int:
+	return ids.filter(func(id: String) -> bool: return Relics.ALL.has(id) and (Relics.ALL[id]["line"] == line or Relics.ALL[id].get("line2", "") == line)).size()
+
+
+## 이 유물들로 켜지는 것: [[출처, 이름], …]
+static func active(ids: Array) -> Array:
+	var out: Array = []
+	for id: String in RESONANCE:
+		if RESONANCE[id]["needs"].all(func(group: Array) -> bool: return group.any(func(one: String) -> bool: return one in ids)):
+			out.append(["resonance", id])
+	for line: String in AWAKEN:
+		if count_of(ids, line) >= need_of(line):
+			out.append(["awaken", line])
+	return out
+
+
+## 이 유물이 들어가는 공명들
+static func of_relic(id: String) -> Array[String]:
+	var out: Array[String] = []
+	for key: String in RESONANCE:
+		if RESONANCE[key]["needs"].any(func(group: Array) -> bool: return id in group):
+			out.append(key)
+	return out
+
+
+## 유물을 새로 고르면(replace는 사라진다) 켜질 것과, 꺼질 것
+static func change(mods: Mods, id: String, replace: String = "") -> Dictionary:
+	var ids: Array = mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
+	var before := active(ids)
+	ids.erase(replace)
+	if not id in ids:
+		ids.append(id)
+	var after := active(ids)
+	return {"on": after.filter(func(item: Array) -> bool: return not item in before), "off": before.filter(func(item: Array) -> bool: return not item in after)}
+
+
+static func find(source: String, id: String) -> Dictionary:
+	return RESONANCE.get(id, {}) if source == "resonance" else AWAKEN.get(id, {})
+
+
+static func color(data: Dictionary) -> Color:
+	var one: Color = Relics.LINES[data["line"]]["color"]
+	return one.lerp(Relics.LINES[data["line2"]]["color"], 0.5) if data.has("line2") else one

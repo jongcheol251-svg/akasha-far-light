@@ -6,11 +6,11 @@ extends RefCounted
 ## [동작, 화면에 보이는 이름, 글에 적힌 키 이름]
 const LIST := [["move_up", "위로 이동", "W"], ["move_down", "아래로 이동", "S"], ["move_left", "왼쪽으로 이동", "A"], ["move_right", "오른쪽으로 이동", "D"],
 	["attack", "공격", "좌클릭"], ["guard", "막기·반격", "우클릭"], ["skill_q", "기술 1", "Q"], ["skill_e", "기술 2", "E"], ["dash", "대쉬", "SPACE"],
-	["interact", "상호작용", "F"], ["support", "지원 요청", "R"], ["reroll", "다시 뽑기", "T"], ["relic_list", "가진 유물", "I"], ["stats", "능력치", "C"], ["map", "지도", "M"]]
+	["interact", "상호작용", "F"], ["support", "지원 요청", "R"], ["reroll", "다시 뽑기", "T"], ["relic_list", "가진 유물", "I"], ["stats", "능력치", "C"], ["map", "지도", "M"], ["peek", "유물 훑어보기(누르는 동안)", "V"]]
 ## 게임패드: [단추(b) 또는 축(a), 번호, 이름]. 오른쪽 엄지는 조준을 맡으므로 공격과 기술은 어깨 단추에 둔다
 const PAD := {"attack": ["a", JOY_AXIS_TRIGGER_RIGHT, "RT"], "guard": ["a", JOY_AXIS_TRIGGER_LEFT, "LT"], "skill_q": ["b", JOY_BUTTON_RIGHT_SHOULDER, "RB"],
 	"skill_e": ["b", JOY_BUTTON_LEFT_SHOULDER, "LB"], "dash": ["b", JOY_BUTTON_A, "A"], "interact": ["b", JOY_BUTTON_X, "X"], "support": ["b", JOY_BUTTON_Y, "Y"],
-	"reroll": ["b", JOY_BUTTON_B, "B"], "relic_list": ["b", JOY_BUTTON_DPAD_UP, "↑"], "stats": ["b", JOY_BUTTON_DPAD_DOWN, "↓"], "map": ["b", JOY_BUTTON_BACK, "BACK"], "pause": ["b", JOY_BUTTON_START, "START"]}
+	"reroll": ["b", JOY_BUTTON_B, "B"], "relic_list": ["b", JOY_BUTTON_DPAD_UP, "↑"], "stats": ["b", JOY_BUTTON_DPAD_DOWN, "↓"], "map": ["b", JOY_BUTTON_BACK, "BACK"], "peek": ["b", JOY_BUTTON_LEFT_STICK, "LS"], "pause": ["b", JOY_BUTTON_START, "START"]}
 const MOUSE := {1: "좌클릭", 2: "우클릭", 3: "휠 클릭", 4: "휠 위로", 5: "휠 아래로", 8: "옆 단추 1", 9: "옆 단추 2"}
 const KEY_NAMES := {"Space": "SPACE", "Escape": "ESC", "Shift": "SHIFT", "Ctrl": "CTRL", "Alt": "ALT", "Enter": "ENTER", "Up": "↑", "Down": "↓", "Left": "←", "Right": "→"}
 ## 이 키들은 다른 일을 하므로 고를 수 없다
@@ -138,7 +138,7 @@ static func say(text: String) -> String:
 		return _said[text]
 	if _token == null:
 		# 키 이름은 앞뒤에 다른 영문자나 숫자가 붙지 않는다. 뒤의 조사는 바뀐 이름의 받침에 맞춘다
-		_token = RegEx.create_from_string("(좌클릭|우클릭|(?<![A-Za-z0-9])(?:SPACE|[QEFRTIM])(?![A-Za-z0-9.]))(?:(으로|로|을|를|은|는|이|가|과|와)(?![가-힣]))?")
+		_token = RegEx.create_from_string("(좌클릭|우클릭|(?<![A-Za-z0-9])(?:SPACE|[QEFRTIMV])(?![A-Za-z0-9.]))(?:(으로|로|을|를|은|는|이|가|과|와)(?![가-힣]))?")
 	var out := ""
 	var from := 0
 	for found in _token.search_all(text):

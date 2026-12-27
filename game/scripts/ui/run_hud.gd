@@ -65,9 +65,14 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		_draw_states(hud, boss, rect)
 		row += 1
 	for pop in run.pops:
+		if pop.has("hot"):
+			_draw_hot(hud, pop)
+			continue
 		var spent: float = 1.0 - pop["left"] / RunDirector.CRIT_POP
 		var spot := hud._screen_pos((pop["at"] as Vector3) + Vector3(0, spent * 0.9, 0))
 		hud._text(spot, "치명타! %d" % roundi(pop["dealt"]), roundi(lerpf(30.0, 23.0, minf(spent * 5.0, 1.0))), Color(1.0, 0.85, 0.3, minf((1.0 - spent) * 3.0, 1.0)))
+	if not run.blaze.is_empty():
+		_draw_blaze(hud, run.blaze, size)
 	if run.rival != null:
 		run.rival.draw(hud)
 	if not run.chest.is_empty():
@@ -78,6 +83,47 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		var parts := run.notice.split("\n")
 		for i in parts.size():
 			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + down + i * 34), parts[i], 27, Chart.TITLE, Chart.serif())
+
+
+## 이번 탐사의 가장 큰 한 방: 불붙은 숫자
+static func _draw_hot(hud: Hud, pop: Dictionary) -> void:
+	var life := RunDirector.CRIT_POP * 1.9
+	var spent: float = 1.0 - pop["left"] / life
+	var ink := minf((1.0 - spent) * 4.0, 1.0)
+	var spot := hud._screen_pos((pop["at"] as Vector3) + Vector3(0, spent * 0.7, 0))
+	var text := ResultScreen.comma(pop["dealt"])
+	var high := roundi(lerpf(58.0, 42.0, minf(spent * 7.0, 1.0)))
+	var wide := Chart.strong().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, high).x
+	flames(hud._canvas, Rect2(spot.x - wide * 0.5 - 8, spot.y - high * 0.9, wide + 16, high), ink)
+	hud._text(spot, text, high, Color(1.0, 0.95, 0.7, ink), Chart.strong())
+	hud._text(spot + Vector2(0, 21), "이번 탐사의 최고 한 방", 15, Color(1.0, 0.72, 0.4, ink))
+
+
+## 5초 동안의 피해와 이은 타격의 새 기록. 싸움을 가리지 않게 오른쪽 가장자리에 뜬다
+static func _draw_blaze(hud: Hud, blaze: Dictionary, size: Vector2) -> void:
+	var spent: float = 1.0 - blaze["left"] / RunDirector.BLAZE
+	var ink := minf((1.0 - spent) * 4.0, 1.0)
+	var text := ResultScreen.comma(blaze["value"]) + ("번" if blaze["kind"] == "chain" else "")
+	var at := Vector2(size.x - 34 + 60.0 * pow(1.0 - minf(spent * 8.0, 1.0), 2.0), size.y * 0.46)
+	var wide := Chart.strong().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
+	flames(hud._canvas, Rect2(at.x - wide - 8, at.y - 34, wide + 16, 36), ink)
+	hud._text(at, text, 38, Color(1.0, 0.95, 0.7, ink), Chart.strong(), 1)
+	hud._text(at + Vector2(0, -42), Peak.NAMES[blaze["kind"]] + "  새 기록", 16, Color(1.0, 0.72, 0.4, ink), null, 1)
+
+
+## 네모난 불티로 된 불꽃. 모양은 시계로만 정하므로 게임의 난수를 쓰지 않는다
+static func flames(canvas: CanvasItem, area: Rect2, ink: float) -> void:
+	var now := Time.get_ticks_msec() * 0.001
+	var count := int(area.size.x / 5.0)
+	for i in count:
+		var seed_value := float(absi(hash(i * 13)) % 97) / 97.0
+		for k in 4:
+			var rise := fposmod(now * (1.3 + seed_value * 0.9) + k * 0.25 + seed_value, 1.0)
+			var tall := area.size.y * (0.9 + 0.7 * seed_value) * (1.0 - absf(float(i) / count - 0.5) * 0.7)
+			var side := (1.0 - rise) * 7.0 + 2.0
+			var spot := Vector2(area.position.x + area.size.x * i / count + sin(now * 7.0 + i) * 3.0 * rise, area.end.y - rise * tall)
+			var tone := Color(1.0, 0.85, 0.35).lerp(Color(0.95, 0.25, 0.1), rise)
+			canvas.draw_rect(Rect2(spot - Vector2.ONE * side * 0.5, Vector2.ONE * side), Color(tone, ink * (1.0 - rise) * 0.62))
 
 
 ## 보스가 걸린 상태 이상과 모험가의 표식. 체력 막대 바로 아래에 빛깔 있는 표로 나란히 놓고, 남은 시간은 밑줄로 보인다

@@ -110,7 +110,7 @@ func _apply_to_enemy(hit: Hit) -> String:
 	game.hero.landed_hit(hit, enemy, dealt)
 	if watched:
 		if game.host != null and dealt > 0.0:
-			game.host.share(_ledger_key(hit), dealt, hit.lifts)
+			game.host.share(ledger_key(hit), dealt, hit.lifts)
 		ctx["dealt"] = dealt
 		# light: 연사하는 탄. 몇 발에 한 번만 유물을 부른다
 		if not hit.tags.has("light"):
@@ -168,7 +168,7 @@ func _lift(hit: Hit, by: Dictionary, power: float = -1.0) -> void:
 
 
 ## 장부의 열쇠. 유물이 스스로 낸 피해는 그 유물, 나머지는 쓴 기술
-func _ledger_key(hit: Hit) -> String:
+func ledger_key(hit: Hit) -> String:
 	if game.credit != "":
 		return game.credit
 	for item in SLOTS:

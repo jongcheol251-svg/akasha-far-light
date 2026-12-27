@@ -35,6 +35,7 @@ func _ready() -> void:
 	screens.app = self
 	add_child(screens)
 	add_child(PartyLayer.new(self))
+	add_child(Peek.new(self))
 	Input.joy_connection_changed.connect(_pad_changed)
 	var music := Music.new()
 	music.app = self

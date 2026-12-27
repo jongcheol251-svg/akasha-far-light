@@ -1,6 +1,6 @@
 class_name Album
 extends RefCounted
-## 탐사 기록: 쓰러뜨린 적과 찾은 유물. 저장의 album에 {foes: {적: 수}, relics: {유물: 고른 수}}로 남는다.
+## 탐사 기록: 쓰러뜨린 적과 찾은 유물. 저장의 album에 {foes: {적: 수}, relics: {유물: 고른 수}, links: {공명과 각성: 켠 수}}로 남는다.
 ## 글은 실제 동작(foes.gd, bosses.gd)에서 플레이어가 알면 도움이 되는 것 한 가지만 적는다
 
 const FOES := {
@@ -65,3 +65,12 @@ static func defeat(save: Save, kind: String) -> void:
 
 static func take(save: Save, relic: String) -> void:
 	save.data["album"]["relics"][relic] = int(save.data["album"]["relics"].get(relic, 0)) + 1
+
+
+## 공명과 각성을 켠 수. key는 "resonance:이름"이나 "awaken:계열"
+static func light(save: Save, key: String) -> void:
+	save.data["album"]["links"][key] = int(save.data["album"]["links"].get(key, 0)) + 1
+
+
+static func lit(save: Save, key: String) -> int:
+	return int(save.data["album"]["links"].get(key, 0)) if save != null else 0

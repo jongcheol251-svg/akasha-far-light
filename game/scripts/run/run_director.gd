@@ -46,6 +46,11 @@ var chest: Dictionary = {}
 var rival: Rival
 ## 치명타가 터질 때 뜨는 피해: [{who, at, dealt, left}]
 const CRIT_POP := 0.8
+## 불타는 기록이 떠 있는 시간
+const BLAZE := 2.2
+## 방금 넘은 기록 {kind, value, left}
+var blaze: Dictionary = {}
+var _blaze_rest: float = 0.0
 var pops: Array[Dictionary] = []
 var hurt_here: bool:
 	get:
@@ -282,6 +287,7 @@ func _keep() -> void:
 ## 한 사람의 저장에 이번 판을 적는다
 func _close_book(won: bool) -> void:
 	MetaRules.finish_run(save, state, won)
+	state.record["peak_new"] = Peak.keep(save, state.hero, state.record)
 	save.data["run"] = null
 	save.data["stats"]["runs"] += 1
 	Voyage.note(save, state.region, state.region == Regions.LAST and state.room.get("kind", "") == "boss")
@@ -600,6 +606,14 @@ func tick(delta: float) -> void:
 		pop["left"] -= delta
 		if pop["left"] <= 0.0:
 			pops.erase(pop)
+	_blaze_rest = maxf(_blaze_rest - delta, 0.0)
+	if not blaze.is_empty():
+		blaze["left"] -= delta
+		if blaze["left"] <= 0.0:
+			blaze = {}
+	for who in game.seats:
+		if not who.mods.fresh.is_empty():
+			_light(who)
 	_tick_deadline(delta)
 	_tick_fall(delta)
 	if game.phase == Game.Phase.FIGHT:
@@ -688,10 +702,57 @@ func pop_crit(target: Enemy, dealt: float) -> void:
 		pops.pop_front()
 
 
+## 한 방, 5초, 이은 타격의 기록을 재고, 내 기록이 크게 바뀌면 숫자를 불태운다
+func _peak(ctx: Dictionary) -> void:
+	var by: Array = []
+	if ctx.has("hit"):
+		by = (ctx["hit"] as Combat.Hit).lifts.keys().filter(func(key: String) -> bool: return Ledger.is_own(key))
+		var base := game.combat.ledger_key(ctx["hit"])
+		if not base in by:
+			by.push_front(base)
+	var fresh := Peak.note(state.record, ctx["dealt"], by)
+	# 첫 구역의 기록은 모두 새것이라 알리지 않는다
+	if fresh.is_empty() or game.seat != game.me or int(state.record["rooms"]) < 2:
+		return
+	for kind in fresh:
+		if kind == "hit" and ctx.get("target") is Enemy:
+			var foe: Enemy = ctx["target"]
+			pops = pops.filter(func(pop: Dictionary) -> bool: return pop["who"] != foe.get_instance_id())
+			pops.append({"who": foe.get_instance_id(), "at": foe.position + Vector3(0, 2.1, 0), "dealt": ctx["dealt"], "left": CRIT_POP * 1.9, "hot": true})
+		elif kind != "hit":
+			blaze = {"kind": kind, "value": Peak.of(state.record)[kind], "left": BLAZE}
+	if _blaze_rest <= 0.0:
+		_blaze_rest = 3.0
+		game.sfx.play("blaze")
+
+
+## 새로 켜진 공명과 각성을 기록하고 알린다
+func _light(who: Seat) -> void:
+	var items: Array = who.mods.fresh.duplicate()
+	who.mods.fresh.clear()
+	var shown: Array = []
+	for item: Array in items:
+		# 바꾸는 사이에 이미 꺼진 것은 알리지 않는다
+		if who.mods.find(item[0], item[1]).is_empty():
+			who.mods.lit.erase("%s:%s" % item)
+			continue
+		var links: Array = who.kit.record.get_or_add("links", [])
+		if not "%s:%s" % item in links:
+			links.append("%s:%s" % item)
+			Album.light(who.kit.save, "%s:%s" % item)
+		if who == game.me:
+			shown.append(LinkBanner.item_of(who.mods, who.kit.hero, item[0], item[1]))
+		else:
+			tell("%s의 %s: %s" % [Heroes.ALL[who.kit.hero]["name"], "각성" if item[0] == "awaken" else "공명", Links.find(item[0], item[1])["name"]])
+	if not shown.is_empty():
+		LinkBanner.show_in(game, shown)
+
+
 func notify(event: String, ctx: Dictionary) -> void:
 	match event:
 		"hit", "effect_hit":
 			state.record["dealt"] += ctx["dealt"]
+			_peak(ctx)
 			# 지원이 준 피해로 다음 지원이 차지는 않는다
 			if not (ctx.has("hit") and (ctx["hit"] as Combat.Hit).tags.has("call")):
 				_charge(ctx["dealt"] / RunRules.CALL_DEALT)
@@ -707,6 +768,7 @@ func notify(event: String, ctx: Dictionary) -> void:
 				lines.append(line)
 		"hurt":
 			hurt_here = true
+			Peak.broken(state.record)
 			state.record["taken"] += ctx["dealt"]
 			if ctx.get("attacker") is Enemy:
 				var foe := ctx["attacker"] as Enemy
@@ -1811,7 +1873,7 @@ func _pick_level(amount: int, done: Callable) -> void:
 	var owned: Array[Dictionary] = []
 	while owned.size() < _choices() and not pool.is_empty():
 		owned.append(pool.pop_at(state.rng.randi_range(0, pool.size() - 1)))
-	ui.ask({"title": "공명석: 레벨을 %d 올릴 유물을 고르세요" % amount, "guard": PICK_GUARD, "options": owned.map(func(e: Dictionary) -> Dictionary:
+	ui.ask({"title": "연마석: 레벨을 %d 올릴 유물을 고르세요" % amount, "guard": PICK_GUARD, "options": owned.map(func(e: Dictionary) -> Dictionary:
 			var next := e.merged({"level": e["level"] + amount}, true)
 			return {"title": e["data"]["name"], "note": "레벨 %d → %d" % [e["level"], next["level"]], "line": Relics.LINES[e["data"]["line"]]["color"], "kind": e["data"]["line"], "icon": Offers.icon(state.hero, e["data"]), "text": Mods.describe(e["data"], e, next)}),
 		"on_pick": func(i: int) -> void:

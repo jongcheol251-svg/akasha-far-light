@@ -952,6 +952,10 @@ func _face_cursor() -> void:
 		facing = Shapes.flat_dir(position, game.input.cursor, facing)
 
 
+func gain_over(amount: float) -> void:
+	_gain_over(amount)
+
+
 func _gain_over(amount: float) -> void:
 	var had := over
 	over = minf(over + amount, _m("max_over", Balance.OVER_MAX))

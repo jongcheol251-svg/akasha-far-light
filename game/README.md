@@ -39,13 +39,20 @@
 **사건(event)** ctx에는 `game`, `pos`와 아래 값이 있다.
 - 적에게: `hit`·`kill`·`crit`(target, hit, slot, dealt), `effect_hit`(추가 피해), `armor_break`, `status`(target, status), `spawn`, `boss_phase`
 - 리샤: `swing`(step, dir), `throw`, `catch`, `leap_end`, `dash_start`, `dash_end`(from), `guard`(attacker, amount), `evade`(대쉬로 피함. 닿아 있는 틱마다 오므로 `cooldown`을 쓴다), `dodge`, `before_hurt`(`ctx["cancel"] = true`면 무효), `hurt`(dealt), `death`(`ctx["revive"]`에 체력을 넣으면 일어남), `e_start`, `e_end`, `call`(charge 1 또는 4), `tick`(delta)
+- 상태: `peak`(target, status: 겹침이 가득 참), `jolted`(감전이 터짐), `shove`(밀쳐 냄)
 - 판: `room_start`, `room_end`(kind, hurt), `room_exit`, `relic`(id)
 
-**효과(do)**: `mods/effects/`나 `meta/effects/`에 `extends ModEffect` 파일을 두면 파일 이름이 곧 `do`다. 있는 것: `chain`, `area`, `call_area`, `status`, `heal`, `stack`, `grant`(잠깐 붙는 보정). 피해는 `strike()`, 고정 피해는 `flat()`(0.45배), 장판은 `game.add_zone()`(zone.gd 첫머리).
+**효과(do)**: `mods/effects/`나 `meta/effects/`에 `extends ModEffect` 파일을 두면 파일 이름이 곧 `do`다. 있는 것: `chain`, `area`, `call_area`, `status`, `heal`, `stack`, `shield`(보호막), `pass_on`(상태 옮기기), `stun`, `grant`(잠깐 붙는 보정). 피해는 `strike()`, 고정 피해는 `flat()`(0.45배), 장판은 `game.add_zone()`(zone.gd 첫머리).
 
 **상태 이상**: `Status.DEFS`에 한 줄. `burst`(늦게 터짐), `tick`(지속 피해), `none`. `stats`의 `dealt, taken, speed, pace`는 겹침마다 더해진다.
 
 **유물**: `Relics.ALL`에 `line`, `slot`, `tier`, `needs`(선행 묶음들), `pickable`, `levels`. 선택지 규칙은 `mods/offers.gd`. 유물이 한 개라도 있는 계열만 문에 나온다. 계열의 주인은 `Relics.LINES`의 `who`, 호감도로 열리는 것은 `Relics.LOCKS`, 건네는 말은 `data/aid_lines.gd`, 영구 지원은 `Companions.AIDS`.
+
+**공명과 각성**: `data/links.gd`에 한 줄. 붙이고 떼는 일은 유물이 바뀔 때 `Mods`가 저절로 한다(source `resonance`, `awaken`). 새 유물을 더하면 공명의 `needs`에 넣을지 보고, 도감의 말 `data/codex_lines.gd`와 그림 내용 `studio/art/codex/relic-icons.md`도 더한다. 정점은 `run/peak.gd`.
+
+**유물의 그림**: `assets/icons/relic/<id>.png`를 두면 저절로 쓴다. 없으면 기술이나 하는 일의 그림.
+
+**유물 화면**: 도감 `ui/meta/album.gd`(모든 유물과 얻는 법), 유물 현황 `ui/mods_screen.gd`(지금 든 것, 함께하면 모두의 것), 훑어보기 `ui/peek.gd`(V를 누르는 동안). 셋이 `RelicCell`, `RelicSheet`, `LinkChip`을 함께 쓴다.
 
 ## 적과 보스
 - `Foes.ALL`에 넣고 `cost`와 `regions`를 적으면 편성에 나온다: `hp, radius, speed, keep(거리), rest, color, shape(box/sphere/cylinder/capsule), height, ranged, light(약한 공격에도 경직), steady(경직 없음), immovable, front(정면 피해 배율), tags, from(지역 안 순번), max(물결마다), mid(중간 보스의 추가 공격), attacks`. tags의 `machine`은 E에 정지한다.
@@ -69,6 +76,7 @@
 ## 시험 (`godot --headless --fixed-fps 60 --path game --script …`)
 - `res://tests/run_flow_tests.gd -- mods,boss` : 이름으로 골라 실행. `full:1-10`은 시드 범위. 데이터를 더하면 `mods`가 이름, 설명, 효과 파일을 검사한다.
 - `res://tests/run_screen_tests.gd` : 보상 카드, 지도, 돌입과 전투 종료를 실제 화면으로 연다. 카드의 종류를 더하면 여기에 넣는다(다른 시험은 고르는 화면을 흉내만 낸다).
+- `res://tests/run_link_tests.gd` : 공명, 각성, 정점. `res://tests/run_codex_tests.gd` : 도감의 말과 도감, 유물 현황, 훑어보기(혼자와 넷).
 - `res://tests/run_net_tests.gd` : 함께하기의 연결. 가짜 공유기(`net_street.gd`)로 이 컴퓨터 안에서만 잇는다. 연결은 `scripts/net/link.gd`, 설명은 `studio/design/multiplayer.md` 9절.
 - `res://tests/run_tests.gd` : 훈련실 규칙. `res://tests/sim.gd` : 재미 기준. `bot.gd`와 `sim.gd`는 고치지 않는다.
 - 화면 저장: `--path game --script res://tests/capture_run.gd -- 폴더` (`--headless` 없이)

@@ -1,0 +1,56 @@
+# playtest-로 시작하는 꼬리표가 올라오면 윈도우용 게임을 만들어 GitHub Releases에 올린다.
+# 꼬리표는 총책임자가 사용자의 승인을 받은 뒤에만 올린다. 만드는 일은 studio/tools/release-ci.ps1이 한다.
+name: 플레이테스트 배포
+on:
+  push:
+    tags: ['playtest-*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # 저장소가 SHA-256 형식이라 git으로 직접 받는다
+      - name: 소스 받기
+        shell: bash
+        run: |
+          git -c core.autocrlf=false -c core.longpaths=true clone --depth 1 --branch "$GITHUB_REF_NAME" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" src
+      - name: 공식 엔진과 내보내기 틀 받기
+        shell: pwsh
+        run: |
+          $base = 'https://github.com/godotengine/godot/releases/download/4.8-stable'
+          $null = New-Item -ItemType Directory tools
+          Set-Location tools
+          $files = 'Godot_v4.8-stable_win64.exe.zip', 'Godot_v4.8-stable_export_templates.tpz'
+          foreach ($f in $files + 'SHA512-SUMS.txt') {
+            curl.exe -fsSL --retry 3 -o $f "$base/$f"
+            if ($LASTEXITCODE -ne 0) { throw "받지 못했습니다: $f" }
+          }
+          # 엔진을 만든 곳이 적어 둔 값과 같은지 맞춰 본다
+          foreach ($f in $files) {
+            $want = (Get-Content SHA512-SUMS.txt | Where-Object { $_ -match "\s\*?$([regex]::Escape($f))$" }) -split '\s+' | Select-Object -First 1
+            if (-not $want -or (Get-FileHash $f -Algorithm SHA512).Hash -ne $want) { throw "서명 값이 다릅니다: $f" }
+          }
+          Expand-Archive $files[0] .
+          $pack = [IO.Compression.ZipFile]::OpenRead("$PWD/$($files[1])")
+          $null = New-Item -ItemType Directory templates
+          foreach ($e in $pack.Entries) {
+            if ($e.FullName -match '^templates/(version\.txt|windows_(debug|release)_x86_64(_console)?\.exe)$') {
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($e, "$PWD/templates/$($e.Name)")
+            }
+          }
+          $pack.Dispose()
+          Get-ChildItem templates | Format-Table Name, Length
+      - name: 만들고 켜 보기
+        shell: pwsh
+        run: |
+          ./src/studio/tools/release-ci.ps1 -Godot "$PWD/tools/Godot_v4.8-stable_win64_console.exe" -Templates "$PWD/tools/templates" -Out "$PWD/out" -Name "AKASHA-$env:GITHUB_REF_NAME-debug" -Unlock
+      - name: 올리기
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/*.zip --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "AKASHA $GITHUB_REF_NAME" --notes-file out/notes.md

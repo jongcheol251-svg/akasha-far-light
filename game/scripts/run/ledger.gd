@@ -17,6 +17,34 @@ static func of(record: Dictionary) -> Dictionary:
 	return record.get_or_add("book", blank())
 
 
+## 유물, 공명, 각성, 개조처럼 이번 판에 모은 것인가
+static func is_own(key: String) -> bool:
+	return key.get_slice(":", 0) in ["relic", "resonance", "awaken", "upgrade"]
+
+
+## 열쇠의 이름과 색, 그림: {name, line, icon}
+static func about(key: String, hero: String) -> Dictionary:
+	var kind := key.get_slice(":", 0)
+	var id := key.get_slice(":", 1)
+	var data := Catalog.find(kind, id)
+	if kind == "slot" or data.is_empty():
+		return {"name": ResultScreen.skill_name(hero, id), "line": "", "icon": ResultScreen.skill_art(hero, id), "color": Portraits.color(hero)}
+	if kind == "upgrade":
+		return {"name": data["name"], "line": "", "icon": ResultScreen.skill_art(hero, ""), "color": Portraits.color(hero)}
+	return {"name": data["name"], "line": data["line"], "icon": Offers.icon(hero, data) if kind == "relic" else "", "color": Links.color(data)}
+
+
+## 결산에 보일 공명과 각성: [{source, id, data, dealt, mend, uses}]
+static func links(kit: Kit) -> Array[Dictionary]:
+	var book := of(kit.record)
+	var out: Array[Dictionary] = []
+	for key: String in kit.record.get("links", []):
+		var data := Links.find(key.get_slice(":", 0), key.get_slice(":", 1))
+		if not data.is_empty():
+			out.append({"source": key.get_slice(":", 0), "id": key.get_slice(":", 1), "data": data, "dealt": float(book["dealt"].get(key, 0.0)), "mend": float(book["mend"].get(key, 0.0)), "uses": int(book["uses"].get(key, 0))})
+	return out
+
+
 static func add(book: Dictionary, kind: String, key: String, amount: float) -> void:
 	book[kind][key] = float(book[kind].get(key, 0.0)) + amount
 
@@ -33,7 +61,7 @@ static func split(book: Dictionary, base: String, dealt: float, lifts: Dictionar
 		for key: String in lifts:
 			# 유물이 아닌 것(기록기, 호감도, 물건)이 키운 몫은 원래 공격에 남는다
 			var share: float = gain * lifts[key] / sum
-			add(book, "dealt", key if key.begins_with("relic:") or key.begins_with("upgrade:") else base, share)
+			add(book, "dealt", key if is_own(key) else base, share)
 	add(book, "dealt", base, rest)
 
 

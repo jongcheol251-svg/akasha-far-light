@@ -119,6 +119,7 @@ func _process(delta: float) -> void:
 		(_dots[who.hero.get_instance_id()] as DotActor).use_sheet(who.hero.sheet())
 		StatusLook.tend(who.hero, delta)
 		HeroMark.tend(game, who)
+		Aura.tend(game, who)
 	for enemy in game.enemies:
 		var sheet := DotActor.sheet_of(enemy)
 		if sheet != "" and not enemy.dead:

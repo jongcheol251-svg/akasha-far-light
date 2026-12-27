@@ -90,6 +90,8 @@ func _draw_run() -> void:
 	if shared == null or shared.over or not is_instance_valid(shared.game):
 		return
 	_draw_delay()
+	if app.screens.current == null:
+		_canvas.draw_string(Chart.body(), Vector2(_canvas.size.x - 232, _canvas.size.y - 14), Keys.label("peek") + ": 모두의 유물", HORIZONTAL_ALIGNMENT_RIGHT, 132, 13, Chart.DIM)
 	if app.screens.current != null:
 		return
 	# 고르는 사람이 있으면 기다리는 까닭을 알려 준다

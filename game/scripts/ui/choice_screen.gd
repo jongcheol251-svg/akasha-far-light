@@ -210,6 +210,8 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 func _parts(option: Dictionary) -> Array:
 	var out := [[option["title"], 22, Chart.TEXT, false], [option.get("note", ""), 15, option.get("color", Chart.GOLD), false],
 		[option.get("text", ""), 16, Chart.SOFT, true], ["\n".join(Words.notes(option.get("text", ""), Words.crit_times(app.game.me.mods) if app != null and app.game != null else "3")), 14, Chart.DIM, true]]
+	for link: Array in option.get("links", []):
+		out.insert(3, [Words.josa(link[0]), 15, (link[1] as Color).lightened(0.35), true])
 	return out.filter(func(part: Array) -> bool: return part[0] != "")
 
 

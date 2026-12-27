@@ -210,7 +210,7 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	var result := {"profile": profile, "seed": seed_value, "won": run.over and game.won, "problem": problem, "region": state.region, "number": state.number,
 		"room": state.room["kind"], "time": snappedf(state.record["time"], 0.1), "taken_total": roundi(state.record["taken"]), "dealt": roundi(state.record["dealt"]),
 		"kills": state.record["kills"], "earned": state.record.get("earned", 0), "bounty": state.record.get("bounty", 0), "loans": state.record.get("loans", []), "rooms": state.record["rooms"], "hp_lowest": snappedf(lowest, 0.01), "danger_time": snappedf(danger, 0.1),
-		"regions": regions, "fights": fights, "taken": taken.duplicate(), "killer": "" if game.won else last_hit, "relics": relics,
+		"regions": regions, "fights": fights, "taken": taken.duplicate(), "killer": "" if game.won else last_hit, "relics": relics, "links": state.record.get("links", []), "peak": [roundi(Peak.of(state.record)["hit"]), roundi(Peak.of(state.record)["rush"]), Peak.of(state.record)["chain"]],
 		"pact": state.mods.of_source("pact").map(func(e: Dictionary) -> String: return e["id"]), "deeds": state.deeds.duplicate(), "requests": save.data["requests"].duplicate(),
 		"upgrades": state.mods.of_source("upgrade").size(), "actions": bot.actions.duplicate()}
 	result["perfect"] = perfect

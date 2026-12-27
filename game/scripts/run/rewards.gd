@@ -3,7 +3,7 @@ extends RefCounted
 ## 문 보상의 종류, 가방 뽑기, 이름. 실제로 주는 일은 RunDirector.give가 한다.
 ## 보상: {type, line, amount, boost, skull, lines(계열 충돌)}
 
-const NAMES := {"relic": "유물", "swift": "보든의 유물", "far": "먼 빛의 유물", "resonance": "공명석", "life": "생명 유지 장치", "credits": "크레딧",
+const NAMES := {"relic": "유물", "swift": "보든의 유물", "far": "먼 빛의 유물", "resonance": "연마석", "life": "생명 유지 장치", "credits": "크레딧",
 	"upgrade": "개조 부품", "shard": "기록 조각", "part": "부품", "card": "인증 카드", "beans": "원두", "fine_beans": "특급 원두",
 	"antimatter": "반전 물질", "floatstone": "부양석", "trial": "갈림길의 시험", "heal": "회복", "call": "지원 게이지"}
 const ABOUT := {"swift": "더 빠른 움직임과 공격", "resonance": "가진 유물 하나의 레벨 올리기", "life": "최대 체력 늘리기", "upgrade": "기술 하나를 크게 바꾸기"}

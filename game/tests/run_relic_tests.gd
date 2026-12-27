@@ -795,7 +795,7 @@ func _frost() -> void:
 	a = _foe(3)
 	_call()
 	_secs(5.2)
-	_near(_lost(a), 20 * 4.5, "눈보라 20번")
+	_near(_lost(a), 20 * 4.5 + 17.6, "정령 떼 20번과 정령꼬임의 피해")
 	_has(a, "chill", "눈보라")
 	await _arm("frost_burst")
 	a = _foe(-2)
@@ -837,7 +837,7 @@ func _frost() -> void:
 	a = _foe(2)
 	_guard()
 	_secs(3.2)
-	_near(_lost(a), 15 * 3.6, "3초 광선")
+	_near(_lost(a), 15 * 3.6 + 10.4, "3초 물줄기와 정령꼬임의 피해")
 	_has(a, "chill", "광선")
 	await _arm("frost_legend")
 	a = _foe(3)
@@ -922,7 +922,7 @@ func _duos() -> void:
 	a = _foe(4.5)
 	_guard()
 	_secs(2.2)
-	_near(_lost(a), 4 * 9.0, "느린 구슬")
+	_near(_lost(a), 4 * 9.0 + 1.6, "느린 구슬과 정령꼬임의 피해")
 	_has(a, "chill", "구슬")
 	await _arm("duo_bond_mirage", ["bond_magic"])
 	a = _foe(2.2)
@@ -991,13 +991,13 @@ func _duos() -> void:
 	a = _foe(4)
 	_dash()
 	_secs(1.5)
-	_near(_lost(a), 5 * 4.5, "1.25초")
+	_near(_lost(a), 5 * 4.5 + 2.0, "1.25초와 정령꼬임의 피해")
 	_has(a, "chill", "칼날")
 	await _arm("duo_venom_frost", ["venom_magic"])
 	a = _foe(2.2)
 	_guard()
 	_secs(1.2)
-	_near(_lost(a), 45.0 + 4 * 6.75, "얼음 결정")
+	_near(_lost(a), 45.0 + 4 * 6.75 + 1.6, "불티와 정령꼬임의 피해")
 
 
 func _swing_ticks() -> int:
@@ -1297,6 +1297,8 @@ func _fits_all() -> void:
 			if hero == "lisha" and data.get("levels", true):
 				for level in range(1, 4):
 					_check(Mods.describe(data, {"level": level, "data": data}) != Mods.describe(data, {"level": level + 1, "data": data}), "레벨을 올려도 글이 같은 유물: %s %d" % [id, level])
+			# 유물의 이름은 준 사람의 말이라 그 사람의 기술이 나와도 된다. 설명은 받은 사람의 기술로 적는다
+			text = text.trim_prefix(data["name"])
 			for foreign: String in ["방패", "볼트", "덩굴", "드론", "어검", "실프", "실피"]:
 				_check(not text.contains(foreign) or str(Heroes.ALL[hero]["words"].values()).contains(foreign), "%s의 카드에 남의 기술: %s" % [hero, text])
 		var state := _fresh(1)
@@ -1457,7 +1459,7 @@ func _t_offers() -> void:
 	var enemy := _foe(3)
 	_hit(enemy, 10.0, ["q"])
 	_secs(1.2)
-	_near(_lost(enemy), 10.0 + 94.68 * 0.45, "공명석 +2가 전투에 반영")
+	_near(_lost(enemy), 10.0 + 94.68 * 0.45, "연마석 +2가 전투에 반영")
 	# 먼 빛: 저주와 축복의 짝, 저장
 	state = _fresh(11)
 	var far := Offers.roll(state, "far", false, state.rng)

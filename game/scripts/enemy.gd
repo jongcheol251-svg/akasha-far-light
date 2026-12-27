@@ -52,10 +52,12 @@ var tell: float = 1.0
 var _warned: bool = false
 ## 모험가가 붙인 표시(의혹, 외상, 가시 등): 이름 → {count, time, …}
 var marks: Dictionary = {}
-## 만취와 빙결이 다시 일어날 수 있을 때까지 남은 시간(Status)
+## 매운맛과 정령꼬임의 절정이 다시 일어날 수 있을 때까지 남은 시간(Status)
 var peaks: Dictionary = {}
-## 얼어 있는 시간. 겉모습에만 쓴다
+## 정령에게 붙들린 시간. 겉모습에만 쓴다
 var frozen: float = 0.0
+## 매혹된 시간(브린의 유물). 멈추는 것은 stun이 한다
+var charm: float = 0.0
 ## 노리는 사람과, 다시 고를 틱. 고르는 일은 Game이 한다
 var prey: Seat = null
 var rethink: int = 0
@@ -133,6 +135,7 @@ func tick(delta: float) -> void:
 	for id: String in peaks:
 		peaks[id] = float(peaks[id]) - delta
 	frozen = maxf(frozen - delta * poise, 0.0) if stun > 0.0 else 0.0
+	charm = maxf(charm - delta * poise, 0.0) if stun > 0.0 else 0.0
 	if stun > Balance.EPS:
 		stun -= delta * poise
 		# 소수점 오차가 남으면 기절이 끝나지 않은 것으로 여겨 다시는 공격하지 못한다

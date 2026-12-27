@@ -20,6 +20,9 @@ var _depth: int = 0
 var scale: Dictionary = {}
 ## 마지막으로 갱신한 전투. 리샤의 수치처럼 ctx가 없는 곳의 조건에 쓴다
 var _world: Variant = null
+## 이번 탐사에 한 번이라도 켜진 공명과 각성("출처:이름"). 처음 켜진 것만 fresh에 담아 크게 알린다
+var lit: Dictionary = {}
+var fresh: Array = []
 static var _effects: Dictionary = {}
 
 
@@ -42,6 +45,8 @@ func attach_data(source: String, id: String, data: Dictionary, options: Dictiona
 	entry["left"] = data.get("encounters", -1)
 	entry["time"] = data.get("time", -1.0)
 	entry.merge(options, true)
+	if source == "relic":
+		_settle()
 	_rebuild()
 	return entry
 
@@ -50,12 +55,30 @@ func detach(source: String, id: String) -> void:
 	var entry := find(source, id)
 	if not entry.is_empty():
 		entries.erase(entry)
+		if source == "relic":
+			_settle()
 		_rebuild()
 
 
 func detach_source(source: String) -> void:
 	entries = entries.filter(func(e: Dictionary) -> bool: return e["source"] != source)
+	if source == "relic":
+		_settle()
 	_rebuild()
+
+
+## 가진 유물에 맞춰 공명과 각성을 켜고 끈다(Links)
+func _settle() -> void:
+	var want := Links.active(of_source("relic").map(func(e: Dictionary) -> String: return e["id"]))
+	entries = entries.filter(func(e: Dictionary) -> bool: return not e["source"] in ["resonance", "awaken"] or [e["source"], e["id"]] in want)
+	for item: Array in want:
+		if not find(item[0], item[1]).is_empty():
+			continue
+		entries.append({"source": item[0], "id": item[1], "data": Links.find(item[0], item[1]), "level": 1, "rarity": 0, "stacks": 1, "ready": {}, "memory": {}, "left": -1, "time": -1.0})
+		var key := "%s:%s" % item
+		if not lit.has(key):
+			lit[key] = true
+			fresh.append(item)
 
 
 func find(source: String, id: String) -> Dictionary:
@@ -98,6 +121,8 @@ func encounter_done() -> void:
 func _expire(over: Array[Dictionary]) -> void:
 	for entry in over:
 		entries.erase(entry)
+	if over.any(func(e: Dictionary) -> bool: return e["source"] == "relic"):
+		_settle()
 	_rebuild()
 	for entry in over:
 		# 먼 빛: 저주가 끝나면 축복이 남는다. 짝이 항목에 적혀 있으면 그것을 쓴다
@@ -363,4 +388,7 @@ func from_list(list: Array) -> void:
 		entry["data"] = data
 		entry["ready"] = {}
 		entries.append(entry)
+	_settle()
+	# 이어하는 탐사에서는 이미 켜져 있던 것을 다시 알리지 않는다
+	fresh.clear()
 	_rebuild()

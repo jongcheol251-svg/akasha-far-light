@@ -25,6 +25,10 @@ static func table(source: String) -> Dictionary:
 			return Cafe.BREWS
 		"kit":
 			return Cafe.KITS
+		"resonance":
+			return Links.RESONANCE
+		"awaken":
+			return Links.AWAKEN
 	return {}
 
 

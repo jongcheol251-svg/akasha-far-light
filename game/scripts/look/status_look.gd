@@ -1,12 +1,14 @@
 class_name StatusLook
 extends Node3D
 ## 상태 이상과 모험가가 남긴 표식의 겉모습. 하나마다 모양이 달라 무엇에 걸렸는지 멀리서도 안다. 규칙은 건드리지 않는다.
-## 취기 머리 위를 도는 거품과 비틀거림 / 가시 몸에 박힌 검은 가시 / 서리 발밑에서 자라는 얼음, 얼면 얼음덩이 / 채무 도는 금화와 줄어드는 고리
-## 약화 가라앉는 화살촉 / 표적 붉은 조준틀 / 노출 등 뒤의 깨진 판 / 감전 몸을 튀는 번개 / 균열 바닥의 금 / 젖음 물방울과 웅덩이 / 독 초록 거품
+## 매운맛 머리 위를 도는 고추와 비틀거림 / 가시 몸에 박힌 검은 가시 / 정령꼬임 몸을 맴도는 세 빛깔의 정령, 붙들리면 바람과 물의 막 / 매혹 피어오르는 하트 / 채무 도는 금화와 줄어드는 고리
+## 약화 가라앉는 보랏빛 화살촉 / 표적 붉은 조준틀 / 노출 등 뒤의 깨진 판 / 감전 몸을 튀는 번개 / 균열 바닥의 금 / 젖음 물방울과 웅덩이 / 독 초록 거품
 
-const KINDS := ["hangover", "thorn", "chill", "debt", "weak", "marked", "exposed", "jolt", "rupture", "wet", "venom", "bill"]
-const TONES := {"hangover": Color(0.74, 0.36, 0.95), "chill": Color(0.62, 0.92, 1.0), "debt": Color(1.0, 0.78, 0.25), "weak": Color(1.0, 0.55, 0.8), "marked": Color(1.0, 0.24, 0.24),
+const KINDS := ["hangover", "charm", "thorn", "chill", "debt", "weak", "marked", "exposed", "jolt", "rupture", "wet", "venom", "bill"]
+const TONES := {"hangover": Color(1.0, 0.36, 0.2), "chill": Color(0.5, 0.95, 0.88), "charm": Color(1.0, 0.45, 0.75), "debt": Color(1.0, 0.78, 0.25), "weak": Color(0.82, 0.5, 1.0), "marked": Color(1.0, 0.24, 0.24),
 	"exposed": Color(1.0, 0.6, 0.25), "jolt": Color(1.0, 0.92, 0.35), "rupture": Color(0.95, 0.16, 0.2), "wet": Color(0.35, 0.7, 1.0), "venom": Color(0.5, 0.9, 0.3)}
+## 정령꼬임: 샐러맨더, 실프, 운디네
+const SPIRITS: Array[Color] = [Color(1.0, 0.52, 0.22), Color(0.6, 1.0, 0.62), Color(0.35, 0.72, 1.0)]
 ## 비틀거리는 그림의 기울기
 const LEAN := 0.05
 
@@ -14,7 +16,7 @@ var actor: Actor
 ## 종류마다 {node, count}
 var _on: Dictionary = {}
 var _clock: float = 0.0
-var _ice: MeshInstance3D = null
+var _veil: Node3D = null
 
 
 ## 걸린 것이 있을 때만 만들고, 모두 풀리면 없앤다
@@ -40,6 +42,8 @@ static func _wanted(who: Actor) -> Dictionary:
 		if id in KINDS:
 			out[id] = int(who.statuses[id]["stacks"])
 	if who is Enemy:
+		if (who as Enemy).charm > 0.0:
+			out["charm"] = 1
 		var marks: Dictionary = (who as Enemy).marks
 		if marks.has("thorn"):
 			out["thorn"] = int(marks["thorn"]["count"])
@@ -95,18 +99,18 @@ func _build(id: String, node: Node3D, low: Node3D, count: int) -> void:
 	match id:
 		"hangover":
 			for i in count + 1:
-				_put(node, "bubble", [0.1 + 0.035 * (i % 3), tone])
+				_put(node, "pepper", [i % 2])
 		"thorn":
 			for i in count:
 				var turn := i * 2.39996
 				var out := _put(node, "thorn", [3 + i % 2], Vector3(sin(turn) * _wide() * 0.7, 0.45 + _tall() * 0.45 * fposmod(i * 0.37, 1.0), cos(turn) * _wide() * 0.7))
 				out.rotation = Vector3(-0.5, turn, 0)
 		"chill":
-			for i in count + 2:
-				var turn := TAU * i / (count + 2)
-				var out := _put(node, "ice", [3 + (i * 2 + count) % 4], Vector3(sin(turn), 0, cos(turn)) * (_wide() + 0.1))
-				out.rotation = Vector3(cos(turn) * 0.3, 0, -sin(turn) * 0.3)
-				out.scale = Vector3.ONE * (0.6 + 0.14 * count)
+			for i in count + 1:
+				_put(node, "wisp", [SPIRITS[i % 3]])
+		"charm":
+			for i in 5:
+				_put(node, "heart", [tone if i % 2 == 0 else tone.lightened(0.35)])
 		"debt":
 			_put(node, "coin", [])
 			low.add_child(Voxel.steady("ring", [snappedf(_wide() + 0.5, 0.2)], tone))
@@ -153,10 +157,23 @@ func _move(delta: float, want: Dictionary) -> void:
 		var parts := node.get_children()
 		match id:
 			"hangover":
-				# 머리 위에서 비틀비틀 도는 거품. 높이가 저마다 달라 어지러워 보인다
+				# 머리 위에서 비틀비틀 도는 고추. 높이가 저마다 달라 어지러워 보인다
 				for i in parts.size():
 					var turn := _clock * 2.6 + TAU * i / parts.size()
 					parts[i].position = Vector3(sin(turn) * wide * 0.95, tall + 0.1 + 0.16 * sin(_clock * 3.4 + i * 1.9), cos(turn) * wide * 0.6)
+					parts[i].rotation = Vector3(0, turn, 0.5 + 0.3 * sin(_clock * 5.0 + i))
+			"chill":
+				# 저마다 다른 높이와 빠르기로 몸을 맴돈다. 많이 꼬일수록 가까이 달라붙는다
+				for i in parts.size():
+					var turn := _clock * (1.9 + 0.35 * (i % 3)) * (1.0 if i % 2 == 0 else -1.0) + TAU * i / parts.size()
+					var far := wide + 0.45 - 0.05 * parts.size()
+					parts[i].position = Vector3(sin(turn) * far, 0.35 + tall * (0.2 + 0.6 * fposmod(i * 0.37, 1.0)) + 0.14 * sin(_clock * 3.1 + i * 2.1), cos(turn) * far * 0.7)
+					parts[i].scale = Vector3.ONE * (1.0 + 0.18 * sin(_clock * 6.0 + i))
+			"charm":
+				for i in parts.size():
+					var rise := fposmod(_clock * 0.55 + i * 0.2, 1.0)
+					parts[i].position = Vector3(sin(i * 2.4 + _clock * 1.2) * wide * 0.8, tall * 0.5 + rise * (tall * 0.5 + 0.5), cos(i * 2.4) * wide * 0.5)
+					parts[i].scale = Vector3.ONE * sin(rise * PI) * 1.15
 			"thorn":
 				var full: bool = int(want.get(id, 0)) >= 5
 				for i in parts.size():
@@ -203,21 +220,28 @@ func _move(delta: float, want: Dictionary) -> void:
 					var turn := _clock * 1.4 + TAU * i / parts.size()
 					parts[i].position = Vector3(sin(turn) * (wide + 0.3), 0.9 + 0.12 * sin(_clock * 3.0 + i), cos(turn) * (wide + 0.3))
 					parts[i].rotation = Vector3(-0.5, turn, 0.2 * sin(_clock * 4.0 + i))
-	_freeze()
+	_hold()
 
 
-## 꽁꽁 언 동안 몸을 가두는 얼음덩이
-func _freeze() -> void:
-	var frozen: bool = actor is Enemy and (actor as Enemy).frozen > 0.0 and not (actor as Enemy).dead
-	if frozen and _ice == null:
-		var box := BoxMesh.new()
-		box.size = Vector3(_wide() * 2.1 + 0.3, _tall() * 0.95, _wide() * 1.7 + 0.3)
-		_ice = Shapes.instance(box, Shapes.material(Color(0.62, 0.9, 1.0, 0.42), true), Vector3(0, _tall() * 0.48, 0))
+## 정령에게 붙들린 동안: 얇은 물빛 막 속에서 세 정령이 빠르게 돈다
+func _hold() -> void:
+	var held: bool = actor is Enemy and (actor as Enemy).frozen > 0.0 and not (actor as Enemy).dead
+	if held and _veil == null:
+		_veil = Node3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = _wide() * 1.1 + 0.25
+		ball.height = _tall() * 1.1
+		ball.radial_segments = 14
+		ball.rings = 7
+		_veil.add_child(Shapes.instance(ball, Shapes.material(Color(0.5, 0.95, 0.9, 0.3), true), Vector3(0, _tall() * 0.5, 0)))
 		for i in 6:
-			var turn := TAU * i / 6.0
-			_put(_ice, "ice", [5 + i % 3], Vector3(sin(turn) * (_wide() + 0.1), -_tall() * 0.48, cos(turn) * (_wide() + 0.05))).scale = Vector3.ONE * 1.3
-		add_child(_ice)
-		_ice.position += _toward()
-	elif not frozen and _ice != null:
-		_ice.queue_free()
-		_ice = null
+			_put(_veil, "wisp", [SPIRITS[i % 3]]).scale = Vector3.ONE * 1.5
+		add_child(_veil)
+		_veil.position = _toward()
+	elif not held and _veil != null:
+		_veil.queue_free()
+		_veil = null
+	if _veil != null:
+		for i in range(1, _veil.get_child_count()):
+			var turn := _clock * 7.0 + TAU * i / 6.0
+			(_veil.get_child(i) as Node3D).position = Vector3(sin(turn) * (_wide() + 0.35), _tall() * (0.15 + 0.13 * i), cos(turn) * (_wide() + 0.3))

@@ -138,14 +138,14 @@ static func art_of(path: String) -> Texture2D:
 
 
 ## 유물 아이콘: 계열 색의 원판, 바꾸는 기술의 그림, 오른쪽 아래의 계열 표시. 기술에 붙지 않는 유물은 계열 표시를 크게 그린다
-static func medal(on: CanvasItem, center: Vector2, side: float, line: String, art: String) -> void:
+static func medal(on: CanvasItem, center: Vector2, side: float, line: String, art: String, shade: Color = Color.WHITE) -> void:
 	var folder := "res://assets/icons/"
 	var area := Rect2(center - Vector2.ONE * side * 0.5, Vector2.ONE * side)
-	on.draw_texture_rect(art_of(folder + "disc/%s.png" % line), area, false)
-	on.draw_texture_rect(art_of(art if art != "" else folder + "glyph/line_%s.png" % line), area, false)
+	on.draw_texture_rect(art_of(folder + "disc/%s.png" % line), area, false, shade)
+	on.draw_texture_rect(art_of(art if art != "" else folder + "glyph/line_%s.png" % line), area, false, shade)
 	if art != "":
 		area.position += Vector2.ONE * side * 0.375
-		on.draw_texture_rect(art_of(folder + "line_%s.png" % line), area, false)
+		on.draw_texture_rect(art_of(folder + "line_%s.png" % line), area, false, shade)
 
 
 ## 목록에 넣는 작은 유물 아이콘

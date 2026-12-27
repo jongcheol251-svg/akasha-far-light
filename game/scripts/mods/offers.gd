@@ -221,7 +221,40 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 		text += "\n지금 비어 있는 R 칸이 열립니다. 게이지는 적과 싸우는 동안 찹니다."
 	if offer["level"] > 1:
 		text += "\n레벨 %d" % offer["level"]
-	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "kind": data["line"], "icon": icon(state.hero, data)}
+	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "kind": data["line"], "icon": icon(state.hero, data), "links": links_of(state, offer)}
+
+
+## 이 유물을 고르면 켜지거나 꺼지는 공명과 각성: [[글, 색], …]. 켜 본 적 없는 공명은 이름을 감춘다
+static func links_of(state: RunState, offer: Dictionary) -> Array:
+	var out: Array = []
+	if offer["replace"] == offer["id"]:
+		return out
+	var change := Links.change(state.mods, offer["id"], offer["replace"])
+	var known: Save = state.kit.save
+	for item: Array in change["on"]:
+		var data := Links.find(item[0], item[1])
+		var seen := Album.lit(known, "%s:%s" % item) > 0
+		if item[0] == "awaken":
+			out.append(["각성 '%s': %s" % [data["name"], Mods.describe(data, {"data": data})], Links.color(data)])
+			continue
+		var mates: Array = []
+		for group: Array in data["needs"]:
+			for entry in state.mods.of_source("relic"):
+				if not offer["id"] in group and entry["id"] in group and mates.is_empty():
+					mates.append(entry["data"]["name"])
+		out.append(["공명 '%s'이(가) 켜집니다. 가진 '%s'과(와) 맞물립니다." % [data["name"], mates[0]] if seen else "공명: 가진 '%s'과(와) 반응합니다." % mates[0], Links.color(data)])
+	for item: Array in change["off"]:
+		out.append(["%s '%s'이(가) 꺼집니다." % ["각성" if item[0] == "awaken" else "공명", Links.find(item[0], item[1])["name"]], Color(1.0, 0.62, 0.55)])
+	# 각성에 가까워지면 몇 개가 모였는지 알려 준다
+	var ids: Array = state.mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
+	ids.erase(offer["replace"])
+	if not offer["id"] in ids:
+		ids.append(offer["id"])
+	for line: String in Links.AWAKEN:
+		var count := Links.count_of(ids, line)
+		if Links.count_of([offer["id"]], line) > 0 and count >= Links.need_of(line) - 2 and count < Links.need_of(line):
+			out.append(["%s의 각성까지 유물 %d / %d" % [Relics.short(line), count, Links.need_of(line)], Relics.LINES[line]["color"]])
+	return out
 
 
 ## 기술에 붙지 않는 유물이 하는 일. 그림(glyph/mark_이름)과 카드의 글에 쓴다
@@ -257,8 +290,23 @@ static func mark(data: Dictionary) -> String:
 	return "power"
 
 
-## 유물의 그림: 바꾸는 기술의 그림(막기 반격은 막기), 기술에 붙지 않으면 하는 일의 그림
+## 유물마다 따로 그린 그림(assets/icons/relic). 그림이 있는 유물부터 저절로 쓴다. 이름 → 그림의 자리
+static var _drawn: Dictionary = {}
+
+
+static func own_art(data: Dictionary) -> String:
+	if _drawn.is_empty():
+		for id: String in Relics.ALL:
+			var path := "res://assets/icons/relic/%s.png" % id
+			_drawn[Relics.ALL[id]["name"]] = path if ResourceLoader.exists(path) else ""
+	return _drawn.get(data.get("name", ""), "")
+
+
+## 유물의 그림: 따로 그린 것이 없으면 바꾸는 기술의 그림(막기 반격은 막기), 기술에 붙지 않으면 하는 일의 그림
 static func icon(hero: String, data: Dictionary) -> String:
+	var own := own_art(data)
+	if own != "":
+		return own
 	var slot: String = data.get("slot", "")
 	if slot == "":
 		return "res://assets/icons/glyph/mark_%s.png" % mark(data)

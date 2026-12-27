@@ -117,6 +117,18 @@ SOUNDS.update({
     "reinforce": [tone(415, 415, .13, .55, 6, "square"), tone(622, 622, .2, .6, 5, "square", at=.15), noise(2600, 500, .08, .5, 26, floor=300), tone(120, 44, .4, 1.4, 10, at=.15, glide=20)],
     # 전투 종료: 마지막 울림 뒤에 화음이 차례로 열린다
     "cleared": [tone(110, 55, .6, 1.0, 5, glide=10), bell(523, 1.0, .5, 4, at=.04), bell(784, 1.0, .5, 4, at=.12), bell(1047, 1.1, .5, 3.6, at=.2), bell(1319, 1.3, .55, 3.2, at=.3)],
+    # 매혹: 낮게 감기는 숨과 두 음의 유리종
+    "charm": [noise(700, 2600, .4, .5, 5, floor=300, attack=.12), bell(698, .55, .5, 6), bell(880, .6, .45, 5, at=.12), tone(349, 440, .45, .25, 5, "tri", attack=.08)],
+    # 정령이 붙들 때: 불, 바람, 물의 세 음이 겹친다
+    "spirit": [bell(1047, .4, .5, 9), bell(1319, .4, .45, 9, at=.05), bell(1568, .45, .4, 8, at=.1), noise(1500, 6000, .22, .5, 9, floor=700, attack=.04)],
+    # 매운맛의 절정: 기름에 지글거리는 소리
+    "sizzle": [noise(11000, 5000, .4, 1.1, 6, floor=2500), noise(3000, 900, .1, .9, 30), tone(220, 120, .12, .5, 22, "tri")],
+    # 공명: 두 음이 차례로 울리고 하나로 겹친다
+    "resonate": [bell(587, 1.0, .5, 4), bell(880, 1.0, .5, 4, at=.14), bell(1175, 1.2, .55, 3.2, at=.28), tone(147, 294, .5, .5, 4, "tri", attack=.1)],
+    # 각성: 깊은 북과 별빛처럼 올라가는 종
+    "awaken": [tone(98, 40, .8, 1.5, 4.5, glide=18), noise(400, 9000, .6, .8, 3.5, floor=200, attack=.3), bell(523, 1.4, .45, 3, at=.2), bell(784, 1.4, .45, 3, at=.32), bell(1047, 1.5, .45, 2.6, at=.44), bell(1568, 1.6, .4, 2.4, at=.56)],
+    # 정점: 불꽃이 확 붙는다
+    "blaze": [noise(900, 7000, .35, 1.1, 6, floor=250, attack=.05), tone(196, 392, .25, .6, 7, "tri", attack=.03), bell(1175, .5, .4, 7, at=.08)],
     # 새 지역 도착: 별빛이 쏟아지다 잦아들고 종이 한 번 울린다
     "arrive": [noise(6000, 400, 1.0, 1.0, 2.6, floor=150, attack=.12), tone(62, 46, 2.2, 1.2, 1.3, "tri", attack=.3), bell(392, 1.9, .5, 2.2, at=.32), bell(587, 1.8, .35, 2.4, at=.36)],
 })
@@ -124,7 +136,7 @@ SOUNDS.update({
 BOOST = {"perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_baekha": .62, "tick_": .42}
 
 # 예전 소리의 크기: [모양, 길이]
-OLD = {"reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
+OLD = {"charm": ("sine", .12), "spirit": ("sine", .12), "sizzle": ("noise", .08), "resonate": ("sine", .25), "awaken": ("sine", .4), "blaze": ("sine", .2), "reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
     "throw": ("sine", .12), "catch": ("sine", .12), "fail": ("square", .08), "effect": ("tri", .05), "perfect": ("sine", .18), "shot_hit": ("square", .03),
     "gun": ("noise", .04), "bow": ("tri", .07), "zap": ("saw", .12), "swish": ("sine", .1), "versus_in": ("sine", .2), "versus": ("noise_sine", .5), "launch_hum": ("sine", .3), "launch_go": ("noise_sine", .5), "bell": ("sine", .25), "reward": ("sine", .25), "break": ("noise", .2), "dive": ("noise_sine", .3), "cleared": ("sine", .35), "arrive": ("noise_sine", .4)}
 LEVEL = {"square": .5, "noise": .404, "tri": .577, "saw": .577, "sine": .707, "noise_sine": .483}

@@ -9,6 +9,7 @@ const LIST_HIGH := 322.0
 const GROW := 0.7
 const MINE := Color(0.98, 0.62, 0.42)
 const RELIC := Color(0.42, 0.72, 0.98)
+const LINK := Color(0.72, 1.0, 0.62)
 const EXTRA := Color(0.62, 0.62, 0.74)
 const HEAL := Color(0.6, 0.95, 0.68)
 
@@ -123,6 +124,7 @@ func _draw_main(kit: Kit) -> void:
 	var all := Ledger.total(book)
 	var mine := Ledger.total(book, "dealt", "slot:")
 	var relics := Ledger.total(book, "dealt", "relic:")
+	var linked := Ledger.total(book, "dealt", "resonance:") + Ledger.total(book, "dealt", "awaken:")
 	var list := Ledger.relics(kit)
 	var head := HBoxContainer.new()
 	column.add_child(head)
@@ -132,7 +134,7 @@ func _draw_main(kit: Kit) -> void:
 	if not list.is_empty() and list[0]["dealt"] > 0.0:
 		head.add_child(Chart.Medal.new(list[0]["data"]["line"], Offers.icon(kit.hero, list[0]["data"]), 34.0))
 		add_label("  가장 빛난 유물  %s" % list[0]["data"]["name"], 18, Relics.LINES[list[0]["data"]["line"]]["color"].lightened(0.4), head)
-	column.add_child(Share.new([["내 기술", mine, MINE], ["유물", relics, RELIC], ["개조와 그 밖", all - mine - relics, EXTRA]]))
+	column.add_child(Share.new([["내 기술", mine, MINE], ["유물", relics, RELIC], ["공명과 각성", linked, LINK], ["개조와 그 밖", all - mine - relics - linked, EXTRA]]))
 	_scroll = ScrollContainer.new()
 	_scroll.custom_minimum_size.y = LIST_HIGH - (46.0 if not _tabs.is_empty() else 0.0)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -145,6 +147,21 @@ func _draw_main(kit: Kit) -> void:
 	var most := 1.0
 	for key: String in book["dealt"]:
 		most = maxf(most, book["dealt"][key])
+	_draw_peak(rows, kit)
+	var links := Ledger.links(kit)
+	if not links.is_empty():
+		_head(rows, "공명과 각성  %d개" % links.size(), "유물끼리 맞물려 저절로 켜진 것")
+	for i in links.size():
+		var item := links[i]
+		var tone := Links.color(item["data"])
+		var note: PackedStringArray = ["각성" if item["source"] == "awaken" else "%s + %s" % [Relics.short(item["data"]["line"]), Relics.short(item["data"]["line2"])]]
+		if item["uses"] > 0:
+			note.append("%s번 발동" % comma(item["uses"]))
+		var row := Row.new(item["data"]["name"], " · ".join(note), item["dealt"], most, all, tone, i)
+		row.medal = [item["data"]["line"], ""]
+		row.idle = "피해 대신 다른 도움을 준 조합"
+		row.tooltip_text = _wrap(Mods.describe(item["data"], {"data": item["data"]}))
+		rows.add_child(row)
 	_head(rows, "이번 판의 유물  %d개" % list.size(), "피해에 보탠 몫이 큰 차례")
 	if list.is_empty():
 		add_label("이번 판에는 유물을 얻지 못했습니다.", 16, Chart.DIM, rows)
@@ -167,14 +184,27 @@ func _draw_main(kit: Kit) -> void:
 	for slot in Ledger.SLOTS:
 		var dealt := float(book["dealt"].get("slot:" + slot, 0.0))
 		if dealt >= 0.5:
-			skills.append([_skill(kit.hero, slot), dealt, slot])
+			skills.append([skill_name(kit.hero, slot), dealt, slot])
 	skills.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
-	if all - mine - relics >= 0.5:
-		skills.append(["개조 부품과 물건", all - mine - relics, ""])
+	if all - mine - relics - linked >= 0.5:
+		skills.append(["개조 부품과 물건", all - mine - relics - linked, ""])
 	for i in skills.size():
 		var row := Row.new(skills[i][0], "", skills[i][1], most, all, MINE if skills[i][2] != "" else EXTRA, list.size() + i)
-		row.art = _art(kit.hero, skills[i][2])
+		row.art = skill_art(kit.hero, skills[i][2])
 		rows.add_child(row)
+
+
+## 이번 탐사의 정점: 세 가지 기록과, 그때 함께 터진 것들
+func _draw_peak(rows: Container, kit: Kit) -> void:
+	var peak := Peak.of(kit.record)
+	if float(peak["hit"]) < 1.0:
+		return
+	_head(rows, "이번 탐사의 정점", "그 순간 함께 터진 것들")
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 10)
+	rows.add_child(line)
+	for kind: String in Peak.NAMES:
+		line.add_child(PeakCard.new(kind, peak, kit.hero, kind in kit.record.get("peak_new", [])))
 
 
 func _head(rows: Container, title: String, note: String) -> void:
@@ -186,14 +216,14 @@ func _head(rows: Container, title: String, note: String) -> void:
 	small.size_flags_vertical = Control.SIZE_SHRINK_END
 
 
-static func _skill(hero: String, slot: String) -> String:
+static func skill_name(hero: String, slot: String) -> String:
 	for item: Array in Heroes.ALL[hero]["skills"]:
 		if item[0] == ("guard" if slot == "magic" else slot):
 			return item[2]
 	return {"dash": "대쉬", "call": "지원 요청"}.get(slot, "그 밖의 공격")
 
 
-static func _art(hero: String, slot: String) -> String:
+static func skill_art(hero: String, slot: String) -> String:
 	if slot in ["", "etc"]:
 		return "res://assets/icons/glyph/mark_power.png"
 	return "res://assets/icons/glyph/%s_%s.png" % ["common" if slot in ["dash", "call"] else hero, "guard" if slot == "magic" else slot]
@@ -403,3 +433,38 @@ class Row extends Control:
 		draw_string(Chart.strong(), Vector2(right - 52 - 90, 27), ResultScreen.comma(amount), HORIZONTAL_ALIGNMENT_RIGHT, 90, 17, Color(Chart.TEXT, ink))
 		var part := amount / all * 100.0
 		draw_string(Chart.body(), Vector2(right - 50, 27), "%s%%" % (str(roundi(part)) if part >= 1.0 else "1 미만"), HORIZONTAL_ALIGNMENT_RIGHT, 50, 15 if part >= 1.0 else 12, Color(Chart.SOFT, ink))
+
+
+## 정점 하나: 숫자와, 그때 터진 유물의 그림
+class PeakCard extends Control:
+	var kind: String
+	var value: float
+	var by: Array = []
+	var fresh: bool
+
+	func _init(what: String, peak: Dictionary, hero: String, best: bool) -> void:
+		kind = what
+		value = float(peak[what])
+		fresh = best
+		for key: String in peak.get(what + "_by", []):
+			by.append(Ledger.about(key, hero))
+		custom_minimum_size = Vector2(0, 78)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not by.is_empty():
+			tooltip_text = ", ".join(by.map(func(item: Dictionary) -> String: return item["name"]))
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.6, 0.25, 0.08))
+		draw_line(Vector2(0, 0), Vector2(0, size.y), Color(1.0, 0.66, 0.3), 2.0)
+		draw_string(Chart.body(), Vector2(12, 19), Peak.NAMES[kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Chart.SOFT)
+		if fresh:
+			draw_string(Chart.strong(), Vector2(size.x - 96, 19), "최고 기록", HORIZONTAL_ALIGNMENT_RIGHT, 86, 13, Color(1.0, 0.82, 0.4))
+		draw_string(Chart.strong(), Vector2(12, 46), ResultScreen.comma(value) + ("번" if kind == "chain" else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(1.0, 0.86, 0.55))
+		if kind == "chain":
+			draw_string(Chart.body(), Vector2(12, 67), "맞지 않고 2초 안에 이어 때린 수", HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 13, Chart.DIM)
+		for i in by.size():
+			var at := Vector2(22 + i * 27.0, 63)
+			if by[i]["line"] != "":
+				Chart.medal(self, at, 24.0, by[i]["line"], by[i]["icon"])
+			else:
+				draw_texture_rect(Chart.art_of(by[i]["icon"]), Rect2(at - Vector2.ONE * 12, Vector2.ONE * 24), false)
