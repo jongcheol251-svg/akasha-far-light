@@ -754,7 +754,7 @@ func notify(event: String, ctx: Dictionary) -> void:
 			state.record["dealt"] += ctx["dealt"]
 			_peak(ctx)
 			# 지원이 준 피해로 다음 지원이 차지는 않는다
-			if not (ctx.has("hit") and (ctx["hit"] as Combat.Hit).tags.has("call")):
+			if not (ctx.has("hit") and ((ctx["hit"] as Combat.Hit).tags.has("call") or (ctx["hit"] as Combat.Hit).tags.has("called"))):
 				_charge(ctx["dealt"] / RunRules.CALL_DEALT)
 		"relic":
 			var line: String = Relics.ALL[ctx["id"]]["line"]
@@ -1705,13 +1705,8 @@ func give(reward: Dictionary, done: Callable) -> void:
 			_pick_upgrade(done)
 			return
 		"reforge":
-			var owned := state.mods.of_source("upgrade")
-			state.mods.detach("upgrade", owned[state.rng.randi_range(0, owned.size() - 1)]["id"])
-			for i in 2:
-				var left := Offers.upgrades(state, state.rng)
-				if not left.is_empty():
-					state.mods.attach("upgrade", left[0])
-					Companions.count(save, "louis", 1)
+			_reforge(done)
+			return
 		"resonance":
 			if not reward.get("random", false):
 				_pick_level(amount, done)
@@ -1769,6 +1764,8 @@ func give(reward: Dictionary, done: Callable) -> void:
 		_:
 			var got := roundi(state.mods.stat(reward["type"] + "_gain", amount))
 			save.gain(reward["type"], got)
+			if reward["type"] == "beans":
+				state.record["beans"] = int(state.record.get("beans", 0)) + got
 			_gained(reward["type"], got)
 	if done.is_valid():
 		done.call()
@@ -1869,6 +1866,26 @@ func _pick_upgrade(done: Callable) -> void:
 		"on_pick": func(i: int) -> void:
 			Companions.count(save, "louis", 1)
 			change_mods(func() -> void: state.mods.attach("upgrade", ids[i]))
+			if done.is_valid():
+				done.call()})
+
+
+## 재조립: 부품 하나가 빠지고 둘이 붙는다. 무엇이 바뀌었는지 보여 준 뒤 이어 간다
+func _reforge(done: Callable) -> void:
+	var owned := state.mods.of_source("upgrade")
+	var lost: String = owned[state.rng.randi_range(0, owned.size() - 1)]["id"]
+	var fresh: Array[String] = []
+	change_mods(func() -> void:
+		state.mods.detach("upgrade", lost)
+		for i in 2:
+			var left := Offers.upgrades(state, state.rng, lost)
+			if not left.is_empty():
+				state.mods.attach("upgrade", left[0])
+				fresh.append(left[0])
+				Companions.count(save, "louis", 1))
+	var line := func(id: String) -> String: return "%s: %s" % [Upgrades.ALL[id]["name"], Mods.describe(Upgrades.ALL[id])]
+	ui.ask({"title": "재조립 결과", "body": "빠진 부품\n%s\n\n얻은 부품\n%s" % [line.call(lost), "\n".join(fresh.map(line))], "guard": PICK_GUARD,
+		"options": [{"title": "확인"}], "on_pick": func(_i: int) -> void:
 			if done.is_valid():
 				done.call()})
 

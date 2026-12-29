@@ -1,11 +1,11 @@
 extends Gimmick
 ## 밀물: 바깥의 바다가 한쪽에서 차올라 방의 일부를 잠시 덮는다. side(바다가 들어오는 쪽), reach(들어오는 깊이), first(처음 들어오기까지)
-## 잠긴 곳에서는 모험가도 적도 젖어 느려지고, 물이 들어오고 나갈 때 그쪽으로 떠밀린다
+## 잠긴 곳에서는 물에 빠져 점점 느려지다 익사한다(terrain.gd). 물이 들어오고 나갈 때 그쪽으로 떠밀린다
 
 const QUIET := 7.0
 const WARN := 1.6
 const RISE := 1.4
-const STAY := 5.0
+const STAY := 6.0
 const FALL := 1.6
 const PERIOD := QUIET + WARN + RISE + STAY + FALL
 const PUSH_IN := 2.4
@@ -23,6 +23,8 @@ func build() -> void:
 	if not Look.can_draw():
 		return
 	_mat = Gimmick.paint("flood")
+	if spec.has("tone"):
+		_mat.set_shader_parameter("tone", spec["tone"])
 	_sheet = MeshInstance3D.new()
 	_sheet.mesh = _shape()
 	_sheet.material_override = _mat
@@ -95,9 +97,7 @@ func run(delta: float, on: bool) -> void:
 		push = side * PUSH_OUT
 	game.each(func() -> void:
 		if wet(game.hero.position) and not game.hero.dead:
-			Status.soak(game.hero)
 			carry_hero(push * delta))
 	for enemy in foes():
 		if wet(enemy.position):
-			Status.soak(enemy)
 			carry_foe(enemy, push * delta)

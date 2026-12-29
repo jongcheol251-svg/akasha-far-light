@@ -314,7 +314,8 @@ static func icon(hero: String, data: Dictionary) -> String:
 
 
 ## 아직 가지지 않은 개조 부품 최대 3개
-static func upgrades(state: RunState, rng: RandomNumberGenerator) -> Array[String]:
+## without: 방금 떼어 낸 부품. 다른 후보가 둘보다 적을 때만 다시 나온다
+static func upgrades(state: RunState, rng: RandomNumberGenerator, without: String = "") -> Array[String]:
 	var pool: Array[String] = []
 	for id: String in Upgrades.ALL:
 		var data: Dictionary = Upgrades.ALL[id]
@@ -323,6 +324,8 @@ static func upgrades(state: RunState, rng: RandomNumberGenerator) -> Array[Strin
 		if data.get("excludes", []).any(func(other: String) -> bool: return not state.mods.find("upgrade", other).is_empty()):
 			continue
 		pool.append(id)
+	if pool.size() > 2:
+		pool.erase(without)
 	var out: Array[String] = []
 	while out.size() < 3 and not pool.is_empty():
 		out.append(_pop(pool, rng))

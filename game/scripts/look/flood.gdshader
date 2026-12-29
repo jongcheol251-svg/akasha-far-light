@@ -2,6 +2,8 @@ shader_type spatial;
 // 오숀의 밀물. front보다 바다 쪽만 물에 잠긴다. warn은 들어올 자리를 알리는 거품 줄
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 global uniform float dot_grid;
+// 알파가 0보다 크면 이 색으로 물들인다(외우주)
+uniform vec4 tone : source_color = vec4(0.0);
 uniform vec2 side = vec2(1.0, 0.0);
 uniform float front = 99.0;
 uniform float mark = 99.0;
@@ -41,6 +43,7 @@ void fragment() {
 		alpha = (ahead < 0.22 ? 0.85 : 0.16 + 0.22 * lines) * warn;
 	}
 	if (alpha <= 0.0) { discard; }
+	color = mix(color, tone.rgb * (0.25 + dot(color, vec3(0.3, 0.6, 0.1)) * 1.4), step(0.01, tone.a));
 	ALBEDO = color;
 	ALPHA = alpha;
 }

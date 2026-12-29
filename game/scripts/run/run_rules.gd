@@ -12,6 +12,9 @@ static var scale := {"enemy_hp": 1.9, "boss_hp": 1.4, "enemy_damage": 1.34}
 
 # 보상 가방 [자체]
 const GOLD_BAG := {"relic": 6, "swift": 1, "resonance": 2, "life": 1, "credits": 2, "upgrade": 1}
+## 탐사 한 번의 최저 원두: 첫 지역의 BEAN_ROOMS번째 구역을 지나면 BEANS_LEAST, 보스를 쓰러뜨릴 때마다 하나 더. 모자란 만큼만 끝에 채워 준다
+const BEAN_ROOMS := 4
+const BEANS_LEAST := 2
 const BLUE_BAG := {"shard": 5, "part": 3, "card": 2, "beans": 2}
 ## 보상 수량: [일반, 해골, 강화(봉쇄 구역·외우주 중간 보스)]
 const AMOUNTS := {"credits": [100, 200, 200], "resonance": [1, 1, 2], "life": [1, 1, 2],

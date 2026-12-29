@@ -9,7 +9,7 @@ const LAST := 4
 const ALL: Array[Dictionary] = [
 	{"id": "starfall", "name": "스타폴 시티", "first": 1, "rooms": 11, "budget": 1.0, "elite": 0.2, "elite_from": 5,
 		"widths": [3, 4], "blue": 0.45, "first_empty": false, "color": Color(0.2, 0.23, 0.28),
-		"sizes": [Vector2(12, 9), Vector2(13, 9), Vector2(11, 9)], "cuts": [0.0, 0.0, 3.0], "terrain": {"pillars": [0, 3], "sets": [["vents"], ["vents"], ["vents", "water"], ["water"], []], "boss": [[], ["water"]]},
+		"sizes": [Vector2(12, 9), Vector2(13, 9), Vector2(11, 9)], "cuts": [0.0, 0.0, 3.0], "terrain": {"pillars": [0, 3], "sets": [["vents"], ["vents", "giant"], ["giant"], ["water", "giant"], ["vents", "water"]], "boss": [[], ["water"]]},
 		"tips": ["충격파와 광선은 기둥 뒤에 숨어 피할 수 있습니다.", "보라색 공격은 막을 수 없습니다. 하얗게 빛나는 순간 대쉬로 피하세요.", "바닥에서 솟는 불기둥에는 적도 다칩니다. 적을 유인해 보세요."],
 		"mids": ["sawbug", "turret"], "bosses": [["raider_red"], ["raider_blue"], ["raider_green"]], "boss_shard": 50, "boss_part": 10, "boss_first": "antimatter"},
 	{"id": "ohsone", "name": "오숀", "first": 12, "rooms": 11, "budget": 1.35, "elite": 0.3, "elite_from": 1,
@@ -20,18 +20,18 @@ const ALL: Array[Dictionary] = [
 	# 거대한 나무와 옛 엘프 왕국의 폐허가 덮은 행성. 제국의 벌목과 엘프의 저항 사이를 지난다(위키의 무툴루스 행성)
 	{"id": "mutulus", "name": "무툴루스", "first": 23, "rooms": 11, "budget": 1.62, "elite": 0.35, "elite_from": 1,
 		"widths": [3, 4], "blue": 0.36, "first_empty": true, "color": Color(0.14, 0.22, 0.14),
-		"sizes": [Vector2(12, 9), Vector2(13, 9), Vector2(12, 10)], "cuts": [0.0, 3.0, 4.0], "terrain": {"pillars": [1, 4], "sets": [["blooms"], ["roots"], ["blooms", "roots"], ["blooms", "water"], ["roots", "water"]], "boss": [["blooms"], ["roots"]]},
+		"sizes": [Vector2(12, 9), Vector2(13, 9), Vector2(12, 10)], "cuts": [0.0, 3.0, 4.0], "terrain": {"pillars": [1, 4], "sets": [["blooms", "bombing"], ["roots", "bombing"], ["blooms", "wrath"], ["blooms", "roots"], ["wrath", "water"], ["bombing", "water"]], "boss": [["blooms"], ["roots"]]},
 		"tips": ["비명꽃은 누구든 가까이 가면 비명을 지릅니다. 적을 꽃 곁으로 데려가 기절시켜 보세요.", "땅이 갈라지며 솟는 뿌리에는 적도 다칩니다. 금이 간 줄을 보고 옆으로 비켜서세요.", "자귀뿌리는 쓰러진 자리에서 소리낭이 터집니다. 터지기 전에 물러나면 둘레의 적만 기절합니다.", "파수목이 심은 묘목은 다 자라기 전에 베어 내세요. 다 자라면 파수목의 체력이 차오릅니다.", "심문관의 낙인은 터지기 직전에 자리가 굳습니다. 그때 옆으로 비켜서세요. 여럿이면 서로 떨어져 있는 편이 좋습니다."],
 		"mids": ["griffin", "cockatrice"], "bosses": [["elder_treant"], ["grand_inquisitor"]], "boss_shard": 125, "boss_part": 25, "boss_first": "floatstone"},
 	{"id": "akitsu", "name": "아키츠", "first": 34, "rooms": 11, "budget": 1.7, "elite": 0.4, "elite_from": 1,
 		"widths": [3, 4], "blue": 0.33, "first_empty": true, "color": Color(0.24, 0.17, 0.26),
-		"sizes": [Vector2(13, 9), Vector2(14, 9), Vector2(12, 10)], "cuts": [0.0, 2.0], "terrain": {"pillars": [0, 3], "sets": [["lava"], ["lava", "belts"], ["belts", "lava"], ["lava", "water"], ["belts"]], "boss": [["lava"], ["lava", "water"]]},
+		"sizes": [Vector2(13, 9), Vector2(14, 9), Vector2(12, 10)], "cuts": [0.0, 2.0], "terrain": {"pillars": [0, 3], "sets": [["belts", "lava"], ["belts", "eruption"], ["belts", "lava", "eruption"], ["belts", "lava", "water"], ["belts", "belts"]], "boss": [["lava"], ["lava", "water"]]},
 		"tips": ["운반대는 위에 선 모두를 실어 나릅니다. 깜박이면 곧 반대로 움직입니다.", "적을 쇳물에 밀어 넣을 수 있습니다. 몸이 젖어 있으면 쇳물에 덜 다칩니다.", "경비병은 앞쪽이 단단합니다. 옆이나 뒤에서 공격하세요.", "도끼잡이를 벽으로 돌진하게 유인하면 잠시 정신을 잃습니다."],
 		"mids": ["katana", "guard"], "bosses": [["pack_spear", "pack_axe"]], "boss_shard": 150, "boss_part": 30, "boss_first": "fine_beans"},
 	# 외우주: 중앙과 통로 5개. rooms는 쓰지 않는다
 	{"id": "outer", "name": "외우주", "first": 45, "rooms": 0, "budget": 2.0, "elite": 0.5, "elite_from": 1,
 		"widths": [1, 1], "blue": 0.0, "first_empty": false, "color": Color(0.1, 0.1, 0.2),
-		"sizes": [Vector2(11, 8), Vector2(12, 8)], "cuts": [2.0, 3.0], "terrain": {"pillars": [0, 2], "sets": [["gaps"], ["gaps", "wells"], ["wells"], ["wells"]], "boss": [[]]},
+		"sizes": [Vector2(11, 8), Vector2(12, 8)], "cuts": [2.0, 3.0], "terrain": {"pillars": [0, 2], "sets": [["gaps", "echo"], ["wells", "echo"], ["echo", "echo"], ["gaps", "wells"]], "boss": [[]]},
 		"tips": ["중력 우물은 둘레의 적도 끌어당깁니다. 적이 모이면 한꺼번에 공격하고, 터지기 전에 대쉬로 빠져나오세요.", "갈라진 틈은 대쉬로 건널 수 있습니다. 적을 밀어 떨어뜨릴 수도 있습니다.", "항로 좌표를 찾으면 남은 통로를 지나지 않고도 빛의 근원으로 갈 수 있습니다.", "빛의 근원은 한 번 쓰러진 뒤에도 다시 일어섭니다. 마지막까지 방심하지 마세요."],
 		"mids": ["priest", "angel"], "bosses": [["light_source"]], "boss_shard": 250, "boss_part": 50, "boss_first": "antimatter"},
 ]

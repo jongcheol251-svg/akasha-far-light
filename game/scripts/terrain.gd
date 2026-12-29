@@ -319,7 +319,7 @@ func tick(delta: float) -> void:
 		if item.spec.get("once", false) and (item.get("gone") or not live):
 			gimmicks.erase(item)
 			item.queue_free()
-	if patches.is_empty():
+	if patches.is_empty() and not gimmicks.any(func(g: Gimmick) -> bool: return g.spec["type"] == "flood"):
 		return
 	if on:
 		clock += delta
@@ -343,6 +343,11 @@ func tick(delta: float) -> void:
 			_tick_enemy(enemy, delta, on)
 
 
+## 밀물에 잠긴 자리인가
+func flooded(p: Vector3) -> bool:
+	return gimmicks.any(func(g: Gimmick) -> bool: return g.spec["type"] == "flood" and g.call("wet", p))
+
+
 func _tick_lisha(delta: float, on: bool) -> void:
 	var lisha := game.hero
 	if lisha.dead:
@@ -350,12 +355,12 @@ func _tick_lisha(delta: float, on: bool) -> void:
 	var airborne := lisha.state in [Hero.State.DASH, Hero.State.LEAP] or lisha.dash.invuln > Balance.EPS
 	var over_gap := false
 	var near_gap := false
+	var sea := flooded(lisha.position)
 	for patch in patches:
 		var touching := inside(patch, lisha.position, -EDGE)
 		match patch["type"]:
 			"water":
-				if touching and not airborne:
-					Status.soak(lisha)
+				sea = sea or touching
 			"lava":
 				if on and touching and not airborne and _burns(lisha, delta):
 					var tags: Array[String] = ["status", "trap", "fire"]
@@ -363,6 +368,13 @@ func _tick_lisha(delta: float, on: bool) -> void:
 			"gap":
 				over_gap = over_gap or touching
 				near_gap = near_gap or inside(patch, lisha.position, 0.6)
+	if sea and not airborne:
+		if on:
+			Status.sink(game, lisha, delta)
+		else:
+			Status.soak(lisha)
+		if lisha.dead:
+			return
 	_cool(lisha, delta)
 	var id := lisha.get_instance_id()
 	if not on or not near_gap:
@@ -393,12 +405,13 @@ func _tick_enemy(enemy: Enemy, delta: float, on: bool) -> void:
 	var id := enemy.get_instance_id()
 	if enemy.knock_time > Balance.EPS:
 		_pushed[id] = clock + 0.2
+	var sea := flooded(enemy.position)
 	for patch in patches:
 		if not inside(patch, enemy.position, -EDGE):
 			continue
 		match patch["type"]:
 			"water":
-				Status.soak(enemy)
+				sea = true
 			"lava":
 				if on and _burns(enemy, delta):
 					var tags: Array[String] = ["effect", "trap", "fire"]
@@ -406,6 +419,13 @@ func _tick_enemy(enemy: Enemy, delta: float, on: bool) -> void:
 			"gap":
 				if on:
 					_over_gap(enemy, _pushed.get(id, -1.0) >= clock)
+		if enemy.dead:
+			return
+	if sea:
+		if on:
+			Status.sink(game, enemy, delta, not enemy.is_boss and not (enemy is Foe and (enemy as Foe).data.get("swims", false)))
+		else:
+			Status.soak(enemy)
 		if enemy.dead:
 			return
 	_cool(enemy, delta)

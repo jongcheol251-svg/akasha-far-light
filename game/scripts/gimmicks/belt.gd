@@ -16,6 +16,8 @@ func build() -> void:
 		return
 	var size: Vector2 = spec["size"]
 	_mat = Gimmick.paint("belt")
+	if spec.has("tone"):
+		_mat.set_shader_parameter("tone", spec["tone"])
 	var long := size.x if absf(dir.x) > 0.5 else size.y
 	var thick := size.y if absf(dir.x) > 0.5 else size.x
 	_mat.set_shader_parameter("size", Vector2(long, thick) * 2.0)

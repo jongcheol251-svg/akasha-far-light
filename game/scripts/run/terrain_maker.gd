@@ -8,6 +8,9 @@ const TRAPS := {
 	"vents": {"radius": 1.2, "damage": 10.0, "color": Color(1.0, 0.45, 0.1), "plume": Color(1.0, 0.5, 0.1, 0.75), "tags": ["unblockable", "trap", "fire"]},
 	"geyser": {"radius": 1.6, "damage": 8.0, "color": Color(0.3, 0.7, 1.0), "plume": Color(0.5, 0.8, 1.0, 0.7), "tags": ["unblockable", "trap"], "wet": true},
 }
+## 외우주에 뒤섞여 나오는 다른 지역의 장치와 그곳의 빛깔
+const ECHOES: Array[String] = ["giant", "flood", "bombing", "wrath", "eruption", "belts", "blooms", "roots"]
+const ECHO_TONE := Color(0.72, 0.56, 1.0)
 const CYCLE := 3.0
 const STEP := 0.3
 ## 화염구의 모양: 한 줄, 고리, 흩어짐, 떠돎(터질 때마다 자리를 옮김)
@@ -47,6 +50,7 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 	var picked: Array = sets[rng.randi_range(0, sets.size() - 1)]
 	var channels := floor != null and not floor.shallows.is_empty()
 	var list: Array = picked if times == 1 else picked + picked
+	var echoed: Array[String] = []
 	for i in list.size():
 		var what: String = list[i]
 		# 물길이 있는 방에는 웅덩이를 한 벌만 더한다
@@ -55,6 +59,13 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 		# 갈라진 방에는 움직이는 틈도 한 벌만 더한다
 		if floor != null and not floor.rifts.is_empty() and what == "gaps" and i >= picked.size():
 			continue
+		var echo := what == "echo"
+		if echo:
+			# 한 방에서 같은 것이 되풀이되지 않는다
+			var left := ECHOES.filter(func(e: String) -> bool: return not e in echoed)
+			what = left[rng.randi_range(0, left.size() - 1)]
+			echoed.append(what)
+		var before: int = out.get("gimmicks", []).size()
 		match what:
 			"water", "lava":
 				_pool(out, what, blocked, rng)
@@ -68,9 +79,14 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 				if i < picked.size():
 					var sides: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]
 					var side := sides[rng.randi_range(0, 3)]
-					out.get_or_add("gimmicks", []).append({"type": "flood", "side": side, "reach": minf(half.x, half.y) * rng.randf_range(0.75, 0.95), "first": rng.randf_range(2.0, 4.0)})
+					out.get_or_add("gimmicks", []).append({"type": "flood", "side": side, "reach": minf(half.x, half.y) * rng.randf_range(0.95, 1.15), "first": rng.randf_range(2.0, 4.0)})
+			"giant", "bombing", "wrath", "eruption":
+				# 방 전체를 쓰는 것은 넓은 방에도 하나만
+				if i < picked.size():
+					out.get_or_add("gimmicks", []).append({"type": what, "first": rng.randf_range(3.0, 6.0)})
 			"belts":
-				_belt(out, blocked, rng)
+				for k in 2:
+					_belt(out, blocked, rng)
 			"blooms":
 				for k in 2 if i < picked.size() else 1:
 					var at := spot(blocked, half, cut, 1.5, rng, 0.8, floor, 0.3, true)
@@ -88,6 +104,9 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 			"geyser":
 				for k in 2:
 					_trap(out, what, spot(blocked, half, cut, 1.6, rng, 0.3, floor), CYCLE + k * CYCLE * 0.5, true)
+		if echo:
+			for item: Dictionary in out.get("gimmicks", []).slice(before):
+				item["tone"] = ECHO_TONE
 
 
 ## 비어 있는 자리. 못 찾으면 NOWHERE. margin은 가장자리에서 띄우는 거리(floor가 있는 방)

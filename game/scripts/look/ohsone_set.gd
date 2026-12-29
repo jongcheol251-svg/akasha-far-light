@@ -14,6 +14,10 @@ var _ripples: Array[MeshInstance3D] = []
 var _clock: float = 0.0
 
 
+func region() -> String:
+	return "ohsone"
+
+
 func night() -> Environment:
 	var e := dusk(Color(0.02, 0.1, 0.14), Color(0.4, 0.62, 0.68), Color(0.1, 0.34, 0.4))
 	e.fog_density = 0.006
@@ -31,24 +35,6 @@ func gate(open: bool) -> Material:
 
 func frame() -> StandardMaterial3D:
 	return blocks()
-
-
-## 부러진 신전 기둥이나, 산호가 뒤덮은 바위
-func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
-	var stone := bright(blocks(), Color(1.75, 1.72, 1.6))
-	if rng.randi() % 5 < 3:
-		_box(Vector3(radius * 1.72, 0.2, radius * 1.72), Vector3(0, 0.1, 0), stone, 0.35, parent)
-		_drum(parent, radius * 0.86, 0.14, 0.2, stone, 12)
-		_form(Forms.stump(), Vector3(0, 0.34, 0), Vector3(radius * 0.72, 1.3, radius * 0.72), stone, 0.4, parent)
-		_box(Vector3(radius * 0.7, 0.34, radius * 0.5), Vector3(radius * 0.62, 0.36, radius * 0.55), stone, 0.8, parent).rotation.x = 0.4
-		for i in 5:
-			var turn := rng.randf() * TAU
-			_form(Forms.leaves(i % 3, 24, 0.55), Vector3(sin(turn) * radius * 0.78, 0.25 + rng.randf() * 0.25, cos(turn) * radius * 0.78), Vector3.ONE * 0.17, ivy(i), turn, parent)
-	else:
-		_form(Forms.crag(rng.randi() % 4), Vector3(0, 0.62, 0), Vector3(radius * 1.8, 0.7, radius * 1.8), bright(rock(), Color(1.9, 1.9, 1.8)), 0.5, parent)
-		for i in 7:
-			var turn := i * 2.39996
-			_coral(Vector3(sin(turn), 0, cos(turn)) * radius * sqrt((i + 0.3) / 7.0) * 0.7 + Vector3(0, 0.6 - 0.02 * i, 0), rng.randf_range(0.5, 0.85), i, parent)
 
 
 ## 물길과 같은 빛깔
@@ -222,14 +208,7 @@ func _wet_at(p: Vector2) -> bool:
 
 func _kerb(node: Node3D, length: float, away: float) -> void:
 	_box(Vector3(length + 0.4, 3.0, 0.6), Vector3(0, -1.52, 0.29 * away), blocks(), 0.0, node)
-	# 군데군데 무너진 돌턱
-	var x := -length * 0.5 - 0.1
-	while x < length * 0.5:
-		var wide := minf(_rng.randf_range(1.0, 2.2), length * 0.5 + 0.1 - x)
-		var tall := _rng.randf_range(0.26, 0.4) if _rng.randf() < 0.88 else 0.12
-		if wide > 0.2:
-			_box(Vector3(wide - 0.05, tall, 0.42), Vector3(x + wide * 0.5, tall * 0.5, 0.24 * away), blocks(), 0.0, node)
-		x += wide
+	_rail(node, length, away, 0.27, "edge_curb_a", "edge_curb_b", 3)
 
 
 func _weir(node: Node3D, length: float, away: float) -> void:
@@ -243,22 +222,10 @@ func _weir(node: Node3D, length: float, away: float) -> void:
 
 
 func _brazier(p: Vector2, out: Vector2) -> void:
-	_box(Vector3(0.6, 3.4, 0.6), Vector3(p.x, -1.1, p.y), blocks())
-	_box(Vector3(0.8, 0.14, 0.8), Vector3(p.x, 0.62, p.y), blocks())
-	var bowl := Forms.lathe("bowl", PackedVector2Array([Vector2(0, 0), Vector2(0.24, 0), Vector2(0.18, 0.06), Vector2(0.2, 0.1), Vector2(0.38, 0.2), Vector2(0.46, 0.33), Vector2(0.4, 0.33), Vector2(0.3, 0.22), Vector2(0, 0.2)]), 18)
-	add_child(Shapes.instance(bowl, flat(Color(0.3, 0.22, 0.17)), Vector3(p.x, 0.69, p.y)))
+	_box(Vector3(0.7, 3.4, 0.7), Vector3(p.x, -1.72, p.y), blocks())
+	_part("prop_brazier_a", Vector3(p.x, 0, p.y), Vector3.ONE * (0.5 if out.y > 0.3 else 0.62), atan2(-out.x, -out.y))
 	var fire := Node3D.new()
-	fire.position = Vector3(p.x, 0.98, p.y)
 	add_child(fire)
-	for item: Array in [[0.3, 0.62, FIRE, 2.6], [0.17, 0.4, Color(1.0, 0.86, 0.45), 3.6]]:
-		var cone := CylinderMesh.new()
-		cone.bottom_radius = item[0]
-		cone.top_radius = 0.02
-		cone.height = item[1]
-		cone.radial_segments = 10
-		var node := Shapes.instance(cone, light(item[2], item[3]), Vector3(0, item[1] * 0.5, 0.06 if item[0] < 0.2 else 0.0))
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fire.add_child(node)
 	_flames.append({"fire": fire, "light": _lamp(Vector3(p.x - out.x * 0.5, 1.7, p.y - out.y * 0.5), Color(1.0, 0.62, 0.32), 2.3, 6.5), "shift": _rng.randf() * 10.0})
 
 
@@ -294,56 +261,18 @@ func _ruins() -> void:
 				made += 1
 
 
-## 물에 잠긴 신전의 한 토막: 단 위의 기둥 줄. 몇 개는 부러졌다
+## 물에 잠긴 신전의 한 토막
 func _temple(at: Vector3, wide: float, number: int) -> void:
-	_box(Vector3(wide, 0.5, 3.2), at + Vector3(0, 0.05, 0), blocks())
-	_box(Vector3(wide - 0.5, 0.26, 2.7), at + Vector3(0, 0.42, 0), blocks())
-	_box(Vector3(wide - 1.0, 0.24, 2.2), at + Vector3(0, 0.66, 0), blocks())
-	var count := maxi(int(wide / 2.4), 2)
-	var gap := (wide - 2.0) / (count - 1)
-	var tops: Array[bool] = []
-	var run := 0
-	for i in count:
-		var whole := hash([number, i, 7]) % 100 < 62
-		tops.append(whole)
-		var x := (float(i) / (count - 1) - 0.5) * (wide - 2.0)
-		_column(at + Vector3(x, 0.7, 0), 2.5 if whole else 0.5 + (hash([number, i]) % 100) / 100.0 * 1.3, whole, 0.42)
-		run = run + 1 if whole else 0
-		if run >= 2:
-			# 들보와 그 위의 처마돌
-			_box(Vector3(gap + 0.8, 0.34, 0.9), at + Vector3(x - gap * 0.5, 4.2, 0), blocks())
-			_box(Vector3(gap + 1.0, 0.14, 1.12), at + Vector3(x - gap * 0.5, 4.45, 0), blocks())
-			for k in 4:
-				_box(Vector3(0.16, 0.2, 0.06), at + Vector3(x - gap * (0.2 + 0.2 * k), 4.2, 0.46), bright(blocks(), Color(1.3, 1.3, 1.25)))
-			# 늘어진 담쟁이
-			for k in 3:
-				_form(Forms.leaves((i + k) % 3, 46, 0.42), at + Vector3(x - gap * (0.15 + 0.32 * k), 4.42 - 0.22 * (k % 2), 0.42), Vector3(0.5, 0.36, 0.3), ivy(i + k), k)
-	# 떨어진 돌과 기둥 토막
-	for i in 4:
-		var spot := at + Vector3(_rng.randf_range(-0.5, 0.5) * wide, 0.3, 1.6 + _rng.randf() * 0.5)
-		if i == 0:
-			_form(Forms.column(), spot, Vector3(0.36, 1.1, 0.36), blocks()).rotation = Vector3(PI * 0.5, _rng.randf() * 3.0, 0)
-		else:
-			_form(Forms.blob(i, 0.24, 10), spot, Vector3.ONE * _rng.randf_range(0.24, 0.46), blocks(), _rng.randf() * 3.0)
+	var size := wide / 10.3
+	_part("back_temple_a", at, Vector3(size, size * 0.9, size), 0.12 * (number % 3 - 1))
 
 
-## 바위 턱 두 단을 타고 떨어지는 폭포
+## 바위 사이로 떨어지는 폭포
 func _cascade(at: Vector3, wide: float) -> void:
-	for step: Array in [[0.0, 1.9, 0.78], [-2.2, 3.6, 0.52]]:
-		var z: float = step[0]
-		var top: float = step[1]
-		var flow: float = wide * step[2]
-		_box(Vector3(wide, top + 3.0, 2.6), at + Vector3(0, top * 0.5 - 1.5, z - 1.4), rock())
-		for side: float in [-1.0, 1.0]:
-			var stone := (wide - flow) * 0.5 + 0.5
-			var spot := at + Vector3(side * (wide - stone + 0.7) * 0.5, top + 0.55, z - 1.2)
-			_form(Forms.crag(_rng.randi() % 4), spot, Vector3(stone + 0.7, top + 3.6, 3.6), rock(), _rng.randf_range(-0.12, 0.12))
-			_form(Forms.blob(_rng.randi() % 3, 0.2), spot, Vector3(stone * 0.42, 0.16, 1.2), moss())
-			_form(Forms.fronds(_rng.randi() % 3, 9, 0.2, 0.9), spot + Vector3(side * 0.2, 0.05, 0.9), Vector3.ONE * 0.7, reed(1))
-		_box(Vector3(flow, 0.06, 2.6), at + Vector3(0, top + 0.03, z - 1.4), light(Color(0.12, 0.42, 0.45), 0.3))
-		_fall(Vector2(flow, top + 0.1), at + Vector3(0, top * 0.5, z - 0.06), 0.0, 1.0)
-	_mist(at + Vector3(0, 0.4, 0.7), wide * 0.8)
-	_lamp(at + Vector3(0, 1.5, 2.0), GLOW, 1.5, 6.5)
+	var size := wide / 10.3
+	_part("back_falls_a", at, Vector3(size, size, size))
+	_mist(at + Vector3(0, 0.4, 2.9 * size), wide * 0.6)
+	_lamp(at + Vector3(0, 1.5, 2.9 * size + 0.8), GLOW, 1.5, 6.5)
 
 
 func _cliffs() -> void:
@@ -389,6 +318,9 @@ func _islets() -> void:
 			continue
 		made.append(at)
 		var front := at.z > _floor.half.y - 2.0
+		if not front and i % 2 == 1:
+			_part("back_islet_a", at, Vector3.ONE * size * 0.26, _rng.randf_range(-0.6, 0.6))
+			continue
 		var top := 0.25 if front else _rng.randf_range(0.3, 1.1)
 		_form(Forms.crag(i % 5), at + Vector3(0, top, 0), Vector3(size * 1.25, 3.0, size * 1.05), rock(), _rng.randf() * 3.0)
 		_form(Forms.crag((i + 3) % 5), at + Vector3(size * 0.55, top * 0.45, size * 0.3), Vector3(size * 0.8, 3.0, size * 0.9), rock(), _rng.randf() * 3.0)

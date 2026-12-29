@@ -8,7 +8,7 @@ func _go() -> void:
 	await process_frame
 	var args := ",".join(OS.get_cmdline_user_args()).split(",", false)
 	if args.is_empty():
-		args = ["pillars", "water", "lava", "gap", "shift", "devices", "affixes", "rooms"]
+		args = ["pillars", "water", "lava", "gap", "shift", "devices", "perils", "affixes", "rooms"]
 	for item in args:
 		section = item
 		await call("_t_" + item)
@@ -264,10 +264,10 @@ func _t_devices() -> void:
 	var dry := _dummy(Vector3(-8, 0, 4))
 	_run_world(60 * 2)
 	_check(not game.lisha.statuses.has("wet") and flood.call("level") == 0.0, "밀물: 알리는 동안은 마름")
-	_run_world(60 * 3)
+	_run_world(60 * 2)
 	_check(game.lisha.statuses.has("wet") and foe.statuses.has("wet") and not dry.statuses.has("wet"), "밀물: 잠긴 쪽만 젖음")
 	_check(game.lisha.position.x < 11.0 and game.lisha.hp == game.lisha.max_hp(), "밀물: 안쪽으로 떠밀릴 뿐 다치지 않음 (%.1f)" % game.lisha.position.x)
-	_run_world(60 * 7)
+	_run_world(60 * 9)
 	_check(flood.call("level") == 0.0, "밀물: 물이 빠짐")
 	_run_world(60 * 6)
 	_check(flood.get("side") != Vector3.RIGHT, "밀물: 다음에는 다른 쪽에서")
@@ -324,6 +324,70 @@ func _t_devices() -> void:
 	game.terrain.add_gimmick({"type": "well", "at": Vector3(8, 0, 0), "first": 0.0, "once": true})
 	_run_world(60 * 4)
 	_check(game.terrain.gimmicks.is_empty(), "적이 던진 별은 한 번만")
+
+
+## 익사, 거대 기체, 폭격, 뒤쫓는 가시, 용암
+func _t_perils() -> void:
+	await _field({"patches": [{"type": "water", "at": Vector3(0, 0, 0), "radius": 3.0}]})
+	game.lisha.position = Vector3.ZERO
+	var foe := _dummy(Vector3(1.5, 0, 0), 500.0)
+	_run_world(60)
+	var slow: float = Status.factor(game.lisha, "speed")
+	_run_world(60 * 2)
+	_check(game.lisha.statuses["sunk"]["stacks"] in [3, 4] and Status.factor(game.lisha, "speed") < slow and game.lisha.hp == game.lisha.max_hp(), "물에 빠짐: 쌓일수록 느려지고 아직 다치지 않음")
+	_run_world(60 * 3)
+	_check(game.lisha.statuses["sunk"]["stacks"] == 5 and game.lisha.hp < game.lisha.max_hp() and foe.hp < 500.0, "익사: 모험가도 적도 계속 다침 (%.0f)" % game.lisha.hp)
+	_check(Status.summary(game.lisha).contains("익사"), "익사라고 적힘")
+	game.lisha.position = Vector3(8, 0, 0)
+	var left := game.lisha.hp
+	_run_world(90)
+	_check(game.lisha.hp == left and not game.lisha.statuses.has("sunk"), "익사: 물에서 나오면 바로 그침")
+	await _field({"patches": [{"type": "water", "at": Vector3(0, 0, 0), "radius": 3.0}]})
+	game.lisha.position = Vector3(9, 0, 0)
+	var crab := game.spawn_enemy("crab", Vector3.ZERO) as Foe
+	crab.speed = 0.0
+	_run_world(60 * 6)
+	_check(crab.hp == crab.max_hp and not crab.statuses.has("sunk"), "물에 사는 적은 익사하지 않음")
+	for item: Array in [["giant", 1], ["bombing", 6], ["wrath", 5], ["eruption", 2]]:
+		await _field({"gimmicks": [{"type": item[0], "first": 0.2}], "terrain_seed": 4})
+		game.lisha.position = Vector3(0, 0, 1)
+		foe = _dummy(Vector3(0.5, 0, 1), 1000.0)
+		var seen := {}
+		var hurt := 0
+		for i in 60 * 7:
+			game.lisha.hp = game.lisha.max_hp()
+			game.lisha.invuln = 0.0
+			_ripen(1)
+			for zone: Zone in game.zones:
+				seen[zone.get_instance_id()] = true
+			if game.lisha.hp < game.lisha.max_hp():
+				hurt += 1
+		_check(seen.size() >= item[1] and hurt > 0 and foe.hp < 1000.0, "%s: 예고하고 사람과 적을 때림 (%d곳, %d번)" % [item[0], seen.size(), hurt])
+		if item[0] == "eruption":
+			_check(foe.statuses.has("mire") or hurt >= 3, "용암: 고여 있는 동안 계속 다침")
+	# 뒤쫓는 가시는 계속 걸으면 거의 맞지 않는다
+	await _field({"gimmicks": [{"type": "wrath", "first": 0.2}], "terrain_seed": 4})
+	var struck := 0
+	for i in 60 * 7:
+		game.lisha.position = Vector3(sin(i / 60.0 * 1.1) * 5.0, 0, cos(i / 60.0 * 1.1) * 5.0)
+		game.lisha.hp = game.lisha.max_hp()
+		_ripen(1)
+		if game.lisha.hp < game.lisha.max_hp():
+			struck += 1
+	_check(struck <= 1, "가시: 계속 움직이면 비켜 감 (%d)" % struck)
+	# 외우주는 다른 지역의 장치를 그곳의 빛깔로 섞는다
+	var kinds := {}
+	for i in 80:
+		var out := {"half": Vector2(16, 12), "cut": 0.0, "start": Vector3.ZERO, "pillars": [], "patches": [], "traps": []}
+		var dice := RandomNumberGenerator.new()
+		dice.seed = i
+		TerrainMaker.fill(out, {"pillars": [0, 0], "sets": [["echo", "echo"]]}, false, dice)
+		var here := {}
+		for spec: Dictionary in out.get("gimmicks", []):
+			here[spec["type"]] = true
+			kinds[spec["type"]] = spec.has("tone")
+		_check(here.size() >= 1, "외우주: 장치가 놓임") if here.is_empty() else null
+	_check(kinds.size() == 8 and kinds.values().all(func(v: bool) -> bool: return v), "외우주: 여덟 가지가 모두 그곳의 빛깔로 나옴 (%d)" % kinds.size())
 
 
 ## 지형과 장판을 함께 진행한다
@@ -423,7 +487,7 @@ func _t_rooms() -> void:
 		for one: int in spread[region]:
 			kinds[one] = true
 		_check(kinds.size() >= 6, "지역 %d의 방 구성이 다양함: %d가지" % [region, kinds.size()])
-	_check(seen.size() == 10, "지형 종류가 모두 나옴: %s" % str(seen.keys()))
+	_check(seen.size() == 14, "지형 종류가 모두 나옴: %s" % str(seen.keys()))
 	for tail: String in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(folder + tail):
 			DirAccess.remove_absolute(folder + tail)

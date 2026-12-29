@@ -34,6 +34,9 @@ func build() -> void:
 	box.custom_minimum_size.x = WIDE
 	add_label("빛의 근원에 도달했습니다" if won else "탐사선으로 긴급 회수되었습니다", 30, Chart.TITLE)
 	box.add_child(Chart.Divider.new(520.0))
+	var pay := int(run.game.me.kit.record.get("bean_pay", 0))
+	if pay > 0:
+		add_label("탐사 수당  원두 %d개" % pay, 17, Chart.SOFT)
 	var honors: Array = run.game.me.kit.record.get("honors", [])
 	if not honors.is_empty():
 		add_label("새 훈장  " + ",  ".join(honors.map(func(id: String) -> String: return "%s (%s)" % [Honors.ALL[id]["name"], Honors.KINDS[Honors.ALL[id]["kind"]]])), 18, Color(1.0, 0.85, 0.45))

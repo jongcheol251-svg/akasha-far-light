@@ -40,7 +40,7 @@ const ALL := {
 			{"type": "shot", "start": 10.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 3.0, "speed": 9.0, "damage": 7.0}]}, # 자체
 
 	# --- 지역 2: 오숀 ---
-	"crab": {"name": "변이 게", "cost": 1.5, "regions": [2], "hp": 90.0, "speed": 3.0, "radius": 0.7, "keep": 3.5, "strafe": true, # 자체
+	"crab": {"name": "변이 게", "swims": true, "cost": 1.5, "regions": [2], "hp": 90.0, "speed": 3.0, "radius": 0.7, "keep": 3.5, "strafe": true, # 자체
 		"color": Color(0.85, 0.3, 0.25), "shape": "box", "height": 0.55, "tags": [], "front": 0.4,
 		"parts": [{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(-0.65, 0.4, 0.7), "c": Color(0.95, 0.5, 0.35)},
 			{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(0.65, 0.4, 0.7), "c": Color(0.95, 0.5, 0.35)},
@@ -49,19 +49,19 @@ const ALL := {
 			# 집게로 바닥을 쳐 물줄기를 줄지어 솟게 한다
 			{"type": "march", "start": 8.0, "min": 3.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 5, "gap": 1.6, "step": 0.14, "radius": 0.9, "damage": 11.0, "plume": Color(0.5, 0.8, 1.0, 0.75)}], # 자체
 		"mid": [{"type": "leap", "start": 9.0, "windup": 0.9, "active": 0.4, "recovery": 1.0, "interval": 6.0, "radius": 2.6, "damage": 16.0, "unblockable": true}]}, # 자체
-	"corpse": {"name": "걷는 시체", "cost": 1.0, "regions": [2], "hp": 70.0, "speed": 1.5, "radius": 0.45, "keep": 5.0, # 자체
+	"corpse": {"name": "걷는 시체", "swims": true, "cost": 1.0, "regions": [2], "hp": 70.0, "speed": 1.5, "radius": 0.45, "keep": 5.0, # 자체
 		"color": Color(0.45, 0.58, 0.3), "shape": "capsule", "height": 1.5, "tags": [], "ranged": true,
 		"parts": [{"s": "box", "size": Vector3(0.14, 0.14, 0.8), "at": Vector3(-0.4, 1.0, 0.35), "c": Color(0.55, 0.65, 0.4)},
 			{"s": "box", "size": Vector3(0.14, 0.14, 0.8), "at": Vector3(0.4, 1.0, 0.35), "c": Color(0.55, 0.65, 0.4)}],
 		"attacks": [{"type": "bomb", "start": 9.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 3.5, "radius": 1.5, "fuse": 0.9, "damage": 8.0, # 자체
 			"pool": {"radius": 1.5, "time": 2.0, "interval": 0.5, "damage": 3.0}}, # 자체
 			{"type": "fan", "start": 2.0, "windup": 0.7, "active": 0.15, "recovery": 0.9, "interval": 2.5, "range": 2.2, "angle": 110.0, "damage": 9.0}]},
-	"spirit": {"name": "스피릿", "cost": 1.2, "regions": [2], "hp": 50.0, "speed": 2.5, "radius": 0.4, "keep": 6.0, "light": true, # 자체
+	"spirit": {"name": "스피릿", "swims": true, "cost": 1.2, "regions": [2], "hp": 50.0, "speed": 2.5, "radius": 0.4, "keep": 6.0, "light": true, # 자체
 		"color": Color(0.6, 0.95, 1.0, 0.65), "shape": "sphere", "height": 1.2, "tags": [], "ranged": true,
 		"parts": [{"s": "cylinder", "size": Vector3(0.12, 0.7, 0), "at": Vector3(0, 0.35, -0.1), "c": Color(0.6, 0.95, 1.0, 0.4)}],
 		"attacks": [{"type": "blink", "start": 14.0, "windup": 0.4, "active": 0.1, "recovery": 0.2, "interval": 3.5, "distance": 5.5, "then": 1}, # 자체
 			{"type": "shot", "chained": true, "windup": 0.6, "active": 0.1, "recovery": 0.8, "interval": 0.5, "count": 2, "spread": 40.0, "homing": 60.0, "speed": 6.5, "damage": 8.0}]}, # 자체
-	"seeker": {"name": "수색자", "cost": 2.0, "regions": [2], "from": 3, "max": 1, "hp": 80.0, "speed": 2.6, "radius": 0.5, "keep": 4.0, # 자체
+	"seeker": {"name": "수색자", "swims": true, "cost": 2.0, "regions": [2], "from": 3, "max": 1, "hp": 80.0, "speed": 2.6, "radius": 0.5, "keep": 4.0, # 자체
 		"color": Color(0.9, 0.25, 0.65), "shape": "cylinder", "height": 1.4, "tags": [],
 		"parts": [{"s": "ring", "size": Vector3(0.8, 0, 0), "at": Vector3(0, 1.75, 0), "c": Color(0.5, 0.9, 1.0)},
 			{"s": "sphere", "size": Vector3(0.22, 0, 0), "at": Vector3(0, 1.75, 0), "c": Color(0.5, 0.9, 1.0)}],
@@ -69,7 +69,7 @@ const ALL := {
 			{"type": "ring", "start": 5.0, "windup": 0.9, "active": 0.1, "recovery": 1.0, "interval": 5.0, "damage": 12.0, "limit": 9.0, "unblockable": true}], # 자체
 		"mid": [{"type": "shot", "start": 12.0, "windup": 0.7, "active": 0.1, "recovery": 0.8, "interval": 4.0, "count": 5, "spread": 70.0, "speed": 8.0, "damage": 9.0}]}, # 자체
 	# 물결처럼 도는 전기를 쏘고, 가까이 오면 둘레를 감전시킨다
-	"jelly": {"name": "폭풍 해파리", "cost": 1.5, "regions": [2], "max": 2, "hp": 58.0, "speed": 1.8, "radius": 0.5, "keep": 5.0, # 자체
+	"jelly": {"name": "폭풍 해파리", "swims": true, "cost": 1.5, "regions": [2], "max": 2, "hp": 58.0, "speed": 1.8, "radius": 0.5, "keep": 5.0, # 자체
 		"color": Color(0.7, 0.55, 1.0, 0.7), "shape": "sphere", "height": 1.6, "tags": [], "ranged": true,
 		"parts": [{"s": "cylinder", "size": Vector3(0.3, 0.7, 0), "at": Vector3(0, 0.5, 0), "c": Color(0.6, 0.9, 1.0, 0.6)}],
 		"attacks": [{"type": "shot", "start": 10.0, "windup": 0.8, "active": 1.4, "recovery": 0.9, "interval": 4.5, "count": 3, "spread": 360.0, "volley": 5, "twist": 26.0, "speed": 5.5, "range": 12.0, "damage": 7.0}, # 자체

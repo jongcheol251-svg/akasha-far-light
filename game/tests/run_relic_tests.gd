@@ -708,6 +708,16 @@ func _venom() -> void:
 	_call()
 	_secs(0.55)
 	_near(_lost(a), 5 * 6.75, "5중첩 한 번")
+	# 지원이 건 센 매운맛은 약한 매운맛으로 이어지지 않는다
+	a = _foe(3)
+	Status.add(game, a, "hangover", 3.0, 5, true)
+	_secs(2.0)
+	Status.add(game, a, "hangover", 1.0)
+	_near(Status.bite(a.statuses["hangover"]), 3.0, "4초 동안은 센 매운맛")
+	_secs(2.6)
+	_near(Status.bite(a.statuses["hangover"]), 1.0, "그 뒤에는 약한 쪽")
+	Status.add(game, a, "hangover", 2.0, 1, true)
+	_check(Status.bite(a.statuses["hangover"]) == 2.0 and Status._by_call(a.statuses["hangover"]), "지원의 매운맛으로 셈")
 	await _arm("venom_party")
 	game.lisha.hp = 10.0
 	game.event("room_end", {"kind": "fight", "hurt": true})
@@ -1133,10 +1143,9 @@ func _far() -> void:
 	await _curse("far_edge", 3, func() -> float: return _hurt(10.0), 12.0)
 	await _curse("far_trap", 4, func() -> float: return _hurt(10.0, null, ["unblockable", "trap"]), 40.0)
 	await _curse("far_frail", 3, func() -> float: return game.lisha.max_hp(), 70.0)
-	await _curse("far_attack_cost", 3, lost_hp.bind(_attack), 2.0)
-	await _curse("far_q_cost", 3, lost_hp.bind(_throw), 4.0)
-	await _curse("far_guard_cost", 3, lost_hp.bind(_guard), 4.0)
-	await _curse("far_dash_cost", 3, lost_hp.bind(_dash), 2.0)
+	for item: Array in [["far_attack_cost", "attack_speed", 0.5, _attack], ["far_q_cost", "throw_cooldown", 1.5, _throw], ["far_guard_cost", "guard_cooldown", 1.5, _guard], ["far_dash_cost", "dash_cooldown", 1.5, _dash]]:
+		await _curse(item[0], 3, func() -> float: return game.mods.stat(item[1], 1.0), item[2])
+		_near(lost_hp.call(item[3]), 0.0, "먼 빛의 저주로 체력을 잃지 않음")
 	await _curse("far_slow", 3, _walk, 3.6)
 	await _curse("far_short", 4, func() -> float:
 		_dash()

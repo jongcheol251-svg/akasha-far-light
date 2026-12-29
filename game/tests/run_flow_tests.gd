@@ -266,6 +266,21 @@ func _t_mods() -> void:
 	mods.attach("relic", "far_edge", {"rarity": 1})
 	for i in 3:
 		mods.encounter_done()
+	# 재조립: 뺀 부품은 다시 나오지 않고, 결과창을 닫아야 이어진다
+	for i in 12:
+		mods.detach_source("upgrade")
+		var first: String = Offers.upgrades(run.state, run.state.rng)[0]
+		mods.attach("upgrade", first)
+		var went := [false]
+		run.ui.hold = true
+		run.give({"type": "reforge"}, func() -> void: went[0] = true)
+		_check(mods.find("upgrade", first).is_empty() and mods.of_source("upgrade").size() == 2 and not went[0], "부품 하나가 빠지고 둘이 붙음")
+		var shown: Dictionary = run.ui.asked[-1]
+		run.ui.hold = false
+		_check(String(shown["body"]).contains(Upgrades.ALL[first]["name"]), "빠진 부품을 알려 줌")
+		shown["on_pick"].call(0)
+		_check(went[0], "확인하면 이어짐")
+	mods.detach_source("upgrade")
 	run.save.data["album"]["relics"].erase("far_edge_bless")
 	run._note_blessings()
 	run._note_blessings()

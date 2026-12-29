@@ -4,9 +4,10 @@ extends Node3D
 ## 매운맛 머리 위를 도는 고추와 비틀거림 / 가시 몸에 박힌 검은 가시 / 정령꼬임 몸을 맴도는 세 빛깔의 정령, 붙들리면 바람과 물의 막 / 매혹 피어오르는 하트 / 채무 도는 금화와 줄어드는 고리
 ## 약화 가라앉는 보랏빛 화살촉 / 표적 붉은 조준틀 / 노출 등 뒤의 깨진 판 / 감전 몸을 튀는 번개 / 균열 바닥의 금 / 젖음 물방울과 웅덩이 / 독 초록 거품
 
-const KINDS := ["hangover", "charm", "thorn", "chill", "debt", "weak", "marked", "exposed", "jolt", "rupture", "wet", "venom", "bill"]
+const KINDS := ["hangover", "charm", "thorn", "chill", "debt", "weak", "marked", "exposed", "jolt", "rupture", "wet", "sunk", "mire", "venom", "bill"]
 const TONES := {"hangover": Color(1.0, 0.36, 0.2), "chill": Color(0.5, 0.95, 0.88), "charm": Color(1.0, 0.45, 0.75), "debt": Color(1.0, 0.78, 0.25), "weak": Color(0.82, 0.5, 1.0), "marked": Color(1.0, 0.24, 0.24),
-	"exposed": Color(1.0, 0.6, 0.25), "jolt": Color(1.0, 0.92, 0.35), "rupture": Color(0.95, 0.16, 0.2), "wet": Color(0.35, 0.7, 1.0), "venom": Color(0.5, 0.9, 0.3)}
+	"exposed": Color(1.0, 0.6, 0.25), "jolt": Color(1.0, 0.92, 0.35), "rupture": Color(0.95, 0.16, 0.2), "wet": Color(0.35, 0.7, 1.0), "venom": Color(0.5, 0.9, 0.3),
+	"sunk": Color(0.2, 0.5, 0.95), "mire": Color(1.0, 0.45, 0.1)}
 ## 정령꼬임: 샐러맨더, 실프, 운디네
 const SPIRITS: Array[Color] = [Color(1.0, 0.52, 0.22), Color(0.6, 1.0, 0.62), Color(0.35, 0.72, 1.0)]
 ## 비틀거리는 그림의 기울기
@@ -132,6 +133,14 @@ func _build(id: String, node: Node3D, low: Node3D, count: int) -> void:
 			low.add_child(Shapes.instance(Shapes.sector_mesh(_wide() + 0.35, 360.0), Shapes.material(Color(tone, 0.4), true), Vector3(0, 0.03, 0)))
 			for i in 4:
 				_put(node, "bubble", [0.07, tone])
+		"sunk":
+			# 겹이 쌓일수록 물거품이 늘고, 익사하면 몸을 덮는다
+			for i in count * 2:
+				_put(node, "bubble", [0.07 + 0.02 * (i % 3), tone.lightened(0.15 * (i % 3))])
+		"mire":
+			low.add_child(Shapes.instance(Shapes.sector_mesh(_wide() + 0.3, 360.0), Shapes.material(Color(tone, 0.6), true), Vector3(0, 0.035, 0)))
+			for i in 4:
+				_put(node, "bubble", [0.08, tone])
 		"venom":
 			for i in 5:
 				_put(node, "bubble", [0.08 + 0.03 * (i % 2), tone])
@@ -210,7 +219,7 @@ func _move(delta: float, want: Dictionary) -> void:
 				for i in parts.size():
 					var fall := fposmod(_clock * 1.3 + i * 0.27, 1.0)
 					parts[i].position = Vector3(sin(i * 2.4) * wide * 0.8, lerpf(tall * 0.8, 0.05, fall * fall), cos(i * 2.4) * wide * 0.8)
-			"venom":
+			"venom", "sunk", "mire":
 				for i in parts.size():
 					var rise := fposmod(_clock * 0.8 + i * 0.21, 1.0)
 					parts[i].position = Vector3(sin(i * 2.4 + _clock) * wide * 0.8, 0.3 + rise * tall, cos(i * 2.4) * wide * 0.7)

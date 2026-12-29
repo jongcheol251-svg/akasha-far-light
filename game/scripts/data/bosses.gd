@@ -90,7 +90,7 @@ const ALL := {
 			# 5: 물뱀 두 마리
 			{"type": "snake", "start": 16.0, "windup": 0.9, "active": 0.2, "recovery": 1.3, "interval": 9.0, "count": 2, "speed": 5.4, "life": 4.6, "bend": 90.0, "damage": 14.0}], # 자체
 		"open": [0, 1, 2, 3], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4], "summon": {"serpent_head": 3}, "around": true, "invuln": true}, {"at": 0.33, "attacks": [0, 2, 3, 4, 5], "summon": {"serpent_head": 6}, "around": true, "invuln": true}]},
-	"serpent_head": {"name": "물뱀 머리", "hp": 170.0, "speed": 0.0, "radius": 0.65, "rest": 1.0, "height": 1.3,
+	"serpent_head": {"name": "물뱀 머리", "swims": true, "hp": 170.0, "speed": 0.0, "radius": 0.65, "rest": 1.0, "height": 1.3,
 		"color": Color(0.2, 0.75, 0.5), "shape": "cylinder", "tags": [], "immovable": true, "ranged": true,
 		"parts": [{"s": "box", "size": Vector3(0.9, 0.5, 1.2), "at": Vector3(0, 1.5, 0.3), "c": Color(0.25, 0.85, 0.55)},
 			{"s": "sphere", "size": Vector3(0.14, 0, 0), "at": Vector3(-0.3, 1.85, 0.6), "c": Color(1.0, 0.9, 0.2)},

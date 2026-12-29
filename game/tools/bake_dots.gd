@@ -1,6 +1,6 @@
 extends SceneTree
 ## 임시 인형(tools/doll.gd)과 최종 인형(tools/fine_doll.gd)을 8방향 도트 그림으로 굽는다. 창이 필요하므로 --headless 없이 실행한다.
-## 실행: Godot --path game --script res://tools/bake_dots.gd -- 이름의 앞부분 | all   → assets/dots/이름.png와 scripts/look/dot_sheets.gd
+## 실행: Godot --path game --script res://tools/bake_dots.gd -- 이름의 앞부분(여럿 가능) | all   → assets/dots/이름.png와 scripts/look/dot_sheets.gd
 ## 새 인형은 studio/modeling/out/<이름>에서 찾는다: hero_boden → boden, lisha와 lisha_bare → lisha, katana_mid → katana(크기만 키움)
 ## 가로 8칸은 방향(+Z에서 45도씩), 세로는 동작
 
@@ -45,7 +45,7 @@ const LIST := [
 	["priest", "make_priest", [], FOE, 1.0, 1.0, 2.6], ["priest_mid", "make_priest", [], FOE, 1.5, 1.5, 3.9],
 	["angel", "make_angel", [], FOE, 1.0, 1.6, 2.8], ["angel_mid", "make_angel", [], FOE, 1.5, 2.4, 4.2],
 	["devourer", "make_devourer", [], FOE, 1.0, 1.05, 2.3],
-	["mote", "make_mote", [], FOE, 1.0, 0.7, 1.4], ["light_source", "make_light", [], FOE, 1.0, 2.6, 4.0], ["light_awake", "make_light_awake", [], FOE, 1.12, 3.5, 5.4],
+	["mote", "make_mote", [], FOE, 1.0, 0.7, 1.4], ["light_source", "make_light", [], FOE, 1.0, 2.6, 4.0], ["light_awake", "make_light_awake", [], FOE, 1.0, 3.5, 5.4],
 	["linker", "make_linker", [], FOE, 1.0, 0.85, 2.0], ["miner", "make_miner", [], FOE, 1.0, 0.95, 1.5], ["satellite", "make_satellite", [], FOE, 1.0, 1.35, 1.9],
 	["jelly", "make_jelly", [], FOE, 1.0, 0.95, 1.8], ["harpooner", "make_harpooner", [], FOE, 1.0, 1.75, 2.0],
 	["drummer", "make_drummer", [], FOE, 1.0, 1.15, 2.0], ["chakram", "make_chakram", [], FOE, 1.0, 1.0, 1.9],
@@ -63,21 +63,27 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var out := "class_name DotSheets\nextends RefCounted\n## tools/bake_dots.gd가 만든 파일. 손으로 고치지 않는다.\n## cell: 한 칸의 픽셀, middle: 그림의 가운데가 발에서 얼마나 위인가(화면 위쪽으로, m), per: 1m의 픽셀, rows: 동작 → [첫 줄, 장면 수]\n\nconst ALL := {\n"
-	var only: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
-	if only == "":
+	var out := "class_name DotSheets\nextends RefCounted\n## tools/bake_dots.gd가 만든 파일. 손으로 고치지 않는다.\n## cell: 한 칸의 픽셀, middle: 그림의 가운데가 발에서 얼마나 위인가(화면 위쪽으로, m), per: 1m의 픽셀, top: 서 있을 때 발에서 맨 위까지(화면 위쪽으로, m), rows: 동작 → [첫 줄, 장면 수]\n\nconst ALL := {\n"
+	var only := OS.get_cmdline_user_args()
+	if only.is_empty():
 		print("구울 이름을 적는다. 예: -- lisha (모두 굽기는 -- all)")
 		quit(1)
 		return
 	for item: Array in LIST:
 		var info: Dictionary = DotSheets.ALL.get(item[0], {})
-		if only == "all" or String(item[0]).begins_with(only) or info.is_empty():
+		if "all" in only or Array(only).any(func(a: String) -> bool: return String(item[0]).begins_with(a)) or info.is_empty():
 			info = await _one(item)
-		out += "\t\"%s\": {\"cell\": Vector2i%s, \"middle\": %.3f, \"per\": %.1f, \"rows\": %s},\n" % [item[0], info["cell"], info["middle"], info["per"], JSON.stringify(info["rows"]).replace(":", ": ").replace(",", ", ").replace(".0", "")]
+		out += "\t\"%s\": {\"cell\": Vector2i%s, \"middle\": %.3f, \"per\": %.1f, \"top\": %.3f, \"rows\": %s},\n" % [item[0], info["cell"], info["middle"], info["per"], info["top"], JSON.stringify(info["rows"]).replace(":", ": ").replace(",", ", ").replace(".0", "")]
 	var file := FileAccess.open("res://scripts/look/dot_sheets.gd", FileAccess.WRITE)
 	file.store_string(out + "}\n")
 	file.close()
 	quit()
+
+
+## 서 있는 첫 장면에서 발부터 맨 위까지. 체력 막대를 그 위에 둔다
+static func top_of(image: Image, cell: Vector2i, middle: float, per: float, row: int) -> float:
+	var used := image.get_region(Rect2i(0, row * cell.y, cell.x * 8, cell.y)).get_used_rect()
+	return (cell.y * 0.5 - used.position.y) / per + middle
 
 
 ## 그 그림의 새 인형이 있는 폴더. 없으면 빈 글
@@ -132,7 +138,7 @@ func _one(item: Array) -> Dictionary:
 		image = await _sheet(item, cell, middle, count)
 	image.save_png("res://assets/dots/%s.png" % item[0])
 	print(item[0], " ", cell, " ", image.get_size(), " 새 인형" if where != "" else "")
-	return {"cell": cell, "middle": middle * cos(lean), "per": per, "rows": rows}
+	return {"cell": cell, "middle": middle * cos(lean), "per": per, "top": top_of(image, cell, middle * cos(lean), per, rows["idle"][0]), "rows": rows}
 
 
 static func maker(where: String, variant: Variant, size: float = 1.0) -> Callable:

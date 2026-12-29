@@ -328,6 +328,13 @@ func _m_keepsakes() -> void:
 	Loadout.put_keepsake(run.save, run.state)
 	_hurt(999.0)
 	_check(game.lisha.dead, "lucky_cog: 다시 지녀도 판마다 한 번")
+	# 원두의 최저 획득량
+	for item: Array in [[2, [], 0, 0], [5, [], 0, 2], [5, [], 1, 1], [20, [1, 2], 1, 3], [20, [1], 9, 0]]:
+		run.state.number = item[0]
+		run.state.record["bosses"] = item[1]
+		run.state.record["beans"] = item[2]
+		var had: int = run.save.data["money"]["beans"]
+		_check(MetaRules.fill_beans(run.save, run.state) == item[3] and run.save.data["money"]["beans"] == had + item[3], "원두 최저 획득량 %s" % [item])
 	# 탐사 도중 놓은 소지품은 그 탐사에서 다시 지닐 수 없다
 	await _keep("coin_pouch")
 	run.save.data["keepsakes"]["lucky_cog"] = {"battles": 0, "level": 1}

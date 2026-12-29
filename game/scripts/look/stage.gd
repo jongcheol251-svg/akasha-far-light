@@ -193,7 +193,7 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 		else:
 			# "보든 · 모험단"처럼 뒤에 붙은 말은 뺀다
 			var known: Variant = Texts.NAMES.find_key(prop.label.get_slice(" · ", 0))
-			var sheet := "hero_%s" % known if known != null and DotSheets.ALL.has("hero_%s" % known) and not known in ["sirius", "bryn"] else "lisha" if known == "lisha" else "sirius" if prop.label.contains("시리우스") else ("bryn" if known == "bryn" else ("cook" if prop.label.contains("요리사") else ("navigator" if prop.label.contains("항해사") else "traveller")))
+			var sheet := "hero_%s" % known if known != null and DotSheets.ALL.has("hero_%s" % known) else "lisha" if known == "lisha" else "hero_sirius" if prop.label.contains("시리우스") else ("bryn" if known == "bryn" else ("cook" if prop.label.contains("요리사") else ("navigator" if prop.label.contains("항해사") else "traveller")))
 			skin.add_child(DotActor.still(sheet))
 			if prop.data.get("role", "") == "shop":
 				skin.add_child(Stall.make(false))
@@ -210,15 +210,32 @@ func _dress_prop(prop: Prop, camera: Camera3D) -> void:
 		# 열린 문만 빛난다
 		(skin.get_node("light") as OmniLight3D).visible = prop.enabled
 		(skin.get_node("panel") as MeshInstance3D).material_override = _set.gate(prop.enabled)
+		for leaf in skin.find_children("Panel*", "MeshInstance3D", true, false):
+			# 미닫이는 열리면 문틀 속으로 들어간다
+			(leaf as MeshInstance3D).visible = not prop.enabled
 	else:
 		if skin.get_child(0) is DotActor:
 			(skin.get_child(0) as DotActor).stand(prop.global_position, camera)
 
 
+## 방 밖의 나무가 흔들리는 세기 0~1(gimmicks/wrath.gd)
+func sway(power: float) -> void:
+	if _set != null:
+		_set.sway(power)
+
+
 func _make_gate(skin: Node3D) -> void:
 	var metal := _set.frame()
-	for item: Array in [["post_l", Vector3(0.34, 2.5, 0.5), Vector3(-1.25, 1.25, 0)], ["post_r", Vector3(0.34, 2.5, 0.5), Vector3(1.25, 1.25, 0)],
-			["top", Vector3(3.0, 0.36, 0.6), Vector3(0, 2.6, 0)], ["step", Vector3(2.7, 0.06, 0.9), Vector3(0, 0.03, 0.5)], ["panel", Vector3(2.2, 2.42, 0.12), Vector3(0, 1.21, -0.06)]]:
+	var parts: Array = [["post_l", Vector3(0.34, 2.5, 0.5), Vector3(-1.25, 1.25, 0)], ["post_r", Vector3(0.34, 2.5, 0.5), Vector3(1.25, 1.25, 0)],
+			["top", Vector3(3.0, 0.36, 0.6), Vector3(0, 2.6, 0)], ["step", Vector3(2.7, 0.06, 0.9), Vector3(0, 0.03, 0.5)], ["panel", Vector3(2.2, 2.42, 0.12), Vector3(0, 1.21, -0.06)]]
+	if _set.region() != "":
+		# 문틀은 지역의 부품이고 빛나는 판만 남긴다
+		var whole := MapParts.scene(_set.region(), MapParts.DOOR[_set.region()])
+		whole.name = "frame"
+		whole.scale = Vector3.ONE * 0.92
+		skin.add_child(whole)
+		parts = parts.slice(4)
+	for item: Array in parts:
 		var mesh := BoxMesh.new()
 		mesh.size = item[1]
 		var node := Shapes.instance(mesh, metal, item[2])

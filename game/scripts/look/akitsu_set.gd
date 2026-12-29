@@ -8,9 +8,14 @@ const LANTERN := Color(1.0, 0.5, 0.34)
 const LANTERN_EVERY := 9.0
 const MELT := [Color(0.85, 0.2, 0.04), Color(1.0, 0.72, 0.26)]
 
+var _stands: int = 0
 var _gears: Array[Dictionary] = []
 var _loads: Array[Dictionary] = []
 var _clock: float = 0.0
+
+
+func region() -> String:
+	return "akitsu"
 
 
 func night() -> Environment:
@@ -30,36 +35,6 @@ func gate(open: bool) -> Material:
 
 func frame() -> StandardMaterial3D:
 	return iron()
-
-
-## 석등이나, 금줄을 두른 붉은 기둥
-func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
-	var stone := bright(iron(), Color(1.75, 1.65, 1.7))
-	if rng.randi() % 2 == 0:
-		_drum(parent, radius, 0.2, 0.0, stone, 6)
-		_drum(parent, radius * 0.78, 0.14, 0.2, stone, 6)
-		_drum(parent, radius * 0.42, 0.5, 0.34, stone, 6)
-		_drum(parent, radius * 0.8, 0.12, 0.84, stone, 6)
-		_drum(parent, radius * 0.5, 0.4, 0.96, light(LANTERN, 1.6), 6)
-		for i in 6:
-			var turn := TAU * i / 6.0
-			_box(Vector3(0.09, 0.4, 0.09), Vector3(sin(turn) * radius * 0.54, 1.16, cos(turn) * radius * 0.54), flat(Color(0.16, 0.11, 0.16)), turn, parent)
-		_drum(parent, radius * 1.02, 0.26, 1.36, stone, 6, radius * 0.4)
-		_drum(parent, radius * 0.2, 0.2, 1.62, stone, 6, radius * 0.06)
-	else:
-		var red := flat(Color(0.78, 0.17, 0.15))
-		_drum(parent, radius, 0.26, 0.0, stone, 8, radius * 0.9)
-		_drum(parent, radius * 0.72, 1.3, 0.26, red, 10)
-		for high: float in [0.32, 1.36]:
-			_drum(parent, radius * 0.79, 0.14, high, flat(Color(0.12, 0.09, 0.13)), 10)
-		_drum(parent, radius * 0.5, 0.06, 1.56, light(Color(1.0, 0.78, 0.4), 0.9), 10)
-		# 금줄과 흰 종이
-		_drum(parent, radius * 0.86, 0.15, 0.98, flat(Color(0.9, 0.8, 0.54)), 10)
-		for i in 6:
-			var turn := TAU * i / 6.0 + rng.randf() * 0.2
-			var at := Vector3(sin(turn), 0, cos(turn)) * radius * 0.87
-			_box(Vector3(0.15, 0.17, 0.03), at + Vector3(0, 0.88, 0), flat(Color(0.97, 0.95, 0.92)), turn, parent)
-			_box(Vector3(0.15, 0.17, 0.03), at + Vector3(cos(turn) * 0.06, 0.73, -sin(turn) * 0.06), flat(Color(0.97, 0.95, 0.92)), turn, parent)
 
 
 static func iron() -> StandardMaterial3D:
@@ -150,10 +125,7 @@ func _edge(a: Vector2, b: Vector2, spare: float, outside: bool) -> float:
 	var out: Vector2 = side[2]
 	# 두꺼운 들보와 난간
 	_box(Vector3(length + 0.5, 0.3, 0.44), Vector3(0, 0.06, 0.2 * away), iron(), 0.0, node)
-	_box(Vector3(length + 0.4, 0.1, 0.12), Vector3(0, 0.72, 0.2 * away), iron(), 0.0, node)
-	var posts := maxi(int(length / 2.4), 1)
-	for i in posts + 1:
-		_box(Vector3(0.18, 0.74, 0.18), Vector3((float(i) / posts - 0.5) * length, 0.36, 0.2 * away), iron(), 0.0, node)
+	_rail(node, length, away, 0.2, "edge_rail_a", "edge_rail_b", 3)
 	if not outside:
 		_box(Vector3(length + 0.2, 1.4, 0.2), Vector3(0, -0.7, 0.1 * away), dark(), 0.0, node)
 		return spare
@@ -173,7 +145,14 @@ func _edge(a: Vector2, b: Vector2, spare: float, outside: bool) -> float:
 		if _floor.doors.any(func(d: Vector2) -> bool: return d.distance_to(p) < 2.4):
 			spare += 1.5
 			continue
-		_lantern(p + out * 0.5, out)
+		_stands += 1
+		if _stands % 3 == 0 and out.y < 0.3:
+			# 등 대신 불을 피운 화덕이나 모루
+			_part("prop_forge_a" if _stands % 2 == 0 else "prop_anvil_a", Vector3(p.x + out.x * 1.1, 0, p.y + out.y * 1.1), Vector3.ONE * 0.8, atan2(-out.x, -out.y))
+			_box(Vector3(1.5, 3.0, 1.5), Vector3(p.x + out.x * 1.1, -1.55, p.y + out.y * 1.1), dark())
+			_lamp(Vector3(p.x - out.x * 0.2, 1.5, p.y - out.y * 0.2), HOT, 1.9, 6.0)
+		else:
+			_lantern(p + out * 0.5, out)
 		spare += LANTERN_EVERY
 	return spare - length
 
@@ -223,24 +202,14 @@ func _backdrop() -> void:
 			made += 1
 
 
-## 아궁이가 빛나는 용광로. 옆으로 쇳물이 흘러내린다
+## 쇳물을 쏟는 용광로
 func _furnace(at: Vector3, wide: float) -> void:
-	_box(Vector3(wide, 9.0, 4.0), at + Vector3(0, -2.4, -1.0), dark())
-	_box(Vector3(wide + 0.3, 0.3, 4.3), at + Vector3(0, 2.15, -1.0), iron())
-	# 기와지붕을 뚫고 나온 굴뚝
-	_form(Forms.roof(0.26), at + Vector3(0, 2.24, -1.1), Vector3(wide + 1.5, 1.5, 5.6), tile())
-	_box(Vector3(wide * 0.5, 0.2, 0.3), at + Vector3(0, 3.66, -1.1), dark())
-	for k in 3:
-		_chimney(at + Vector3((k - 1) * wide * 0.28, 2.0, -2.0), 0.62, 4.0 - k * 0.7)
-	var mouth := minf(wide * 0.42, 3.4)
-	_box(Vector3(mouth + 0.6, 2.0, 0.3), at + Vector3(-wide * 0.16, 0.6, 1.05), iron())
-	_box(Vector3(mouth, 1.5, 0.2), at + Vector3(-wide * 0.16, 0.6, 1.15), light(Color(1.0, 0.42, 0.12), 1.6))
-	for k in 4:
-		_box(Vector3(0.14, 1.6, 0.16), at + Vector3(-wide * 0.16 + (k - 1.5) * mouth * 0.27, 0.6, 1.24), dark())
-	# 쇳물 홈통
-	_box(Vector3(1.5, 0.4, 1.4), at + Vector3(wide * 0.3, 1.2, 1.4), iron())
-	_box(Vector3(1.0, 0.1, 1.5), at + Vector3(wide * 0.3, 1.42, 1.4), light(MELT[1], 1.6))
-	_fall(Vector2(1.0, 8.6), at + Vector3(wide * 0.3, -2.9, 2.16), 0.0, 0.6, null, MELT)
+	var size := minf(wide / 7.5, 0.8)
+	_box(Vector3(wide, 8.0, 4.0), at + Vector3(0, -4.2, -1.4), dark())
+	_part("back_smelter_a", at + Vector3(0, -0.2, -0.6), Vector3.ONE * size)
+	for side: float in [-1.0, 1.0]:
+		if wide > 7.0:
+			_part("back_stack_a", at + Vector3(side * wide * 0.4, -0.2, -2.2), Vector3.ONE * 0.4, side)
 	_lamp(at + Vector3(0, 1.0, 3.2), HOT, 3.0, 8.0)
 
 
@@ -260,35 +229,20 @@ func _chimney(at: Vector3, wide: float, tall: float) -> void:
 	_drum(mouth, wide * 0.84, 0.05, tall * 0.93, light(HOT, 1.8), 20)
 
 
-## 맞물려 도는 톱니바퀴
+## 기와를 얹은 공장과 도는 톱니바퀴
 func _works(at: Vector3, wide: float) -> void:
-	_box(Vector3(wide, 8.0, 2.4), at + Vector3(0, -3.3, -1.6), dark())
-	_box(Vector3(wide + 0.2, 0.26, 2.7), at + Vector3(0, 0.8, -1.6), iron())
-	_gear(at + Vector3(-wide * 0.2, 1.0, 0), 1.9, 0.5, 0.0)
-	_gear(at + Vector3(-wide * 0.2 + 3.1, 0.1, 0.1), 1.25, -0.76, 0.2)
-	for k in 2:
-		_box(Vector3(0.5, 4.0, 0.5), at + Vector3((k * 2 - 1) * (wide * 0.5 - 0.5), 1.4, -1.0), iron())
-	_box(Vector3(wide, 0.4, 0.5), at + Vector3(0, 3.3, -1.0), iron())
-	for k in 3:
-		_box(Vector3(0.22, 0.22, 0.12), at + Vector3((k - 1) * wide * 0.26, 3.3, -0.72), light(Color(1.0, 0.7, 0.4), 2.0))
+	_box(Vector3(wide, 8.0, 3.4), at + Vector3(0, -4.3, -1.4), dark())
+	_part("back_factory_a", at + Vector3(0, -0.4, -1.4), Vector3(wide / 10.5, 0.72, 0.7))
+	_gear(at + Vector3(-wide * 0.3, 0.7, 1.0), 1.7, 0.5)
+	_gear(at + Vector3(-wide * 0.3 + 2.7, -0.2, 1.1), 1.15, -0.74)
 
 
-func _gear(at: Vector3, reach: float, speed: float, turn: float) -> void:
+func _gear(at: Vector3, reach: float, speed: float) -> void:
 	var gear := Node3D.new()
 	gear.position = at
-	gear.rotation.z = turn
 	add_child(gear)
-	_form(Forms.gear(maxi(int(reach * 7.0), 8), 0.36 / reach), Vector3.ZERO, Vector3.ONE * reach, iron(), 0.0, gear)
-	# 안쪽은 파인 것처럼 어둡게, 그 위로 살과 테
-	for layer: Array in [[0.7, 0.4, dark()], [0.28, 0.54, iron()], [0.14, 0.6, light(Color(0.85, 0.5, 0.32), 0.5)]]:
-		var disc := _form(Forms.drum(1.0, 1.0, 1.0, 28), Vector3.ZERO, Vector3(reach * float(layer[0]), layer[1], reach * float(layer[0])), layer[2], 0.0, gear)
-		disc.rotation.x = PI * 0.5
-	for i in 6:
-		var a := TAU * i / 6.0
-		_box(Vector3(reach * 0.52, reach * 0.13, 0.46), Vector3(cos(a), sin(a), 0) * reach * 0.46, iron(), 0.0, gear).rotation.z = a
-	for i in 12:
-		var a := TAU * (i + 0.5) / 12.0
-		_form(Forms.blob(0, 0.0, 8), Vector3(cos(a) * reach * 0.76, sin(a) * reach * 0.76, 0.18), Vector3.ONE * 0.06, dark(), 0.0, gear)
+	# 부품의 원점은 발밑이라 가운데로 옮긴다
+	gear.add_child(MapParts.node("akitsu", "back_gear_a", Vector3(0, -reach, 0), reach / 4.0))
 	_gears.append({"node": gear, "speed": speed})
 
 
@@ -380,6 +334,10 @@ func _far() -> void:
 ## 쇳물 위에 선 공장 건물: 기와를 얹은 누각, 굴뚝, 허리가 잘록한 냉각탑. at은 몸통 윗면의 자리
 func _hall(at: Vector3, wide: Vector2, number: int) -> void:
 	var window := light(Color(1.0, 0.55, 0.22), 1.1)
+	if number % 5 == 0:
+		_part("back_factory_a", at - Vector3(0, 2.6, 0), Vector3.ONE * 0.5, 0.0, false)
+	elif number % 5 == 3:
+		_part("back_stack_a", at - Vector3(0, 2.0, 0), Vector3.ONE * 0.55, number, false)
 	match number % 4:
 		0, 1:
 			for k in 2 + number % 2:
@@ -404,5 +362,3 @@ func _hall(at: Vector3, wide: Vector2, number: int) -> void:
 				_heap(Forms.drum(1.0, 1.0, 1.0, 20), _put(foot + Vector3(0, (3.6 - k * 0.9) * 0.93, 0), Vector3(0.38, 0.06, 0.38)), light(HOT, 1.8), false)
 			var pipe := Vector3(wide.x + 1.0, 0.3, 0.3)
 			_heap(Forms.limb(0), _put(at + Vector3(0, -0.9, wide.y * 0.5 + 0.1), Vector3(pipe.x, 0.16, 0.12)), iron(), false)
-
-

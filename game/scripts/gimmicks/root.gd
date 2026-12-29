@@ -25,22 +25,23 @@ func build() -> void:
 		crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(crack)
 		_cracks.append(crack)
-		_roots.append(_thorn(i))
+		var root := thorn(i, tone(Color(0.4, 0.28, 0.17)))
+		add_child(root)
+		_roots.append(root)
 	_lay()
 
 
 ## 굽은 뿌리 하나
-func _thorn(number: int) -> Node3D:
+static func thorn(number: int, tint: Color) -> Node3D:
 	var out := Node3D.new()
-	add_child(out)
-	var bark := Color(0.36, 0.25, 0.16) if number % 2 == 0 else Color(0.42, 0.3, 0.18)
+	var bark := tint.darkened(0.1) if number % 2 == 0 else tint.lightened(0.04)
 	var lean := 0.5 if number % 2 == 0 else -0.5
 	for i in 5:
 		var t := i / 4.0
 		var piece := Shapes.box(Vector3(0.62, 0.55, 0.62) * (1.0 - t * 0.72), bark.lightened(t * 0.12), Vector3(sin(t * 1.9) * lean, 0.25 + i * 0.36, 0))
 		piece.rotation = Vector3(0, i * 0.5, -lean * t * 1.2)
 		out.add_child(piece)
-	out.add_child(Shapes.box(Vector3(0.5, 0.14, 0.5), Color(0.3, 0.5, 0.2), Vector3(0, 0.66, 0.08)))
+	out.add_child(Shapes.box(Vector3(0.5, 0.14, 0.5), tint.lerp(Color(0.3, 0.5, 0.2), 0.7), Vector3(0, 0.66, 0.08)))
 	return out
 
 

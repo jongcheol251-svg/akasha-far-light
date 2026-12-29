@@ -724,13 +724,13 @@ const ALL := {
 	"far_frail": {"line": "far", "tier": 1, "name": "얇아진 몸", "levels": false,  # 자체
 		"desc": "전투 3번 동안 최대 체력이 30 줄어듭니다.", "encounters": 3, "then": "far_attack_bless", "stats": [{"stat": "max_hp", "flat": -30.0}]},
 	"far_attack_cost": {"line": "far", "tier": 1, "name": "무거운 손", "levels": false,  # 자체
-		"desc": "전투 3번 동안 기본 공격을 할 때마다 체력을 2 잃습니다.", "encounters": 3, "then": "far_q_bless", "on": [{"event": "swing", "do": "toll", "amount": 2.0}]},
-	"far_q_cost": {"line": "far", "tier": 1, "name": "베이는 손끝", "levels": false,  # 자체
-		"desc": "전투 3번 동안 {Q기술}을(를) 쓸 때마다 체력을 4 잃습니다.", "encounters": 3, "then": "far_magic_bless", "on": [{"event": "throw", "do": "toll", "amount": 4.0}]},
+		"desc": "전투 3번 동안 기본 공격의 속도가 50% 느려집니다.", "encounters": 3, "then": "far_q_bless", "stats": [{"stat": "attack_speed", "add": -0.5}]},
+	"far_q_cost": {"line": "far", "tier": 1, "name": "굳은 손끝", "levels": false,  # 자체
+		"desc": "전투 3번 동안 {Q기술}을(를) 다시 쓰기까지 50% 더 걸립니다.", "encounters": 3, "then": "far_magic_bless", "stats": [{"stat": "throw_cooldown", "add": 0.5}]},
 	"far_guard_cost": {"line": "far", "tier": 1, "name": "저린 팔", "levels": false,  # 자체
-		"desc": "전투 3번 동안 공격을 막아 낼 때마다 체력을 4 잃습니다.", "encounters": 3, "then": "far_dash_bless", "on": [{"event": "guard", "do": "toll", "amount": 4.0}]},
+		"desc": "전투 3번 동안 막기가 다시 준비되기까지 50% 더 걸립니다.", "encounters": 3, "then": "far_dash_bless", "stats": [{"stat": "guard_cooldown", "add": 0.5}]},
 	"far_dash_cost": {"line": "far", "tier": 1, "name": "아픈 발목", "levels": false,  # 자체
-		"desc": "전투 3번 동안 대쉬할 때마다 체력을 2 잃습니다.", "encounters": 3, "then": "far_fresh_bless", "on": [{"event": "dash_start", "do": "toll", "amount": 2.0}]},
+		"desc": "전투 3번 동안 대쉬를 다시 쓰기까지 50% 더 걸립니다.", "encounters": 3, "then": "far_fresh_bless", "stats": [{"stat": "dash_cooldown", "add": 0.5}]},
 	"far_slow": {"line": "far", "tier": 1, "name": "끈적한 중력", "levels": false,  # 자체
 		"desc": "전투 3번 동안 이동 속도가 40% 느려집니다.", "encounters": 3, "then": "far_back_bless", "stats": [{"stat": "move_speed", "add": -0.4}]},
 	"far_short": {"line": "far", "tier": 1, "name": "짧은 보폭", "levels": false,  # 자체

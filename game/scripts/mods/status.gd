@@ -17,6 +17,10 @@ const REEL := 1.0
 const REEL_BITE := 4.0
 const HOLD := 1.2
 
+## 물에 빠짐이 한 겹 쌓이는 간격, 익사의 피해와 간격
+const SINK_STEP := 0.8
+const DROWN := 3.0
+const DROWN_BEAT := 0.5
 const DEFS := {
 	"debt": {"name": "채무", "mode": "burst", "time": 1.1, "max": 1},
 	"weak": {"name": "약화", "mode": "none", "time": 4.0, "max": 1, "stats": {"dealt": -0.3}},
@@ -29,11 +33,16 @@ const DEFS := {
 	# 적이 리샤에게 거는 독(교단 사제 등)
 	# 물에 들어가면 걸린다. 번개 피해가 커지고 정령이 더 꼬이며 화염을 덜 받는다
 	"wet": {"name": "젖음", "mode": "none", "time": 2.0, "max": 1, "stats": {"speed": -0.12}},
+	# 물에 서 있는 동안 쌓인다. 다섯 겹이면 익사: 물에서 나올 때까지 계속 다친다(sink)
+	"sunk": {"name": "물에 빠짐 ", "mode": "none", "time": 1.0, "max": 5, "stats": {"speed": -0.09}},
+	# 용암 위에 서면 걸린다
+	"mire": {"name": "쇳물에 발이 묶임", "mode": "none", "time": 0.7, "max": 1, "stats": {"speed": -0.35}},
 	"venom": {"name": "독", "mode": "tick", "time": 5.0, "interval": 1.0, "max": 1},
 }
 
 
-static func add(game: Game, target: Actor, id: String, power: float, stacks: int = 1) -> void:
+## called: 지원 요청이 건 것. 그 피해로는 지원 게이지가 차지 않고, 매운맛은 센 피해가 처음 거는 시간만큼만 간다
+static func add(game: Game, target: Actor, id: String, power: float, stacks: int = 1, called: bool = false) -> void:
 	var def: Dictionary = DEFS[id]
 	if target is Enemy and ((target as Enemy).dead or not (target as Enemy).targetable):
 		return
@@ -46,13 +55,20 @@ static func add(game: Game, target: Actor, id: String, power: float, stacks: int
 	var fresh := not target.statuses.has(id)
 	var item: Dictionary = target.statuses.get_or_add(id, {"stacks": 0, "time": 0.0, "beat": mods.stat(id + "_interval", def.get("interval", 0.0)), "power": 0.0})
 	item["stacks"] = mini(item["stacks"] + stacks, int(mods.stat(id + "_max", def.get("max", 1))))
-	if not fresh:
-		power = maxf(item["power"], power) + mods.stat(id + "_repeat", 0.0)
+	var had := bite(item)
+	if called and def["mode"] == "tick" and not def.has("base"):
+		item["surge"] = maxf(power, float(item.get("surge", 0.0)) if float(item.get("surge_time", 0.0)) > 0.0 else 0.0)
+		item["surge_time"] = mods.stat(id + "_time", def["time"])
+	else:
+		if not fresh:
+			power = maxf(item["power"], power) + mods.stat(id + "_repeat", 0.0)
+		if fresh or power > item["power"]:
+			item["called"] = called
+		item["power"] = maxf(item["power"], power)
 	# 더 세게 건 사람의 유물을 따른다
-	if fresh or power > item["power"]:
+	if fresh or bite(item) > had:
 		item["by"] = game.seat
 		item["credit"] = game.credit
-	item["power"] = maxf(item["power"], power)
 	# 늦게 터지는 피해는 다시 걸어도 터지는 때가 미뤄지지 않는다
 	if fresh or def["mode"] != "burst":
 		item["time"] = mods.stat(id + "_time", def["time"])
@@ -60,6 +76,15 @@ static func add(game: Game, target: Actor, id: String, power: float, stacks: int
 		_peak(game, target as Enemy, id, item)
 	if target is Enemy and not (target as Enemy).dead:
 		game.event("status", {"target": target, "status": id, "pos": target.position})
+
+
+## 지금의 세기. 지원이 건 센 매운맛은 제 시간이 지나면 사라지고 평소에 건 세기만 남는다
+static func bite(item: Dictionary) -> float:
+	return maxf(float(item["power"]), float(item.get("surge", 0.0)) if float(item.get("surge_time", 0.0)) > 0.0 else 0.0)
+
+
+static func _by_call(item: Dictionary) -> bool:
+	return bool(item.get("called", false)) or bite(item) > float(item["power"])
 
 
 static func _peak(game: Game, target: Enemy, id: String, item: Dictionary) -> void:
@@ -76,7 +101,7 @@ static func _burst_peak(game: Game, target: Enemy, id: String, item: Dictionary)
 			game.sfx.play("sizzle")
 			game.feedback.voxel("splash", [target.radius + 1.0], RelicFx.tone("venom"), target.position, 0.0, 0.6)
 			if firm:
-				_hurt(game, target, item["power"] * item["stacks"] * REEL_BITE, item.get("credit", ""))
+				_hurt(game, target, bite(item) * item["stacks"] * REEL_BITE, item.get("credit", ""), _by_call(item))
 				return
 			target.stun = maxf(target.stun, REEL)
 		"chill":
@@ -98,6 +123,24 @@ static func sway(target: Actor) -> float:
 ## 물에 있는 동안 매 틱 부르므로 '상태 이상을 걸었다'는 사건은 내지 않는다
 static func soak(target: Actor) -> void:
 	target.statuses["wet"] = {"stacks": 1, "time": DEFS["wet"]["time"], "beat": 0.0, "power": 0.0}
+
+
+## 물 위에 선 동안 매 틱 부른다. hurts가 거짓이면(물에 사는 적) 느려지지도 다치지도 않고 젖기만 한다
+static func sink(game: Game, target: Actor, delta: float, hurts: bool = true) -> void:
+	soak(target)
+	if not hurts or (target is Hero and "sunk" in (target as Hero).immune()):
+		return
+	var item: Dictionary = target.statuses.get_or_add("sunk", {"stacks": 0, "time": 0.0, "beat": SINK_STEP, "power": 0.0})
+	item["time"] = DEFS["sunk"]["time"]
+	item["beat"] -= delta
+	if item["beat"] > Balance.EPS:
+		return
+	if item["stacks"] < DEFS["sunk"]["max"]:
+		item["stacks"] += 1
+		item["beat"] += SINK_STEP
+		return
+	item["beat"] += DROWN_BEAT
+	_hurt(game, target, DROWN)
 
 
 static func factor(target: Actor, stat: String) -> float:
@@ -122,13 +165,15 @@ static func tick(target: Actor, delta: float, game: Game) -> void:
 		game.take(item.get("by", was))
 		var def: Dictionary = DEFS[id]
 		item["time"] -= delta
+		if item.has("surge_time"):
+			item["surge_time"] -= delta
 		match def["mode"]:
 			"tick":
 				item["sway"] = float(item.get("sway", 0.0)) + delta
 				item["beat"] -= delta
 				if item["beat"] <= Balance.EPS:
 					item["beat"] += game.mods.stat(id + "_interval", def["interval"])
-					_hurt(game, target, item["power"] * item["stacks"], item.get("credit", ""))
+					_hurt(game, target, bite(item) * item["stacks"], item.get("credit", ""), _by_call(item))
 			"move":
 				var moved: bool = item.has("at") and Shapes.flat_distance(item["at"], target.position) > 0.005
 				item["at"] = target.position
@@ -136,7 +181,7 @@ static func tick(target: Actor, delta: float, game: Game) -> void:
 				if item["beat"] <= Balance.EPS:
 					item["beat"] = def["interval"]
 					if moved or item.get("moved", false):
-						_hurt(game, target, item["power"], item.get("credit", ""))
+						_hurt(game, target, item["power"], item.get("credit", ""), _by_call(item))
 					item["moved"] = false
 				elif moved:
 					item["moved"] = true
@@ -144,7 +189,7 @@ static func tick(target: Actor, delta: float, game: Game) -> void:
 				item["beat"] -= delta
 				if item["beat"] <= Balance.EPS and target is Enemy and (target as Enemy).is_attacking():
 					item["beat"] = 1.0
-					_hurt(game, target, item["power"], item.get("credit", ""))
+					_hurt(game, target, item["power"], item.get("credit", ""), _by_call(item))
 					if target is Enemy and not (target as Enemy).dead:
 						game.event("jolted", {"target": target, "status": id, "pos": target.position})
 					if game.mods.stat(id + "_keep", 0.0) <= 0.0:
@@ -154,7 +199,7 @@ static func tick(target: Actor, delta: float, game: Game) -> void:
 			target.statuses.erase(id)
 			if def["mode"] == "burst":
 				_collect(game, target)
-				_hurt(game, target, item["power"], item.get("credit", ""))
+				_hurt(game, target, item["power"], item.get("credit", ""), _by_call(item))
 				if target is Enemy:
 					game.event("burst", {"target": target, "status": id, "power": item["power"], "pos": target.position})
 	game.take(was)
@@ -165,12 +210,14 @@ static func _collect(game: Game, target: Actor) -> void:
 	game.feedback.owned(game.seat if target is Enemy else null, func() -> void: RelicFx.area(game.feedback, "debt", target.position, target.radius + 0.7))
 
 
-static func _hurt(game: Game, target: Actor, amount: float, credit: String = "") -> void:
+static func _hurt(game: Game, target: Actor, amount: float, credit: String = "", called: bool = false) -> void:
 	if amount <= 0.0:
 		return
 	var was := game.credit
 	game.credit = credit
 	var tags: Array[String] = ["status"]
+	if called:
+		tags.append("called")
 	if target is Enemy:
 		tags.append("effect")
 	game.combat.apply(target, amount, "effect", target.position, null, tags)
@@ -181,5 +228,10 @@ static func summary(target: Actor) -> String:
 	var parts: PackedStringArray = []
 	for id: String in target.statuses:
 		var stacks: int = target.statuses[id]["stacks"]
+		if id == "sunk" and stacks >= DEFS["sunk"]["max"]:
+			parts.append("익사")
+			continue
+		if stacks <= 0:
+			continue
 		parts.append(DEFS[id]["name"] + (str(stacks) if stacks > 1 else ""))
 	return " ".join(parts)

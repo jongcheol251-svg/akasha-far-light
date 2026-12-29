@@ -66,6 +66,10 @@ func _build_parts() -> void:
 
 
 func bar_height() -> float:
+	var sheet := DotActor.sheet_of(self)
+	if sheet != "":
+		# 그림은 카메라를 보고 서 있으므로 45도로 내려다본 만큼 높이를 늘려 잰다
+		return float(DotSheets.ALL[sheet]["top"]) * 1.414 + 0.3
 	return data.get("height", maxf(radius * 2.0, 0.9)) + 0.6
 
 

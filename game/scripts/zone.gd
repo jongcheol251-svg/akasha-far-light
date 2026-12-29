@@ -142,7 +142,8 @@ func _show() -> void:
 	# 함정은 터지기 0.8초 전부터 차오른다
 	var warn: float = minf(spec.get("warn", 0.8), maxf(spec.get("cycle", spec.get("delay", 0.8)), 0.01))
 	var ratio := 1.0 if delay <= 0.0 else 1.0 - clampf(delay / warn, 0.0, 1.0)
-	_fill.visible = ratio > 0.0 and not waiting
+	# hollow: 터진 뒤의 모습은 깐 쪽이 따로 그린다
+	_fill.visible = ratio > 0.0 and not waiting and not (delay <= Balance.EPS and spec.get("hollow", false))
 	if _vent != null:
 		_vent.heat(ratio if delay > 0.0 else 1.0)
 	if _lob != null:

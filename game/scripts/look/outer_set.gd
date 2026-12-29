@@ -13,6 +13,10 @@ var _bridges: Array[MeshInstance3D] = []
 var _clock: float = 0.0
 
 
+func region() -> String:
+	return "outer"
+
+
 func night() -> Environment:
 	var e := dusk(Color(0.006, 0.008, 0.028), Color(0.55, 0.58, 0.74), Color(0.05, 0.05, 0.16))
 	e.fog_density = 0.003
@@ -30,34 +34,6 @@ func gate(open: bool) -> Material:
 
 func frame() -> StandardMaterial3D:
 	return blocks()
-
-
-## 룬이 새겨진 부서진 비석이나, 받침 위에 떠 있는 별 결정
-func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
-	var stone := bright(blocks(), Color(1.75, 1.75, 1.95))
-	_drum(parent, radius, 0.16, 0.0, stone, 8)
-	_drum(parent, radius * 0.9, 0.05, 0.16, light(RUNE, 1.2), 8)
-	if rng.randi() % 2 == 0:
-		# 떠 있는 결정
-		_drum(parent, radius * 0.7, 0.18, 0.18, stone, 8, radius * 0.5)
-		var big := _drum(parent, radius * 0.1, 0.5, 0.5, light(STAR, 0.55), 6, radius * 0.52)
-		big.rotation.y = 0.3
-		_drum(parent, radius * 0.52, 0.75, 1.0, light(STAR.lerp(RUNE, 0.35), 0.7), 6, radius * 0.04).rotation.y = 0.3
-		for i in 5:
-			var turn := TAU * i / 5.0 + 0.3
-			var shard := _drum(parent, radius * 0.13, 0.42, 0.55 + 0.17 * (i % 3), light(RUNE.lightened(0.2), 0.9), 5, 0.02)
-			shard.position += Vector3(sin(turn), 0, cos(turn)) * radius * 0.78
-			shard.rotation = Vector3(0.3 * cos(turn), 0, -0.3 * sin(turn))
-	else:
-		# 쪼개져 떠 있는 비석
-		var turn := rng.randf_range(-0.4, 0.4)
-		_box(Vector3(radius * 1.15, 0.6, radius * 0.8), Vector3(0, 0.5, 0), stone, turn, parent)
-		_box(Vector3(radius * 1.1, 0.42, radius * 0.76), Vector3(0.07, 1.1, 0.02), stone, turn + 0.14, parent).rotation.z = 0.08
-		_box(Vector3(radius * 0.8, 0.32, radius * 0.6), Vector3(-0.08, 1.58, 0), stone, turn - 0.2, parent).rotation.z = -0.16
-		var front := Vector3(sin(turn), 0, cos(turn)) * radius * 0.42
-		for i in 3:
-			_box(Vector3(radius * [0.5, 0.2, 0.36][i], 0.07, 0.04), front + Vector3(0, 0.36 + 0.14 * i, 0), light(RUNE, 1.8), turn, parent)
-		_box(Vector3(radius * 0.3, 0.22, 0.04), front + Vector3(0.07, 1.12, 0), light(RUNE, 1.8), turn + 0.14, parent)
 
 
 static func blocks() -> StandardMaterial3D:
@@ -87,6 +63,7 @@ func build() -> void:
 			spare = _edge(loop[i], loop[(i + 1) % loop.size()], spare)
 	_backdrop()
 	_rocks()
+	_flush()
 	Clutter.fill(self, "outer")
 	_sparks(STAR, 1.6, 60, Vector3(0, -5.0, -3.0), Vector3(_floor.half.x + 9.0, 5.0, _floor.half.y + 8.0), 0.35)
 
@@ -222,8 +199,11 @@ func _edge(a: Vector2, b: Vector2, spare: float) -> float:
 		if wide < 0.1:
 			continue
 		var side := _side(from, to)
-		_box(Vector3(wide + 0.1, 0.24, 0.4), Vector3(0, 0.05, 0.06 * side[1]), blocks(), 0.0, side[0])
-		_box(Vector3(wide, 0.04, 0.08), Vector3(0, 0.18, 0.06 * side[1]), light(STAR, 0.7), 0.0, side[0])
+		if wide < 1.0:
+			_box(Vector3(wide + 0.1, 0.24, 0.4), Vector3(0, 0.05, 0.06 * side[1]), blocks(), 0.0, side[0])
+			_box(Vector3(wide, 0.04, 0.08), Vector3(0, 0.18, 0.06 * side[1]), light(STAR, 0.7), 0.0, side[0])
+		else:
+			_rail(side[0], wide, side[1], 0.2, "edge_star_b", "edge_star_a", 4)
 	var out := Vector2(along.y, -along.x)
 	var middle := (a + b) * 0.5
 	if _floor.contains(Vector3(middle.x + out.x * 0.3, 0, middle.y + out.y * 0.3), 0.0, true):
@@ -273,91 +253,26 @@ func _backdrop() -> void:
 			if not _clear_behind(x, a.y - 1.0, wide, 12.0):
 				continue
 			var at := Vector3(x, 0, a.y - 5.2)
-			_island(at, wide * 0.42)
+			var size := minf(wide / 10.5, 0.9)
 			match (made + _floor.outer.size()) % 3:
 				0:
-					_colonnade(at, wide - 2.0)
+					_part("back_columns_a", at + Vector3(0, -0.6, 0), Vector3.ONE * wide / 14.5, 0.1)
 				1:
+					_part("back_isle_b", at + Vector3(0, -0.6, -0.8), Vector3.ONE * size, -0.2)
 					_ring(at)
 				_:
-					_altar(at)
+					_part("back_isle_a", at + Vector3(0, -0.6, -0.8), Vector3.ONE * size, 0.3)
+			_lamp(at + Vector3(0, 2.2, 2.4), STAR, 2.4, 7.5)
 			made += 1
 
 
-func _island(at: Vector3, reach: float) -> void:
-	_form(Forms.crag(int(reach * 10.0) % 5, 0.18), at + Vector3(0, -0.52, 0), Vector3(reach * 2.4, reach * 1.9, reach * 1.7), rock(), 0.1)
-	# 금이 간 바닥돌
-	for i in 3:
-		_box(Vector3(reach * 0.5, 0.26, reach * 0.8), at + Vector3((i - 1) * reach * 0.52, -0.5 + 0.03 * (i % 2), 0.05 * i), blocks(), 0.04 * (i - 1))
-	for i in 5:
-		var way := i * 2.39996
-		_form(Forms.blob(i, 0.25, 10), at + Vector3(sin(way) * reach * 0.95, -0.5, cos(way) * reach * 0.6), Vector3.ONE * _rng.randf_range(0.16, 0.36), rock(), i)
-	_form(Forms.fronds(int(reach * 7.0) % 4, 7, 0.14, 0.15), at + Vector3(reach * 0.85, -0.52, reach * 0.4), Vector3(0.4, 0.75, 0.4), Forms.foliage(RUNE.lightened(0.1), false, 0.0, 0.7))
-
-
-## 윗돌이 끊긴 기둥들
-func _colonnade(at: Vector3, wide: float) -> void:
-	for k in 4:
-		var x := (k / 3.0 - 0.5) * wide * 0.8
-		var tall: float = [3.4, 3.4, 1.5, 2.6][k]
-		_box(Vector3(1.04, 0.2, 1.04), at + Vector3(x, -0.32, 0), blocks())
-		_form(Forms.cushion(), at + Vector3(x, -0.24, 0), Vector3(0.36, 0.24, 0.36), blocks())
-		_form(Forms.column() if k < 2 else Forms.stump(), at + Vector3(x, -0.04, 0), Vector3(0.38, tall - 0.55, 0.38), blocks(), k)
-		if k < 2:
-			_form(Forms.cushion(), at + Vector3(x, tall - 0.4, 0), Vector3(0.36, -0.2, 0.36), blocks())
-			_box(Vector3(0.98, 0.16, 0.98), at + Vector3(x, tall - 0.33, 0), blocks())
-	_box(Vector3(wide * 0.4, 0.5, 0.9), at + Vector3(-wide * 0.27, 3.25, 0), blocks())
-	# 떨어져 나와 떠 있는 윗돌
-	var loose := _box(Vector3(wide * 0.24, 0.5, 0.8), at + Vector3(wide * 0.12, 3.5, 0.2), blocks(), 0.3)
-	loose.rotation.z = -0.3
-	_drift.append({"node": loose, "y": loose.position.y, "shift": 1.0, "axis": Vector3.UP, "speed": 0.05})
-	_lamp(at + Vector3(0, 1.4, 2.0), STAR, 1.8, 6.5)
-
-
-## 느리게 도는 부서진 고리
+## 섬 위에서 천천히 도는 부서진 고리
 func _ring(at: Vector3) -> void:
 	var node := Node3D.new()
-	node.position = at + Vector3(0, 2.2, 0)
+	node.position = at + Vector3(0, 3.0, -1.4)
 	add_child(node)
-	for i in 14:
-		# 두 조각이 비어 있다
-		if i in [3, 4, 9]:
-			continue
-		var turn := TAU * i / 14.0
-		var part := _form(Forms.arc(TAU / 14.0 * 0.93, 0.2, 0.24), Vector3.ZERO, Vector3.ONE * 2.3, blocks(), 0.0, node)
-		part.rotation.z = turn - PI * 0.5
-		if i % 2 == 0:
-			var rune := _box(Vector3(0.5, 0.1, 0.54), Vector3(cos(turn), sin(turn), 0) * 2.3, light(RUNE, 1.4), 0.0, node)
-			rune.rotation.z = turn + PI * 0.5
+	node.add_child(MapParts.node("outer", "back_orbit_a", Vector3(0, -5.6 * 0.42, 0), 0.42))
 	_drift.append({"node": node, "y": node.position.y, "shift": 2.0, "axis": Vector3.BACK, "speed": 0.12})
-	var core := SphereMesh.new()
-	core.radius = 0.42
-	core.height = 0.84
-	core.radial_segments = 20
-	core.rings = 10
-	add_child(Shapes.instance(core, light(STAR, 2.0), at + Vector3(0, 2.2, 0)))
-	_lamp(at + Vector3(0, 2.2, 1.8), STAR, 2.4, 7.5)
-
-
-## 계단과 선돌이 있는 제단
-func _altar(at: Vector3) -> void:
-	for k in 3:
-		_box(Vector3(4.6 - k * 1.1, 0.4, 3.0 - k * 0.7), at + Vector3(0, -0.2 + k * 0.4, 0), blocks())
-	for side: float in [-1.0, 1.0]:
-		var stone := _box(Vector3(0.7, 3.0, 0.5), at + Vector3(side * 2.2, 1.2, -0.4), blocks())
-		stone.rotation.z = -side * 0.08
-		_box(Vector3(0.14, 1.7, 0.54), at + Vector3(side * 2.2, 1.4, -0.36), light(RUNE, 1.4)).rotation.z = -side * 0.08
-	var node := Node3D.new()
-	node.position = at + Vector3(0, 2.0, 0)
-	add_child(node)
-	var gem := SphereMesh.new()
-	gem.radius = 0.5
-	gem.height = 1.5
-	gem.radial_segments = 4
-	gem.rings = 1
-	node.add_child(Shapes.instance(gem, light(STAR, 1.8), Vector3.ZERO))
-	_drift.append({"node": node, "y": node.position.y, "shift": 0.4, "axis": Vector3.UP, "speed": 0.5})
-	_lamp(at + Vector3(0, 2.0, 1.8), STAR, 2.2, 7.0)
 
 
 # --- 떠다니는 바위 ---

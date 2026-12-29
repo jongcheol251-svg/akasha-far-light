@@ -46,6 +46,6 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 				game.host.pop_crit(enemy, amount)
 			game.event("crit", {"target": enemy, "pos": enemy.position, "dealt": amount, "slot": spec.get("slot", "")})
 		if spec.has("status"):
-			Status.add(game, enemy, spec["status"], flat(spec, "power", entry), int(num(spec, "stacks", entry, 1.0)))
+			Status.add(game, enemy, spec["status"], flat(spec, "power", entry), int(num(spec, "stacks", entry, 1.0)), spec.get("slot", "") == "call")
 		if spec.has("push"):
 			shove(game, enemy, game.hero.position if at == game.hero.position else at, num(spec, "push", entry))

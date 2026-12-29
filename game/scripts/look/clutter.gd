@@ -19,7 +19,7 @@ var low: bool
 
 static func fill(owner: StageSet, theme: String) -> void:
 	var out := Clutter.new()
-	if not out.has_method("_" + theme):
+	if not MapParts.WALL.has(theme):
 		return
 	out.set_of = owner
 	out.rng.seed = hash([theme, owner._floor.half, owner._floor.area, owner._floor.outer.size()])
@@ -43,14 +43,15 @@ func _walls(theme: String) -> void:
 			var walk := rng.randf_range(0.9, 2.0)
 			while walk < length - 0.9:
 				var p := a + along * walk + inside * GAP
-				walk += rng.randf_range(1.4, 3.2)
+				walk += rng.randf_range(2.0, 4.4)
 				var spot := Vector3(p.x, 0, p.y)
 				if floor.doors.any(func(d: Vector2) -> bool: return d.distance_to(p) < DOOR) or not floor.contains(spot, 0.2) or floor.is_wet(spot, 0.2):
 					continue
 				at = spot
 				turn = atan2(inside.x, inside.y)
 				low = inside.y < -0.3
-				call("_" + theme, rng.randi_range(0, 5))
+				var parts: Array = MapParts.LOW[theme] if low or rng.randf() < 0.35 else MapParts.WALL[theme]
+				set_of._part(parts[rng.randi() % parts.size()], at, Vector3.ONE * rng.randf_range(0.82, 0.95), turn + rng.randf_range(-0.1, 0.1))
 
 
 func _ground(theme: String) -> void:
@@ -62,7 +63,11 @@ func _ground(theme: String) -> void:
 			at = Vector3(rng.randf_range(-floor.half.x, floor.half.x), 0, rng.randf_range(-floor.half.y, floor.half.y))
 			if floor.contains(at, 1.0) and not floor.is_wet(at, 1.0):
 				turn = rng.randi_range(0, 3) * PI * 0.5
-				call("_%s_ground" % theme, rng.randi_range(0, 3))
+				if i % 2 == 0:
+					var parts: Array = MapParts.FLOOR[theme]
+					set_of._part(parts[rng.randi() % parts.size()], at, Vector3.ONE, turn)
+				else:
+					call("_%s_ground" % theme, rng.randi_range(0, 3))
 				break
 
 
@@ -107,33 +112,6 @@ static func stain_paint(color: Color) -> StandardMaterial3D:
 
 # --- 스타폴 시티: 짐 상자, 드럼통, 전선, 쓰레기 봉투 ---
 
-func _starfall(kind: int) -> void:
-	var metal := StageSet.flat(Color(0.3, 0.33, 0.44))
-	match kind:
-		0:
-			_add(Vector3(0.75, 0.55, 0.5), Vector3(0, 0.28, 0), StageSet.flat(Color(0.46, 0.34, 0.22)))
-			_add(Vector3(0.78, 0.07, 0.53), Vector3(0, 0.3, 0), metal)
-			if not low:
-				_add(Vector3(0.5, 0.4, 0.42), Vector3(0.1, 0.75, 0), StageSet.flat(Color(0.25, 0.38, 0.5)), 0.2)
-		1:
-			for i in 2:
-				_shape(_barrel(), Vector3(0.21, 0.64, 0.21), Vector3(-0.22 + i * 0.44, 0, 0), StageSet.flat([Color(0.2, 0.42, 0.5), Color(0.55, 0.3, 0.2)][i]))
-		2:
-			for i in 3:
-				_shape(Forms.blob(i, 0.2, 12), Vector3(0.21, 0.18 + 0.05 * (i % 2), 0.2), Vector3(-0.3 + i * 0.3, 0.14, 0.04 * (i % 2)), StageSet.flat(Color(0.13, 0.14, 0.2)), i * 0.8)
-		3:
-			# 배전함
-			_add(Vector3(0.6, 0.4 if low else 0.95, 0.26), Vector3(0, 0.2 if low else 0.48, -0.08), metal)
-			_add(Vector3(0.12, 0.06, 0.04), Vector3(0.16, 0.3 if low else 0.8, 0.07), StageSet.light(Color(0.3, 0.9, 0.95), 1.8))
-			_add(Vector3(0.12, 0.06, 0.04), Vector3(-0.02, 0.3 if low else 0.8, 0.07), StageSet.light(Color(1.0, 0.35, 0.6), 1.5))
-		4:
-			_shape(Forms.limb(0), Vector3(1.7, 0.05, 0.09), Vector3(0, 0.05, 0.05), StageSet.flat(Color(0.08, 0.08, 0.12)))
-			_shape(Forms.limb(2), Vector3(1.4, 0.05, 0.1), Vector3(0.1, 0.05, 0.18), StageSet.flat(Color(0.5, 0.2, 0.25)))
-		_:
-			_add(Vector3(0.4, 0.5, 0.36), Vector3(0, 0.25, 0), StageSet.flat(Color(0.2, 0.36, 0.3)))
-			_add(Vector3(0.46, 0.07, 0.42), Vector3(0, 0.53, 0), metal)
-
-
 func _starfall_ground(kind: int) -> void:
 	match kind:
 		0:
@@ -154,32 +132,6 @@ func _starfall_ground(kind: int) -> void:
 
 # --- 오숀: 항아리, 산호, 물풀, 그물 ---
 
-func _ohsone(kind: int) -> void:
-	var clay := Color(0.62, 0.42, 0.3)
-	match kind:
-		0:
-			for i in 2:
-				var tall := 0.5 if i == 0 else 0.36
-				var x := -0.2 + i * 0.44
-				_shape(_pot(), Vector3(0.23, tall * 1.25, 0.23), Vector3(x, 0, 0), StageSet.flat(clay.darkened(i * 0.15)))
-				_shape(Forms.drum(1.0, 1.0, 1.0, 18), Vector3(0.232, 0.05, 0.232), Vector3(x, tall * 0.68, 0), StageSet.flat(Color(0.2, 0.5, 0.55)))
-		1, 2:
-			var tone := [Color(0.95, 0.45, 0.5), Color(0.98, 0.65, 0.35), Color(0.7, 0.45, 0.85)][rng.randi_range(0, 2)] as Color
-			for i in 2:
-				var tall := rng.randf_range(0.3, 0.44 if low else 0.7)
-				_shape(Forms.fronds(rng.randi_range(0, 3), 9, 0.2, 0.25), Vector3(tall * 0.62, tall, tall * 0.62), Vector3(-0.2 + i * 0.42, 0, 0), Forms.foliage(tone.lightened(0.1 * i), false, 0.0, 0.12), i)
-			_shape(Forms.blob(rng.randi_range(0, 3), 0.2, 10), Vector3(0.4, 0.09, 0.2), Vector3(0, 0.02, 0), OhsoneSet.rock())
-		3, 4:
-			for i in 2:
-				var tall := rng.randf_range(0.34, 0.5)
-				_shape(Forms.fronds(rng.randi_range(0, 3), 9, 0.16, 0.6), Vector3(tall * 0.7, tall, tall * 0.7), Vector3(-0.2 + i * 0.42, 0, 0), OhsoneSet.reed(i + kind), i)
-		_:
-			# 부서진 돌기둥 토막과 이끼
-			_shape(Forms.stump(), Vector3(0.24, 0.5, 0.24), Vector3(-0.1, 0, 0), OhsoneSet.blocks(), 0.2)
-			_shape(Forms.blob(2, 0.22, 10), Vector3(0.2, 0.15, 0.17), Vector3(0.28, 0.08, 0.06), OhsoneSet.blocks())
-			_shape(Forms.leaves(1, 24, 0.55), Vector3(0.2, 0.12, 0.2), Vector3(0.05, 0.08, 0.16), OhsoneSet.ivy(1))
-
-
 func _ohsone_ground(kind: int) -> void:
 	match kind:
 		0, 1:
@@ -194,33 +146,6 @@ func _ohsone_ground(kind: int) -> void:
 
 
 # --- 무툴루스: 고사리, 버섯, 뿌리, 쓰러진 비석, 벌목한 통나무 ---
-
-func _mutulus(kind: int) -> void:
-	var wood := StageSet.flat(Color(0.36, 0.25, 0.16))
-	match kind:
-		0, 1:
-			for i in 2:
-				var tall := rng.randf_range(0.3, 0.42 if low else 0.6)
-				_shape(Forms.fronds(rng.randi_range(0, 2), 10, 0.26, 1.05), Vector3(tall * 0.8, tall, tall * 0.8), Vector3(-0.2 + i * 0.42, 0, 0), MutulusSet.fern(), i)
-		2:
-			for i in 3:
-				var tall := rng.randf_range(0.16, 0.34)
-				var x := -0.3 + i * 0.3
-				_shape(MutulusSet._stem(), Vector3(0.045, tall, 0.045), Vector3(x, 0, 0), StageSet.flat(Color(0.78, 0.78, 0.66)))
-				_shape(MutulusSet._cap(), Vector3(0.16, 0.2, 0.16), Vector3(x, tall - 0.02, 0), StageSet.light(MutulusSet.SHROOM.darkened(0.12 * i), 0.8))
-		3:
-			for i in 3:
-				_shape(Forms.limb(i), Vector3(1.3 - i * 0.2, 0.11, 0.12), Vector3(-0.1 + i * 0.12, 0.08, 0.05), MutulusSet.bark(), rng.randf_range(-0.4, 0.4))
-		4:
-			_add(Vector3(0.62, 0.34 if low else 0.9, 0.2), Vector3(0, 0.17 if low else 0.42, -0.04), MutulusSet.blocks(), 0.1, -0.16)
-			_shape(Forms.leaves(1, 24, 0.55), Vector3(0.36, 0.14, 0.18), Vector3(0, 0.36 if low else 0.88, -0.1), MutulusSet.crown(2), 0.1)
-			_shape(Forms.leaves(2, 24, 0.55), Vector3(0.2, 0.14, 0.14), Vector3(0.24, 0.08, 0.1), MutulusSet.crown(1))
-		_:
-			for i in 3:
-				var spot := Vector3(0, 0.13 + (0.22 if i == 2 else 0.0), -0.13 + (0.13 if i == 2 else i * 0.27))
-				for part: Array in [[0.135, 1.0, MutulusSet.bark()], [0.1, 1.03, StageSet.flat(Color(0.72, 0.58, 0.38))]]:
-					set_of._heap(Forms.drum(1.0, 1.0, 1.0, 16), Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(Vector3(part[0], part[1], part[0])), at + spot.rotated(Vector3.UP, turn)), part[2])
-
 
 func _mutulus_ground(kind: int) -> void:
 	match kind:
@@ -238,31 +163,6 @@ func _mutulus_ground(kind: int) -> void:
 
 # --- 아키츠: 기름통, 석탄, 톱니, 공구 ---
 
-func _akitsu(kind: int) -> void:
-	var iron := StageSet.flat(Color(0.3, 0.27, 0.3))
-	match kind:
-		0:
-			for i in 2:
-				_shape(_barrel(), Vector3(0.23, 0.68, 0.23), Vector3(-0.24 + i * 0.48, 0, 0), StageSet.flat(Color(0.55, 0.2, 0.14) if i == 0 else Color(0.36, 0.32, 0.3)))
-		1, 2:
-			# 석탄 더미. 틈에서 불씨가 비친다
-			for i in 9:
-				_shape(Forms.blob(i % 7, 0.34, 8), Vector3.ONE * rng.randf_range(0.1, 0.19), Vector3(rng.randf_range(-0.45, 0.45), rng.randf_range(0.06, 0.26), rng.randf_range(-0.14, 0.18)), StageSet.flat(Color(0.12, 0.11, 0.14)), rng.randf() * TAU, rng.randf())
-			for i in 2:
-				_add(Vector3.ONE * 0.09, Vector3(rng.randf_range(-0.3, 0.3), 0.22, 0.2), StageSet.light(Color(1.0, 0.4, 0.1), 2.0), 0.5)
-		3:
-			for i in 2:
-				_shape(Forms.gear(11, 0.34), Vector3.ONE * (0.34 - 0.06 * i), Vector3(0.1 * i, 0.07 + i * 0.12, 0), StageSet.flat(Color(0.5, 0.4, 0.3)), i * 0.3, PI * 0.5)
-				_shape(Forms.drum(1.0, 1.0, 1.0, 16), Vector3(0.1, 0.16, 0.1), Vector3(0.1 * i, 0.08 + i * 0.12, 0), iron)
-		4:
-			_add(Vector3(0.7, 0.26, 0.34), Vector3(0, 0.13, 0), StageSet.flat(Color(0.6, 0.18, 0.16)))
-			_add(Vector3(0.5, 0.06, 0.07), Vector3(0, 0.33, 0), iron)
-			_add(Vector3(0.5, 0.05, 0.08), Vector3(0.1, 0.03, 0.26), StageSet.flat(Color(0.62, 0.62, 0.68)), 0.5)
-		_:
-			for i in 4:
-				_add(Vector3(1.1, 0.14, 0.14), Vector3(0, 0.07 + (0.13 if i == 3 else 0.0), -0.12 + (i % 3) * 0.16), StageSet.flat(Color(0.42, 0.38, 0.4)))
-
-
 func _akitsu_ground(kind: int) -> void:
 	match kind:
 		0, 1:
@@ -277,27 +177,6 @@ func _akitsu_ground(kind: int) -> void:
 
 
 # --- 외우주: 수정, 부서진 석판, 별을 담은 등 ---
-
-func _outer(kind: int) -> void:
-	var stone := StageSet.flat(Color(0.34, 0.32, 0.5))
-	match kind:
-		0, 1, 2:
-			var tone := Color(0.62, 0.5, 1.0) if kind < 2 else Color(0.45, 0.85, 1.0)
-			for i in 5:
-				var tall := rng.randf_range(0.22, 0.42 if low else 0.85)
-				_shape(_gem(), Vector3(0.085, tall, 0.085), Vector3(-0.32 + i * 0.16, 0, rng.randf_range(-0.08, 0.1)), StageSet.light(tone.darkened(0.12 * (i % 3)), 0.55), 0.6 * i, rng.randf_range(-0.4, 0.4))
-		3:
-			_add(Vector3(0.7, 0.3 if low else 0.8, 0.16), Vector3(0, 0.15 if low else 0.38, -0.04), stone, 0.0, -0.14)
-			for i in 1 if low else 3:
-				_add(Vector3(0.42 - 0.1 * i, 0.04, 0.05), Vector3(0, 0.2 + i * 0.16, 0.08), StageSet.light(Color(0.75, 0.7, 1.0), 1.0), 0.0, -0.14)
-		4:
-			for i in 5:
-				_shape(Forms.blob(i, 0.3, 10), Vector3.ONE * rng.randf_range(0.1, 0.2), Vector3(rng.randf_range(-0.45, 0.45), 0.07, rng.randf_range(-0.12, 0.16)), stone, rng.randf() * TAU, rng.randf() * 0.6)
-		_:
-			_add(Vector3(0.3, 0.12, 0.3), Vector3(0, 0.06, 0), stone)
-			_add(Vector3(0.1, 0.34, 0.1), Vector3(0, 0.28, 0), stone)
-			_add(Vector3(0.2, 0.2, 0.2), Vector3(0, 0.54, 0), StageSet.light(Color(1.0, 0.92, 0.65), 1.6), PI * 0.25)
-
 
 ## 여섯 모 수정: 반지름 1, 높이 1
 static func _gem() -> Mesh:

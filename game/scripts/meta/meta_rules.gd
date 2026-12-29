@@ -293,7 +293,19 @@ static func attach_ship_mods(save: Save, state: RunState) -> void:
 
 # --- 판의 끝 ---
 
+## 이번 탐사의 원두가 최저 획득량보다 적으면 채워 준다. 채운 수를 돌려준다
+static func fill_beans(save: Save, state: RunState) -> int:
+	var bosses: int = state.record.get("bosses", []).size()
+	if bosses == 0 and state.number < RunRules.BEAN_ROOMS:
+		return 0
+	var more := maxi(RunRules.BEANS_LEAST + bosses - int(state.record.get("beans", 0)), 0)
+	save.gain("beans", more)
+	state.record["bean_pay"] = more
+	return more
+
+
 static func finish_run(save: Save, state: RunState, won: bool) -> void:
+	fill_beans(save, state)
 	var totals: Dictionary = save.data["totals"]
 	totals["kills"] = int(totals.get("kills", 0)) + int(state.record.get("kills", 0))
 	for region: int in state.record.get("bosses", []):

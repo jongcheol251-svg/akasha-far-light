@@ -21,7 +21,7 @@ var _head: Node3D
 func build() -> void:
 	position = Vector3(spec["at"].x, 0, spec["at"].z)
 	rest = spec.get("first", 1.5)
-	_ring = Shapes.sector(NEAR, 360.0, Color(PETAL, 0.4), NEAR - 0.09)
+	_ring = Shapes.sector(NEAR, 360.0, Color(tone(PETAL), 0.4), NEAR - 0.09)
 	Look.calm(_ring)
 	_ring.position.y = 0.03
 	add_child(_ring)
@@ -38,7 +38,7 @@ func build() -> void:
 		var pivot := Node3D.new()
 		pivot.rotation.y = way
 		_head.add_child(pivot)
-		var petal := Shapes.box(Vector3(0.34, 0.07, 0.5), PETAL if i % 2 == 0 else PETAL.lightened(0.18), Vector3(0, 0, 0.26))
+		var petal := Shapes.box(Vector3(0.34, 0.07, 0.5), tone(PETAL) if i % 2 == 0 else tone(PETAL).lightened(0.18), Vector3(0, 0, 0.26))
 		pivot.add_child(petal)
 		_petals.append(pivot)
 	_head.add_child(Shapes.sphere(0.16, Color(1.0, 0.86, 0.4)))
@@ -74,7 +74,7 @@ func _someone() -> bool:
 
 func _scream() -> void:
 	game.feedback.plainly(game.feedback.shockwave.bind(position, REACH))
-	game.feedback.bloom("petals", position, REACH, PETAL, [], 0.7)
+	game.feedback.bloom("petals", position, REACH, tone(PETAL), [], 0.7)
 	game.feedback.shake(0.2, 0.2)
 	game.sfx.play("shock")
 

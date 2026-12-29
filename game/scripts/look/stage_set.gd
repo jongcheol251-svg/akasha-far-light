@@ -9,6 +9,11 @@ static var _soft: GradientTexture2D
 var game: Game
 var _floor: RoomFloor
 var _piles: Dictionary = {}
+## 흔들리는 나무와 덤불(_flush에 이름을 준 더미)
+var _woods: Array[Node3D] = []
+var _swaying: bool = false
+## 지금까지 이어 붙인 난간의 수
+var _rails: int = 0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -36,8 +41,20 @@ func night() -> Environment:
 	return dusk(Color.BLACK, Color.WHITE, Color.BLACK)
 
 
+## 맵 부품(map_parts.gd)을 쓰는 지역의 이름. 없으면 빈 말
+func region() -> String:
+	return ""
+
+
 ## 장치의 겉모습. 없으면 원래 상자를 빛나게만 한다
-func dress(_prop: Prop) -> Node3D:
+func dress(prop: Prop) -> Node3D:
+	if region() == "":
+		return null
+	match prop.data.get("role", ""):
+		"fountain":
+			return MapParts.node(region(), MapParts.HEALER[region()]) if MapParts.HEALER.has(region()) else null
+		"vending":
+			return MapParts.node("starfall", "prop_vending_a")
 	return null
 
 
@@ -58,8 +75,22 @@ func frame() -> StandardMaterial3D:
 
 ## 몸을 숨기거나 돌진을 유인하는 기둥. 지역마다 다르게 생겼다. parent의 원점이 바닥이고, 밑동의 반지름(radius)이 부딪히는 넓이다
 func pillar(parent: Node3D, radius: float, rng: RandomNumberGenerator) -> void:
-	_drum(parent, radius, 1.4, 0.0, frame(), 12)
-	rng.randi()
+	var parts: Array = MapParts.PILLAR[region()]
+	var node := MapParts.node(region(), parts[rng.randi() % parts.size()])
+	# 뒤에 선 사람을 덜 가리게 조금 낮춘다
+	node.scale = Vector3(radius / MapParts.PILLAR_WIDE, 0.8, radius / MapParts.PILLAR_WIDE)
+	parent.add_child(node)
+
+
+## 방 밖의 것들이 흔들린다. 모아 그린 더미를 바닥에서부터 기울인다
+func sway(power: float) -> void:
+	if power <= 0.0 and not _swaying:
+		return
+	_swaying = power > 0.0
+	var clock := Time.get_ticks_msec() * 0.001
+	for node in _woods:
+		var lean := Vector3(sin(clock * 21.0), 0, cos(clock * 17.0)) * 0.05 * power
+		node.basis = Basis(Vector3.RIGHT, Vector3(lean.x, 1.0, lean.z), Vector3.BACK)
 
 
 ## 웅덩이의 물빛
@@ -150,13 +181,39 @@ func _heap(mesh: Mesh, place: Transform3D, m: Material, shade: bool = true) -> v
 	(_piles[key] as Array[Transform3D]).append(place)
 
 
+## 맵 부품 하나를 모아 그릴 더미에 넣는다
+func _part(part: String, at: Vector3, size: Vector3 = Vector3.ONE, turn: float = 0.0, shade: bool = true) -> void:
+	_heap(MapParts.mesh(region(), part), _put(at, size, turn), null, shade)
+
+
+## 한 변(_side의 노드)을 따라 2m짜리 난간을 이어 붙인다. every개마다 하나는 fancy로 하고 그 자리들을 돌려준다
+## 카메라 쪽의 변은 사람을 가리지 않게 낮춘다. skip에 걸린 자리는 비운다
+func _rail(node: Node3D, length: float, away: float, off: float, plain: String, fancy: String, every: int, skip: Callable = Callable()) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var count := maxi(roundi(length / 2.0), 1)
+	var low := node.basis.z.z * away > 0.3
+	for i in count:
+		var place := node.transform * Transform3D(Basis(Vector3.UP, PI if away > 0.0 else 0.0), Vector3((i + 0.5) / count * length - length * 0.5, 0, off * away))
+		if skip.is_valid() and skip.call(place.origin):
+			continue
+		_rails += 1
+		var marked := _rails % every == 0
+		_heap(MapParts.mesh(region(), fancy if marked else plain), place.scaled_local(Vector3(length / count * 0.5, 0.55 if low else 0.85, 1.0)), null)
+		if marked:
+			out.append(place.origin)
+	return out
+
+
 static func _put(at: Vector3, size: Vector3, turn: float = 0.0, lean: float = 0.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean) * Basis.from_scale(size), at)
 
 
-func _flush(parent: Node3D = null) -> void:
+func _flush(parent: Node3D = null, woods: bool = false) -> void:
 	for key: Array in _piles:
-		(parent if parent != null else self).add_child(_crowd(_piles[key], key[0], key[1], key[2]))
+		var node := _crowd(_piles[key], key[0], key[1], key[2])
+		(parent if parent != null else self).add_child(node)
+		if woods:
+			_woods.append(node)
 	_piles.clear()
 
 
