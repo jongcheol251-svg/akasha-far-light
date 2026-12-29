@@ -45,5 +45,5 @@
 - [게임 시작]을 누르면 게임 창이 뜰 때까지(길어야 1분) 켜는 중이라고 알리고 나서 닫힌다. 백신 검사로 창이 늦게 뜰 때를 위한 것이다.
 - 바뀐 점은 `읽어주세요.txt`의 [이번에 바뀐 것]이 그대로 나온다. 판마다 그 부분만 새로 쓰면 된다.
 - 만들기: `studio/launcher/build.sh`. 시험: `studio/launcher/test.py`(가짜 서버로 열한 가지). 꼬리표를 올리면 `release.yml`이 함께 올린다.
-- 언제나 같은 주소: `https://github.com/jongcheol251-svg/akasha-far-light/releases/latest/download/AKASHA-Launcher.exe`. 2026-12-30 `playtest-12`부터 열렸다. 이 주소로 받은 실행기로 실제 게임(압축 파일 166MB)을 받아 켜지는 것까지 확인했다.
+- 언제나 같은 주소: `https://github.com/jongcheol251-svg/akasha-far-light/releases/latest/download/AKASHA-Launcher.exe`. 2026-12-30 `playtest-12`부터 열렸다. 이 주소로 받은 실행기로 실제 게임(압축 파일 166MB)을 받아 켜지는 것까지 확인했다. `playtest-13`에서는 12번째 판이 깔린 옛 실행기가 새 판을 찾아 받고 실행기도 새것으로 바뀌는 것을 실제 저장소에서 확인했다.
 - 돈을 내고 서명하지 않아 처음 켤 때 윈도우가 "PC를 보호했습니다"라고 묻는다. [추가 정보] > [실행]을 누른다.
