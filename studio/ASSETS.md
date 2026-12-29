@@ -12,6 +12,8 @@
 | 시리우스의 도트(`hero_sirius.png`) | 그림, 투명 PNG | 직접 제작(2026-12-27). 다른 AI 에이전트가 설계도(B3)와 표정 그림을 보고 코드로 인형을 만들고 총책임자가 다듬어 `game/tools/bake_dots.gd`로 변환. 설계도의 그림은 들어 있지 않다 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `studio/modeling/out/sirius/doll.gd` |
 | 임시 도트 그림 (다섯 지역의 적과 보스, 상점과 이야기의 인물) | 그림, 투명 PNG | 직접 제작. 코드로 만든 도형 인형을 `game/tools/bake_dots.gd`로 변환 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/dots/`. 최종 도트로 바꿀 때까지 쓴다 |
 | 브린·로빈·플로레인의 표정 초상화 21장 (7장씩) | 그림, 1024×1024 투명 PNG | 사용자가 제작해 전달 | 사용자 제작물 | 아니요 | 확인 필요(NAI로 만들 예정이라고 했음) | `studio/art/portraits/{bryn,robin,florain}/`. 2026-12-25에 받았고 원본과 같은 파일임을 확인. 게임에는 같은 사본을 쓴다 |
+| 체셔·이스카제나의 표정 초상화 14장 (7장씩) | 그림, 1024×1024 투명 PNG | 사용자가 전달 | 확인 필요(인물의 주인은 막짱이, DRTN) | 확인 필요 | 확인 필요 | `studio/art/portraits/{cheshire,iskazena}/`. 2026-12-29에 받음. 게임에는 같은 사본을 쓴다 |
+| 인물 9명, 적과 보스 46종의 3D 인형과 맵 에셋 105개 | 코드와 GLB | 사용자가 Astra 6.3에게 맡겨 만듦 | 확인 필요 | 아니요 | 예 | `studio/modeling/out/`. 2026-12-29에 받음 |
 | 효과음 20개 | 소리, WAV | 직접 제작. `studio/tools/make-sounds.py`가 계산으로 만든다(외부 음원 없음) | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/sounds/`. 임시이며 사람이 들어 보지 않았다. 공격 예고음 3개는 예전 그대로 |
 | 타이밍 효과음 16개 (`perfect_*` 9개, `tick_*` 7개), 대결 장면 2개(`versus*`), 출항 2개(`launch_*`), 돌입·전투 종료·지역 도착 3개(`dive`, `cleared`, `arrive`) | 소리, WAV | 직접 제작. `studio/tools/make-sounds.py`가 계산으로 만든다(외부 음원 없음) | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/sounds/`. 사람이 들어 보지 않았다 |
 | 배경 음악 10개 | 소리, WAV | 직접 제작. `studio/tools/make-music.py`가 계산으로 만든다(외부 음원 없음) | 자체 제작 | 아니요 | 코드와 가락을 AI가 작성 | `game/assets/music/`. 임시이며 사람이 들어 보지 않았다 |
