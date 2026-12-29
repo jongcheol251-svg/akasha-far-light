@@ -18,9 +18,9 @@ const REEL_BITE := 4.0
 const HOLD := 1.2
 
 ## 물에 빠짐이 한 겹 쌓이는 간격, 익사의 피해와 간격
-const SINK_STEP := 1.0
-const DROWN := 2.0
-const DROWN_BEAT := 0.5
+const SINK_STEP := 1.4
+const DROWN := 1.2
+const DROWN_BEAT := 0.6
 const DEFS := {
 	"debt": {"name": "채무", "mode": "burst", "time": 1.1, "max": 1},
 	"weak": {"name": "약화", "mode": "none", "time": 4.0, "max": 1, "stats": {"dealt": -0.3}},

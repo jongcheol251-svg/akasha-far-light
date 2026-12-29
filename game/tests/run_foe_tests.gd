@@ -934,6 +934,9 @@ func _check_inside(enemy: Enemy, label: String) -> void:
 	# 도약 중에는 기둥 위를 넘는다
 	if enemy.body.position.y > 0.0:
 		return
+	# 해룡의 머리는 언제나 바닥에서 1m 넘게 떠 있어, 뻗었다가 돌아갈 때 기둥 위를 넘는다(몸은 화면을 그릴 때만 움직인다)
+	if enemy is Leviathan and Shapes.flat_distance(enemy.position, (enemy as Leviathan).anchor) > 0.2:
+		return
 	if not inside or not enemy.position.is_finite():
 		checks += 1
 		failures += 1

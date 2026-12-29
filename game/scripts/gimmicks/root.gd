@@ -9,7 +9,7 @@ const STAND := 1.1
 const COUNT := 7
 const GAP := 1.35
 const RADIUS := 0.95
-const DAMAGE := 11.0
+const DAMAGE := 9.0
 const PERIOD := QUIET + WARN + STAND + STEP * COUNT
 
 var _spots: Array[Vector3] = []

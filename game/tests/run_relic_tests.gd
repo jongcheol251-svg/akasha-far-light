@@ -1329,7 +1329,7 @@ func _fits_all() -> void:
 			for id: String in _ids(Offers.roll(state, "swift", false, state.rng)):
 				seen[id] = true
 		_check(seen.has("swift_return") == (hero == "lisha") and seen.has("swift_recall_legend") == (hero == "lisha"), "%s: 방패 유물" % hero)
-		_check(seen.has("swift_flight") == (hero in ["lisha", "bryn", "baekha", "louis"]), "%s: 날아가는 기술의 유물" % hero)
+		_check(seen.has("swift_flight") == (hero in ["lisha", "baekha", "louis"]), "%s: 날아가는 기술의 유물" % hero)
 	Words.hero = "lisha"
 
 
@@ -1342,7 +1342,7 @@ func _t_words() -> void:
 			var text := Mods.fill(Pacts.GAINS[gain]["text"])
 			_check(text.ends_with("다.") and not text.contains("{"), "%s의 계약 %s: %s" % [hero, gain, text])
 			if gain == "second_passion":
-				_check(text.contains("길어집니다") == (hero in ["lisha", "bryn"]), "E가 이어지는 사람에게만: " + text)
+				_check(text.contains("길어집니다") == (hero in ["lisha", "bryn", "rubelia"]), "E가 이어지는 사람에게만: " + text)
 	Words.hero = "lisha"
 	_check(Words.josa("방패을(를) 드론은(는) 30(으)로 7(으)로 볼트(으)로 검이(가)") == "방패를 드론은 30으로 7로 볼트로 검이", "조사: " + Words.josa("방패을(를) 드론은(는) 30(으)로 7(으)로 볼트(으)로 검이(가)"))
 	_check(Words.notes("서늘한 바람").is_empty() and Words.notes("채무를 지웁니다.").size() == 1, "용어 풀이")

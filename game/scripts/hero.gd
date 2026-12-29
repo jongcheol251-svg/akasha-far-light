@@ -482,6 +482,16 @@ func foresee(_delta: float) -> void:
 	pass
 
 
+## 몸을 던져 가는 한 틱. 자리만 옮긴다(net/foresight.gd)
+func foresee_leap(delta: float) -> void:
+	position = Arena.clamp_air(position.move_toward(leap_target, leap_speed * delta), radius, true)
+
+
+## E의 준비가 끝나는 순간 앞서 볼 것. 대개는 진짜 계산을 기다린다(net/foresight.gd)
+func foresee_e() -> void:
+	pass
+
+
 func foreseen() -> Array[StringName]:
 	return []
 
@@ -911,6 +921,11 @@ func first_step() -> int:
 	return combo_next
 
 
+## 기본 공격을 시작하는 순간. 가까운 적을 쫓는 모험가가 방향을 고친다(net/foresight.gd도 부른다)
+func _lock_on() -> void:
+	pass
+
+
 func _start(action: StringName) -> void:
 	if buffer == action:
 		buffer = &""
@@ -921,6 +936,7 @@ func _start(action: StringName) -> void:
 		&"attack":
 			_face_cursor()
 			attack_step = first_step()
+			_lock_on()
 			hit_list.clear()
 			_enter(State.ATTACK)
 		&"guard":
@@ -1132,6 +1148,11 @@ func _tick_e(delta: float) -> void:
 	_end_e()
 
 
+## E가 발밑의 고리만큼 닿는 기술인가. 한 사람을 고르거나 스스로를 강하게 하는 E는 고리를 그리지 않는다
+func e_area() -> bool:
+	return true
+
+
 ## E가 이어지는 동안 쓰러지지 않는가
 func _undying() -> bool:
 	return false
@@ -1295,7 +1316,7 @@ func _update_visual() -> void:
 			_guard.turn = guard_turn()
 	if _streak != null:
 		_streak.emitting = state in [State.DASH, State.LEAP] and Look.on
-	_e_ring.visible = e_time > 0.0 or state == State.E_WINDUP
+	_e_ring.visible = e_area() and (e_time > 0.0 or state == State.E_WINDUP)
 	if _e_ring.visible:
 		var size := _m("e_radius", Balance.E_RADIUS) / Balance.E_RADIUS
 		_e_ring.scale = Vector3(size, 1, size)

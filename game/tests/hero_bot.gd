@@ -73,13 +73,17 @@ func _wants_e(hero: Hero, target: Enemy, close: int, distance: float) -> bool:
 				total += (hero as Boden).doubts(enemy)
 			return total >= 3 or (close >= 3 and total > 0)
 		"sirius":
-			return hero.gauge()["value"] > 110.0 or (hero.gauge()["value"] > 50.0 and close >= 3)
+			# 외상이 쌓인 적, 곧 쓰러질 적을 고르거나 위급할 때 무적으로 버틴다
+			var sirius := hero as Sirius
+			if distance > Sirius.RAID_REACH - 1.0:
+				return false
+			return sirius.debt_of(target) > 55.0 or target.hp < 80.0 or hero.hp < hero.max_hp() * 0.35
 		"bryn":
 			return hero.hp > hero.max_hp() * 0.35 and close > 0
 		"baekha":
 			return close >= 2 or target.is_boss or target.elite
 		"rubelia":
-			return (close >= 3 or (target.is_boss and distance < 5.0)) and (hero as Rubelia).bond > 30.0 or (hero.hp < 45.0 and close > 0)
+			return (close >= 2 or target.is_boss or target.elite) and distance < 6.0
 		"louis":
 			return (hero as Louis).charge > 55.0 and (close >= 2 or target.is_boss)
 		"robin":
@@ -110,6 +114,8 @@ func _wants_q(hero: Hero, target: Enemy, _close: int, distance: float) -> bool:
 			return distance < 6.0
 		"sirius":
 			return distance > 1.5 and distance < 7.0
+		"bryn":
+			return not hero.foes_in((hero as Bryn).contractor().position, Bryn.VINE - 0.6).is_empty()
 		"rubelia":
 			return distance < 7.0
 		"robin":
@@ -163,6 +169,8 @@ func tick(delta: float) -> void:
 			else:
 				once = true
 		"bryn":
+			if rng.randf() < profile["skill"] and (hero as Bryn).ward_ready() and hero.state == Hero.State.FREE and hero.over < 10.0:
+				_tap(&"guard")
 			if hero.state == Hero.State.E_WINDUP and hero.state_time > 0.1:
 				var pick: StringName = [&"attack", &"attack", &"guard", &"skill_q"][rng.randi_range(0, 3)]
 				_tap(&"guard" if _hp_ratio() < 0.5 and rng.randf() < 0.6 else pick)

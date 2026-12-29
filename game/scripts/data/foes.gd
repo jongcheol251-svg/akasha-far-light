@@ -45,9 +45,9 @@ const ALL := {
 		"parts": [{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(-0.65, 0.4, 0.7), "c": Color(0.95, 0.5, 0.35)},
 			{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(0.65, 0.4, 0.7), "c": Color(0.95, 0.5, 0.35)},
 			{"s": "box", "size": Vector3(2.0, 0.1, 0.15), "at": Vector3(0, 0.15, -0.3), "c": Color(0.55, 0.2, 0.15)}],
-		"attacks": [{"type": "charge", "start": 6.0, "windup": 0.7, "active": 0.4, "recovery": 0.9, "interval": 2.5, "speed": 13.0, "width": 0.7, "damage": 11.0}, # 자체
+		"attacks": [{"type": "charge", "start": 6.0, "windup": 0.7, "active": 0.4, "recovery": 0.9, "interval": 2.5, "speed": 13.0, "width": 0.7, "damage": 7.0}, # 자체
 			# 집게로 바닥을 쳐 물줄기를 줄지어 솟게 한다
-			{"type": "march", "start": 8.0, "min": 3.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 5, "gap": 1.6, "step": 0.14, "radius": 0.9, "damage": 8.0, "plume": Color(0.5, 0.8, 1.0, 0.75)}], # 자체
+			{"type": "march", "start": 8.0, "min": 3.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 5, "gap": 1.6, "step": 0.14, "radius": 0.9, "damage": 5.0, "plume": Color(0.5, 0.8, 1.0, 0.75)}], # 자체
 		"mid": [{"type": "leap", "start": 9.0, "windup": 0.9, "active": 0.4, "recovery": 1.0, "interval": 6.0, "radius": 2.6, "damage": 16.0, "unblockable": true}]}, # 자체
 	"corpse": {"name": "걷는 시체", "swims": true, "cost": 1.0, "regions": [2], "hp": 70.0, "speed": 1.5, "radius": 0.45, "keep": 5.0, # 자체
 		"color": Color(0.45, 0.58, 0.3), "shape": "capsule", "height": 1.5, "tags": [], "ranged": true,

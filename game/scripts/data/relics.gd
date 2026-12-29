@@ -688,7 +688,7 @@ const ALL := {
 		"show": {"d": {"rarity": [0.3, 0.4, 0.5, 0.6], "percent": true}, "a": {"rarity": [6, 7, 8, 9]}},
 		"stats": [{"stat": "hover_time", "add": "d"}],
 		"on": [{"event": "tick", "do": "storm_disc", "damage": "a", "radius": 1.4, "interval": 0.4}]},
-	"swift_flight": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha", "bryn", "baekha", "louis"], "name": "바람 탄 궤적",  # 자체
+	"swift_flight": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha", "baekha", "louis"], "name": "바람 탄 궤적",  # 자체
 		"desc": "{Q}이(가) {d} 더 빠르고 멀리 나갑니다.",
 		"show": {"d": {"rarity": [0.15, 0.2, 0.25, 0.3], "percent": true}},
 		"stats": [{"stat": "throw_speed", "add": "d"}, {"stat": "throw_range", "add": "d"}]},
@@ -712,7 +712,7 @@ const ALL := {
 		"desc": "던진 방패가 공중에 머물지 않고 바로 돌아오며, 다시 던지기까지의 시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "base": -0.3, "percent": true}},
 		"stats": [{"stat": "hover_time", "mul": 0.0}, {"stat": "throw_cooldown", "add": "d"}]},
-	"swift_news_legend": {"line": "swift", "tier": 3, "levels": false, "heroes": ["lisha", "bryn", "baekha", "louis"], "name": "원거리 압박", "needs": [["swift_return", "swift_flight"]],  # 자체
+	"swift_news_legend": {"line": "swift", "tier": 3, "levels": false, "heroes": ["lisha", "baekha", "louis"], "name": "원거리 압박", "needs": [["swift_return", "swift_flight"]],  # 자체
 		"desc": "{나감} 모든 피해가 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.5, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"shield_out": true}}]},

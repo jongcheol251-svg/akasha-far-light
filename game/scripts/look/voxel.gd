@@ -713,6 +713,18 @@ func _solid_orb(radius: float, tone: Color) -> void:
 				_dot(Vector3(x, y, z) * u, u, tone.lerp(Color.WHITE, 0.75) if hot > 0.7 else (tone.lightened(0.2) if hot > -0.4 else tone.darkened(0.35)))
 
 
+## 날아가는 초승달 검기
+func _solid_crescent(tone: Color) -> void:
+	const U := 0.1
+	for i in range(-13, 14):
+		var turn := i * 0.075
+		var thick := 1 + int((1.0 - absf(i) / 13.0) * 3.0)
+		for k in thick:
+			var far := 1.35 - k * U
+			var at := Vector3(sin(turn) * far, 0.0, cos(turn) * far - 0.9)
+			_dot(at, U, tone.lerp(Color.WHITE, 0.7) if k == 0 else (tone.lightened(0.15) if k == 1 else tone.darkened(0.25)))
+
+
 func _solid_shot(tone: Color) -> void:
 	const U := 0.075
 	for i in 7:

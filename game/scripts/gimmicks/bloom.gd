@@ -6,7 +6,7 @@ const NEAR := 1.35
 const REACH := 2.9
 const FUSE := 1.15
 const REST := 8.0
-const DAMAGE := 11.0
+const DAMAGE := 9.0
 const STUN := 1.7
 const PETAL := Color(0.95, 0.42, 0.62)
 

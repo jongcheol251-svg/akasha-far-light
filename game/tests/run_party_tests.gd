@@ -32,7 +32,7 @@ func _go() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
-	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_doors, _t_save, _t_veil]:
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_doors, _t_save, _t_pact, _t_veil]:
 		section = test.get_method().trim_prefix("_t_")
 		await test.call()
 		await _drop()
@@ -408,6 +408,43 @@ func _t_save() -> void:
 	_check(again.kits[1].mods.of_source("relic").size() == 1 and again.kits[0].mods.of_source("relic").is_empty(), "유물도 저마다")
 	var alone := _party(["lisha"]).to_dict()
 	_check(not alone.has("others") and RunState.from_dict(alone).kits.size() == 1, "혼자의 저장은 예전 모양 그대로")
+
+
+## 브린: 동료를 계약자로 삼으면 열매, 덩굴, 보호막이 그 사람에게 간다
+func _t_pact() -> void:
+	await _start(["bryn", "robin"])
+	_place([Vector3(-5, 0, 0), Vector3(5, 0, 0)])
+	var bryn := _hero(0) as Bryn
+	var robin := _hero(1)
+	game.seats[0].input.cursor_override = robin.position
+	game.seats[0].input.cursor = robin.position
+	game.seats[0].input.held[&"guard"] = true
+	game.seats[0].input.pressed[&"guard"] = true
+	_step(2)
+	game.seats[0].input.held[&"guard"] = false
+	_check(bryn.contractor() == robin, "커서로 가리킨 동료가 계약자")
+	_step(60)
+	robin.over = 0.0
+	game.seats[0].input.held[&"guard"] = true
+	game.seats[0].input.pressed[&"guard"] = true
+	_step(2)
+	game.seats[0].input.held[&"guard"] = false
+	_check(robin.over > 8.0 and bryn.over > 8.0, "다시 누르면 둘에게 보호막: %.0f %.0f" % [bryn.over, robin.over])
+	var before := game.seats[1].mods.stat("damage", 10.0)
+	var mine := game.seats[0].mods.stat("damage", 10.0)
+	_as(0, func() -> void:
+		bryn.picked = "might"
+		bryn._eat())
+	_check(game.seats[1].mods.stat("damage", 10.0) > before + 1.0 and is_equal_approx(game.seats[0].mods.stat("damage", 10.0), mine), "열매의 힘은 계약자에게만")
+	var foe := game.spawn_enemy("robot", Vector3(7, 0, 0))
+	foe.targetable = true
+	foe.stun = 99.0
+	_as(0, func() -> void: bryn._fire_q())
+	_check(foe.hp < foe.max_hp, "덩굴은 계약자의 둘레에서 솟음")
+	robin.dead = true
+	# 때린 순간의 멈춤이 지나야 다시 움직인다
+	_step(20)
+	_check(bryn.contractor() == bryn and game.seats[0].mods.stat("damage", 10.0) > mine + 1.0, "동료가 쓰러지면 낙인이 브린에게 돌아옴")
 
 
 func _t_veil() -> void:

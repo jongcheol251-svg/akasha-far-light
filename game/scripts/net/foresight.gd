@@ -177,7 +177,7 @@ func _tick(hero: Hero, newest: bool) -> void:
 		Hero.State.ATTACK:
 			_swing(hero, newest)
 		Hero.State.LEAP:
-			hero.position = Arena.clamp_air(hero.position.move_toward(hero.leap_target, hero.leap_speed * DELTA), hero.radius, true)
+			hero.foresee_leap(DELTA)
 		Hero.State.DASH:
 			hero.position = hero.dash.advance(hero.position, hero.radius, game.enemies, DELTA)
 	hero._move(DELTA)
@@ -210,6 +210,8 @@ func _tick_state(hero: Hero) -> void:
 				hero.state_time = carry
 			else:
 				hero._enter(Hero.State.FREE)
+		Hero.State.E_WINDUP when hero._done(hero.e_windup()):
+			hero.foresee_e()
 		Hero.State.GUARD_WINDUP when hero._done(Balance.GUARD_WINDUP):
 			hero._enter(Hero.State.GUARD_HOLD)
 		Hero.State.GUARD_HOLD:
@@ -247,6 +249,7 @@ func _start(hero: Hero, action: StringName) -> void:
 		&"attack":
 			hero._face_cursor()
 			hero.attack_step = hero.first_step()
+			hero._lock_on()
 			hero._enter(Hero.State.ATTACK)
 		&"guard":
 			hero._enter(Hero.State.GUARD_HOLD if hero.counters() else Hero.State.GUARD_WINDUP)

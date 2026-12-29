@@ -61,9 +61,9 @@ static func find(id: String) -> Dictionary:
 	return out
 
 
-## 그 모험가에게 뜻이 있는 대가인가. 공격을 흘리는 사람은 보호막을 거의 얻지 않으므로 보호막의 대가는 대가가 아니다
+## 그 모험가에게 뜻이 있는 대가인가. 공격을 흘리는 사람은 보호막을 거의 얻지 않으므로 보호막의 대가는 대가가 아니다(스스로 보호막을 치는 브린은 빼고)
 static func fits(cost: String, hero: String) -> bool:
-	return hero == "" or COSTS.get(cost, {}).get("skip", "") != "counter" or not Heroes.ALL[hero].get("counter", false)
+	return hero == "" or COSTS.get(cost, {}).get("skip", "") != "counter" or not Heroes.ALL[hero].get("counter", false) or Heroes.ALL[hero].get("wards", false)
 
 
 ## 얻는 것도 대가도 서로 겹치지 않는 계약 count개

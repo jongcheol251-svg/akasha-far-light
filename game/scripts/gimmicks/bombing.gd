@@ -7,7 +7,7 @@ const COUNT := 8
 const GAP := 0.42
 const FUSE := 1.35
 const RADIUS := 1.5
-const DAMAGE := 7.0
+const DAMAGE := 6.0
 const PERIOD := QUIET + COUNT * GAP + FUSE
 const FROM := Vector3(-5.0, 17.0, -6.0)
 

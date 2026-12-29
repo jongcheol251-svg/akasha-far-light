@@ -9,7 +9,7 @@ const LAST := 1.6
 const PERIOD := QUIET + WARN + LAST
 const SLAM := 3.0
 const LANE := 1.7
-const DAMAGE := 11.0
+const DAMAGE := 9.0
 const STUN := 1.2
 ## 난간 바로 뒤에 가슴까지 솟아 있다: 크기, 물러선 거리, 발밑의 깊이
 const SIZE := 0.62

@@ -9,7 +9,7 @@ const CHASE := 4.2
 const BEAT := 0.7
 const FUSE := 0.8
 const RADIUS := 1.1
-const DAMAGE := 6.0
+const DAMAGE := 5.0
 const STAND := 0.8
 const PERIOD := QUIET + SHAKE + CHASE + FUSE
 

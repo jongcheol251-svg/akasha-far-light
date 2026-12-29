@@ -282,24 +282,21 @@ static func _once(list: Array) -> int:
 ## 갈라진 덩굴: 흩어진 적 셋에게 하나씩, 적이 하나면 세 갈래가 함께
 func _vines() -> void:
 	for many: bool in [false, true]:
-		for spread: bool in [true, false]:
-			await _open("bryn")
-			if many:
-				game.mods.attach("upgrade", "bryn_many")
-			game.hero.position = Vector3.ZERO
-			game.hero.facing = Vector3(0, 0, -1)
-			game.input.cursor_override = Vector3(0, 0, -5)
-			var foes: Array[Enemy] = []
-			for at: Vector3 in ([Vector3(0, 0, -5), Vector3(3.5, 0, -4), Vector3(-3.5, 0, -4)] if spread else [Vector3(0, 0, -3)]):
-				foes.append(_dummy(at))
-			_tap(&"skill_q")
-			_step(40)
-			var hit := foes.filter(func(e: Enemy) -> bool: return e.hp < e.max_hp).size()
-			var lost := foes[0].max_hp - foes[0].hp
-			if spread:
-				_check(hit == (3 if many else 1), "흩어진 셋 가운데 걸린 적: %d" % hit)
-			else:
-				_check(lost > 30.0 if many else lost < 20.0, "하나뿐인 적의 피해: %.0f" % lost)
+		await _open("bryn")
+		if many:
+			game.mods.attach("upgrade", "bryn_many")
+		var bryn := game.hero as Bryn
+		bryn.position = Vector3.ZERO
+		bryn.hp = 50.0
+		var foes: Array[Enemy] = []
+		for at: Vector3 in [Vector3(0, 0, -3), Vector3(3, 0, 0), Vector3(-3, 0, 1), Vector3(0, 0, -9)]:
+			foes.append(_dummy(at))
+		_tap(&"skill_q")
+		_step(60)
+		_check(foes.filter(func(e: Enemy) -> bool: return e.hp < e.max_hp).size() == 3, "둘레의 셋만 덩굴에 맞음")
+		_check(bryn.hp >= 53.0 + (1.0 if many else 0.0) and bryn.hp < 58.0, "맞은 적만큼 회복: %.1f" % bryn.hp)
+		var lost := foes[0].max_hp - foes[0].hp
+		_check(lost > 22.0 if many else lost < 22.0, "덩굴의 피해: %.0f" % lost)
 
 
 ## 반격: 잠깐의 자세 동안만 흘리고, 성공하면 되받아치며 바로 다시 쓸 수 있다. 헛치면 빈틈과 긴 대기가 남는다
@@ -307,6 +304,9 @@ func _counter(hero: Hero) -> void:
 	for behind: bool in [false, true]:
 		var foe := _dummy(Vector3(0, 0, 1.8 if behind else -1.8))
 		foe.stun = 99.0
+		if hero is Bryn:
+			# 이어 누르는 보호막은 따로 시험한다
+			(hero as Bryn).ward_wait = 99.0
 		_hold(&"guard")
 		_step(20)
 		hero.over = 0.0
@@ -407,6 +407,29 @@ func _own(id: String) -> void:
 			_tap(&"skill_q")
 			_step(60)
 			_check(light.position.z < -6.0, "붙잡아 던짐: %s" % light.position)
+			# 강제 집행: 외상이 많을수록 여러 번, 쓰러뜨리면 곧바로 다시
+			hero.position = Vector3.ZERO
+			light.position = Vector3(0, 0, -3)
+			light.hp = 1e5
+			light.max_hp = 1e5
+			light.marks["bill"] = {"sum": 0.0}
+			_check(sirius.raid_hits(light) == Sirius.RAID_HITS, "외상이 없으면 기본 횟수")
+			sirius.add_debt(light, 80.0)
+			_check(sirius.raid_hits(light) == Sirius.RAID_HITS + 5, "외상 80이면 다섯 번 더")
+			hero.e_cooldown = 0.0
+			game.input.cursor = light.position
+			var life := light.hp
+			_tap(&"skill_e")
+			_step(40)
+			_check(not sirius.raid.is_empty() and hero.receive(Combat.Hit.new())["result"] == "ignored", "집행하는 동안 무적")
+			_step(200)
+			_check(sirius.raid.is_empty() and life - light.hp > 150.0, "집행의 피해: %.0f" % (life - light.hp))
+			_check(sirius.debt_of(light) < 1.0 and hero.e_cooldown > 5.0, "다 받아 내면 외상이 없어지고 기다림")
+			light.hp = 20.0
+			hero.e_cooldown = 0.0
+			_tap(&"skill_e")
+			_step(90)
+			_check(light.dead and hero.e_cooldown <= 0.0, "집행하다 쓰러뜨리면 곧바로 다시 쓸 수 있음")
 		"bryn":
 			var bryn := hero as Bryn
 			var hp := hero.hp
@@ -419,11 +442,18 @@ func _own(id: String) -> void:
 			_check(bryn.brands.size() == 3, "낙인은 최대 3개: %d" % bryn.brands.size())
 			_check(hero.hp < hp and hero.hp > 0.0, "열매마다 체력을 냄: %.0f" % hero.hp)
 			_check(game.mods.stat("damage", 10.0) > 15.0, "힘의 낙인 셋: %.1f" % game.mods.stat("damage", 10.0))
-			var foe := _dummy(Vector3(0, 0, -6))
+			var foe := _dummy(Vector3(0, 0, -3))
+			var guarded := hero.over
+			_tap(&"guard")
+			_step(4)
+			_check(hero.state == Hero.State.GUARD_HOLD and bryn.contractor() == hero, "우클릭은 받아치는 자세, 혼자면 자신이 계약자")
+			_step(50)
+			_tap(&"guard")
+			_step(2)
+			_check(hero.over > guarded + 8.0 and not bryn.ward_ready(), "다시 누르면 보호막: %.0f" % hero.over)
 			_tap(&"skill_q")
 			_step(50)
-			_check(foe.position.z > -3.5, "가벼운 적은 끌려옴: %s" % foe.position)
-			_check(bryn.thorns_of(foe) == 1, "덩굴에 걸리면 가시 하나: %d" % bryn.thorns_of(foe))
+			_check(bryn.thorns_of(foe) == 1, "덩굴에 맞으면 가시 하나: %d" % bryn.thorns_of(foe))
 			var health := foe.hp
 			_step(90)
 			_check(foe.hp == health, "가시는 저절로 아프지 않음")
@@ -501,11 +531,34 @@ func _own(id: String) -> void:
 			var foe := _dummy(Vector3(0, 0, -5))
 			game.input.cursor_override = foe.position
 			_step(60)
-			var there := ruby.away_point()
+			var life := foe.hp
+			hero.e_cooldown = 10.0
 			_tap(&"skill_q")
 			_step(30)
-			_check(Shapes.flat_distance(hero.position, there) < 1.2 and ruby.spirit == "pebbles", "정령의 자리로 옮기고 정령이 바뀜: %s %s" % [hero.position, there])
-			_check(game.zones.is_empty() and foe.hp < 2000.0, "교대의 피해")
+			_check(ruby.spirit == "pebbles" and ruby.sent["title"] == "onyx" and Shapes.flat_distance(ruby.away_point(), Vector3(0, 0, -5)) < 1.0, "정령을 보내고 다른 정령을 부름: %s %s" % [ruby.spirit, ruby.away_point()])
+			_check(Shapes.flat_distance(hero.position, Vector3.ZERO) < 1.5, "나는 자리를 옮기지 않음: %s" % hero.position)
+			var greeted := life - foe.hp
+			_step(150)
+			_check(life - foe.hp > greeted + 5.0, "보낸 정령이 스스로 싸움: %.0f" % (life - foe.hp - greeted))
+			_check(hero.e_cooldown < 10.0 - 3.0 - 0.9, "보낸 정령이 때리면 E의 대기가 줄어듦: %.1f" % hero.e_cooldown)
+			_step(150)
+			_check(ruby.sent.is_empty(), "시간이 지나면 돌아옴")
+			hero.position = Vector3.ZERO
+			foe.position = Vector3(0, 0, -6)
+			hero.e_cooldown = 0.0
+			_tap(&"skill_e")
+			_step(20)
+			_check(ruby.armed() == "pebbles", "페블스면 대검")
+			life = foe.hp
+			_hold(&"attack")
+			_step(50)
+			_hold(&"attack", false)
+			_check(foe.hp < life - 5.0, "검기가 멀리 닿음: %.0f" % (life - foe.hp))
+			hero.q_cooldown = 0.0
+			_step(20)
+			_tap(&"skill_q")
+			_step(20)
+			_check(ruby.armed() == "onyx" and hero.attacks()[0]["windup"] < 0.08, "정령을 바꾸면 무기도 쌍검으로")
 		"louis":
 			var louis := hero as Louis
 			var foe := _dummy(Vector3(0, 0, -2))

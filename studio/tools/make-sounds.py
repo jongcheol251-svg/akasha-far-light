@@ -96,6 +96,7 @@ SOUNDS.update({
     "tick_louis": [bell(1500, .06, .8, 55), noise(8000, 3000, .012, .8, 90, floor=1500)],
     "tick_florain": [noise(4500, 10000, .12, .9, 10, floor=2600, attack=.02)],
     "tick_robin": [tone(360, 210, .09, 1.0, 30, "tri", glide=30), noise(3000, 900, .015, .5, 90)],
+    "tick_bryn": [noise(2600, 7000, .07, .9, 26, floor=1200, attack=.02), tone(190, 120, .08, .8, 34, glide=30)],
     "tick_sirius": [bell(2600, .15, .6, 20), bell(3450, .11, .45, 26, at=.035)],
 })
 SOUNDS.update({

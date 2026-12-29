@@ -1224,7 +1224,7 @@ func _gate_place(spec: Dictionary) -> Array:
 
 ## 이미 지나온 통로에는 닫힌 문만 남는다
 func _close_tunnels() -> void:
-	for t: int in state.tunnels["done"]:
+	for t: int in state.tunnels.get("done", []):
 		var place := _gate_place({"tunnel": t})
 		var gate := game.add_prop(place[0], {"label": "지나온 통로", "shape": "door", "enabled": false, "color": Color(0.3, 0.32, 0.4), "reach": 0.0, "data": {"role": "spent"}})
 		gate.rotation.y = place[1]

@@ -9,7 +9,7 @@ const PERIOD := QUIET + WARN + PULL
 const REACH := 4.6
 const POWER := 3.0
 const BLAST := 1.7
-const DAMAGE := 12.0
+const DAMAGE := 10.0
 
 var _core: MeshInstance3D
 var _halo: MeshInstance3D
