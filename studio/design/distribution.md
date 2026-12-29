@@ -41,8 +41,8 @@
 - 켜면 저장소의 Releases를 읽어 새 판이 있는지 보고, 단추 하나로 받고 풀고 켠다. 저장은 게임이 따로 두므로 그대로 이어진다.
 - 받다가 끊기면 이어서 받고, 받은 파일의 서명 값(SHA-256)과 크기를 맞춰 본다. 새 판은 옆에 풀고 다 되었을 때만 바꾼다. 바로 전 판 하나는 남겨 두어 되돌아갈 수 있다.
 - 목록을 너무 자주 읽어 GitHub가 잠시 막아도 새 판의 번호는 알아낸다. 인터넷이 없으면 받아 둔 판으로 시작한다.
-- 실행기가 바뀌면 실행기도 스스로 새것으로 바뀐다.
+- 실행기가 바뀌면 [실행기도 새것으로 바꾸기] 단추가 나오고, 누르면 스스로 새것으로 바뀐다.
 - 바뀐 점은 `읽어주세요.txt`의 [이번에 바뀐 것]이 그대로 나온다. 판마다 그 부분만 새로 쓰면 된다.
 - 만들기: `studio/launcher/build.sh`. 시험: `studio/launcher/test.py`(가짜 서버로 열한 가지). 꼬리표를 올리면 `release.yml`이 함께 올린다.
-- 언제나 같은 주소: `https://github.com/jongcheol251-svg/akasha-far-light/releases/latest/download/AKASHA-Launcher.exe`. **실행기를 넣은 첫 배포를 올린 뒤부터 열린다.**
+- 언제나 같은 주소: `https://github.com/jongcheol251-svg/akasha-far-light/releases/latest/download/AKASHA-Launcher.exe`. 2026-12-30 `playtest-12`부터 열렸다. 이 주소로 받은 실행기로 실제 게임(압축 파일 166MB)을 받아 켜지는 것까지 확인했다.
 - 돈을 내고 서명하지 않아 처음 켤 때 윈도우가 "PC를 보호했습니다"라고 묻는다. [추가 정보] > [실행]을 누른다.
