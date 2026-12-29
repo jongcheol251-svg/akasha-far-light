@@ -3,6 +3,10 @@ extends RefCounted
 ## 임시 도형 생성. 로컬 +Z가 앞 방향이다.
 
 
+## 종류마다 하나씩 살려 둔다. 같은 종류가 하나도 없으면 엔진이 그 셰이더를 버리고 매번 새로 만드느라 멈춘다
+static var _alive: Dictionary = {}
+
+
 static func material(color: Color, unshaded: bool = false) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
@@ -11,6 +15,10 @@ static func material(color: Color, unshaded: bool = false) -> StandardMaterial3D
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if unshaded:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var key := [color.a < 1.0, unshaded]
+	if not _alive.has(key):
+		_alive[key] = mat.duplicate()
+		(_alive[key] as StandardMaterial3D).get_rid()
 	return mat
 
 

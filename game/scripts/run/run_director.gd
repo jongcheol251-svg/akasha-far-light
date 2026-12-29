@@ -365,6 +365,7 @@ func enter(room: Dictionary) -> void:
 	all_seats(_settle_in)
 	var kind: String = room["kind"]
 	var layout := _layout(kind)
+	Supplies.enter(state, net == null)
 	game.load_room(layout)
 	_meet_ground(layout.get("patches", []))
 	all_seats(func() -> void: state.record["rooms"] += 1)

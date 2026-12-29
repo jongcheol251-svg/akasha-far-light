@@ -16,6 +16,7 @@ var screens: Screens
 var link: Link
 ## 인터넷으로 함께하는 탐사
 var online: Online
+var _count: int = -1
 
 
 func _ready() -> void:
@@ -37,10 +38,21 @@ func _ready() -> void:
 	add_child(PartyLayer.new(self))
 	add_child(Peek.new(self))
 	Input.joy_connection_changed.connect(_pad_changed)
+	# 게임 파일의 확인 번호는 묶음을 모두 읽어야 나온다. 방을 만들 때 멈추지 않게 미리 뒤에서 구해 둔다
+	if Look.can_draw():
+		_count = WorkerThreadPool.add_task(Link.build)
+	Loading.ensure(get_tree())
+	Loading.after = _uncovered
 	var music := Music.new()
 	music.app = self
 	add_child(music)
 	show_title()
+
+
+func _exit_tree() -> void:
+	if _count >= 0:
+		WorkerThreadPool.wait_for_task_completion(_count)
+		_count = -1
 
 
 func apply_settings() -> void:
@@ -211,9 +223,18 @@ func _pad_changed(_id: int, connected: bool) -> void:
 		game.set_paused(true)
 
 
+## 불러오는 화면이 걷혔다. 덮여 있는 동안 떼거나 누른 키를 맞춘다
+func _uncovered() -> void:
+	if game != null and game.net == null and not game.paused and not game.frozen:
+		game.input.release_all()
+		game.input.sync_held()
+
+
 ## from_harbor: 항구의 훈련장에서 들어왔으면 나갈 때 항구로 돌아간다
 func start_training(from_harbor: bool = false) -> void:
 	_stay_back()
+	Loading.cover("훈련실")
+	Supplies.leave()
 	_open_game(null)
 	if from_harbor:
 		game.on_quit = go_harbor.bind(Harbor.FROM_TRAINING)
@@ -229,10 +250,14 @@ func go_harbor(at: Variant = null) -> void:
 
 
 func _go(home: Home, at: Variant) -> void:
+	# 친구와 이어져 있으면 세우지 않는다
+	Loading.cover("항구" if home.side() == "harbor" else "탐사선", not link.together())
+	Supplies.leave()
 	_open_game(home)
 	save.write()
 	home.enter(at)
-	_fade_in()
+	if not Loading.busy():
+		_fade_in()
 
 
 ## 항구나 탐사선에 선 채로 모험가만 바뀐다
@@ -317,6 +342,7 @@ func start_run(seed_value: int = 0) -> void:
 
 
 func _open_run(state: RunState) -> void:
+	Loading.cover(Regions.ALL[state.region]["name"])
 	var director := RunDirector.new(state, save, screens)
 	_open_game(director)
 	run = director
@@ -326,6 +352,7 @@ func _open_run(state: RunState) -> void:
 
 ## 함께하는 탐사를 연다. 틱은 net/online.gd가 넣는다
 func open_shared(director: RunDirector) -> void:
+	Loading.cover(Regions.ALL[director.state.region]["name"], false)
 	_open_game(director)
 	game.hud.name_quit("탐사 그만두기")
 	run = director

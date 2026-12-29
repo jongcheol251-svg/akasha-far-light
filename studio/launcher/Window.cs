@@ -94,8 +94,17 @@ class Window : Form
     {
         string exe = _core.GameOf(tag);
         if (exe == null) return;
-        try { Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false }); Close(); }
-        catch (Exception) { _wrong = "게임을 켜지 못했습니다. 백신이 막았는지 확인해 주세요."; Invalidate(); }
+        // 처음 켤 때는 백신 검사로 창이 늦게 뜬다. 게임의 창이 보일 때까지 실행기가 안내를 띄워 둔다
+        bool shown = false;
+        Work(() =>
+        {
+            Say("게임을 켜는 중입니다. 처음에는 조금 걸릴 수 있습니다.", -1);
+            Process game;
+            try { game = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false }); }
+            catch (Exception) { throw new InvalidOperationException("게임을 켜지 못했습니다. 백신이 막았는지 확인해 주세요."); }
+            for (int i = 0; i < 600 && !game.HasExited && !shown; i++) { Thread.Sleep(100); game.Refresh(); shown = !game.HasExited && game.MainWindowHandle != IntPtr.Zero; }
+            if (!shown && game.HasExited && game.ExitCode != 0) throw new InvalidOperationException("게임이 바로 꺼졌습니다. 다시 한 번 눌러 주세요.");
+        }, () => { if (_wrong == "") Close(); });
     }
 
     void Renew() { Work(() => _core.RenewSelf(Say), () => { if (_wrong == "") { Process.Start(Application.ExecutablePath); Close(); } }); }

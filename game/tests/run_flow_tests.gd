@@ -55,7 +55,7 @@ func _go() -> void:
 			item = "full"
 		only.append(item)
 	for test: Callable in [_t_mods, _t_conditions, _t_player, _t_armor, _t_status, _t_effects, _t_attacks, _t_boss, _t_arena, _t_builder, _t_bag,
-			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_app, _t_home, _t_fans, _t_full]:
+			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_app, _t_loading, _t_home, _t_fans, _t_full]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1391,6 +1391,94 @@ func _click(button: Button) -> void:
 		event.position = root.get_final_transform() * button.get_global_rect().get_center()
 		root.push_input(event)
 		await process_frame
+
+
+## 불러오는 화면: 덮는 동안 게임이 서고, 저절로 걷히며, 누르고 있던 키가 이어진다
+func _t_loading() -> void:
+	_check(Loading.main == null, "화면이 없는 시험에서는 만들지 않음")
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "loading.json"
+	root.add_child(app)
+	await process_frame
+	var cover := Loading.new()
+	root.add_child(cover)
+	app.save.data["settings"]["skip_vs"] = true
+	app.go_harbor()
+	_check(Loading.busy() and paused and cover.detail == "항구", "항구로 가는 동안 덮고 세움")
+	var tick := app.game.tick_count
+	await physics_frame
+	_check(app.game.tick_count <= tick + 1, "덮인 동안 진행하지 않음")
+	Input.action_press(&"move_right")
+	await _uncover()
+	_check(not paused and not Loading.busy() and app.game.input.is_held(&"move_right"), "걷히면 이어지고 누르던 키가 살아 있음")
+	Input.action_release(&"move_right")
+	app._open_run(Loadout.new_run(app.save, 5))
+	_check(cover.detail == "스타폴 시티" and paused and Loading.has("region") and not cover._kept["region"].has(null), "첫 지역의 그림과 부품을 미리 읽음")
+	await _uncover()
+	app.screens.close()
+	app.run.enter(app.run._spec("fight", 2))
+	_check(not Loading.busy(), "빠른 컴퓨터에서는 구역을 옮길 때 덮지 않음")
+	await process_frame
+	await process_frame
+	await process_frame
+	await process_frame
+	cover._room_time = Loading.SLOW_ROOM + 1
+	app.run.enter(app.run._spec("fight", 3))
+	_check(Loading.busy() and paused, "느린 컴퓨터에서는 구역을 옮길 때도 덮음")
+	await _uncover()
+	app.run.state.region = 1
+	app.run.enter(app.run._spec("fight", 1))
+	_check(Loading.busy() and cover.detail == "오숀", "새 지역에 들어설 때 덮음")
+	await _uncover()
+	app.go_ship()
+	_check(not cover._kept.has("region"), "탐사를 마치면 지역의 그림을 놓아줌")
+	app._open_run(Loadout.new_run(app.save, 6))
+	Loading.cover("함께", false)
+	_check(not paused, "함께할 때는 세우지 않음")
+	await _uncover()
+	cover.held = true
+	Loading.cover("")
+	for i in 40:
+		OS.delay_msec(15)
+		await process_frame
+	_check(Loading.busy(), "켤 때는 끝났다고 할 때까지 걷지 않음")
+	cover.held = false
+	await _uncover()
+	for region in Regions.ALL.size():
+		var state := _state(3)
+		state.region = region
+		state.map = {}
+		var ready := Supplies.sheets(state)
+		for kind in EncounterBuilder.pool(region, 99):
+			var title: String = Foes.find(kind, false).get("sheet", kind)
+			_check(ready.has(title) or not DotSheets.ALL.has(title), "%d번 지역의 %s 그림을 미리 읽음" % [region, kind])
+		for path: String in Supplies.paths(state):
+			_check(ResourceLoader.exists(path), "있는 파일: " + path)
+	app.show_title()
+	_check(app.game == null, "제목으로 돌아감")
+	app.free()
+	cover.free()
+	_check(Loading.main == null and not paused, "치우면 남지 않음")
+	Loading.after = Callable()
+	# 가장 먼저 열리는 장면
+	var boot: Node = (load("res://scenes/boot.tscn") as PackedScene).instantiate()
+	root.add_child(boot)
+	await process_frame
+	await process_frame
+	var opened := root.get_node_or_null("App") as App
+	_check(opened != null and opened.screens.current != null and not is_instance_valid(boot), "시작 장면이 게임을 열고 사라짐")
+	if opened != null:
+		opened.free()
+
+
+## 걷힐 때까지. 실제 시간으로 재므로 조금씩 쉬며 돈다
+func _uncover() -> void:
+	for i in 400:
+		OS.delay_msec(5)
+		await process_frame
+		if not Loading.main.on:
+			return
+	_check(false, "불러오는 화면이 걷히지 않음")
 
 
 func _t_app() -> void:
