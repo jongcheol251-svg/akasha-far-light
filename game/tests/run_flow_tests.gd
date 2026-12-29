@@ -55,7 +55,7 @@ func _go() -> void:
 			item = "full"
 		only.append(item)
 	for test: Callable in [_t_mods, _t_conditions, _t_player, _t_armor, _t_status, _t_effects, _t_attacks, _t_boss, _t_arena, _t_builder, _t_bag,
-			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_app, _t_loading, _t_home, _t_fans, _t_full]:
+			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_app, _t_first, _t_loading, _t_home, _t_fans, _t_full]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1479,6 +1479,42 @@ func _uncover() -> void:
 		if not Loading.main.on:
 			return
 	_check(false, "불러오는 화면이 걷히지 않음")
+
+
+## 새로 시작한 사람이 처음 보는 것: 이야기 화면이 열리고 정말로 눈에 보인다
+func _t_first() -> void:
+	TaleScreen.forced = true
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "first.json"
+	root.add_child(app)
+	await process_frame
+	app.screens.current._pick(0)
+	await _shown(app, "처음의 이야기")
+	_check(app.screens.current is TaleScreen, "새로 시작하면 첫 이야기가 열림")
+	app.screens.current.close()
+	_check(app.screens.current == null and Voyage.seen(app.save), "닫으면 본 것이 되고 움직일 수 있음")
+	for who: String in Tales.ALL:
+		for key: String in ["r0", "w1"]:
+			app.screens.open(TaleScreen.meet(who, key))
+			await _shown(app, "%s의 이야기 %s" % [who, key])
+			app.screens.close()
+	for id: String in ["album", "bonuses", "cafe", "contracts", "depart", "forms", "goals", "keepsakes", "party", "recorder", "voyage", "works"]:
+		app.open_station(id)
+		await _shown(app, id)
+		app.screens.close()
+	for screen: Screen in [SettingsScreen.new(), CreditsScreen.new(), LogScreen.new()]:
+		app.screens.open(screen)
+		await _shown(app, screen.get_script().resource_path)
+		app.screens.close()
+	app.free()
+	TaleScreen.forced = false
+
+
+## 열고 0.5초 안에 다 나타나는가
+func _shown(app: App, title: String) -> void:
+	for i in 30:
+		await process_frame
+	_check(app.screens.current != null and app.screens.current.is_visible_in_tree() and app.screens.current.modulate.a == 1.0, "눈에 보임: " + title)
 
 
 func _t_app() -> void:

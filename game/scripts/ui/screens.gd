@@ -24,6 +24,12 @@ func _init() -> void:
 	layer = 10
 
 
+## 화면을 서서히 나타나게 한다. 화면마다 _process를 따로 쓰므로 여기서 한꺼번에 맡는다(빠지면 투명한 채로 남는다)
+func _process(delta: float) -> void:
+	if current != null:
+		current.modulate.a = minf(current.modulate.a + delta * 8.0, 1.0)
+
+
 func ask(request: Dictionary) -> void:
 	var screen := ChoiceScreen.new()
 	screen.request = request

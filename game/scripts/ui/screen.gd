@@ -258,7 +258,6 @@ func close() -> void:
 
 func _process(delta: float) -> void:
 	guard = maxf(guard - delta, 0.0)
-	modulate.a = minf(modulate.a + delta * 8.0, 1.0)
 
 
 func _input(event: InputEvent) -> void:
