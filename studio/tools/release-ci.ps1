@@ -36,6 +36,6 @@ Invoke-Godot "$try\$Name\AKASHA.exe" '--headless --quit-after 900' 'try' 3
 Remove-Item -Recurse -Force $try
 $guide=Get-Content "$root\studio\release\읽어주세요.txt" -Encoding utf8 -Raw
 $news=[regex]::Match($guide,'(?s)\[이번에 바뀐 것\].*?(?=\r?\n\r?\n\[)').Value
-@("**아래 Assets의 ``$Name.zip``을 받아 압축을 풀고 AKASHA.exe를 실행하세요.** 자세한 안내는 압축 파일 안의 '읽어주세요.txt'에 있습니다.",'',$news) -join "`n" | Out-File "$Out\notes.md" -Encoding utf8
+@("**아래 Assets의 ``AKASHA-Launcher.exe``를 받아 실행하면 게임을 받아 줍니다.** 다음 판부터는 이 실행기를 켜기만 하면 됩니다. 실행기 없이 하려면 ``$Name.zip``을 받아 압축을 풀고 AKASHA.exe를 실행하세요.",'',$news) -join "`n" | Out-File "$Out\notes.md" -Encoding utf8
 '{0}  {1:N1}MB' -f $zip,((Get-Item $zip).Length/1MB)
 '실행기 {0:N1}MB, 게임 묶음 {1:N1}MB' -f ((Get-Item "$folder\AKASHA.exe").Length/1MB),((Get-Item "$folder\AKASHA.pck").Length/1MB)

@@ -16,7 +16,7 @@
 ## 프로젝트 정보
 - 게임: 《AKASHA : 먼 빛의 항로》, 핵앤슬래시 액션 로그라이크. TRPG 참여자끼리 즐기는 비공개 외전이며 출시하지 않는다. 완성도 기준은 Steam 출시 수준, 1인 개발·최소 예산
 - 전체 계획: `studio/design/game-plan.md` (작업에 필요할 때만 읽는다. [제안]은 확정이 아니다)
-- 플레이 캐릭터 9명: 리샤, 루이, 백하, 루벨리아, 시리우스, 보든, 로빈, 브린, 플로레인. 아홉 명 모두 조작할 수 있다(`studio/design/hero-frame.md`)
+- 플레이 캐릭터 11명: 리샤, 루이, 백하, 루벨리아, 시리우스, 보든, 로빈, 브린, 플로레인, 체셔, 이스카제나. 모두 조작할 수 있다(`studio/design/hero-frame.md`)
 - 엔진: Godot 4, 고정 카메라 3D (4.8 설치됨: `C:\Users\Laptop\Tools\Godot`)
 - 실행 방법: `Godot_v4.8-stable_win64_console.exe --path game`
 - 테스트 방법: 위 명령에 `--headless --fixed-fps 60 --script res://tests/run_tests.gd`를 붙인다

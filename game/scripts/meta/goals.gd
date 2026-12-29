@@ -19,7 +19,7 @@ const ALL := {
 	"relics_100": {"name": "보관 선반", "desc": "유물을 모두 100개 고르세요.", "count": "relics", "need": 100, "reward": {"shard": 300}},
 	"upgrades_10": {"name": "개조 애호가", "desc": "개조 부품을 모두 10개 달고 탐사를 마치세요.", "count": "upgrades", "need": 10, "reward": {"part": 150}},
 	"keepsakes_10": {"name": "주머니 가득", "desc": "소지품을 10개 모으세요.", "count": "keepsakes", "need": 10, "reward": {"beans": 3}},
-	"keepsakes_all": {"name": "모두의 마음", "desc": "소지품을 34개 모으세요.", "count": "keepsakes", "need": 34, "reward": {"fine_beans": 2}},
+	"keepsakes_all": {"name": "모두의 마음", "desc": "소지품을 40개 모으세요.", "count": "keepsakes", "need": 40, "reward": {"fine_beans": 2}},
 	"forms_all": {"name": "장비 창고", "desc": "장비 형태를 4가지 여세요.", "count": "forms", "need": 4, "reward": {"floatstone": 2}},
 	"works_10": {"name": "새 단장", "desc": "탐사선 공사를 10개 마치세요.", "count": "works", "need": 10, "reward": {"floatstone": 2}},
 	"recorder_30": {"name": "항해 일지", "desc": "항해 기록기의 단계를 모두 합쳐 30까지 올리세요.", "count": "recorder", "need": 30, "reward": {"card": 10}},

@@ -55,5 +55,5 @@ jobs:
       - name: 올리기
         shell: bash
         run: |
-          gh release create "$GITHUB_REF_NAME" out/*.zip --repo "$GITHUB_REPOSITORY" --verify-tag \
+          gh release create "$GITHUB_REF_NAME" out/*.zip src/studio/launcher/AKASHA-Launcher.exe --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "AKASHA $GITHUB_REF_NAME" --notes-file out/notes.md
