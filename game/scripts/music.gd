@@ -1,9 +1,9 @@
 class_name Music
 extends Node
 ## 배경 음악. 지금 어디에 있는지 보고 곡을 고른다. 지역마다 곡이 여러 개라 구역을 옮길 때마다 바뀐다. 지역 곡은 평소와 전투를 함께 틀어 두고 소리 크기만 옮긴다.
-## 곡은 studio/tools/make-music.py가 만든다(임시). 화면이 없는 시험에서는 소리를 내지 않는다
+## 곡은 studio/tools/music/이 만든다(bake.sh). 퓨처 베이스풍 칩튠이고 음원 파일을 쓰지 않는다. 화면이 없는 시험에서는 소리를 내지 않는다
 
-const FOLDER := "res://assets/music/%s.wav"
+const FOLDER := "res://assets/music/%s.res"
 const LOUD := -9.0
 ## 지역마다 준비된 곡의 수
 const SONGS := {"starfall": 3, "ohsone": 3, "mutulus": 2, "akitsu": 3, "outer": 2}
