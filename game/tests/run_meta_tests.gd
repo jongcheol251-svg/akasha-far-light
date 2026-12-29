@@ -263,7 +263,7 @@ func _m_recorder() -> void:
 # --- 모험가의 물건 34개 ---
 
 func _m_keepsakes() -> void:
-	_check(Keepsakes.ALL.size() == 34, "물건 34개: %d" % Keepsakes.ALL.size())
+	_check(Keepsakes.ALL.size() == 40, "물건 40개: %d" % Keepsakes.ALL.size())
 	for id: String in Keepsakes.ALL:
 		_check(Texts.THANKS.has(Keepsakes.ALL[id]["giver"]), "주는 이: " + id)
 	# 얼굴 그림: 표정 7장이 모두 있고, 대사에 적은 표정이 실제로 있다
@@ -280,7 +280,7 @@ func _m_keepsakes() -> void:
 		_check(Texts.JOIN_MOODS[who].size() == Texts.JOIN[who].size(), "합류 이야기의 표정 수: " + who)
 		for mood: String in Texts.JOIN_MOODS[who]:
 			_check(ResourceLoader.exists(Portraits.FOLDER % [who, mood]), "합류 이야기의 표정: %s %s" % [who, mood])
-	_check(Texts.LOAN_MOODS.size() == Texts.LOAN.size() and Portraits.OWN.size() == 9 and Portraits.face("trader") == null and Portraits.face("lisha", "없는 표정") != null, "그림이 없는 인물과 표정")
+	_check(Texts.LOAN_MOODS.size() == Texts.LOAN.size() and Portraits.OWN.size() == 11 and Portraits.face("trader") == null and Portraits.face("lisha", "없는 표정") != null, "그림이 없는 인물과 표정")
 
 	await _keep("worn_strap")
 	_check(game.lisha.max_hp() == 125.0, "worn_strap")
@@ -497,6 +497,25 @@ func _m_honors() -> void:
 		var got := state.mods.stat(aid["stat"], 1.0) - Loadout.new_run(_fresh(), 5).mods.stat(aid["stat"], 1.0)
 		_near(absf(got), last, who + ": 지원이 실제로 붙음", 0.001)
 	_check(Companions.perk(_with("helped", {"sirius": 9999}), "sirius") == 4, "상점의 혜택은 4까지")
+
+	# 카페: 탐사선에 지으면 플로레인이 찾아와 의뢰서를 넣을 수 있다
+	var plot := _fresh()
+	_check(not Works.owned(plot, "cafe") and not Companions.met(plot, "florain") and not Companions.can_request(plot, "florain"), "짓기 전에는 플로레인이 없음")
+	plot.gain("part", 30)
+	_check(Works.build(plot, "cafe") and Companions.met(plot, "florain") and Companions.can_request(plot, "florain"), "지으면 찾아와 의뢰서를 넣을 수 있음")
+	_check(Companions.join(plot, "florain") and Companions.joined(plot, "florain"), "플로레인 합류")
+	var old_crew := _fresh()
+	old_crew.data["crew"]["florain"] = true
+	_check(Works.owned(old_crew, "cafe"), "이미 합류한 저장에서는 카페가 있음")
+	var words: Array = CafeScreen.MUTTER + CafeScreen.TASTE.values() + CafeScreen.SERVED.values() + [CafeScreen.PACKED, CafeScreen.TRADED, CafeScreen.POOR, CafeScreen.TAKEN]
+	for lines: Array in CafeScreen.HELLO.values():
+		words.append_array(lines)
+	for line: Array in words:
+		_check(Portraits.face("florain", line[0]) != null and line[1].length() < 60, "카페의 한마디: " + line[1])
+	for id: String in Heroes.ALL:
+		_check(CafeScreen.HELLO.has(id), "손님마다 인사: " + id)
+	for id: String in Cafe.BREWS.keys() + Cafe.KITS.keys():
+		_check(CafeScreen.TASTE.has(id) and (Cafe.KITS.has(id) or (CafeScreen.SERVED.has(id) and CafeScreen.Counter.COFFEE.has(id))), "메뉴마다 말과 빛깔: " + id)
 
 	# 카페: 한 잔, 한 상자. 다음 탐사 한 번에만
 	var cup := _fresh()
@@ -1168,14 +1187,20 @@ func _m_stories() -> void:
 		for story: Dictionary in list:
 			_check(not titles.has(story["who"]) and not story["text"].contains("(임시)"), "제목과 글: " + story["who"])
 			titles[story["who"]] = true
-			_check(story["choices"].filter(func(c: Dictionary) -> bool: return not c.has("cost") and not c.has("hero")).size() >= 1, story["who"] + ": 대가 없이 고를 수 있는 것이 있음")
+			_check(story["choices"].filter(func(c: Dictionary) -> bool: return not c.has("cost")).size() >= 1, story["who"] + ": 대가 없이 고를 수 있는 것이 있음")
 			for choice: Dictionary in story["choices"]:
 				var what := "%s: %s" % [story["who"], choice["title"]]
-				if choice.has("hero"):
-					heroes[choice["hero"]] = true
 				await _tell_one(Regions.ALL.find(region), list.find(story), choice, what)
+			# 그 모험가만 할 수 있는 일은 어느 사건에나 하나씩. 열여섯 사건에 모험가를 돌아가며 세운다
+			var one: String = Heroes.ALL.keys()[titles.size() % Heroes.ALL.size()]
+			heroes[one] = true
+			var own := Stories.own_choice(story, one, 0)
+			await _tell_one(Regions.ALL.find(region), list.find(story), own, "%s: %s" % [story["who"], own["title"]])
+			_check(run.state.mods.find("own", one).get("stacks", 0) == 1 and Stories.own_choice(story, one, 1)["tail"].contains("1겹"), "그 사람만의 힘이 쌓임: " + one)
+			for whose: String in story.get("own", {}):
+				_check(Heroes.ALL.has(whose), "아는 모험가: " + whose)
 	await _nothing_left()
-	_check(heroes.size() == 9, "아홉 모험가 모두 자기만의 선택이 하나씩: %d" % heroes.size())
+	_check(heroes.size() == 11, "열한 모험가 모두 자기만의 선택이 하나씩: %d" % heroes.size())
 
 
 ## 사건 하나의 선택지 하나를 실제로 골라 본다
@@ -1329,23 +1354,35 @@ func _m_sounds() -> void:
 
 # --- 본편 ---
 
-## 한 편을 끝까지 넘기고 넘긴 쪽의 수를 돌려준다
-func _turn(app: App) -> int:
-	var count := 0
-	while app.screens.current is ChoiceScreen and count < 40:
-		app.screens.current.buttons[0].pressed.emit()
-		count += 1
-		await process_frame
-	return count
-
-
 func _m_voyage() -> void:
-	for index in Voyage.CHAPTERS.size():
-		for page: Array in Voyage.CHAPTERS[index]["pages"]:
-			if page[0] != "":
-				_check(Texts.NAMES.has(page[0]) and Portraits.face(page[0], page[1]) != null, "%d편의 얼굴: %s %s" % [index + 1, page[0], page[1]])
-				_check((page[2] as String).length() <= 95, "%d편의 말이 두 줄 안: %d자" % [index + 1, (page[2] as String).length()])
+	# 열한 모험가 모두 여덟 편. 얼굴이 있고, 말은 두 줄 안, 이웃한 두 사람은 처음부터 배에 있는 사람들
+	var titles := {}
+	var said := {}
+	for who: String in Heroes.ALL:
+		_check(Tales.ALL.has(who) and Tales.ALL[who].size() == Tales.KEYS.size(), "이야기 여덟 편: " + who)
+		for key: String in Tales.KEYS:
+			var name_text := Tales.title(who, key)
+			_check(not titles.has(name_text), "제목이 겹치지 않음: " + name_text)
+			titles[name_text] = true
+			var pages := Tales.pages(who, key)
+			_check(pages.size() >= 5 and pages.any(func(p: Array) -> bool: return p[0] == who), "%s %s: 다섯 쪽 넘게, 본인이 말함" % [who, key])
+			_pages_ok(pages, who, "%s %s" % [who, key], said)
+	_pages_ok(Voyage.PAGES, "", "머리말", said)
+	for key: String in Tales.KEYS:
+		_check(Tales.hint(key) != "", "언제 보는지: " + key)
+	# 지역은 모험가마다 처음 한 번, 이긴 이야기는 차례로 하나씩
 	var save := _fresh()
+	_check(Tales.arrival(save, "lisha", 0) == "r0" and Tales.homecoming(save, "lisha") == "", "처음 닿은 지역")
+	Tales.mark(save, "lisha", "r0")
+	_check(Tales.arrival(save, "lisha", 0) == "" and Tales.arrival(save, "boden", 0) == "r0" and Tales.arrival(save, "lisha", 2) == "r2", "다른 모험가는 따로")
+	Tales.won(save, "lisha")
+	Tales.won(save, "lisha")
+	_check(Tales.homecoming(save, "lisha") == "w1", "이긴 이야기는 1편부터")
+	Tales.mark(save, "lisha", "w1")
+	_check(Tales.homecoming(save, "lisha") == "w2", "두 번 이겼으면 2편")
+	Tales.mark(save, "lisha", "w2")
+	_check(Tales.homecoming(save, "lisha") == "", "결말은 세 번째 승리 뒤에")
+	save = _fresh()
 	save.write()
 	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
 	app.save_path = save.path
@@ -1354,56 +1391,98 @@ func _m_voyage() -> void:
 	save = app.save
 	app.come_home()
 	await process_frame
-	_check(app.screens.current is ChoiceScreen and app.screens.current.buttons.size() == 2, "처음 항구에 서면 1편")
-	_check(await _turn(app) == Voyage.pages(save, 0).size() and Voyage.seen(save) == 1, "끝까지 보면 다음 편으로")
+	_check(app.screens.current == null, "화면이 없는 시험에서는 장면이 뜨지 않음")
+	TaleScreen.forced = true
 	app.come_home()
 	await process_frame
-	_check(app.screens.current == null, "탐사를 마치기 전에는 2편이 나오지 않음")
-	save.data["stats"]["runs"] = 1
+	_check(app.screens.current is TaleScreen, "처음 항구에 서면 머리말")
+	_check(await _watch(app) == Voyage.PAGES.size() and Voyage.seen(save), "끝까지 보면 본 것으로")
 	app.come_home()
 	await process_frame
-	app.screens.current.buttons[-1].pressed.emit()
-	await process_frame
-	_check(app.screens.current == null and Voyage.seen(save) == 2, "건너뛰어도 본 것으로")
-	_check(not Voyage.ready(save), "스타폴에서 돌아오면 3편은 아직")
-	Voyage.note(save, 1, false)
-	_check(Voyage.ready(save), "오숀에 다녀오면 3편")
-	Voyage.note(save, 0, false)
-	_check(Voyage.ready(save), "다시 스타폴에서 돌아와도 기록은 남음")
-	# 세 번 이기면 한 번에 한 편씩 결말까지
-	save.data["stats"]["wins"] = 3
-	for i in range(3, 10):
+	_check(app.screens.current == null, "머리말은 한 번만")
+	save.data["stats"]["runs"] = 3
+	for i in 3:
+		Tales.won(save, "robin")
+	for i in range(1, 4):
 		app.come_home()
 		await process_frame
-		_check(app.screens.current is ChoiceScreen, "%d편이 나옴" % i)
-		await _turn(app)
-	_check(Voyage.seen(save) == 9 and Voyage.ready(save), "9편까지 봄")
-	var alone := Voyage.pages(save, 9).size()
-	save.data["crew"] = {"bryn": true, "robin": true, "florain": true}
-	_check(Voyage.pages(save, 9).size() == alone + 3, "합류한 사람은 결말에서 말함")
-	app.come_home()
-	await process_frame
-	await _turn(app)
-	_check(Voyage.ended(save) and app.screens.current is CreditsScreen, "결말 다음에 만든 사람들")
+		var scene := app.screens.current as TaleScreen
+		_check(scene != null and scene.who == "robin" and scene.key == "w%d" % i, "이기고 돌아온 이야기 %d" % i)
+		if i == 2:
+			scene.finish()
+			while is_instance_valid(scene) and app.screens.current == scene:
+				await process_frame
+		else:
+			await _watch(app)
+	_check(app.screens.current is CreditsScreen and Tales.homecoming(save, "robin") == "", "결말 다음에 만든 사람들")
 	app.screens.current.close()
 	await process_frame
 	app.come_home()
 	await process_frame
 	_check(app.screens.current == null, "결말 뒤에는 나오지 않음")
+	save.data["hero"] = "robin"
 	app.open_station("voyage", {})
 	await process_frame
-	_check(app.screens.current.buttons.size() == 11, "열 편을 다시 볼 수 있음")
-	app.screens.current.buttons[2].pressed.emit()
+	_check(app.screens.current.buttons.size() == 1 + 11 + 3 + 1, "머리말과 본 이야기 셋을 다시 볼 수 있음: %d" % app.screens.current.buttons.size())
+	app.screens.current.buttons[12].pressed.emit()
 	await process_frame
-	_check(app.screens.current is ChoiceScreen, "다시 보기")
-	await _turn(app)
-	_check(Voyage.seen(save) == 10 and not app.screens.current is ChoiceScreen and app.screens.current != null, "다시 본 뒤에는 목록으로")
+	_check(app.screens.current is TaleScreen, "다시 보기")
+	await _watch(app)
+	_check(not app.screens.current is TaleScreen and app.screens.current != null, "다시 본 뒤에는 목록으로")
+	app.screens.current.buttons[1].pressed.emit()
+	await process_frame
+	_check(app.screens.current.buttons.size() == 1 + 11 + 1, "다른 모험가의 목록으로 바꿈")
+	# 탐사: 새 지역에 처음 닿으면 이야기가 나오고, 같은 모험가로 다시 가면 나오지 않는다
+	save.data["settings"]["lesson"] = false
+	save.data["settings"]["skip_vs"] = true
+	save.data["settings"]["open_all"] = true
+	MetaRules.pick_hero(save, "boden")
+	for again in 2:
+		app._open_run(Loadout.new_run(save, 77))
+		for i in 300:
+			if app.screens.current is TaleScreen or (again == 1 and i > 60):
+				break
+			await process_frame
+		var scene := app.screens.current as TaleScreen
+		if again == 0:
+			_check(scene != null and scene.who == "boden" and scene.key == "r0", "첫 지역에서 그 사람의 이야기")
+			await _watch(app)
+			_check(save.data["tales"]["boden"].has("r0"), "본 것으로 적힘")
+		else:
+			_check(scene == null, "두 번째 탐사에서는 나오지 않음: %s" % ("" if scene == null else scene.who + scene.key))
+	TaleScreen.forced = false
+	app.go_ship()
+	await process_frame
 	app.open_station("album", {})
 	await process_frame
 	_check(app.screens.current.buttons.size() == 2, "탐사 기록에서 이야기로 갈 수 있음")
 	root.remove_child(app)
 	app.queue_free()
 	await process_frame
+
+
+func _pages_ok(pages: Array, who: String, what: String, said: Dictionary) -> void:
+	for page: Array in pages:
+		var text: String = page[2]
+		_check(text.length() <= 100 and not said.has(text), "%s: 말이 두 줄 안, 되풀이 없음 %d자" % [what, text.length()])
+		said[text] = true
+		if page[0] == "":
+			continue
+		_check(Texts.NAMES.has(page[0]) and Portraits.MOODS.has(page[1]) or Portraits.OWN.get(page[0], "") == page[1], "%s: 표정 %s %s" % [what, page[0], page[1]])
+		_check(page[0] == who or page[0] in ["lisha", "boden", "baekha", "sirius", "rubelia", "louis"], "%s: 배에 있는 사람 %s" % [what, page[0]])
+
+
+## 장면을 끝까지 넘겨 본다. 본 쪽의 수
+func _watch(app: App) -> int:
+	var scene := app.screens.current as TaleScreen
+	var most := 0
+	for i in 2000:
+		if not is_instance_valid(scene) or app.screens.current != scene:
+			break
+		most = maxi(most, scene.at + 1)
+		scene.next()
+		await process_frame
+	return most
 
 
 # --- 화면: 키보드와 마우스 ---
@@ -1464,7 +1543,31 @@ func _m_screens() -> void:
 		_press(&"pause")
 		await process_frame
 		_check(app.screens.current == null, title + ": Esc로 닫기")
-	_check(opened == spots.size() and opened == 19, "화면 19곳: %d" % opened)
+	_check(opened == spots.size() and opened == 21, "화면 21곳: %d" % opened)
+	# 출발 장치: 얼굴을 가리키면 그림이 바뀌고, 형태를 갈아 끼고, 파티 모집소로 바로 간다
+	app.save.data["settings"]["open_all"] = true
+	app.open_station("depart", {})
+	await process_frame
+	var leaving := app.screens.current as DepartScreen
+	_check(leaving != null and leaving.tiles.size() == Heroes.ALL.size(), "출발 장치에 모험가 모두")
+	var touched := _reachable(leaving)
+	_check(leaving.buttons.all(func(b: Button) -> bool: return b.disabled or touched.has(b)), "출발 장치: 방향키로 모든 단추에 닿음")
+	for id: String in Heroes.ALL:
+		leaving.tiles[id].grab_focus()
+		_check(leaving.chosen == id and leaving._start_button.text.contains(Heroes.ALL[id]["name"]) and not leaving._start_button.disabled, "출발 장치에서 고름: " + id)
+	app.save.data["forms"]["cheshire_dealer"] = 1
+	leaving.tiles["lisha"].grab_focus()
+	leaving.tiles["cheshire"].grab_focus()
+	for button in leaving.buttons.duplicate():
+		if button.has_meta("form") and button.get_meta("form") == "cheshire_dealer":
+			button.pressed.emit()
+	_check(MetaRules.form_of(app.save, "cheshire") == "cheshire_dealer", "출발 장치에서 형태를 갈아 낌")
+	leaving._party()
+	await process_frame
+	_check(app.screens.current is PartyScreen and app.save.data["hero"] == "cheshire", "출발 장치에서 파티 모집소로")
+	app.screens.close()
+	app.save.data["settings"]["open_all"] = false
+	MetaRules.pick_hero(app.save, "lisha")
 
 	# 마우스로 사기, 키보드로 사기
 	app.open_station("recorder")
@@ -1615,10 +1718,10 @@ func _m_home() -> void:
 		for a in spots.size():
 			for b in a:
 				_check(Shapes.flat_distance(spots[a][1], spots[b][1]) > 1.5, "%s: %s과 %s이 겹치지 않음" % [home.title(), spots[a][0], spots[b][0]])
-	for i in Works.ALL.size():
+	for i in Works.ALL.size() - 1:
 		var at := Ship.work_spot(i)
 		_check(Ship.BLOCKS.any(func(b: Array) -> bool: return absf(at.x - b[0]) <= b[2] * 0.5 and absf(at.z - b[1]) <= b[3] * 0.5), "공사 %d번의 자리가 벽 쪽 단 위" % i)
-	_check(Works.ALL.size() == 21, "공사 스물한 가지와 자리 스물한 곳")
+	_check(Works.ALL.size() == 22 and Works.ALL.keys()[-1] == "cafe", "공사 스물두 가지. 카페는 휴게실에 서서 기관실의 자리 스물한 곳을 쓰지 않음")
 
 	# 가벼운 화면
 	_check(not app.save.data["settings"]["light"] and root.scaling_3d_scale == 1.0, "가벼운 화면은 꺼진 채로 시작")

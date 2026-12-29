@@ -1,7 +1,7 @@
 class_name DotSheets
 extends RefCounted
 ## tools/bake_dots.gd가 만든 파일. 손으로 고치지 않는다.
-## cell: 한 칸의 픽셀, middle: 그림의 가운데가 발에서 얼마나 위인가(화면 위쪽으로, m), per: 1m의 픽셀, rows: 동작 → [첫 줄, 장면 수]
+## cell: 한 칸의 픽셀, middle: 그림의 가운데가 발에서 얼마나 위인가(화면 위쪽으로, m), per: 1m의 픽셀, top: 서 있을 때 발에서 맨 위까지(화면 위쪽으로, m), rows: 동작 → [첫 줄, 장면 수]
 
 const ALL := {
 	"lisha": {"cell": Vector2i(164, 172), "middle": 1.381, "per": 40.0, "top": 1.831, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
@@ -14,6 +14,9 @@ const ALL := {
 	"hero_louis": {"cell": Vector2i(160, 176), "middle": 1.447, "per": 40.0, "top": 1.822, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
 	"hero_robin": {"cell": Vector2i(148, 148), "middle": 1.165, "per": 40.0, "top": 1.790, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
 	"hero_florain": {"cell": Vector2i(156, 148), "middle": 1.161, "per": 40.0, "top": 1.761, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
+	"hero_cheshire": {"cell": Vector2i(144, 144), "middle": 1.137, "per": 40.0, "top": 1.862, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
+	"hero_iskazena": {"cell": Vector2i(148, 160), "middle": 1.311, "per": 40.0, "top": 1.561, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
+	"hero_iskazena_bare": {"cell": Vector2i(148, 160), "middle": 1.311, "per": 40.0, "top": 1.561, "rows": {"burst": [35, 4], "dash": [31, 2], "down": [40, 3], "guard": [25, 3], "hurt": [39, 1], "idle": [0, 4], "leap": [33, 2], "run": [4, 8], "slash_a": [12, 4], "slash_b": [16, 4], "smash": [20, 5], "throw": [28, 3]}},
 	"spirit_onyx": {"cell": Vector2i(68, 72), "middle": 0.433, "per": 32.0, "top": 1.152, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"spirit_pebbles": {"cell": Vector2i(76, 84), "middle": 0.512, "per": 32.0, "top": 1.450, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},
 	"spirit_volt": {"cell": Vector2i(60, 68), "middle": 0.433, "per": 32.0, "top": 0.964, "rows": {"idle": [0, 1], "run": [1, 4], "strike": [6, 1], "windup": [5, 1]}},

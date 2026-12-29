@@ -154,6 +154,8 @@ func _t_relics() -> void:
 	await _edge()
 	await _venom()
 	await _frost()
+	await _cards()
+	await _soul()
 	await _duos()
 	await _swift()
 	await _far()
@@ -180,7 +182,7 @@ func _t_relics() -> void:
 			key = "slot"
 		count[key] += 1
 		_check(not Mods.describe(data, {"level": 1, "data": data}).contains("{"), "설명에 빈칸: " + id)
-	_check(count == {"slot": 40, "support": 66, "legend": 8, "duo": 28, "swift": 16, "curse": 10, "bless": 12} and lines.size() == 28, "개수: %s, 이중 짝 %d" % [count, lines.size()])
+	_check(count == {"slot": 50, "support": 82, "legend": 10, "duo": 28, "swift": 16, "curse": 10, "bless": 12} and lines.size() == 28, "개수: %s, 이중 짝 %d" % [count, lines.size()])
 	var own := Upgrades.ALL.keys().filter(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == "lisha")
 	_check(own.size() == 12, "개조 12개")
 	print("  유물 %d (%s), 개조 %d" % [Relics.ALL.size(), count, Upgrades.ALL.size()])
@@ -859,6 +861,171 @@ func _frost() -> void:
 	_near(_lost(b), 22.5, "주위 피해")
 
 
+## 체셔의 유물
+func _cards() -> void:
+	await _arm("cards_attack")
+	var a := _foe(1.6)
+	var b := _foe(4, 3)
+	_attack()
+	_secs(0.3)
+	_check(_lost(b) > 2.0, "cards_attack: 옆의 적에게 카드 %.1f" % _lost(b))
+	await _arm("cards_q")
+	a = _foe(4)
+	game.event("throw", {"pos": game.lisha.position, "dir": AHEAD})
+	_secs(0.5)
+	_check(_lost(a) > 20.0, "cards_q: 카드 네 장 %.1f" % _lost(a))
+	_check(game.mods.stat("throw_cooldown", 10.0) == 9.0, "cards_q: 대기 -10%")
+	await _arm("cards_magic")
+	a = _foe(2)
+	_guard(a)
+	_secs(0.5)
+	_check(_lost(a) > 20.0, "cards_magic: %.1f" % _lost(a))
+	await _arm("cards_dash")
+	a = _foe(0.5, 1.2)
+	_dash()
+	_check(_lost(a) > 5.0 and game.lisha.veil_time > 0.0, "cards_dash: 터지고 숨음 %.1f, %.2f" % [_lost(a), game.lisha.veil_time])
+	var at := game.lisha.veiled()
+	game.lisha.position += Vector3(2, 0, 0)
+	_check(at != Vector3.INF and game.lisha.veiled() == at, "적은 숨은 자리를 계속 봄")
+	_attack()
+	_check(game.lisha.veil_time <= 0.0, "공격하면 드러남")
+	await _arm("cards_call")
+	a = _foe(4)
+	_call()
+	_secs(2.0)
+	_check(_lost(a) > 100.0, "cards_call: %.1f" % _lost(a))
+	await _arm("cards_haste")
+	_near(game.mods.stat("e_cooldown", 10.0), 9.2, "cards_haste")
+	await _arm("cards_encore")
+	game.lisha.q_cooldown = 5.0
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_secs(0.05)
+	_check(game.lisha.q_cooldown == 0.0, "cards_encore: 바로 한 번 더")
+	game.lisha.q_cooldown = 5.0
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_secs(0.05)
+	_check(game.lisha.q_cooldown > 4.0, "cards_encore: 곧바로 또는 안 됨")
+	await _arm("cards_finale")
+	game.lisha.e_cooldown = 10.0
+	game.event("e_end", {"pos": Vector3.ZERO, "radius": 3.0})
+	_near(game.lisha.e_cooldown, 8.0, "cards_finale")
+	await _arm("cards_hide")
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_near(game.lisha.veil_time, 1.2, "cards_hide")
+	await _arm("cards_ambush")
+	a = _foe(3)
+	a.body.rotation.y = 0.0
+	_near(_hit(a, 10.0), 11.5, "cards_ambush: 등 뒤")
+	await _arm("cards_tempo")
+	game.lisha.q_cooldown = 5.0
+	a = _foe(3)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(game.lisha.q_cooldown, 4.6, "cards_tempo")
+	await _arm("cards_wild")
+	a = _foe(1.6)
+	b = _foe(1.6, 1.4)
+	for i in 60:
+		a.position = Vector3(0, 0, 1.6)
+		b.position = Vector3(1.4, 0, 1.6)
+		_hit(a, 1.0, ["attack"])
+		_secs(0.25)
+	_check(_lost(b) > 10.0, "cards_wild: %.1f" % _lost(b))
+	await _arm("cards_deal")
+	a = _foe(3)
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_near(_hit(a, 10.0, ["attack"]), 12.2, "cards_deal")
+	await _arm("cards_legend")
+	_near(game.mods.stat("throw_cooldown", 10.0), 4.0, "cards_legend: 대기 -60%")
+	a = _foe(5)
+	game.phase = Game.Phase.FIGHT
+	_secs(1.5)
+	_check(_lost(a) > 0.0, "cards_legend: 저절로 나감 %.1f" % _lost(a))
+
+
+## 이스카제나의 유물
+func _soul() -> void:
+	await _arm("soul_attack")
+	var a := _foe(3)
+	_near(_hit(a, 10.0, ["attack"]), 12.4, "soul_attack")
+	_near(game.mods.stat("attack_range", 1.0), 1.15, "soul_attack: 거리")
+	await _arm("soul_q")
+	a = _foe(3)
+	var b := _foe(3, 1.6)
+	_hit(a, 10.0, ["q"])
+	_check(_lost(b) > 5.0, "soul_q: 둘레까지 %.1f" % _lost(b))
+	await _arm("soul_magic")
+	a = _foe(2)
+	_guard(a)
+	_check(_lost(a) > 20.0, "soul_magic: %.1f" % _lost(a))
+	await _arm("soul_dash")
+	a = _foe(4)
+	_dash()
+	_secs(0.3)
+	var once := _lost(a)
+	await _arm("soul_dash")
+	a = _foe(4)
+	game.lisha.hp = 40.0
+	_dash()
+	_secs(0.3)
+	_check(once > 0.0 and is_equal_approx(_lost(a), once * 2.0), "soul_dash: 체력이 적으면 두 번 %.1f, %.1f" % [once, _lost(a)])
+	await _arm("soul_call")
+	a = _foe(4)
+	_call()
+	_secs(0.5)
+	_check(_lost(a) > 30.0, "soul_call: %.1f" % _lost(a))
+	_has(a, "weak", "soul_call")
+	await _arm("soul_brink")
+	a = _foe(3)
+	game.lisha.hp = game.lisha.max_hp() * 0.5
+	_secs(0.05)
+	_near(_hit(a, 10.0), 11.0, "soul_brink: 절반이면 절반만")
+	await _arm("soul_pulse")
+	_near(game.mods.stat("attack_speed", 1.0, {"game": game}), 1.0, "soul_pulse: 체력이 많으면 없음")
+	game.lisha.hp = 40.0
+	_near(game.mods.stat("attack_speed", 1.0, {"game": game}), 1.1, "soul_pulse")
+	await _arm("soul_reach")
+	_near(game.mods.stat("attack_range", 1.0), 1.12, "soul_reach")
+	await _arm("soul_feast")
+	game.lisha.hp = 50.0
+	a = _foe(3)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_check(game.lisha.hp > 50.0, "soul_feast: %.1f" % game.lisha.hp)
+	await _arm("soul_spree")
+	b = _foe(3, 3)
+	for i in 3:
+		a = _foe(2, -i)
+		a.hp = 1.0
+		_hit(a, 10.0)
+	_check(_lost(b) > 20.0 and game.mods.stat("attack_speed", 1.0) > 1.2, "soul_spree: %.1f" % _lost(b))
+	await _arm("soul_thrill")
+	for share: float in [0.9, 0.2]:
+		game.lisha.hp = game.lisha.max_hp() * share
+		game.event("room_start", {"kind": "battle"})
+		game.event("room_end", {"kind": "battle", "hurt": true})
+	a = _foe(3)
+	_near(_hit(a, 10.0), 10.3, "soul_thrill: 아슬아슬한 한 번만")
+	await _arm("soul_last")
+	game.lisha.hp = 25.0
+	_hurt(5.0)
+	_check(game.lisha.over >= 18.0 and game.lisha.invuln > 0.9, "soul_last: 보호막 %.0f" % game.lisha.over)
+	await _arm("soul_avenge")
+	a = _foe(3)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	a = _foe(3)
+	_near(_hit(a, 10.0), 11.2, "soul_avenge")
+	await _arm("soul_legend")
+	a = _foe(3)
+	b = _foe(3, 1.6)
+	_hit(a, 10.0, ["attack"])
+	_near(_lost(b), 0.0, "soul_legend: 체력이 많으면 없음")
+	game.lisha.hp = 40.0
+	_hit(a, 10.0, ["attack"])
+	_check(_lost(b) > 10.0, "soul_legend: %.1f" % _lost(b))
+
+
 func _duos() -> void:
 	await _arm("duo_storm_bond", ["bond_magic"])
 	var a := _foe(2.2)
@@ -1477,9 +1644,25 @@ func _t_offers() -> void:
 	var again := RunState.from_dict(state.to_dict())
 	_check(again.mods.find("relic", far[0]["id"]).get("then") == far[0]["then"], "짝이 저장됨")
 	_check(Offers.card(state, far[1])["text"].contains("그 뒤로는"), "카드에 축복 설명")
-	# 만난 계열은 4개까지
-	state = _fresh(13, ["storm_attack", "tide_q", "bond_magic", "debt_dash"])
-	_check(Offers.lines(state) == ["storm", "tide", "bond", "debt"], "계열 4개: %s" % str(Offers.lines(state)))
+	# 도우미는 탐사마다 여섯 명, 그 사람들의 유물만 나온다
+	var met := {}
+	for i in 40:
+		state = _fresh(900 + i)
+		var twin := RunState.new()
+		twin.start(900 + i)
+		_check(state.helpers.size() == 6 and state.helpers == twin.helpers and not state.helpers.any(func(l: String) -> bool: return state.helpers.count(l) > 1), "같은 씨앗이면 같은 여섯 명")
+		_check(Offers.lines(state).all(func(l: String) -> bool: return l in state.helpers) and Offers.lines(state).size() == 6 - int("swift" in state.helpers), "여섯 명의 유물만")
+		for line: String in state.helpers:
+			met[line] = true
+	_check(met.size() == 11, "누구든 도우미가 될 수 있음: %d" % met.size())
+	_check(RunState.from_dict(state.to_dict()).helpers == state.helpers, "도우미가 저장됨")
+	# 소지품이 부르는 사람은 여섯 명에 없어도 나온다
+	var absent: String = ["storm", "tide", "bond", "debt", "mirage", "edge", "venom"].filter(func(l: String) -> bool: return not l in state.helpers)[0]
+	for id: String in Keepsakes.ALL:
+		if Keepsakes.ALL[id].get("line", "") == absent:
+			state.mods.attach("keepsake", id, {"level": 1})
+			_check(absent in Offers.lines(state), "소지품이 부른 사람의 유물: " + absent)
+			break
 
 
 # --- 무작위 조합 ---

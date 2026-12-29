@@ -308,6 +308,18 @@ func all_down() -> bool:
 	return seats.all(func(s: Seat) -> bool: return s.hero.dead)
 
 
+## 숨은 모험가는 적의 차례 동안 분신의 자리에 있는 것으로 친다. 진짜 자리를 돌려준다
+func _hide() -> Dictionary:
+	var real := {}
+	for who in seats:
+		var at := who.hero.veiled()
+		if at != Vector3.INF and not who.hero.dead:
+			real[who] = who.hero.position
+			who.hero.position = at
+			who.hero.out_of_sight = true
+	return real
+
+
 ## 적의 차례: 그 적이 노리는 사람으로 바꾼다
 func face(enemy: Enemy) -> void:
 	if seats.size() > 1:
@@ -527,11 +539,15 @@ func _tick(delta: float) -> void:
 		if not who.late.is_empty():
 			combat.tick_late(who, delta)
 	feedback.by = null
+	var real := _hide()
 	for enemy: Enemy in enemies.duplicate():
 		face(enemy)
 		enemy.tick(delta)
 		if enemy.affix != null and not enemy.dead:
 			enemy.affix.tick(delta)
+	for who: Seat in real:
+		who.hero.position = real[who]
+		who.hero.out_of_sight = false
 	take(seats[0])
 	_separate_enemies()
 	turns.tick(delta)
@@ -724,4 +740,7 @@ func _prune() -> void:
 			enemies.erase(enemy)
 			if enemy.affix != null:
 				enemy.affix.fall()
+			for who in seats:
+				if not who.hero.dead:
+					who.hero.foe_fell(enemy)
 			enemy.queue_free()

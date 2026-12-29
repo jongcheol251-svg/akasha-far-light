@@ -13,7 +13,9 @@ const PEOPLE := [
 	{"who": "louis", "name": "루이", "color": Color(0.5, 0.7, 0.9), "harbor": Vector3(11.8, 0, 5.4), "harbor_spot": "연구 개발 부서 공방", "ship": Vector3(3.4, 0, 9.0), "ship_spot": "기관실 정비대"},
 	{"who": "bryn", "name": "브린", "color": Color(0.35, 0.15, 0.45), "harbor": Vector3(-9.6, 0, 13.0), "harbor_spot": "덩굴 온실", "ship": Vector3(6.2, 0, 3.2), "ship_spot": "휴게실 화분 옆"},
 	{"who": "robin", "name": "로빈", "color": Color(0.35, 0.5, 0.25), "harbor": Vector3(-26.4, 0, -2.6), "harbor_spot": "붉은 숲 어귀", "ship": Vector3(-6.6, 0, 3.0), "ship_spot": "장비실 작업대"},
-	{"who": "florain", "name": "플로레인", "color": Color(0.9, 0.55, 0.2), "harbor": Vector3(3.2, 0, 13.0), "harbor_spot": "바닷가 노천 식당", "ship": Vector3(8.5, 0, 3.4), "ship_spot": "휴게실 주방"},
+	{"who": "florain", "name": "플로레인", "color": Color(0.9, 0.55, 0.2), "harbor": Vector3(3.2, 0, 13.0), "harbor_spot": "바닷가 노천 식당", "ship": Vector3(8.5, 0, 3.4), "ship_spot": "모험가 카페"},
+	{"who": "cheshire", "name": "체셔", "color": Color(0.35, 0.45, 0.95), "harbor": Vector3(-16.8, 0, -4.6), "harbor_spot": "빈 화물 상자 위", "ship": Vector3(9.4, 0, 0.6), "ship_spot": "휴게실 카드 탁자"},
+	{"who": "iskazena", "name": "이스카제나", "color": Color(0.95, 0.4, 0.55), "harbor": Vector3(-15.0, 0, 8.6), "harbor_spot": "꺼진 가로등 아래", "ship": Vector3(-11.4, 0, 5.0), "ship_spot": "장비실 등불 옆"},
 ]
 
 var app: App

@@ -355,6 +355,8 @@ static func _allowed(value: Variant) -> bool:
 			return value.size() == 1
 		"goal":
 			return value.size() == 2 and value[1] is int
+		"home":
+			return value.size() == 2 and value[1] is bool
 		"keepsake":
 			return value.size() == 2 and value[1] is String
 	return false
@@ -857,7 +859,7 @@ func _present() -> void:
 	if asked.is_empty() or asked["id"] == _shown:
 		return
 	# 장면이나 내가 연 화면이 닫히기를 기다린다
-	if app.screens.current != null and (app.screens.current is BossIntro or app.screens.current is RegionIntro):
+	if app.screens.current != null and (app.screens.current is BossIntro or app.screens.current is RegionIntro or app.screens.current is HelperIntro or app.screens.current is TaleScreen):
 		return
 	_shown = asked["id"]
 	var id := _shown

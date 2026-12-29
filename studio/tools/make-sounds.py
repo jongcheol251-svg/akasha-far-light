@@ -91,7 +91,13 @@ SOUNDS.update({
     "perfect_robin": [noise(6000, 1500, .025, 1.3, 75, floor=500), tone(880, 560, .06, 1.2, 46, "tri", glide=40), tone(200, 85, .1, 1.1, 28, glide=30), tone(784, 780, .34, .5, 9, "tri", at=.01), tone(1175, 1170, .34, .4, 9, "tri", at=.045), noise(2500, 8000, .12, .5, 14, at=.02, floor=1200, attack=.02)] + END,
     # 치익, 땅! 김이 솟고 뚜껑이 울린다
     "perfect_florain": [noise(12000, 2500, .03, 1.4, 60, floor=900), tone(210, 80, .1, 1.3, 28, glide=34), noise(10000, 6000, .34, .75, 8, floor=2600, attack=.004), bell(1318, .6, .65, 6, at=.012), tone(430, 940, .06, .6, 30, at=.03)] + END,
+    # 촤르륵, 탁! 덱이 한 번에 넘어가고 마지막 장이 탁자를 친다
+    "perfect_cheshire": [noise(9000, 4000, .012, 1.0, 95, at=i * .013, floor=1800) for i in range(8)] + [noise(4200, 700, .03, 1.7, 70, at=.115, floor=300), tone(330, 110, .08, 1.2, 40, at=.115, glide=40), bell(1760, .4, .4, 9, at=.12), bell(2637, .3, .28, 12, at=.16)] + END,
+    # 웅, 짱! 램프 속의 영혼들이 함께 운다
+    "perfect_iskazena": [tone(233, 466, .16, 1.0, 9, "tri", glide=9), tone(277, 554, .16, .7, 9, "tri", glide=9), noise(7000, 900, .05, 1.5, 50, at=.05, floor=300), bell(932, .55, .55, 7, at=.05), bell(1397, .5, .35, 8, at=.07), tone(92, 60, .2, 1.2, 14, at=.05, glide=20)] + END,
     # 알맞은 때가 열렸다고 알리는 작은 소리
+    "tick_cheshire": [noise(9000, 3500, .014, 1.0, 90, floor=1500), noise(9000, 3500, .014, .8, 90, at=.03, floor=1500)],
+    "tick_iskazena": [tone(466, 440, .09, .8, 24, "tri"), bell(932, .1, .3, 30)],
     "tick_boden": [noise(9000, 4000, .015, 1.0, 90, floor=1500), tone(1900, 1500, .04, .7, 60)],
     "tick_louis": [bell(1500, .06, .8, 55), noise(8000, 3000, .012, .8, 90, floor=1500)],
     "tick_florain": [noise(4500, 10000, .12, .9, 10, floor=2600, attack=.02)],
@@ -133,11 +139,15 @@ SOUNDS.update({
     # 새 지역 도착: 별빛이 쏟아지다 잦아들고 종이 한 번 울린다
     "arrive": [noise(6000, 400, 1.0, 1.0, 2.6, floor=150, attack=.12), tone(62, 46, 2.2, 1.2, 1.3, "tri", attack=.3), bell(392, 1.9, .5, 2.2, at=.32), bell(587, 1.8, .35, 2.4, at=.36)],
 })
+SOUNDS.update({
+    # 커피 내리기: 주전자의 김, 졸졸 떨어지는 물방울, 부푸는 원두, 마지막 잔 놓는 소리
+    "brew": [noise(3000, 5200, 3.1, .34, .15, floor=900, attack=.5)] + [tone(620 + 90 * (i * 7 % 5) + i * 9, 900 + 70 * (i * 3 % 4) + i * 12, .07, .5, 26, "sine", at=.62 + i * .105 + .02 * (i * 5 % 3)) for i in range(21)] + [noise(700, 420, 2.2, .5, .3, floor=120, attack=.4, at=.5), bell(1244, .4, .4, 12, at=2.95), tone(240, 150, .06, .8, 40, "tri", at=2.94)],
+})
 # 크기를 정할 기준: 박자 소리는 예전보다 조금 크게, 알림은 작게
 BOOST = {"perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_baekha": .62, "tick_": .42}
 
 # 예전 소리의 크기: [모양, 길이]
-OLD = {"charm": ("sine", .12), "spirit": ("sine", .12), "sizzle": ("noise", .08), "resonate": ("sine", .25), "awaken": ("sine", .4), "blaze": ("sine", .2), "reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
+OLD = {"brew": ("sine", .12), "charm": ("sine", .12), "spirit": ("sine", .12), "sizzle": ("noise", .08), "resonate": ("sine", .25), "awaken": ("sine", .4), "blaze": ("sine", .2), "reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
     "throw": ("sine", .12), "catch": ("sine", .12), "fail": ("square", .08), "effect": ("tri", .05), "perfect": ("sine", .18), "shot_hit": ("square", .03),
     "gun": ("noise", .04), "bow": ("tri", .07), "zap": ("saw", .12), "swish": ("sine", .1), "versus_in": ("sine", .2), "versus": ("noise_sine", .5), "launch_hum": ("sine", .3), "launch_go": ("noise_sine", .5), "bell": ("sine", .25), "reward": ("sine", .25), "break": ("noise", .2), "dive": ("noise_sine", .3), "cleared": ("sine", .35), "arrive": ("noise_sine", .4)}
 LEVEL = {"square": .5, "noise": .404, "tri": .577, "saw": .577, "sine": .707, "noise_sine": .483}

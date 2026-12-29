@@ -25,8 +25,8 @@ const NOBODY := ["[오보] 아무도 없었습니다", "[정정] 방금 결론�
 
 ## 채팅에 나오는 사람들. 아홉 명은 모험가의 실제 주인, 여섯 명은 이 세계를 만들고 지켜 온 사람들이다(제작자가 준 이름).
 ## 이름은 그 모험가의 색이나 금빛으로 뜬다. 나머지는 지어낸 시청자
-const OWNERS := {"로딩중": "lisha", "김인간": "rubelia", "막짱이": "bryn", "Lagtime": "boden", "파르냐타": "robin", "Amae": "florain", "주명": "baekha", "황가련": "sirius", "백하양": "louis"}
-const ELDERS: Array[String] = ["Kingcrab", "Mien", "령하", "DRTN", "리율", "ORANGE DRAGON"]
+const OWNERS := {"로딩중": "lisha", "김인간": "rubelia", "막짱이": "bryn", "Lagtime": "boden", "파르냐타": "robin", "Amae": "florain", "주명": "baekha", "황가련": "sirius", "백하양": "louis", "DRTN": "iskazena"}
+const ELDERS: Array[String] = ["Kingcrab", "Mien", "령하", "리율", "ORANGE DRAGON"]
 ## 채팅: 상황 → [보낸 사람, 말]
 const CHAT := {
 	"link": [["황가련", "다 묶었으면 청구서 돌릴까요"], ["틸리언 렙", "연결 관계를 표로 정리해 두었습니다."], ["백하양", "저 실에 전기 흘려도 돼요?"], ["막짱이", "덩굴로 묶는 게 더 튼튼한데"], ["파르냐타", "실 없이도 맞힐 수 있음"], ["Mien", "이 채널은 볼 때마다 실이 늘어나네"],
@@ -56,6 +56,10 @@ const TALK := {
 	"low": ["체력 체력 체력", "위험하다", "아 심장 아파", "도망쳐", "한 대 맞으면 끝임", "제발 조심", "못 보겠다", "살아만 있어라", "뒤로 뒤로", "침착해", "이걸 이기면 전설", "손에 땀 남", "회복 없어요?", "오늘 방송 여기까지인가", "눈 감고 소리만 듣는 중", "빨피다", "아직 모른다", "버텨"],
 	"talk": ["안녕하세요 처음 왔어요", "ㅎㅇ", "ㅎㅇㅎㅇ", "오늘 몇 시까지 하나요", "저녁 뭐 먹지", "저 방금 왔는데 무슨 상황?", "처음부터 다시 설명 좀", "와 화질 좋아졌다", "다들 몇 시에 자요", "출석", "잔잔하니 좋네", "이거 켜 놓고 과제하는 중", "야근하면서 봅니다", "지하철에서 보는 중", "형 나 내일 시험이야", "시험공부 하세요 ㅋㅋㅋ", "오늘 하늘에 이상한 구름 봄", "그거 비행선임", "구름인데요", "저희 집 고양이도 봅니다", "고양이 보여 주세요", "채팅 빠르네", "도배 ㄴㄴ", "매니저님 어디 갔어요", "저 매니저 아니에요", "알림 듣고 달려옴", "구독 눌렀습니다", "구독 취소했다가 다시 함", "벌써 이 시간이야?", "달은 원래 네모였대요", "출처는?", "제 꿈이요", "지구는 도넛 모양입니다", "도넛 먹고 싶다", "우주에 비둘기가 있는 이유", "비둘기는 원래 카메라임", "이 방송도 감시당하는 중", "안녕하세요 감시자입니다", "농담입니다", "진짜 농담입니다", "뒤에 방금 뭐 지나감", "나도 봄", "못 봤는데", "다시 보기로 확인하러 감", "소리 좀 키워 주세요", "소리 좀 줄여 주세요", "ㅋㅋㅋㅋ 둘이 싸우네", "오늘 폼 좋은데?", "왼쪽 왼쪽", "오른쪽이라니까", "말 듣지 마세요", "화이팅", "좋은 방송이다", "명언 제조기", "이 사람 왜 구독자 적음?", "곧 떡상한다", "알고리즘이 날 여기로", "나도 이끌려 옴", "3년째 보는 중", "3년 전엔 안 이랬음", "지금이 더 나음", "안경 어디 거예요", "은박지 모자 추천 좀", "라면 끓이고 옴", "불 끄고 보니까 무섭네", "그 채널 어디 갔지", "여기입니다", "저장 버튼 어디임", "엄마가 누구냐고 물어봄", "신문 기자라고 해", "대충 과학자", "질문 있습니다", "답은 언제나 광명회", "또 광명회야 ㅋㅋㅋ", "끝나고 뒤풀이 방송 하나요", "아 렉", "나만 렉이야?", "저도요", "저는 괜찮은데요", "인터넷 회사도 한패임"],
 }
+## 후원에 딸려 오는 한마디
+const TIPS := ["방금 그 장면 값입니다", "진실은 비싸니까요", "커피값 하세요. 원두는 직접 사시고요", "이번 달 용돈 다 썼습니다", "광명회 몰래 보냅니다", "엄마 카드 아닙니다", "제 이름 한 번만 불러 주세요",
+	"다음엔 왼쪽을 의심해 보세요", "월급날입니다", "이 돈의 출처는 묻지 마세요", "은박지 모자 사세요", "살아서 돌아오세요", "방송 끄지 마세요", "저 로봇 눈빛 봤어요? 후원합니다", "치료비에 보태세요",
+	"렌즈구름은 진짜입니다", "질문: 저녁 뭐 드세요?", "첫 후원입니다. 떨리네요", "구독 버튼 어디 있어요?", "취재비입니다. 영수증 주세요", "이 채널이 뜰 줄 알았습니다", "야식값 아꼈습니다", "보스한테도 마이크 좀 주세요", "오늘 화질 좋네요"]
 const CHAT_GAP := 1.6
 ## 한꺼번에 몰리는 채팅의 수(적어도, 많아야)
 const BURST := {"end": [3, 5], "dodge": [2, 3], "hurt": [2, 3], "link": [1, 3], "doubt": [1, 2], "boss": [3, 4], "low": [2, 3], "kill": [1, 1], "idle": [1, 2], "talk": [1, 1]}
@@ -71,8 +75,13 @@ var _seen: Dictionary = {}
 ## 곧 올라올 채팅: {left, moment}
 var _coming: Array[Dictionary] = []
 var _chatter: float = 1.5
+var _wave: float = 0.0
 var _boss_seen: bool = false
-var viewers: float = 1200.0
+## 화면에 뜨는 수. 실제 시청자(base)의 둘레에서 조금씩 오르내린다
+var viewers: float = 37.0
+var base: int = 37
+## 뜨는 중인 후원과 시청자 소식: {who, text, gift, left}
+var cards: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 
 
@@ -140,6 +149,51 @@ func say(moment: String) -> void:
 		_coming.append({"left": wait, "moment": moment})
 
 
+## 후원이 들어왔다. gifts: 실제로 받은 것들
+func donate(gifts: PackedStringArray) -> void:
+	var known: Array = OWNERS.keys() + ELDERS
+	var who: String = _pick("tip_regulars", known) if rng.randf() < 0.3 else _pick("crowd", CROWD)
+	_card(who, _pick("tips", TIPS), " · ".join(gifts))
+
+
+func gained(more: int) -> void:
+	_card("", "명장면이 퍼지고 있습니다!", "시청자 +%d명" % more)
+
+
+func _card(who: String, text: String, gift: String) -> void:
+	cards.append({"who": who, "text": text, "gift": gift, "left": 3.2})
+	# 밀리면 앞의 것을 얼른 넘긴다
+	if cards.size() > 2:
+		cards[0]["left"] = minf(cards[0]["left"], 0.4)
+
+
+## 후원 알림: 위에서 내려와 잠깐 머문다
+func _draw_card(hud: Hud, size: Vector2) -> void:
+	var card: Dictionary = cards[0]
+	var left: float = card["left"]
+	var shade := minf(left * 3.0, 1.0)
+	var drop := (1.0 - minf((3.2 - left) * 5.0, 1.0)) * 26.0
+	var head: String = Words.josa("%s 님이 후원했습니다!" % card["who"]) if card["who"] != "" else card["text"]
+	var strong := Chart.strong()
+	var wide := maxf(strong.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, strong.get_string_size(card["gift"], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
+	if card["who"] != "":
+		wide = maxf(wide, hud.font.get_string_size(card["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	wide += 74.0
+	var high := 84.0 if card["who"] != "" else 62.0
+	var rect := Rect2(size.x - wide - 24.0, 96.0 - drop, wide, high)
+	hud._canvas.draw_rect(rect, Color(0.09, 0.07, 0.16, 0.9 * shade))
+	hud._canvas.draw_rect(Rect2(rect.position, Vector2(5, high)), Color(1.0, 0.32, 0.3, shade))
+	hud._canvas.draw_rect(rect, Color(1.0, 0.82, 0.4, 0.65 * shade), false, 1.5)
+	var coin := rect.position + Vector2(32, high * 0.5)
+	hud._canvas.draw_circle(coin, 15.0, Color(1.0, 0.78, 0.25, shade))
+	Chart.star(hud._canvas, coin, 9.0)
+	var x := rect.position.x + 58.0
+	hud._canvas.draw_string(strong, Vector2(x, rect.position.y + 24), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1.0, 0.9, 0.62, shade))
+	hud._canvas.draw_string(strong, Vector2(x, rect.position.y + 50), card["gift"], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, shade))
+	if card["who"] != "":
+		hud._canvas.draw_string(hud.font, Vector2(x, rect.position.y + 72), card["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.86, 0.86, 0.94, 0.95 * shade))
+
+
 ## 한 줄 올린다. 대개는 아무 시청자나 아무 말을 한다
 func _post(moment: String) -> void:
 	var line: Array
@@ -177,7 +231,12 @@ func tick(delta: float, game: Game) -> void:
 	if boss and not _boss_seen:
 		say("boss")
 	_boss_seen = boss
-	viewers = maxf(viewers + rng.randf_range(-9.0, 10.0) * delta * (6.0 if fighting else 1.0), 300.0)
+	viewers = lerpf(viewers, base * (1.0 + 0.05 * sin(_wave)), minf(delta * 1.5, 1.0))
+	_wave += delta * rng.randf_range(0.2, 1.4)
+	if not cards.is_empty():
+		cards[0]["left"] -= delta
+		if cards[0]["left"] <= 0.0:
+			cards.pop_front()
 	_chatter -= delta
 	if _chatter <= 0.0:
 		_chatter = rng.randf_range(1.3, 3.4) if fighting else rng.randf_range(4.0, 8.0)
@@ -185,6 +244,8 @@ func tick(delta: float, game: Game) -> void:
 
 
 func draw(hud: Hud, size: Vector2, chat: bool) -> void:
+	if not cards.is_empty():
+		_draw_card(hud, size)
 	if caption_time > 0.0:
 		var wide := hud.font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 60.0
 		var fade := minf(caption_time * 2.0, 1.0)

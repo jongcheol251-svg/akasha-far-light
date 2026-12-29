@@ -197,6 +197,30 @@ func _swift(color: Color) -> void:
 			_put(cube(0.1, 0.44 - i * 0.09, 0.05), paint(PALE if i % 2 == 0 else color, 0.5), Vector3(side * (0.3 + i * 0.11), 0.12 - i * 0.05, -0.05), Vector3(0, 0, -side * (18 + i * 18)))
 
 
+## 부채로 펼친 카드 네 장
+func _cards(color: Color) -> void:
+	for i in 4:
+		var card := Node3D.new()
+		card.position = Vector3((i - 1.5) * 0.17, -0.02 - absf(i - 1.5) * 0.05, (i - 1.5) * 0.05)
+		card.rotation_degrees.z = (1.5 - i) * 17.0
+		_item.add_child(card)
+		_put(cube(0.36, 0.56, 0.03), paint(Color(0.95, 0.95, 0.98)), Vector3.ZERO, Vector3.ZERO, card)
+		_put(cube(0.12, 0.12, 0.04), paint(color if i % 2 == 0 else Color(0.95, 0.3, 0.36), 1.4), Vector3.ZERO, Vector3(0, 0, 45), card)
+	_put(rod(0.16, 0.2, 0.05), paint(BRASS), Vector3(0, -0.4, 0))
+
+
+## 영혼이 든 램프
+func _soul(color: Color) -> void:
+	for y: float in [-0.36, 0.26]:
+		_put(rod(0.2, 0.26, 0.1, 6), paint(BRASS), Vector3(0, y, 0))
+	for i in 4:
+		var a := i * TAU / 4.0 + PI / 4.0
+		_put(cube(0.04, 0.56, 0.04), paint(BRASS.darkened(0.25)), Vector3(sin(a) * 0.22, -0.05, cos(a) * 0.22))
+	_put(ball(0.15), paint(color, 2.4), Vector3(0, -0.12, 0))
+	_put(rod(0.0, 0.1, 0.24, 6), paint(color.lightened(0.3), 2.0), Vector3(0, 0.08, 0))
+	_put(hoop(0.15, 0.1), paint(BRASS), Vector3(0, 0.44, 0), Vector3(90, 0, 0))
+
+
 ## 먼 곳의 별
 func _far(color: Color) -> void:
 	for axis in 3:

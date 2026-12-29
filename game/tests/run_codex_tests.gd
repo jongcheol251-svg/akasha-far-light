@@ -103,7 +103,7 @@ func _t_lines() -> void:
 			said[line[2]] = true
 	for id: String in CodexLines.RELICS:
 		_check(Relics.ALL.has(id), "없는 유물의 말: " + id)
-	for who: String in ["lisha", "louis", "rubelia", "sirius", "baekha", "boden", "robin", "bryn", "florain"]:
+	for who: String in ["lisha", "louis", "rubelia", "sirius", "baekha", "boden", "robin", "bryn", "florain", "cheshire", "iskazena"]:
 		var faces := {}
 		for rarity in 4:
 			var line := CodexLines.of_grade(who, rarity)
@@ -130,7 +130,7 @@ func _t_album() -> void:
 	app.open_station("album", {})
 	await process_frame
 	var screen: Variant = app.screens.current
-	_check(screen.tabs.size() == 13, "책갈피 열셋")
+	_check(screen.tabs.size() == 15, "책갈피 열다섯")
 	var seen := {}
 	for page: String in screen.tabs:
 		screen.turn(page)

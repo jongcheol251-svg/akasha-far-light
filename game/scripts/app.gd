@@ -164,10 +164,36 @@ func _open_from_pause(what: String) -> void:
 	var back := func() -> void: game.hud.pause_focus.grab_focus()
 	if what == "settings":
 		open_settings(back)
+	elif what == "home":
+		_ask_home(back)
 	else:
 		var screen := LogScreen.new()
 		screen.on_close = back
 		screens.open(screen)
+
+
+## 탐사 도중에 탐사선으로 귀환하기. 함께할 때는 모두가 동의해야 돌아간다
+func _ask_home(back: Callable) -> void:
+	if run == null or not run.can_go_home():
+		screens.ask({"title": "탐사선으로 귀환", "body": "지금은 귀환할 수 없습니다. 장면이 끝난 뒤에 다시 시도해 주세요.", "options": [], "cancel": "닫기", "on_cancel": back})
+		return
+	var body := "여기서 탐사를 마치고 탐사선으로 돌아갑니다.\n\n원두와 재료, 도감과 훈장의 기록은 모두 가지고 돌아갑니다.\n이번 탐사에서 얻은 유물과 크레딧은 사라지고, 이 탐사는 이어서 할 수 없습니다."
+	var choice := "귀환하기"
+	var shared: SharedRun = run.net
+	if shared == null:
+		body += "\n\n잠시 쉬려는 것이라면 '타이틀로'를 고르세요. 이 구역부터 이어서 할 수 있습니다."
+	elif shared.homes.has(shared.mine):
+		body = "귀환에 동의했습니다. 일행이 모두 동의하면 돌아갑니다. (%d/%d)" % [shared.homes.size(), run.people().size()]
+		choice = "동의를 거두기"
+	else:
+		body += "\n\n일행이 모두 동의해야 돌아갑니다. (지금 %d/%d)" % [shared.homes.size(), run.people().size()]
+		choice = "귀환에 동의하기"
+	screens.ask({"title": "탐사선으로 귀환", "body": body, "options": [{"title": choice}], "cancel": "계속 탐사하기", "focus": 1, "on_cancel": back, "on_pick": func(_i: int) -> void:
+		game.set_paused(false)
+		if shared == null:
+			run.go_home()
+		else:
+			shared.order(["home", not shared.homes.has(shared.mine)])})
 
 
 ## 마지막에 만진 것이 게임패드인지 키보드인지에 따라 화면의 키 이름이 바뀐다
@@ -237,20 +263,38 @@ func _fade_in() -> void:
 	tween.tween_callback(layer.queue_free)
 
 
-## 처음 시작하면 본부의 항구에서, 탐사를 다녀온 뒤에는 탐사선에서. 본편의 다음 편을 볼 때가 되었으면 한 편을 보여 준다
+## 처음 시작하면 본부의 항구에서, 탐사를 다녀온 뒤에는 탐사선에서. 볼 때가 된 이야기가 있으면 한 편을 보여 준다
 func come_home() -> void:
 	if int(save.data["stats"]["runs"]) == 0:
 		go_harbor()
 	else:
 		go_ship()
-	if not Voyage.ready(save):
+	_tell_next()
+
+
+## 볼 때가 된 이야기를 한 편. 처음에는 모두의 머리말, 그 뒤로는 이기고 돌아온 모험가의 이야기. 그 사람의 결말 뒤에는 만든 사람들
+func _tell_next() -> void:
+	if not TaleScreen.wanted():
 		return
-	var index := Voyage.seen(save)
-	Voyage.play(save, index, screens.ask, func() -> void:
-		save.data["voyage"]["seen"] = index + 1
-		save.write()
-		if Voyage.ended(save):
-			screens.open(CreditsScreen.new()))
+	if not Voyage.seen(save):
+		var first := Voyage.scene()
+		first.on_close = func() -> void:
+			save.data["voyage"]["seen"] = 1
+			save.write()
+		screens.open(first)
+		return
+	for who: String in Tales.ALL:
+		var key := Tales.homecoming(save, who)
+		if key == "":
+			continue
+		var scene := TaleScreen.meet(who, key)
+		scene.on_close = func() -> void:
+			Tales.mark(save, who, key)
+			save.write()
+			if key == "w%d" % Tales.ENDING:
+				screens.open(CreditsScreen.new())
+		screens.open(scene)
+		return
 
 
 ## 탐사를 떠난다. 선착장의 배가 떠오르는 장면이 끝나면 첫 지역이다
@@ -318,10 +362,6 @@ func open_station(id: String, info: Dictionary = {}) -> void:
 			# 함께하는 중이면 여기서도 준비하고 함께 떠난다
 			if link.together():
 				open_station("party", info)
-				return
-			# 함께 갈 사람이 리샤뿐이면 곧바로 떠난다
-			if MetaRules.heroes(save).size() < 2:
-				depart()
 				return
 	var path := STATION_FOLDER + id + ".gd"
 	if ResourceLoader.exists(path):

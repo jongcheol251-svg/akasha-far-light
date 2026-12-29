@@ -7,11 +7,11 @@ const FOLDER := "res://assets/portraits/%s/%s.png"
 ## 모두에게 있는 표정과 인물마다 하나씩 있는 표정
 const MOODS: Array[String] = ["neutral", "happy", "sad", "angry", "surprised", "concerned"]
 const OWN := {"lisha": "determined", "boden": "broadcast_grin", "baekha": "sly_smile", "sirius": "sales_pitch", "rubelia": "gentle_smile", "louis": "curious",
-	"bryn": "offer", "robin": "focused", "florain": "huffy"}
+	"bryn": "offer", "robin": "focused", "florain": "huffy", "cheshire": "mischievous", "iskazena": "madlove"}
 ## 이름과 창 테두리의 색
 const COLORS := {"lisha": Color(1.0, 0.45, 0.5), "boden": Color(1.0, 0.62, 0.3), "baekha": Color(0.45, 0.7, 1.0), "sirius": Color(1.0, 0.78, 0.35),
 	"rubelia": Color(0.95, 0.4, 0.65), "louis": Color(0.5, 0.85, 1.0), "trader": Color(0.72, 0.6, 0.95), "bryn": Color(0.75, 0.5, 0.95),
-	"robin": Color(0.62, 0.8, 0.45), "florain": Color(1.0, 0.66, 0.25)}
+	"robin": Color(0.62, 0.8, 0.45), "florain": Color(1.0, 0.66, 0.25), "cheshire": Color(0.5, 0.62, 1.0), "iskazena": Color(1.0, 0.45, 0.62)}
 
 
 static func color(who: String) -> Color:

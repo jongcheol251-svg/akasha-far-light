@@ -1,6 +1,6 @@
 class_name Boden
 extends Hero
-## 보든: 쏘면 의혹이 붙고, 드론을 타고 지나가며 적들을 빨간 실로 엮고, 생방송으로 결론을 터뜨린다.
+## 보든: 쏘면 의혹이 붙고, 드론을 남기고 물러나며 적들을 카메라에 포착하고, 생방송으로 결론을 터뜨린다. 화제가 되면 시청자가 후원한다.
 ## 기획: studio/design/boden.md. 자막과 채팅 글은 scripts/data/boden_lines.gd
 
 const MAGAZINE := 24.0
@@ -11,7 +11,11 @@ const RANGE := 10.0
 const DOUBT_HITS := 6
 const DOUBT_MAX := 3
 const DOUBT_TIME := 9.0
-const RIDE := 6.0
+const RIDE := 5.0
+## 현장 중계: 드론이 남은 자리에 터지는 원, 피해, 드론이 뜨고 나서 터지기까지
+const SHOT_RADIUS := 3.6
+const SHOT_DAMAGE := 24.0
+const SHOT_WAIT := 0.14
 const LINKS := 5
 const LINK_TIME := 6.0
 const SHARE := 0.25
@@ -21,6 +25,17 @@ const E_DAMAGE := 34.0
 const E_DOUBT := 24.0
 ## 편집점: 재장전 막대에서 밝은 칸
 const CUT := [0.55, 0.78]
+
+## 화제성이 이만큼이면 '술렁', '실시간 1위'
+const WARM := 40.0
+const HOT := 80.0
+## 후원이 들어오는 간격(초): 술렁일 때, 실시간 1위일 때
+const TIP_WARM := 9.0
+const TIP_HOT := 6.5
+## 처음의 시청자, 전투를 잘 마쳤을 때 느는 수, 후원이 가장 커지는 시청자 수
+const VIEWERS := 37
+const VIEWS := {"perfect": 60, "close": 45}
+const FAMOUS := 900.0
 
 ## 설정: 채팅창
 static var chat_on: bool = true
@@ -38,7 +53,12 @@ var _shot_count: int = 0
 var _again_left: float = 0.0
 var _threads: Array[MeshInstance3D] = []
 var _drone: Node3D
-var _riding: Array[Enemy] = []
+## 터지기를 기다리는 촬영: {at, left}. 없으면 비어 있다
+var _filming: Dictionary = {}
+var _tip: float = 0.0
+## 드론이 찍은 자리에 잠깐 떠 있는다(보이기만 한다)
+var _perch: Vector3 = Vector3.ZERO
+var _perch_time: float = 0.0
 
 
 func color() -> Color:
@@ -65,7 +85,8 @@ func _reset_own() -> void:
 	sharp = 0
 	second_ride = 0.0
 	_shot_count = 0
-	_riding.clear()
+	_filming = {}
+	_tip = 0.0
 	_cut_all()
 
 
@@ -168,7 +189,7 @@ func guard_speed() -> float:
 
 
 func _reload_time() -> float:
-	return _m("reload_time", RELOAD) * (0.8 if heat >= 40.0 else 1.0)
+	return _m("reload_time", RELOAD) * (0.8 if heat >= WARM else 1.0)
 
 
 func clock() -> Array:
@@ -240,11 +261,11 @@ func _blocked(hit: Combat.Hit) -> void:
 			shoot(position, Shapes.flat_dir(position, back.position, facing), {"speed": 26.0, "range": 16.0, "damage": 22.0, "kind": "slash", "tags": ["attack"], "color": Color(1.0, 0.4, 0.3), "homing": 240.0})
 
 
-# --- Q: 현장 연결 ---
+# --- Q: 현장 중계 ---
 
+## 바라보던 쪽을 본 채 뒤로 물러나고, 서 있던 자리에는 드론이 남아 찍는다
 func _fire_q() -> void:
 	var dir := facing
-	_riding.clear()
 	if second_ride <= 0.0:
 		q_cooldown = _m("throw_cooldown", 5.5)
 		second_ride = 2.5 if has("boden_twin") else 0.0
@@ -252,37 +273,40 @@ func _fire_q() -> void:
 		second_ride = 0.0
 	game.sfx.play("swish")
 	game.event("throw", {"pos": position, "dir": dir})
-	leap_to(position + dir * _m("throw_range", RIDE), 9.0, 19.0)
+	_shoot_now()
+	_filming = {"at": position, "left": SHOT_WAIT}
+	var from := position
+	leap_to(position - dir * _m("throw_range", RIDE), 0.0, 19.0, false)
+	facing = dir
+	game.feedback.along("streak", from, leap_target, 0.9, Color(1.0, 0.75, 0.4))
 
 
-## 드론 두 대: 짧은 시간 안에 한 번 더 탈 수 있다
+## 드론 두 대: 짧은 시간 안에 한 번 더 쓸 수 있다
 func q_ready() -> bool:
 	return second_ride > 0.0 or super()
 
 
-func _grazed(enemy: Enemy) -> void:
-	_riding.append(enemy)
-
-
-## 현장 연결: 드론이 지나간 하늘길과, 흘러내린 빨간 실
-func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
-	game.feedback.along("streak", from, to, width, Color(1.0, 0.75, 0.4))
-	game.feedback.line(from, to, Color(1.0, 0.25, 0.25), "cord")
-	game.feedback.bloom("petals", to, 1.8, Color(1.0, 0.97, 0.88))
-
-
 func _landed(_blocker: Enemy) -> void:
-	# 스친 적이 적으면 가까운 적까지 실을 던진다
-	_riding = _riding.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.dead)
+	pass
+
+
+## 드론의 플래시: 원 안의 적을 때리고 카메라에 포착한다. 포착된 적은 서로의 피해를 나눠 받는다
+func _shoot_now() -> void:
+	if _filming.is_empty():
+		return
+	var at: Vector3 = _filming["at"]
+	_filming = {}
+	_perch = at
+	_perch_time = 0.9
 	var most := int(_m("link_max", LINKS))
-	for i in range(_riding.size(), mini(3, most)):
-		var other := nearest_foe(position, 4.5, _riding)
-		if other == null:
-			break
-		_riding.append(other)
+	game.sfx.play("zap")
+	game.feedback.shockwave(at, SHOT_RADIUS, Color(1.0, 0.95, 0.85))
+	game.feedback.flash(at + Vector3(0, 1.4, 0), Color(1.0, 1.0, 0.95))
+	game.feedback.bloom("petals", at, SHOT_RADIUS, Color(1.0, 0.97, 0.88))
+	game.feedback.shake(0.16, 0.16)
 	var count := 0
-	for enemy in _riding:
-		if count >= most:
+	for enemy in blast(at, SHOT_RADIUS, SHOT_DAMAGE, "slash", ["q"]):
+		if enemy.dead or count >= most:
 			continue
 		links[enemy] = _m("link_time", _m("hover_time", LINK_TIME))
 		add_doubt(enemy)
@@ -292,7 +316,6 @@ func _landed(_blocker: Enemy) -> void:
 		add_heat(16.0)
 	if count > 0:
 		lines.say("link")
-		game.sfx.play("zap")
 
 
 func is_out() -> bool:
@@ -316,7 +339,7 @@ func landed_hit(hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
 		lines.say("kill")
 	if hit.tags.has("thread") or hit.tags.has("status") or dealt <= 0.0 or not links.has(enemy):
 		return
-	var share := dealt * _m("link_share", SHARE_HOT if heat >= 80.0 else SHARE)
+	var share := dealt * _m("link_share", SHARE_HOT if heat >= HOT else SHARE)
 	var others: Array = links.keys().filter(func(e: Variant) -> bool: return is_instance_valid(e) and e != enemy and not e.dead)
 	# 혼자면 드론이 두 번째 연결 대상이 되어 되돌려 준다
 	if others.is_empty():
@@ -362,12 +385,80 @@ func _fire_e() -> void:
 			enemy.stun = maxf(enemy.stun, 1.2)
 	hitstop = 0.1
 	_used("e")
-	if heat >= 80.0:
-		heat = 40.0
+	if heat >= HOT:
+		heat = WARM
 	add_heat(10.0 * killed)
 	_spend_e(_m("e_radius", E_RADIUS))
 	if has("boden_part2") and hit.size() >= 3:
 		e_cooldown *= 0.7
+
+
+# --- 시청자와 후원 ---
+
+## 이번 탐사 동안 모은 시청자. 판의 기록에 남아 구역을 옮겨도 이어진다
+func viewers() -> int:
+	return int(game.host.state.record.get("viewers", VIEWERS)) if game.host is RunDirector else VIEWERS
+
+
+func own_gift(amount: int) -> void:
+	if game.host is RunDirector:
+		game.host.state.record["viewers"] = viewers() + amount
+		lines.gained(amount)
+
+
+## 시청자가 많을수록 후원이 커진다(0~1)
+func fame() -> float:
+	return clampf(sqrt(maxf(viewers() - VIEWERS, 0.0) / FAMOUS), 0.0, 1.0)
+
+
+func fight_over(feat: String, boss: bool) -> void:
+	var more: int = VIEWS.get(feat, 0) * (2 if boss else 1)
+	if more <= 0:
+		return
+	var record: Dictionary = game.host.state.record
+	record["viewers"] = viewers() + more
+	lines.gained(more)
+	lines.say("end")
+
+
+## 화제가 되는 동안 후원이 들어온다. 싸우지 않고 버티면 들어오지 않는다
+func _tick_tips(delta: float) -> void:
+	if heat < WARM or idle > 3.0 or game.phase != Game.Phase.FIGHT or game.enemies.is_empty() or not game.host is RunDirector:
+		return
+	_tip += delta / (TIP_HOT if heat >= HOT else TIP_WARM)
+	if _tip >= 1.0:
+		_tip -= 1.0
+		_donate()
+
+
+## 크레딧은 언제나. 실시간 1위면 지원 게이지, 회복 구슬, 공격력 가운데 하나를 더 받는다
+func _donate() -> void:
+	var run := game.host as RunDirector
+	var credits := roundi(2.0 + 4.0 * fame())
+	run.state.credits += credits
+	if game.seat == game.me:
+		run.coins.append({"pos": position, "amount": credits, "left": RunDirector.COIN_TIME})
+	var gifts: PackedStringArray = ["크레딧 %d" % credits]
+	if heat >= HOT:
+		var pool := ["orb", "power"]
+		if run.can_call():
+			pool.append("call")
+		match pool[game.fight_rng.randi_range(0, pool.size() - 1)]:
+			"call":
+				run._charge(0.2 + 0.2 * fame())
+				gifts.append("지원 게이지")
+			"orb":
+				var amount := 4.0 + 4.0 * fame()
+				var way := Vector3.BACK.rotated(Vector3.UP, game.fight_rng.randf() * TAU)
+				drop_treat(position + way * 2.4, Color(0.5, 1.0, 0.6), 10.0, func(who: Hero) -> void: who.heal(amount), false)
+				gifts.append("회복 구슬")
+			"power":
+				var add := 0.12 + 0.12 * fame()
+				set_boon("boden_tip", [{"stat": "damage", "add": add}], 6.0)
+				gifts.append("공격력 +%d%%" % roundi(add * 100.0))
+	lines.donate(gifts)
+	if game.seat == game.me:
+		game.sfx.play("bell")
 
 
 # --- 화제성 ---
@@ -401,7 +492,7 @@ func _was_hurt(_hit: Combat.Hit, _dealt: float) -> void:
 
 func _m(stat: String, base: float) -> float:
 	var out := super(stat, base)
-	return out * 1.1 if stat == "move_speed" and game.phase == Game.Phase.FIGHT and heat >= 40.0 else out
+	return out * 1.1 if stat == "move_speed" and game.phase == Game.Phase.FIGHT and heat >= WARM else out
 
 
 func _tick_own(delta: float) -> void:
@@ -410,6 +501,7 @@ func _tick_own(delta: float) -> void:
 	if idle > 3.0 and heat > 0.0 and game.phase == Game.Phase.FIGHT:
 		heat = maxf(heat - 4.0 * delta * _m("heat_gain", 1.0), 0.0)
 		lines.say("idle")
+	_tick_tips(delta)
 	_tick_reload(delta)
 	_cue(clock()[0], clock()[1])
 	if has("boden_peek") and is_blocking() and ammo >= 1.0 and game.input.is_held(&"attack"):
@@ -422,7 +514,13 @@ func _tick_own(delta: float) -> void:
 
 
 func _tick_props(delta: float) -> void:
+	_tick_treats(delta)
+	lines.base = viewers()
 	lines.tick(delta, game)
+	if not _filming.is_empty():
+		_filming["left"] -= delta
+		if _filming["left"] <= 0.0:
+			_shoot_now()
 	for enemy: Enemy in game.enemies:
 		if not enemy.marks.has("doubt"):
 			continue
@@ -440,8 +538,9 @@ func _tick_props(delta: float) -> void:
 			links.erase(enemy)
 	_draw_threads()
 	var goal := position + Vector3(0, 2.3, 0) - facing * 0.8
-	if state == State.LEAP:
-		goal = position + Vector3(0, 1.9, 0)
+	_perch_time = maxf(_perch_time - delta, 0.0)
+	if not _filming.is_empty() or _perch_time > 0.0:
+		goal = (Vector3(_filming["at"]) if not _filming.is_empty() else _perch) + Vector3(0, 1.9, 0)
 	elif not links.is_empty():
 		var middle := Vector3.ZERO
 		for enemy: Enemy in links:
@@ -485,7 +584,7 @@ func slots() -> Array[Dictionary]:
 	var out := super()
 	out[0].merge({"name": "집요한 취재", "sub": "%d" % int(ammo), "off": ammo < 1.0}, true)
 	out[1]["name"] = "노코멘트"
-	out[2].merge({"name": "현장 연결", "bright": second_ride > 0.0, "active": is_out()}, true)
+	out[2].merge({"name": "현장 중계", "bright": second_ride > 0.0, "active": is_out()}, true)
 	if second_ride > 0.0:
 		out[2]["left"] = 0.0
 	out[3]["name"] = "긴급 생방송"
@@ -503,12 +602,12 @@ func near() -> Array[Dictionary]:
 
 
 func gauge() -> Dictionary:
-	var title := "실시간 1위" if heat >= 80.0 else ("술렁" if heat >= 40.0 else "썰렁")
-	return {"value": heat, "max": 100.0, "color": Color(1.0, 0.45, 0.35), "text": "화제성 · %s" % title, "marks": [40.0, 80.0]}
+	var title := "실시간 1위" if heat >= HOT else ("술렁" if heat >= WARM else "썰렁")
+	return {"value": heat, "max": 100.0, "color": Color(1.0, 0.45, 0.35), "text": "화제성 · %s   시청자 %d명" % [title, viewers()], "marks": [WARM, HOT]}
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  취재 (맞히면 의혹이 쌓입니다)", "우클릭  막으면서 재장전", "Q  드론을 타고 지나가며 적을 실로 엮기", "E  긴급 생방송 (의혹을 터뜨립니다)"]
+	return ["좌클릭  취재 (맞히면 의혹이 쌓입니다)", "우클릭  막으면서 재장전", "Q  뒤로 물러나고, 서 있던 자리에 남은 드론이 적을 때리고 포착", "E  긴급 생방송 (의혹을 터뜨립니다)"]
 
 
 func draw_extra(hud: Hud, size: Vector2) -> void:

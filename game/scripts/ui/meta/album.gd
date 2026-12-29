@@ -3,7 +3,7 @@ extends Screen
 ## 공명은 아홉 사람을 별자리로 이은 고리에서 본다. 만난 적과 항로 이야기도 여기서 본다.
 ## 도감은 '모든 유물이 무엇이고 어떻게 얻는가'를 답한다. 지금 든 유물은 ModsScreen이 답한다
 
-const PEOPLE: Array[String] = ["lisha", "louis", "rubelia", "sirius", "baekha", "boden", "robin", "bryn", "florain"]
+const PEOPLE: Array[String] = ["lisha", "louis", "rubelia", "sirius", "baekha", "boden", "robin", "bryn", "florain", "cheshire", "iskazena"]
 const KINDS: Array = [["all", "모두"], ["slot", "기술에 붙는 것"], ["hold", "몸에 지니는 것"], ["legend", "전설"], ["duo", "융합"]]
 const BOARD := Vector2(560, 500)
 

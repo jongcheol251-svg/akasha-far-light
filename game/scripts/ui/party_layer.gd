@@ -107,7 +107,13 @@ func _draw_run() -> void:
 	if not picking.is_empty():
 		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 고르는 중" % ", ".join(picking), 16, Chart.SOFT)
 	elif not watching.is_empty() and not shared.waiting.has(shared.mine):
-		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 장면을 보는 중" % ", ".join(watching), 16, Chart.SOFT)
+		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 %s 보는 중" % [", ".join(watching), "이야기를" if shared.waiting.values().any(func(v: Variant) -> bool: return v is String) else "장면을"], 16, Chart.SOFT)
+	if not shared.homes.is_empty():
+		var agreed: Array = shared.run.people().filter(func(who: Seat) -> bool: return shared.homes.has(who.index))
+		var count := "(%d/%d)" % [agreed.size(), shared.run.people().size()]
+		var ask := "귀환에 동의했습니다. 다른 사람을 기다리는 중 " + count if shared.homes.has(shared.mine) \
+			else "%s 님이 탐사선으로 귀환하자고 합니다 %s   %s 창에서 동의할 수 있습니다" % [", ".join(agreed.map(func(who: Seat) -> String: return who.name)), count, Keys.label("pause")]
+		_plate(Vector2(_canvas.size.x * 0.5, 188), ask, 17, Color(0.7, 0.92, 1.0))
 	if shared.votes.is_empty():
 		return
 	var people := shared.run.people()

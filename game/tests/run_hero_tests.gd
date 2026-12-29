@@ -243,7 +243,7 @@ func _walls(id: String) -> void:
 		game.combat.apply(hero, 20.0, "hurt", from, null, ["melee"])
 		blocks.append(hp - hero.hp < 19.0)
 		_step(40)
-	_check(blocks[0] and blocks[1] == (id == "bryn"), "앞과 뒤를 막는가: %s" % [blocks])
+	_check(blocks[0] and blocks[1] == (id in ["bryn", "iskazena"]), "앞과 뒤를 막는가: %s" % [blocks])
 	_hold(&"guard", false)
 	_step(60)
 	if id != "rubelia":
@@ -349,14 +349,26 @@ func _own(id: String) -> void:
 	match id:
 		"boden":
 			var boden := hero as Boden
-			var one := _dummy(Vector3(0, 0, -3))
-			var two := _dummy(Vector3(0.6, 0, -4))
+			var one := _dummy(Vector3(0, 0, -2))
+			var two := _dummy(Vector3(0.9, 0, -2.6))
+			var far := _dummy(Vector3(0, 0, -9))
+			game.input.cursor_override = Vector3(0, 0, -6)
+			_step(2)
+			var hurt := one.hp
 			_tap(&"skill_q")
 			_step(40)
-			_check(boden.links.size() == 2, "드론을 타고 지나간 적 2명이 엮임: %d" % boden.links.size())
+			_check(hero.position.z > 3.5 and hero.facing.z < -0.9, "바라보던 쪽을 본 채 뒤로 물러남: %s" % hero.position)
+			_check(boden.links.size() == 2 and one.hp < hurt and far.hp == 2000.0, "있던 자리의 드론이 원 안의 적 2명만 때리고 포착: %d" % boden.links.size())
 			var before := two.hp
 			game.combat.apply(one, 40.0, "effect", Vector3.ZERO, null, ["effect"])
-			_check(is_equal_approx(before - two.hp, 10.0), "엮인 적이 25%%를 나눠 받음: %.1f" % (before - two.hp))
+			_check(is_equal_approx(before - two.hp, 10.0), "포착된 적이 25%%를 나눠 받음: %.1f" % (before - two.hp))
+			boden._clear_treats()
+			hero.hp = 40.0
+			boden.drop_treat(hero.position + Vector3(0.4, 0, 0), Color.GREEN, 5.0, func(who: Hero) -> void: who.heal(10.0))
+			_step(2)
+			_check(hero.hp > 45.0 and boden.treats.is_empty(), "구슬을 밟으면 회복: %.1f" % hero.hp)
+			boden.lines.donate(["크레딧 3"])
+			_check(boden.lines.cards.size() >= 1 and BodenLines.TIPS.size() == _once(BodenLines.TIPS), "후원 알림이 뜸")
 			boden.ammo = 0.0
 			_hold(&"guard")
 			_step(4 + int(0.66 * 60))
@@ -380,7 +392,206 @@ func _own(id: String) -> void:
 					lines.tick(1.0 / 60.0, game)
 				_check(not lines.feed.is_empty() and lines.feed.size() <= BodenLines.ROWS, moment + ": 채팅이 올라옴")
 			_check(_once(BodenLines.CROWD) == BodenLines.CROWD.size() and BodenLines.CROWD.size() >= 50, "지어낸 시청자 %d명" % BodenLines.CROWD.size())
-			_check(BodenLines.OWNERS.size() == 9 and BodenLines.ELDERS.size() == 6, "주인 아홉, 원로 여섯")
+			_check(BodenLines.OWNERS.size() == 10 and BodenLines.ELDERS.size() == 5, "주인 열, 원로 다섯")
+		"cheshire":
+			var cat := hero as Cheshire
+			var foe := _dummy(Vector3(0, 0, -5))
+			var near := _dummy(Vector3(1.2, 0, -5.4))
+			foe.stun = 99.0
+			near.stun = 99.0
+			_check(cat.cards == 54 and cat.suit == "", "덱은 54장, 처음에는 문양이 없음")
+			_hold(&"attack")
+			_step(20)
+			_hold(&"attack", false)
+			_step(30)
+			_check(cat.cards < 54 and cat.cards % 3 == 0 and foe.hp < foe.max_hp, "세 장씩 던짐: %d장, %.0f" % [cat.cards, foe.max_hp - foe.hp])
+			# 섞을 때마다 다른 문양
+			var seen := {}
+			for i in 12:
+				var was := cat.suit
+				cat._shuffle_deck(true)
+				_check(cat.suit != was and cat.cards == 54, "방금 쓰던 문양은 나오지 않음: " + cat.suit)
+				seen[cat.suit] = true
+			_check(seen.size() == 4, "네 문양이 모두 나옴")
+			# 문양마다의 힘. 옆의 적은 하트와 다이아몬드일 때 더 다친다
+			for suit: String in ["heart", "diamond"]:
+				cat.suit = suit
+				near.position = Vector3(1.6, 0, -5.0)
+				near.hp = near.max_hp
+				cat._throw(cat.position, Vector3(0, 0, -1), 7.0, suit, 1)
+				_step(60)
+				_check(near.hp < near.max_hp, "%s: 옆의 적까지 닿음 %.1f" % [suit, near.max_hp - near.hp])
+			var back := _dummy(Vector3(0, 0, -7))
+			back.stun = 99.0
+			near.position = Vector3(8, 0, 8)
+			cat._throw(cat.position, Vector3(0, 0, -1), 7.0, "spade", 1)
+			_step(60)
+			_check(back.hp < back.max_hp, "스페이드: 뒤의 적까지 꿰뚫음")
+			back.position = Vector3(-9, 0, 9)
+			near.position = Vector3(3.5, 0, -5)
+			near.hp = near.max_hp
+			cat._throw(cat.position, Vector3(0.3, 0, -1).normalized(), 7.0, "clover", 1)
+			_step(80)
+			_check(near.hp < near.max_hp or foe.hp < foe.max_hp, "클로버: 쫓아가 맞음")
+			# 승부수
+			cat.cards = 9
+			_tap(&"guard")
+			_step(4)
+			_check(cat.all_in == Cheshire.ALL_IN and cat.cards == 54, "얼마 남지 않았을 때 섞으면 승부수")
+			_step(60)
+			# 분신과 은신: 적은 분신을 보고, 숨은 사람은 맞지 않는다
+			hero.position = Vector3.ZERO
+			_tap(&"skill_q")
+			_step(12)
+			_check(cat.twins.size() == 1 and cat.veil_time > 3.0 and cat.veiled() == cat.twins[0]["at"], "분신을 남기고 숨음")
+			hero.position = Vector3(4, 0, 3)
+			var real := game._hide()
+			_check(hero.out_of_sight and Shapes.flat_distance(hero.position, cat.twins[0]["at"]) < 0.1 and game.combat.apply(hero, 20.0, "hurt", foe.position, foe, ["melee"]) == "ignored", "적의 차례에는 분신의 자리로 보이고 맞지 않음")
+			hero.position = real[game.seats[0]]
+			hero.out_of_sight = false
+			var twin_hp := foe.hp
+			_step(60)
+			_check(foe.hp < twin_hp and cat.veil_time > 0.0, "분신이 카드를 던지고, 그래도 숨어 있음")
+			_hold(&"attack")
+			_step(12)
+			_hold(&"attack", false)
+			_check(cat.veil_time <= 0.0 and foe.statuses.has("exposed"), "던지면 드러나고 적은 등이 빔")
+			foe.position = cat.twins[0]["at"] + Vector3(1, 0, 0)
+			var left := foe.hp
+			cat.twins[0]["left"] = 0.01
+			_step(3)
+			_check(cat.twins.is_empty() and foe.hp < left - 20.0, "분신이 터짐: %.0f" % (left - foe.hp))
+			# 순간이동: 한 틱에 가고, 있던 자리가 터진다
+			_step(60)
+			hero.position = Vector3.ZERO
+			foe.position = Vector3(1.0, 0, 0.5)
+			left = foe.hp
+			_hold(&"move_down")
+			_tap(&"dash")
+			_step(3)
+			_hold(&"move_down", false)
+			_check(hero.position.length() > 3.0 and foe.hp < left, "순간이동 %.1f, 있던 자리의 피해 %.0f" % [hero.position.length(), left - foe.hp])
+			# 카피 캣: 마지막에 쓴 기술마다 다르다
+			for what: String in Cheshire.MIMICS:
+				hero.position = Vector3.ZERO
+				foe.position = Vector3(0, 0, -2.0)
+				game.input.cursor_override = Vector3(0, 0, -6)
+				hero.e_cooldown = 0.0
+				cat.last = what
+				cat.last_left = 5.0
+				foe.hp = foe.max_hp
+				foe.stun = 99.0
+				# 분신은 가까운 적부터 노리므로 다른 적은 멀리 둔다
+				near.position = Vector3(9, 0, 9)
+				left = foe.hp
+				var stood := cat.twins.size()
+				_tap(&"skill_e")
+				_step(80 if what == "q" else 40)
+				_check(foe.hp < left and hero.e_cooldown > 2.0, "%s 흉내: %.0f" % [what, left - foe.hp])
+				_check(what != "q" or cat.twins.size() == stood + 1, "분신 흉내는 분신을 하나 더 세움")
+				_check(what != "dash" or hero.position.z < -4.0, "순간이동 흉내는 커서까지")
+				_step(40)
+			cat.cards = 1
+			_hold(&"attack")
+			_step(30)
+			_hold(&"attack", false)
+			_check(cat.cards == 0, "다 쓰면 던질 수 없음")
+			_step(120)
+			_check(cat.cards == 54 and cat.suit == "", "잠시 뒤 저절로 섞이고 문양은 꺼짐")
+		"iskazena":
+			var lover := hero as Iskazena
+			var foe := _dummy(Vector3(0, 0, -1.6))
+			var behind := _dummy(Vector3(0, 0, 2.2))
+			foe.stun = 99.0
+			behind.stun = 99.0
+			_hold(&"attack")
+			_step(24)
+			_check(foe.hp < foe.max_hp and behind.hp == behind.max_hp, "처음 두 번은 앞만")
+			_step(40)
+			_hold(&"attack", false)
+			_check(behind.hp < behind.max_hp, "세 번째는 둘레를 모두")
+			_step(40)
+			# 영혼: 쓰러진 적이 남기고, 정예는 더 많이
+			for item: Array in [[false, 1], [true, 3]]:
+				var prey := _dummy(Vector3(2.0, 0, 0))
+				prey.elite = item[0]
+				_step(3)
+				var had := lover.souls
+				game.combat.apply(prey, 9999.0, "heavy", hero.position, hero, ["attack"])
+				_step(90)
+				_check(prey.dead and lover.souls == had + item[1], "영혼 %d개" % (lover.souls - had))
+			# 막으면서 좌클릭: 영혼 셋을 싣고 세 번 강해진다
+			lover.souls = 5
+			_hold(&"guard")
+			_step(16)
+			_check(hero.is_blocking() and hero.guard_angle() >= 360.0, "모든 방향을 막음")
+			_tap(&"attack")
+			_step(1)
+			_check(lover.imbued == 3 and lover.souls == 2 and not hero.is_blocking(), "영혼 셋을 싣고 막기를 품: %d, %d" % [lover.imbued, lover.souls])
+			_hold(&"guard", false)
+			_step(90)
+			hero.position = Vector3.ZERO
+			foe.position = Vector3(0, 0, -1.6)
+			var plain := foe.hp
+			_tap(&"attack")
+			_step(30)
+			_check(plain - foe.hp > 20.0 and lover.imbued <= 2, "실은 공격이 강함: %.0f" % (plain - foe.hp))
+			lover.imbued = 0
+			_step(40)
+			# 영혼 공명
+			_hold(&"guard")
+			_step(9)
+			var hurt := foe.hp
+			game.combat.apply(hero, 10.0, "hurt", foe.position, foe, ["melee"])
+			_check(foe.hp < hurt and foe.statuses.has("weak"), "누른 직후에 막으면 영혼 공명")
+			_hold(&"guard", false)
+			_step(60)
+			# 도끼 투척: 맞히면 달려든다
+			hero.position = Vector3.ZERO
+			foe.position = Vector3(0, 0, -6)
+			hurt = foe.hp
+			_tap(&"skill_q")
+			_step(60)
+			_check(Shapes.flat_distance(hero.position, foe.position) < 2.0 and hurt - foe.hp > 40.0 and lover.armed() and lover.rage > 0.0, "맞히면 달려들어 벰: %.0f, %s" % [hurt - foe.hp, hero.position])
+			_step(420)
+			# 빗나가면 주우러 간다
+			hero.position = Vector3.ZERO
+			foe.position = Vector3(9, 0, 9)
+			behind.position = Vector3(-9, 0, 9)
+			hero.q_cooldown = 0.0
+			_tap(&"skill_q")
+			_step(50)
+			_check(lover.axe_at != Vector3.INF and not lover.armed(), "빗나가면 도끼가 떨어짐")
+			_tap(&"attack")
+			_step(6)
+			_check(hero.state != Hero.State.ATTACK, "도끼가 없으면 벨 수 없음")
+			hero.position = lover.axe_at
+			_step(2)
+			_check(lover.armed() and hero.q_cooldown <= 1.5, "밟으면 주움")
+			# 광애: 체력이 줄고, 적을수록 세지고, 30% 아래면 영혼이 대신 탄다
+			hero.hp = hero.max_hp()
+			hero.e_cooldown = 0.0
+			lover.souls = 4
+			_tap(&"skill_e")
+			_step(60)
+			var full := game.mods.stat("damage", 1.0)
+			_check(lover.frenzy and hero.hp < hero.max_hp() - 1.0, "켜면 체력이 줄어듦: %.1f" % hero.hp)
+			hero.hp = hero.max_hp() * 0.28
+			_step(10)
+			var low := hero.hp
+			_check(lover.ghosting() and game.mods.stat("damage", 1.0) > full + 0.2, "체력이 적을수록 강함: %.2f → %.2f" % [full, game.mods.stat("damage", 1.0)])
+			_step(100)
+			_check(hero.hp == low and lover.souls < 4, "영혼이 대신 탐: %d" % lover.souls)
+			lover.souls = 0
+			_step(60)
+			_check(hero.hp < low, "영혼이 다하면 다시 체력이 줄어듦")
+			hero.hp = 1.0
+			_step(120)
+			_check(not hero.dead and hero.hp > 0.0, "광애로 쓰러지지는 않음")
+			hero.e_cooldown = 0.0
+			_tap(&"skill_e")
+			_step(20)
+			_check(not lover.frenzy, "다시 누르면 꺼짐")
 		"sirius":
 			var sirius := hero as Sirius
 			var foe := _dummy(Vector3(0, 0, -1.4))
@@ -615,27 +826,101 @@ func _own(id: String) -> void:
 		"florain":
 			var cook := hero as Florain
 			var foe := _dummy(Vector3(0, 0, -4))
-			_hold(&"attack")
-			_step(150)
-			_hold(&"attack", false)
-			_check(cook.herbs.size() >= 3, "맞힌 자리에 향초: %d" % cook.herbs.size())
-			_check(cook.herbs[0]["taste"] == "spicy" and cook.herbs[1]["taste"] == "sweet" and cook.herbs[2]["taste"] == "bitter", "세 가지 맛이 차례로")
+			_check(cook.taste() == "spicy" and cook.dish() == "", "처음은 매운맛, 기록은 빔")
+			_tap(&"skill_e")
 			_step(20)
-			game.input.cursor_override = cook.herbs[0]["at"]
-			_tap(&"skill_q")
-			_step(40)
-			_check(cook.bag.size() >= 1, "바람을 타고 주움: %s" % str(cook.bag))
-			cook.bag.assign(["spicy", "sweet", "bitter"])
+			_check(hero.state != Hero.State.E_WINDUP, "기록이 차지 않으면 요리할 수 없음")
+			_hold(&"attack")
+			_step(30)
+			_hold(&"attack", false)
+			_step(30)
+			_check(cook.notes == ["spicy"], "쏜 맛이 기록됨: %s" % str(cook.notes))
+			_tap(&"guard")
+			_step(2)
+			_check(cook.taste() == "sweet" and hero.state == Hero.State.GUARD_HOLD, "우클릭: 맛이 바뀌고 반격 자세")
+			for i in 2:
+				_tap(&"guard")
+				_step(2)
+			_check(cook.taste() == "spicy", "세 번이면 처음 맛으로")
+			_step(60)
+			# 단맛 화살은 다친 사람을 채우고 쓴맛 화살은 약하게 한다
 			hero.hp = 50.0
-			hero.position = Vector3(0, 0, -2)
-			var hp := foe.hp
+			cook._tasted(foe, "sweet")
+			_check(hero.hp > 50.0, "단맛 화살의 회복")
+			cook._tasted(foe, "bitter")
+			_check(foe.statuses.has("weak") and foe.statuses["weak"]["time"] < 2.0, "쓴맛 화살의 짧은 약화")
+			_step(130)
+			# 바람: 맛마다 다르다
+			for what in 3:
+				cook.notes.clear()
+				cook._clear_treats()
+				hero.position = Vector3(0, 0, 2)
+				hero._enter(Hero.State.FREE)
+				hero.q_cooldown = 0.0
+				cook.now = what
+				var zones := game.zones.size()
+				foe.statuses.clear()
+				game.input.cursor_override = Vector3(0, 0, -8)
+				_step(1)
+				_tap(&"skill_q")
+				_step(35)
+				var made := [game.zones.size() - zones == 3, cook.treats.size() == 1, foe.statuses.has("weak")]
+				_check(made[what] and made.count(true) == 1 and cook.notes == [Florain.TASTES[what]], "실피의 바람 %s: %s" % [Florain.TASTES[what], str(made)])
+				_step(60 * 3)
+			# 열 가지 요리가 모두 저마다 다른 일을 한다
+			var seen := {}
+			for key: String in Florain.DISHES:
+				cook.notes.clear()
+				cook._clear_treats()
+				for zone in game.zones:
+					zone.queue_free()
+				game.zones.clear()
+				foe.statuses.clear()
+				foe.stun = 0.0
+				foe.position = Vector3(0, 0, -5)
+				hero.position = Vector3(0, 0, -1)
+				hero.hp = 50.0
+				for title in ["dish_power", "dish_speed", "dish_calm", "dish_special"]:
+					hero.set_boon(title, [])
+				for i in 3:
+					for k in int(key[i]):
+						cook.notes.append(Florain.TASTES[i])
+				_check(cook.dish() == key, "조합 " + key)
+				var hp := foe.hp
+				cook._steamed = false
+				hero._enter(Hero.State.FREE)
+				cook._fire_e()
+				var what := {"hurt": foe.hp < hp, "food": cook.treats.size(), "zones": game.zones.size(), "wide": snappedf(game.zones[0].radius, 0.1) if game.zones.size() == 1 else 0.0, "weak": foe.statuses.has("weak"), "stun": foe.stun > 0.0}
+				_check(cook.notes.is_empty() and hero.e_cooldown > 0.0, "%s: 기록을 비우고 쉼" % Florain.DISHES[key][0])
+				# 음식은 먹어서 확인한다
+				for treat in cook.treats.duplicate():
+					treat["eat"].call(hero)
+				what["heal"] = hero.hp > 50.0
+				what["boon"] = ["dish_power", "dish_speed", "dish_calm", "dish_special"].filter(func(t: String) -> bool: return not game.mods.find("temp", t).is_empty())
+				var mark := str(what)
+				_check(not seen.has(mark), "%s: 다른 요리와 다름 %s" % [Florain.DISHES[key][0], mark])
+				seen[mark] = true
+			_check(cook.recipes.size() == 10, "열 가지 조합")
+			# 알맞게 익힘
+			for i in 3:
+				cook.notes.append("spicy")
+			hero._enter(Hero.State.FREE)
+			hero.e_cooldown = 0.0
+			var perfects: int = game.stats.get("perfect", 0)
 			_hold(&"skill_e")
 			_step(int(0.7 * 60))
 			_hold(&"skill_e", false)
 			_step(3)
-			_check(game.stats.get("perfect", 0) == 1 and cook._dish == "특선 요리", "김이 오를 때 놓은 특선 요리")
-			_step(10)
-			_check(hp - foe.hp > 60.0 and hero.hp > 55.0 and cook.bag.is_empty() and foe.statuses.has("weak"), "불·회복·약화가 모두 나옴: %.0f, %.0f" % [hp - foe.hp, hero.hp])
+			_check(game.stats.get("perfect", 0) == perfects + 1 and cook._dish == "불벼락 볶음", "김이 오를 때 놓은 요리")
+			# 큰 냄비: 1초 뒤 한 번 더
+			game.mods.attach_data("temp", "big", {"name": "", "flags": ["florain_big"]})
+			_step(30)
+			cook.notes.assign(["spicy", "spicy", "spicy"])
+			cook._fire_e()
+			var after := foe.hp
+			foe.position = hero.position + Vector3(0, 0, -3)
+			_step(66)
+			_check(foe.hp < after - 10.0, "큰 냄비의 두 번째 요리")
 	# 닿을 수 없는 자리로 달려들어도 반드시 끝난다
 	hero.position = Vector3.ZERO
 	hero.leap_to(Vector3(0, 0, 4), 0.0)

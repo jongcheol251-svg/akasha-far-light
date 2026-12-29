@@ -11,6 +11,8 @@ var velocity: Vector3 = Vector3.ZERO
 var left: float = 0.0
 ## 대쉬를 시작한 자리
 var origin: Vector3 = Vector3.ZERO
+## 순간이동: 정해진 거리를 한 틱에 간다(체셔)
+var blink: bool = false
 
 
 func reset() -> void:
@@ -33,6 +35,9 @@ func start(from: Vector3, dir: Vector3, mods: Mods) -> void:
 	origin = from
 	velocity = dir * (mods.stat("dash_distance", Balance.DASH_DISTANCE) / Balance.DASH_TIME)
 	left = Balance.DASH_TIME
+	if blink:
+		velocity *= Balance.DASH_TIME * 60.0
+		left = 1.0 / 60.0
 	invuln = mods.stat("dash_invuln", Balance.DASH_INVULN)
 	refill = mods.stat("dash_cooldown", Balance.DASH_COOLDOWN)
 	used += 1

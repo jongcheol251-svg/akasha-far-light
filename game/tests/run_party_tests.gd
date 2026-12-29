@@ -32,7 +32,7 @@ func _go() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
-	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_doors, _t_save, _t_pact, _t_veil]:
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_doors, _t_save, _t_pact, _t_veil, _t_home]:
 		section = test.get_method().trim_prefix("_t_")
 		await test.call()
 		await _drop()
@@ -445,6 +445,28 @@ func _t_pact() -> void:
 	# 때린 순간의 멈춤이 지나야 다시 움직인다
 	_step(20)
 	_check(bryn.contractor() == bryn and game.seats[0].mods.stat("damage", 10.0) > mine + 1.0, "동료가 쓰러지면 낙인이 브린에게 돌아옴")
+
+
+## 함께할 때의 귀환: 모두가 동의해야 하고, 거둘 수 있고, 나간 사람은 기다리지 않는다
+func _t_home() -> void:
+	for leaves: bool in [false, true]:
+		await _start(["lisha", "robin", "bryn"])
+		var shared := SharedRun.new(run, 0)
+		var turn := func(orders: Array, count: int = 1) -> void:
+			for i in count:
+				shared.advance({"inputs": [], "orders": orders if i == 0 else []})
+		game.phase = Game.Phase.FIGHT
+		turn.call([[0, "home", true], [1, "home", true]])
+		_check(not run.returning and shared.homes.size() == 2, "둘만 동의하면 남음")
+		turn.call([[1, "home", false]], 5)
+		_check(shared.homes.keys() == [0], "동의를 거둠")
+		turn.call([[1, "home", true]])
+		shared.ask(game.seats[2], {"options": [{"title": "가"}], "on_pick": func(_i: int) -> void: pass})
+		turn.call([[2, "gone"]] if leaves else [[2, "home", true]])
+		_check(run.returning and shared.asks.is_empty() and game.phase == Game.Phase.ENDING, "남은 일행이 모두 동의하면 돌아감")
+		turn.call([], 100)
+		_check(run.over and not game.won and run.state.kits.slice(0, 2).all(func(k: Kit) -> bool: return k.save.data["stats"]["last"]["returned"]), "저마다의 기록에 귀환으로 적힘")
+	_check(Online._allowed(["home", true]) and not Online._allowed(["home"]) and not Online._allowed(["home", 1]), "손님이 보낼 수 있는 귀환 명령")
 
 
 func _t_veil() -> void:

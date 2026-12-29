@@ -4,7 +4,9 @@ extends RefCounted
 
 const FIELDS: Array[String] = ["hero", "seed_value", "heat", "region", "number", "index", "hp", "over", "e_cooldown", "credits", "revives",
 	"revives_max", "dice", "pick_dice", "call", "visited", "last_link", "blue_streak", "bag_gold", "bag_blue", "map", "node", "trail", "goal", "tunnels",
-	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds", "locked"]
+	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds", "locked", "helpers"]
+## 한 탐사를 돕는 사람의 수
+const HELPERS := 6
 
 ## 일행의 것. 혼자면 하나다
 var kits: Array[Kit] = [Kit.new()]
@@ -33,6 +35,8 @@ var goal: int = -1
 var tunnels: Dictionary = {}
 ## 다음 전투 구역에 반드시 생길 것
 var promises: Array = []
+## 이번 탐사를 돕는 사람들의 유물 계열. 이 사람들의 유물만 나온다. 비어 있으면(예전 기록) 모두
+var helpers: Array = []
 ## 지금(또는 이어할) 구역
 var room: Dictionary = {}
 ## 이 지역에서 흐른 시간(계약 '빠듯한 기한')
@@ -138,6 +142,13 @@ var mods: Mods:
 func start(new_seed: int) -> void:
 	seed_value = new_seed
 	rng.seed = new_seed
+	# 지도와 보상의 난수를 건드리지 않게 따로 뽑는다. 함께할 때도 씨앗이 같으므로 모두 같은 여섯 명이다
+	var draw := RandomNumberGenerator.new()
+	draw.seed = hash([new_seed, "helpers"])
+	var pool: Array = Relics.LINES.keys().filter(func(line: String) -> bool: return Relics.LINES[line].has("who"))
+	helpers.clear()
+	while helpers.size() < HELPERS and not pool.is_empty():
+		helpers.append(pool.pop_at(draw.randi_range(0, pool.size() - 1)))
 
 
 func fight_seed() -> int:

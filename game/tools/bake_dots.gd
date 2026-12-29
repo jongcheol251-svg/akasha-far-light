@@ -23,6 +23,8 @@ const LIST := [
 	["hero_bryn", "make_hero", ["bryn"], HERO, 1.0, 1.7, 2.1], ["hero_baekha", "make_hero", ["baekha"], HERO, 1.0, 1.4, 2.1],
 	["hero_rubelia", "make_hero", ["rubelia"], HERO, 1.0, 1.4, 2.1], ["hero_louis", "make_hero", ["louis"], HERO, 1.0, 1.9, 2.0],
 	["hero_robin", "make_hero", ["robin"], HERO, 1.0, 1.2, 2.0], ["hero_florain", "make_hero", ["florain"], HERO, 1.0, 1.35, 2.0],
+	["hero_cheshire", "studio/modeling/out/cheshire", [null], FINE, 1.0, 1.65, 1.9],
+	["hero_iskazena", "studio/modeling/out/iskazena", [true], FINE, 1.0, 1.65, 1.9], ["hero_iskazena_bare", "studio/modeling/out/iskazena", [false], FINE, 1.0, 1.65, 1.9],
 	["spirit_onyx", "make_beast", [Color(0.16, 0.36, 0.72), Color(0.45, 0.85, 1.0), "dog"], FOE, 1.0, 0.95, 1.1],
 	["spirit_pebbles", "make_beast", [Color(0.55, 0.4, 0.28), Color(0.95, 0.72, 0.4), "bear"], FOE, 1.0, 1.1, 1.3],
 	["spirit_volt", "make_beast", [Color(0.25, 0.7, 1.0), Color(0.75, 1.0, 1.0), "fox"], FOE, 0.8, 0.85, 1.1],

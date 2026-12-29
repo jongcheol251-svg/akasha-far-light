@@ -21,6 +21,8 @@ static func table(source: String) -> Dictionary:
 			return Shop.VENDING
 		"item":
 			return Shop.ITEMS
+		"own":
+			return Stories.OWN
 		"brew":
 			return Cafe.BREWS
 		"kit":

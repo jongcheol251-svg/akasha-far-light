@@ -325,7 +325,7 @@ static func finish_run(save: Save, state: RunState, won: bool) -> void:
 			totals.get_or_add("forms_won", {})[entry["id"]] = true
 		if not state.mods.find("keepsake", "void_egg").is_empty():
 			totals["egg"] = 1
-	elif save.data["settings"]["assist"]:
+	elif save.data["settings"]["assist"] and not state.record.get("returned", false):
 		save.data["assist_deaths"] += 1
 
 

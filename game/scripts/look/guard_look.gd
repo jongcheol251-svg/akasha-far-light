@@ -11,7 +11,7 @@ const FLASH := 0.24
 const CHIPS := {
 	"lisha": Color(1.0, 0.85, 0.5), "boden": Color(0.8, 0.8, 0.85), "sirius": Color(1.0, 0.8, 0.35), "bryn": Color(0.3, 0.24, 0.34),
 	"baekha": Color(0.6, 0.95, 1.0), "onyx": Color(0.45, 0.8, 1.0), "pebbles": Color(0.8, 0.58, 0.34), "louis": Color(0.5, 0.95, 1.0),
-	"robin": Color(0.6, 0.95, 0.95), "florain": Color(1.0, 0.95, 0.85),
+	"robin": Color(0.6, 0.95, 0.95), "florain": Color(1.0, 0.95, 0.85), "cheshire": Color(0.5, 0.72, 1.0), "iskazena": Color(1.0, 0.35, 0.45),
 }
 
 static var _made: Dictionary = {}
@@ -54,6 +54,8 @@ func shape(next: String, half: float, extra: int = 0) -> void:
 		"robin": _add("splash", half, {"spin": 5.0})
 		"florain":
 			_add("haze", half, {"spin": 1.5})
+		"cheshire": _add("cards", half, {"spin": 7.0})
+		"iskazena": _add("souls", half, {"spin": 2.2})
 	_apply()
 
 
@@ -297,3 +299,27 @@ func _haze(_half: float) -> void:
 		_dot(_way(a) * _rng.randf_range(0.75, 1.3) + Vector3(0, _rng.randf_range(0.08, 1.1), 0), _rng.randf_range(0.09, 0.17), Color(1.0, 0.97, 0.92) if i % 4 else Color(1.0, 0.8, 0.58), 0.3, 0.07, _rng.randf(), _rng.randf_range(1.2, 1.9))
 	for i in 24:
 		_dot(_way(TAU * i / 24.0) * 1.3 + Vector3(0, 0.05, 0), 0.08, Color(1.0, 0.62, 0.3), 0.2, 0.0, i * 0.7, 1.0)
+
+
+## 체셔: 몸 둘레를 빙글 도는 카드
+func _cards(_half: float) -> void:
+	const FACES := [Color(0.35, 0.5, 1.0), Color(1.0, 0.36, 0.45), Color(0.4, 0.95, 0.55), Color(1.0, 0.7, 0.3)]
+	for ring in 2:
+		for i in 13:
+			var a := TAU * (i + ring * 0.5) / 13.0
+			var side := _way(a + PI * 0.5)
+			var at := _way(a) * (1.05 + 0.14 * ring) + Vector3(0, 0.45 + 0.6 * ring + 0.1 * sin(a * 3.0), 0)
+			for x in range(-1, 2):
+				for y in range(-1, 3):
+					_dot(at + side * x * 0.075 + Vector3(0, y * 0.075, 0), 0.08, FACES[i % 4] if x == 0 and y in [0, 1] else Color(0.97, 0.97, 1.0), 0.15, 0.02, i * 0.5, 0.9)
+
+
+## 이스카제나: 몸을 감싸고 도는 붉은 영혼들
+func _souls(_half: float) -> void:
+	for arm in 5:
+		for k in 16:
+			var t := k / 16.0
+			var at := _way(TAU * arm / 5.0 + t * 1.5) * (1.0 + 0.18 * sin(t * PI)) + Vector3(0, 0.25 + 0.75 * t + 0.1 * arm * 0.5, 0)
+			_dot(at, 0.07 + 0.13 * t, Color(0.62, 0.08, 0.2).lerp(Color(1.0, 0.72, 0.78), t), 0.35, 0.03, k * 0.5, 0.7)
+	for i in 26:
+		_dot(_way(TAU * i / 26.0) * 1.2 + Vector3(0, 0.05, 0), 0.08, Color(1.0, 0.3, 0.42), 0.2, 0.0, i * 0.6, 0.9)

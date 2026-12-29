@@ -259,6 +259,44 @@ func _tick_parry(delta: float) -> void:
 		_parry_ring.scale = Vector3.ONE * lerpf(0.75, 2.5, parry_left / maxf(parry_full, 0.01))
 
 
+## 대쉬를 시작한 순간
+func _dashed() -> void:
+	pass
+
+
+## 이야기에서 그 사람만 받는 것(Stories.OWN의 "own")
+func own_gift(_amount: int) -> void:
+	pass
+
+
+## 적이 쓰러졌다. 누가 쓰러뜨렸든 살아 있는 모두에게 온다
+func foe_fell(_enemy: Enemy) -> void:
+	pass
+
+
+## 적이 이 모험가 대신 보는 자리. 숨지 않았으면 INF
+func veiled() -> Vector3:
+	return veil_at if veil_time > 0.0 else Vector3.INF
+
+
+## 숨은 시간과, 그동안 적이 노리는 자리
+var veil_time: float = 0.0
+var veil_at: Vector3 = Vector3.ZERO
+## 다음에 생기는 Q의 재사용 대기를 없앤다. 이 시간 안에 생기지 않으면 그만둔다
+var q_again: float = 0.0
+
+
+## 적의 눈에 띄지 않게 숨는다. 공격하면 드러난다
+func hide_for(seconds: float, at: Vector3 = position) -> void:
+	if veil_time <= 0.0 or at != position:
+		veil_at = at
+	veil_time = maxf(veil_time, seconds)
+
+
+## 적의 차례인 동안만 참이다. 숨은 사람은 적이 휘두르는 공격에 맞지 않는다
+var out_of_sight: bool = false
+
+
 ## 매 틱(멈칫하는 동안은 빼고)
 func _tick_own(_delta: float) -> void:
 	pass
@@ -272,6 +310,58 @@ func tick_things(delta: float) -> void:
 			shots.erase(shot)
 			shot.queue_free()
 	_tick_props(delta)
+
+
+## 바닥에 놓아 둔 먹을 것(플로레인의 요리, 보든이 후원받은 회복 구슬): {at, left, node, eat}. 누구든 밟으면 먹는다
+var treats: Array[Dictionary] = []
+const TREAT_REACH := 1.25
+
+
+## eat: 먹은 사람의 차례에서 부른다. 인자는 먹은 모험가
+func drop_treat(at: Vector3, tint: Color, seconds: float, eat: Callable, bowl: bool = true) -> void:
+	at = Shapes.clamp_room(Vector3(at.x, 0, at.z), 0.6)
+	var node := Node3D.new()
+	node.top_level = true
+	node.add_child(Shapes.sector(0.75, 360.0, Color(tint, 0.5), 0.6))
+	if bowl:
+		node.add_child(Shapes.cylinder(0.34, 0.2, Color(0.95, 0.9, 0.82), Vector3(0, 0.45, 0)))
+	var food := Shapes.sphere(0.24 if bowl else 0.3, tint, Vector3(0, 0.6, 0))
+	food.material_override = Shapes.material(tint, true)
+	node.add_child(food)
+	add_child(node)
+	node.global_position = at
+	treats.append({"at": at, "left": seconds, "node": node, "eat": eat})
+
+
+func _tick_treats(delta: float) -> void:
+	for treat: Dictionary in treats.duplicate():
+		treat["left"] -= delta
+		(treat["node"] as Node3D).visible = treat["left"] > 2.0 or int(treat["left"] * 8.0) % 2 == 0
+		var eater: Seat = null
+		for who in game.standing():
+			if Shapes.flat_distance(who.hero.position, treat["at"]) <= TREAT_REACH and (eater == null or who.hero.hp / who.hero.max_hp() < eater.hero.hp / eater.hero.max_hp()):
+				eater = who
+		if eater != null:
+			var was := game.seat
+			game.take(eater)
+			treat["eat"].call(eater.hero)
+			game.take(was)
+			game.sfx.play("catch")
+			game.feedback.bloom("petals", treat["at"], 1.2, Color(1.0, 0.92, 0.7))
+		if eater != null or treat["left"] <= 0.0:
+			treat["node"].queue_free()
+			treats.erase(treat)
+
+
+func _clear_treats() -> void:
+	for treat in treats:
+		treat["node"].queue_free()
+	treats.clear()
+
+
+## 전투를 마친 뒤. feat: perfect(완벽한 전투), close(아슬아슬한 전투), 없으면 빈 글
+func fight_over(_feat: String, _boss: bool) -> void:
+	pass
 
 
 func _tick_props(_delta: float) -> void:
@@ -600,6 +690,8 @@ func reset() -> void:
 	dead = false
 	invuln = 0.0
 	fall_safe = 0.0
+	veil_time = 0.0
+	q_again = 0.0
 	facing = Vector3.FORWARD
 	buffer = &""
 	buffer_time = 0.0
@@ -624,6 +716,7 @@ func reset() -> void:
 	for shot in shots:
 		shot.queue_free()
 	shots.clear()
+	_clear_treats()
 	_reset_own()
 	tick_flash(10.0)
 	_update_visual()
@@ -698,7 +791,11 @@ func _read_input(input: PlayerInput) -> void:
 			continue
 		buffer = action
 		buffer_time = Balance.BUFFER
-		break
+		return
+	# 멈추지 않는 쇼: 쓸 수 있을 때마다 저절로 나간다
+	if game.phase == Game.Phase.FIGHT and game.mods.has_flag("auto_q") and state in [State.FREE, State.ATTACK] and not away() and q_ready() and nearest_foe(position, 12.0) != null:
+		buffer = &"skill_q"
+		buffer_time = Balance.BUFFER
 
 
 func _tick_timers(delta: float) -> void:
@@ -709,6 +806,12 @@ func _tick_timers(delta: float) -> void:
 	guard_cooldown = maxf(guard_cooldown - delta, 0.0)
 	_tick_shield(delta)
 	q_cooldown = maxf(q_cooldown - delta, 0.0)
+	veil_time = maxf(veil_time - delta, 0.0)
+	if q_again > 0.0:
+		q_again -= delta
+		if q_cooldown > 0.0:
+			q_cooldown = 0.0
+			q_again = 0.0
 	if e_time <= 0.0:
 		e_cooldown = maxf(e_cooldown - delta, 0.0)
 	over_idle += delta
@@ -957,6 +1060,7 @@ func _start(action: StringName) -> void:
 			dash.start(position, facing if dir == Vector3.ZERO else dir, game.mods)
 			knock_time = 0.0
 			_enter(State.DASH)
+			_dashed()
 			game.event("dash_start", {"pos": position, "dir": dash.velocity.normalized()})
 		&"skill_e":
 			_gain_over(e_over())
@@ -1017,6 +1121,7 @@ func _swing(delta: float) -> void:
 	if previous < -Balance.EPS:
 		combo_next = attack_step % attacks().size() + 1
 		_strike_began(data)
+		veil_time = 0.0
 		game.event("swing", {"pos": position, "dir": facing, "step": attack_step})
 	_strike(data)
 
@@ -1244,6 +1349,8 @@ func _block(hit: Combat.Hit) -> Dictionary:
 
 
 func receive(hit: Combat.Hit) -> Dictionary:
+	if out_of_sight and not dead:
+		return {"result": "ignored", "dealt": 0.0}
 	if hit.tags.has("status") and not dead:
 		return _drain(hit)
 	if dash.invuln > Balance.EPS and not dead:
@@ -1306,6 +1413,8 @@ func _show_stance() -> void:
 func _update_visual() -> void:
 	_body.rotation.y = Shapes.yaw(facing)
 	_body.visible = invuln <= 0.0 or counter_safe > 0.0 or flash > 0.0 or int(invuln / Balance.BLINK) % 2 == 0
+	if veil_time > 0.0 and Engine.get_process_frames() % 3 == 0:
+		_body.visible = false
 	_block_arc.visible = is_blocking() and not counters()
 	_show_stance()
 	if _guard != null:

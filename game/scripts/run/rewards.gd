@@ -63,7 +63,7 @@ static func _fitting(state: RunState, bag: Array, taken: Array) -> Array[int]:
 				ok = not _free_lines(state, taken).is_empty()
 			"swift":
 				# 첫 유물은 반드시 계열 유물
-				ok = not relics.is_empty() and Offers.has_offer(state, "swift")
+				ok = not relics.is_empty() and Offers.has_offer(state, "swift") and Offers.helping(state, "swift")
 			"resonance":
 				ok = not Offers.levelable(state).is_empty()
 			"upgrade":

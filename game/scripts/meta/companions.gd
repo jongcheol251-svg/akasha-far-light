@@ -1,9 +1,9 @@
 class_name Companions
 extends RefCounted
-## 의뢰서를 넣어 모험단에 합류시키는 인물 여덟 명. WHO는 그 가운데 호감도 혜택이 있는 두 사람이다. 기획은 studio/design/companions.md
+## 의뢰서를 넣어 모험단에 합류시키는 인물 열 명. WHO는 그 가운데 호감도 혜택이 있는 두 사람이다. 기획은 studio/design/companions.md
 ## 의뢰서를 넣을 조건은 인물마다 다르다(REQUESTS). 호감도는 상점과 계약의 혜택만 정한다
 ## 점수 = 선물한 수(bonds) + 한 일(deeds) + 그 사람의 유물을 고른 수(helped) / 3. STEPS만큼 모으면 호감도가 오른다.
-## 호감도는 아홉 명 모두에게 있다. 1과 3에서 그 사람의 유물이 더 나오고(Relics.LOCKS), 2부터 언제나 듣는 지원이 붙어 10까지 커진다(AIDS)
+## 호감도는 열한 명 모두에게 있다. 1과 3에서 그 사람의 유물이 더 나오고(Relics.LOCKS), 2부터 언제나 듣는 지원이 붙어 10까지 커진다(AIDS)
 
 const WHO: Array[String] = ["sirius", "bryn"]
 const MAX_LEVEL := 10
@@ -21,7 +21,9 @@ const REQUESTS := {
 	"rubelia": {"need": 6, "what": "이야기 구역에서 지난번과 다르게 고른 선택"},
 	"louis": {"need": 10, "what": "장비에 붙인 개조 부품"},
 	"robin": {"need": 40, "what": "함정이나 지형으로 쓰러뜨린 적"},
-	"florain": {"need": 10, "what": "탐사 중에 산 음식"},
+	"florain": {"need": 1, "what": "탐사선에 지은 모험가 카페"},
+	"cheshire": {"need": 25, "what": "문이나 유물을 다시 뽑은 횟수"},
+	"iskazena": {"need": 30, "what": "쓰러뜨린 정예 적"},
 }
 const PERKS := {
 	"sirius": ["상점에서 외상을 쓸 수 있습니다. 가격의 130%를 갚습니다.", "외상으로 갚는 돈이 가격의 120%로 줄어듭니다.", "상점에 상품이 하나 더 나옵니다.", "외상으로 갚는 돈이 가격의 110%로 줄어듭니다.",
@@ -43,6 +45,8 @@ const AIDS := {
 	"bryn": {"name": "뿌리 깊은 덩굴", "text": "최대 체력이 %s 늘어납니다.", "stat": "max_hp", "key": "flat", "base": 4.0, "more": 2.0},
 	"robin": {"name": "바람의 길", "text": "이동 속도가 %s 빨라집니다.", "stat": "move_speed", "key": "add", "base": 0.02, "more": 0.01, "unit": "percent"},
 	"florain": {"name": "든든한 한 끼", "text": "전투를 마칠 때마다 체력을 %s 회복합니다.", "stat": "room_heal", "key": "flat", "base": 0.5, "more": 0.25},
+	"cheshire": {"name": "한 장 더", "text": "Q 기술의 재사용 대기시간이 %s 짧아집니다.", "stat": "throw_cooldown", "key": "add", "sign": -1.0, "base": 0.03, "more": 0.01, "unit": "percent"},
+	"iskazena": {"name": "꺼지지 않는 램프", "text": "기본 공격이 %s 더 멀리 닿습니다.", "stat": "attack_range", "key": "add", "base": 0.03, "more": 0.01, "unit": "percent"},
 }
 const DEEDS := {"sirius": "외상을 제때 갚으면 호감도가 오릅니다.", "bryn": "계약을 맺은 채 지역 보스를 쓰러뜨리면 호감도가 오릅니다."}
 const LOAN_RATES := [1.3, 1.2, 1.2, 1.1, 1.1]
@@ -142,12 +146,14 @@ static func count(save: Save, who: String, amount: int) -> void:
 
 
 static func counted(save: Save, who: String) -> int:
+	if who == "florain":
+		return 1 if Works.owned(save, "cafe") else 0
 	return int(save.data["requests"].get(who, 0))
 
 
-## 탐사선에 와 있는가. 로빈과 플로레인은 조건에 드는 일을 한 번이라도 하면 찾아온다
+## 탐사선에 와 있는가. 로빈, 체셔, 이스카제나는 조건에 드는 일을 한 번이라도 하면, 플로레인은 카페를 지으면 찾아온다
 static func met(save: Save, who: String) -> bool:
-	return save.data["seen"].has(who) or joined(save, who) or (who in ["robin", "florain"] and counted(save, who) > 0)
+	return save.data["seen"].has(who) or joined(save, who) or (who in ["robin", "florain", "cheshire", "iskazena"] and counted(save, who) > 0)
 
 
 static func can_request(save: Save, who: String) -> bool:

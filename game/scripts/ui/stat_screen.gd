@@ -22,7 +22,7 @@ const NAMES := {
 	"rift_time": ["주먹 세례가 이어지는 시간", "n", 1], "rift_pull": ["주먹 세례가 끌어당기는 힘", "n", 1], "rift_radius": ["주먹 세례의 넓이", "x", 1], "rift_seek": ["주먹 세례가 적을 쫓음", "f", 1], "rift_ramp": ["주먹 세례의 피해가 커지는 정도", "p", 1], "rift_chill": ["주먹 세례에 정령이 꼬임", "f", 1],
 	"trap_damage": ["적이 지형에 다치는 피해", "x", 1], "fire_gap": ["쏘는 간격", "x", -1], "ember_damage": ["불씨의 피해", "x", 1], "thorn_damage": ["가시의 피해", "x", 1], "thorn_max": ["가시가 박히는 한도", "n", 1], "thorn_reflect": ["돌려주는 피해", "x", 1],
 	"rare_chance": ["정예품이 나올 확률", "p", 1], "epic_chance": ["걸작이 나올 확률", "p", 1], "legend_chance": ["전설이 나올 확률", "p", 1], "gold_chance": ["금빛 문이 나올 확률", "p", 1], "choice_less": ["유물 후보가 줄어든 수", "n", -1],
-	"credit_gain": ["크레딧 획득", "x", 1], "shard_gain": ["기록 조각 획득", "x", 1], "part_gain": ["부품 획득", "x", 1], "price": ["상점의 값", "x", -1], "region_interest": ["지역을 넘을 때 크레딧 이자", "p", 1], "vending_time": ["판매기 물건이 더 가는 전투 수", "n", 1], "pick_reach": ["줍는 거리", "x", 1],
+	"credit_gain": ["크레딧 획득", "x", 1], "shard_gain": ["기록 조각 획득", "x", 1], "part_gain": ["부품 획득", "x", 1], "price": ["상점의 값", "x", -1], "region_interest": ["지역을 넘을 때 크레딧 이자", "p", 1], "vending_time": ["판매기 물건이 더 가는 전투 수", "n", 1],
 	"start_credits": ["출발할 때의 크레딧", "n", 1], "start_dice": ["출발할 때의 재설정 칩", "n", 1], "start_pick_dice": ["출발할 때의 다시 뽑기", "n", 1], "start_revives": ["출발할 때의 생명 유지 장치", "n", 1],
 	"enemy_hp": ["적의 체력", "x", -1], "enemy_damage": ["적의 피해", "x", -1], "enemy_speed": ["적의 걸음", "x", -1], "enemy_pace": ["적의 행동 속도", "x", -1], "enemy_count": ["적의 수", "x", -1], "boss_hp": ["보스의 체력", "x", -1], "time_limit": ["제한 시간(초)", "n", 0],
 	# 모험가마다의 것
@@ -31,10 +31,14 @@ const NAMES := {
 	"spirit_damage": ["정령의 피해", "x", 1], "bond_gain": ["교감이 차는 빠르기", "x", 1], "bond_keep": ["{E} 뒤에 남는 교감", "p", 1], "onyx_heal": ["오닉스의 회복", "x", 1], "pebbles_guard": ["페블스의 보호막", "x", 1],
 	"debt_rate": ["외상이 쌓이는 비율", "p", 1], "debt_cap": ["외상의 한도", "x", 1], "interest": ["외상의 이자", "p", 1], "collect_keep": ["{E} 뒤에 남는 외상", "p", 1], "claim_rate": ["즉시 청구의 피해", "x", 1],
 	"fruit_cost": ["열매의 대가", "x", -1], "brand_power": ["낙인의 힘", "x", 1], "brand_max": ["새길 수 있는 낙인", "n", 1], "interest_back": ["덩굴의 이자", "p", 1],
-	"magazine": ["탄창", "n", 1], "link_share": ["실로 나누는 피해", "x", 1], "link_max": ["실로 엮는 수", "n", 1], "link_time": ["실이 이어지는 시간", "n", 1], "e_doubt": ["의혹마다 더하는 피해", "x", 1],
+	"magazine": ["탄창", "n", 1], "link_share": ["포착된 적이 나누는 피해", "x", 1], "link_max": ["포착하는 수", "n", 1], "link_time": ["포착이 이어지는 시간", "n", 1], "e_doubt": ["의혹마다 더하는 피해", "x", 1],
 	"charge_gain": ["전하가 모이는 빠르기", "x", 1], "charge_power": ["전하가 더하는 피해", "x", 1], "charge_keep": ["{E} 뒤에 남는 전하", "p", 1], "gear_power": ["톱니 맞물림의 피해", "x", 1], "gadget_max": ["놓을 수 있는 장치", "n", 1], "gadget_damage": ["장치의 피해", "x", 1], "gadget_beat": ["장치가 쏘는 간격", "x", -1], "arc_damage": ["볼트와 이어진 번개의 피해", "x", 1],
 	"favor_gain": ["정령의 호의가 오르는 빠르기", "x", 1], "favor_loss": ["정령의 호의가 내려가는 정도", "x", -1], "favor_power": ["정령의 호의가 더하는 피해", "x", 1], "favor_keep": ["{E} 뒤에 남는 호의", "p", 1], "wind_shots": ["바람 화살의 수", "n", 1], "wind_power": ["바람 화살의 피해", "x", 1], "flame_damage": ["불화살이 번지는 피해", "x", 1], "flame_radius": ["불화살이 번지는 넓이", "x", 1], "undine_radius": ["운디네의 물결의 넓이", "x", 1], "arrow_pierce": ["화살이 더 꿰뚫는 수", "n", 1],
-	"cook_power": ["요리의 힘", "x", 1], "special_power": ["특선 요리의 힘", "x", 1], "sweet_heal": ["단맛의 회복", "x", 1], "heat_gain": ["불이 오르는 빠르기", "x", 1], "heat_keep": ["{E} 뒤에 남는 불", "p", 1], "herb_time": ["향초가 남는 시간", "x", 1], "bag_size": ["향초 가방", "n", 1],
+	"deck": ["덱의 카드", "n", 1], "last_cards": ["승부수를 걸 수 있는 카드", "n", 1], "all_in_power": ["승부수의 힘", "x", 1], "suit_power": ["하트와 다이아몬드의 힘", "x", 1], "heart_radius": ["하트가 터지는 넓이", "x", 1], "bounces": ["다이아몬드가 튕기는 횟수", "n", 1],
+	"twin_speed": ["분신이 던지는 빠르기", "x", 1], "twin_power": ["분신의 피해", "x", 1], "twin_radius": ["분신이 터지는 넓이", "x", 1], "ambush": ["숨어 있다가 던지는 첫 카드", "x", 1], "mimic_power": ["흉내 낸 기술의 피해", "x", 1],
+	"soul_start": ["출발할 때의 영혼", "n", 1], "soul_max": ["지닐 수 있는 영혼", "n", 1], "imbue_swings": ["영혼을 실은 공격의 수", "n", 1], "imbue_power": ["영혼을 실은 공격의 힘", "x", 1], "whirl_radius": ["달려들어 베는 넓이", "x", 1], "rage_time": ["도끼를 맞힌 뒤의 강화 시간", "x", 1],
+	"axe_back": ["떨어진 도끼가 돌아오는 시간", "n", -1], "pick_reach": ["도끼를 줍는 거리", "n", 1], "edge_hp": ["영혼이 대신 타는 체력", "p", 1], "soul_burn": ["영혼 하나가 타는 시간", "x", 1], "frenzy_burn": ["{E}의 체력 소모", "x", -1], "frenzy_power": ["{E}로 강해지는 힘", "x", 1],
+	"cook_power": ["요리의 힘", "x", 1], "special_power": ["특선 요리의 힘", "x", 1], "sweet_heal": ["단맛의 회복", "x", 1], "heat_gain": ["불이 오르는 빠르기", "x", 1], "heat_keep": ["{E} 뒤에 남는 불", "p", 1], "dish_time": ["음식과 장판이 남는 시간", "x", 1], "dish_size": ["요리 장판의 넓이", "x", 1],
 }
 ## 얻은 것이 없어도 언제나 보여 주는 것
 const ALWAYS := {

@@ -16,6 +16,8 @@ signal skipped(index: int)
 const DELTA := 1.0 / 60.0
 ## 장면이 끝나기를 기다려 주는 시간, 꼭 골라야 하는 것을 기다려 주는 시간, 한 사람이 갈 곳을 고른 뒤 기다려 주는 시간
 const SCENE_TIME := 20.0
+## 누군가 제 모험가의 이야기를 보고 있을 때 기다리는 시간
+const TALE_TIME := 150.0
 const PICK_TIME := 90.0
 const DOOR_TIME := 45.0
 
@@ -39,6 +41,8 @@ var asks: Dictionary = {}
 ## 자리 번호 → 고른 문
 var votes: Dictionary = {}
 var door_left: float = 0.0
+## 탐사선으로 귀환하는 데 동의한 자리 번호. 구역을 옮기면 비운다
+var homes: Dictionary = {}
 ## 모두의 뜻이 모여 떠나는 중
 var leaving: bool = false
 ## 아직 장면을 보는 사람의 자리 번호
@@ -105,6 +109,7 @@ func advance(frame: Dictionary) -> void:
 		game._tick(DELTA)
 	_tick_asks()
 	_tick_doors()
+	_tick_homes()
 	for who in game.seats:
 		who.input.end_tick()
 	if not next_room.is_empty() and not over:
@@ -140,10 +145,19 @@ func _obey(what: Array) -> void:
 		"ready":
 			waiting.erase(who.index)
 			skipped.emit(who.index)
+		"tale":
+			if waiting.has(who.index):
+				waiting[who.index] = "tale"
+				_scene_left = maxf(_scene_left, TALE_TIME)
 		"skip":
 			skipped.emit(who.index)
 		"goal":
 			run.set_goal(what[2])
+		"home":
+			if what[2]:
+				homes[who.index] = true
+			else:
+				homes.erase(who.index)
 		"keepsake":
 			run.as_seat(who, func() -> void:
 				if run.state.room["kind"] == "rest" and not Loadout.left_behind(run.state, what[2]) and MetaRules.equip_keepsake(run.save, what[2]):
@@ -273,12 +287,27 @@ func _tick_doors() -> void:
 	game.take(game.me)
 
 
+## 남은 일행이 모두 동의했으면 돌아간다. 고르던 것과 보던 장면은 접는다
+func _tick_homes() -> void:
+	if homes.is_empty() or over or not next_room.is_empty() or not run.can_go_home():
+		return
+	if not run.people().all(func(who: Seat) -> bool: return homes.has(who.index)):
+		return
+	homes.clear()
+	asks.clear()
+	votes.clear()
+	waiting.clear()
+	moving.emit()
+	run.go_home()
+
+
 # --- 구역을 옮길 때 ---
 
 ## 새 구역의 처음(RunDirector.enter). 앞 구역에서 열려 있던 것은 모두 닫힌다
 func entering() -> void:
 	asks.clear()
 	votes.clear()
+	homes.clear()
 	waiting.clear()
 	snapshot = {"tick": count, "asked": _asked, "shown": run.shown_region(), "state": run.state.to_dict(), "numbers": game.seats.map(func(who: Seat) -> int: return who.index),
 		"slack": game.seats.map(func(who: Seat) -> float: return who.slack)}

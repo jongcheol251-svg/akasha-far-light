@@ -55,7 +55,7 @@ func _go() -> void:
 			item = "full"
 		only.append(item)
 	for test: Callable in [_t_mods, _t_conditions, _t_player, _t_armor, _t_status, _t_effects, _t_attacks, _t_boss, _t_arena, _t_builder, _t_bag,
-			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_app, _t_full]:
+			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_app, _t_home, _t_fans, _t_full]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1018,7 +1018,7 @@ func _t_companions() -> void:
 		var cups := 0
 		for n in 60:
 			cups += Pacts.roll(dice, 3, false, hero).filter(func(id: String) -> bool: return id.ends_with("shallow_cup")).size()
-		_check((cups > 0) == (hero in ["lisha", "boden", "bryn", "rubelia"]), "얕은 잔은 보호막을 쓰는 사람에게만: %s %d" % [hero, cups])
+		_check((cups > 0) == (hero in ["lisha", "boden", "bryn", "rubelia", "iskazena"]), "얕은 잔은 보호막을 쓰는 사람에게만: %s %d" % [hero, cups])
 
 	# 얻는 것과 대가의 효과
 	for id: String in Pacts.GAINS.keys() + Pacts.COSTS.keys():
@@ -1410,7 +1410,7 @@ func _t_app() -> void:
 	_key(KEY_ENTER)
 	await process_frame
 	_check(app.game != null and app.game.host is Harbor, "Enter로 새로 시작 → 본부의 항구")
-	_check(app.game.props.size() == Harbor.STATIONS.size() + 8, "합류하지 않은 여덟 명은 모두 항구에")
+	_check(app.game.props.size() == Harbor.STATIONS.size() + Heroes.ALL.size() - 1, "합류하지 않은 사람은 모두 항구에")
 	# 선착장에서 F: 탐사선으로. 먼저 첫 이야기를 닫는다
 	app.screens.close()
 	await process_frame
@@ -1437,6 +1437,10 @@ func _t_app() -> void:
 	_check(app.screens.current == null and not ship.frozen and not ship.paused, "Esc는 화면만 닫음")
 	ship.lisha.position = ship.props[0].position + Vector3(0, 0, 1.6)
 	_press(&"interact")
+	await physics_frame
+	await physics_frame
+	_check(app.screens.current is DepartScreen, "출발 장치: 함께 떠날 모험가를 고르는 화면")
+	(app.screens.current as DepartScreen)._start_button.pressed.emit()
 	await physics_frame
 	await physics_frame
 	_check(app.run != null and app.run.state.number == 1, "출발 장치 → 1번 구역")
@@ -1547,6 +1551,57 @@ func _t_app() -> void:
 	await process_frame
 
 
+## 탐사 도중에 탐사선으로 귀환하기: 일시정지 창에서 묻고, 얻은 것을 가지고 패배로 적지 않은 채 돌아간다
+func _t_home() -> void:
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "home.json"
+	root.add_child(app)
+	await process_frame
+	app.go_ship()
+	await process_frame
+	var names := func() -> Array: return app.game.hud.pause_panel.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	_check(not names.call().has("탐사선으로 귀환"), "탐사선 안에서는 귀환 단추가 없음")
+	app.save.data["settings"]["assist"] = true
+	app.start_run(77)
+	app.screens.close()
+	await process_frame
+	_check(names.call().has("탐사선으로 귀환"), "탐사 중에는 귀환 단추가 있음")
+	app.save.gain("beans", 5)
+	var beans: int = app.save.data["money"]["beans"]
+	app.game.set_paused(true)
+	app.game.on_menu.call("home")
+	await process_frame
+	_check(app.screens.current is ChoiceScreen and app.screens.current.buttons.size() == 2 and app.screens.current.buttons[1].has_focus(), "먼저 묻고, '계속 탐사하기'가 골라져 있음")
+	app.screens.current.buttons[1].pressed.emit()
+	await process_frame
+	_check(app.game.paused and not app.run.returning, "그만두면 일시정지 창으로")
+	app.game.on_menu.call("home")
+	await _frames_shown(30)
+	app.screens.current.buttons[0].pressed.emit()
+	await process_frame
+	_check(app.run.returning and not app.game.paused and not app.run.can_go_home(), "귀환을 시작함")
+	for i in 130:
+		await physics_frame
+	var stats: Dictionary = app.save.data["stats"]
+	_check(app.screens.current is ResultScreen and app.run.over, "결과 화면")
+	_check(stats["returns"] == 1 and stats["deaths"] == 0 and stats["runs"] == 1 and stats["last"]["returned"], "패배가 아니라 귀환으로 적음")
+	_check(app.save.data["assist_deaths"] == 0, "쓰러진 사람을 돕는 설정도 오르지 않음")
+	_check(app.save.data["money"]["beans"] == beans and not app.save.has_run(), "얻은 원두는 남고 이어할 판은 없음")
+	app.save.data["stats"]["runs"] = 2
+	_check(Texts.situation(stats) == "home", "돌아온 사람에게 하는 말")
+	for who: String in Texts.NAMES:
+		for when: String in ["home", "lost_4"]:
+			_check(Texts.pick(who, when) != "", "%s의 %s 대사" % [who, when])
+	for who: String in Texts.SELF:
+		_check(Texts.SELF[who].has("home"), "%s 자신의 귀환 대사" % who)
+	app.screens.current.close()
+	await process_frame
+	_check(app.game.host is Ship, "결과 → 탐사선")
+	app.game.sfx.stop_all()
+	app.queue_free()
+	await process_frame
+
+
 func _t_full() -> void:
 	for seed_value in range(full_range[0], full_range[1] + 1):
 		await _start(seed_value, null, _save("full%d" % full_range[0]))
@@ -1559,3 +1614,50 @@ func _t_full() -> void:
 			most = maxi(most, item["nodes"])
 		_check(most < 1200 and log[-1]["nodes"] < log[2]["nodes"] + 400, "시드 %d: 노드가 쌓이지 않음 (최대 %d, 처음 %d, 끝 %d)" % [seed_value, most, log[2]["nodes"], log[-1]["nodes"]])
 		print("  시드 %d: 구역 %d, 노드 최대 %d" % [seed_value, log.size(), most])
+
+
+## 보든의 시청자와 후원. 진짜 탐사 판에서만 생긴다
+func _t_fans() -> void:
+	var save := _save("fans")
+	var state := Loadout.new_run(save, 5, "boden")
+	await _start(5, state, save)
+	var boden := game.hero as Boden
+	_check(boden != null, "보든으로 시작")
+	if boden == null:
+		return
+	# 시청자와 후원
+	var record: Dictionary = run.state.record
+	var credits: int = run.state.credits
+	_check(boden.viewers() == 37 and boden.fame() == 0.0, "처음 시청자는 37명")
+	boden.fight_over("", false)
+	_check(boden.viewers() == 37, "평범한 전투로는 늘지 않음")
+	boden.fight_over("perfect", false)
+	boden.fight_over("close", true)
+	_check(record["viewers"] == 37 + 60 + 90 and boden.fame() > 0.3, "완벽한 전투와 아슬아슬한 보스전으로 시청자가 늚")
+	game.phase = Game.Phase.FIGHT
+	if game.enemies.is_empty():
+		_dummy("robot", Vector3(0, 0, -6))
+	boden.heat = 30.0
+	for i in 60 * 12:
+		boden.idle = 0.0
+		boden._tick_tips(1.0 / 60.0)
+	_check(run.state.credits == credits, "썰렁하면 후원 없음")
+	boden.heat = 50.0
+	for i in 60 * 10:
+		boden._tick_tips(1.0 / 60.0)
+	var gift: int = run.state.credits - credits
+	_check(gift >= 3 and gift <= 6 and boden.treats.is_empty(), "술렁이면 크레딧 후원: %d" % gift)
+	var got := {}
+	for i in 30:
+		boden._clear_treats()
+		boden.set_boon("boden_tip", [])
+		var call_now: float = run.state.call
+		boden.heat = 90.0
+		boden._donate()
+		got["orb" if not boden.treats.is_empty() else ("power" if not game.mods.find("temp", "boden_tip").is_empty() else ("call" if run.state.call > call_now else "none"))] = true
+	_check(got.has("orb") and got.has("power") and not got.has("none"), "실시간 1위면 선물이 더 붙음: %s" % str(got.keys()))
+	boden.idle = 5.0
+	credits = run.state.credits
+	boden._tip = 0.99
+	boden._tick_tips(1.0)
+	_check(run.state.credits == credits, "가만히 있으면 후원 없음")

@@ -14,18 +14,20 @@ const CHANCES := {"base": [0.10, 0.05], "swift": [0.06, 0.03]}
 ## 전설과 이중이 선택지에 끼는 확률
 const LEGEND := {"base": 0.12, "swift": 0.01}
 const EXCHANGE := 0.1
-## 한 판에 만나는 계열의 최대 수
-const MAX_LINES := 4
 
 
 ## 지금 보상으로 나올 수 있는 계열(신속과 먼 빛 제외)
 static func lines(state: RunState) -> Array[String]:
 	var out: Array[String] = []
-	var met := met_lines(state)
 	for line: String in Relics.LINES:
-		if not Relics.LINES[line].get("special", false) and has_offer(state, line) and (met.size() < MAX_LINES or met.has(line)):
+		if not Relics.LINES[line].get("special", false) and has_offer(state, line) and helping(state, line):
 			out.append(line)
 	return out
+
+
+## 이번 탐사를 돕는 사람의 유물인가. 소지품이 부르는 사람의 유물은 여섯 명에 없어도 나온다
+static func helping(state: RunState, line: String) -> bool:
+	return state.helpers.is_empty() or line in state.helpers or line == MetaRules.gift_line(state)
 
 
 static func has_offer(state: RunState, line: String) -> bool:
@@ -252,7 +254,7 @@ static func links_of(state: RunState, offer: Dictionary) -> Array:
 		ids.append(offer["id"])
 	for line: String in Links.AWAKEN:
 		var count := Links.count_of(ids, line)
-		if Links.count_of([offer["id"]], line) > 0 and count >= Links.need_of(line) - 2 and count < Links.need_of(line):
+		if Links.count_of([offer["id"]], line) > 0 and count >= Links.need_of(line) - 2 and count < Links.need_of(line) and Links.awake(ids).size() < Links.MOST_AWAKE:
 			out.append(["%s의 각성까지 유물 %d / %d" % [Relics.short(line), count, Links.need_of(line)], Relics.LINES[line]["color"]])
 	return out
 
@@ -268,7 +270,7 @@ const MARK_STATS := {
 }
 const MARK_WORKS := {
 	"heart": ["heal", "rally"], "guard": ["cancel", "slow_shots"], "coin": ["reward", "extra_level", "crop"], "call": ["gauge"],
-	"foe": ["status", "spread", "shove", "echo"], "burst": ["area", "arrows", "field", "chain", "shatter", "collect"],
+	"foe": ["status", "spread", "shove", "echo"], "burst": ["area", "arrows", "field", "chain", "shatter", "collect", "spree"], "speed": ["refund", "veil"],
 }
 
 

@@ -135,6 +135,31 @@ def pot(color, dark):
     return path("M-32 0 H32 L27 28 C26 33 22 35 18 35 H-18 C-22 35 -26 33 -27 28 Z", color) + line("M-38 0 H38", color, 8) + line("M-20 12 L-17 25", dark, 4)
 
 
+def card(color, mark, deg=0):
+    """카드 한 장. mark는 가운데 문양"""
+    return f'<g transform="rotate({deg})"><rect x="-20" y="-28" width="40" height="56" rx="6" fill="#ffffff" stroke="#1a2140" stroke-width="4"/>{SUITS[mark].replace("COLOR", color)}</g>'
+
+
+SUITS = {
+    "spade": '<path d="M0 -15 C12 -4 17 2 11 8 C7 12 2 10 0 6 C-2 10 -7 12 -11 8 C-17 2 -12 -4 0 -15 Z M-5 15 L0 5 L5 15 Z" fill="COLOR"/>',
+    "heart": '<path d="M0 14 C-18 1 -15 -13 -6 -13 C-2 -13 0 -9 0 -7 C0 -9 2 -13 6 -13 C15 -13 18 1 0 14 Z" fill="COLOR"/>',
+    "diamond": '<path d="M0 -16 L11 0 L0 16 L-11 0 Z" fill="COLOR"/>',
+    "clover": '<path d="M-5 15 L0 3 L5 15 Z" fill="COLOR"/><circle cx="0" cy="-8" r="7" fill="COLOR"/><circle cx="-8" cy="3" r="7" fill="COLOR"/><circle cx="8" cy="3" r="7" fill="COLOR"/>',
+}
+
+
+def hatchet(blade, edge, haft="#7a4a34"):
+    """날이 위쪽에 달린 한손 도끼. 가운데가 0, 0"""
+    return (f'<path d="M-4 -44 H5 L7 46 H-6 Z" fill="{haft}"/><path d="M4 -40 C24 -46 38 -34 42 -14 C32 -18 18 -16 6 -8 Z" fill="{blade}"/>'
+            f'<path d="M32 -37 C38 -32 42 -24 42 -14 C38 -16 35 -17 32 -17 C34 -24 34 -31 32 -37 Z" fill="{edge}"/>')
+
+
+def wisp(color, core=W):
+    """꼬리를 끄는 영혼. 가운데가 0, 0"""
+    return (f'<path d="M0 -26 C18 -26 24 -8 18 6 C14 18 4 16 6 34 C-4 28 -8 20 -14 12 C-26 -4 -18 -26 0 -26 Z" fill="{color}"/>'
+            f'<circle cx="-5" cy="-8" r="4.5" fill="{core}"/><circle cx="8" cy="-8" r="4.5" fill="{core}"/>')
+
+
 def make(glyph):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
 <g id="glyph">{"".join(glyph)}</g>
@@ -226,6 +251,18 @@ ICONS = {
     "line_part": ("common", [at(gear(50, 8, W, "#0e2433"), 64, 64), circle(64, 64, 9, "#ffd27a")]),
     "line_far": ("common", [path("M64 6 L76 52 L122 64 L76 76 L64 122 L52 76 L6 64 L52 52 Z")]),
     "florain_e": ("florain", [at(pot(W, "#cf8a2a"), 64, 76, 1.15), line("M44 58 C36 46 52 38 44 24 M64 56 C56 44 72 34 64 18 M84 58 C76 46 92 38 84 24", c("florain"), 6)]),
+    # 체셔
+    "cheshire_attack": ("cheshire", [at(card("#1f2a5a", "spade"), 34, 74, 1.0, -26), at(card("#2f9a5a", "clover"), 94, 74, 1.0, 26), at(card("#e0304a", "heart"), 64, 58, 1.2)]),
+    "cheshire_guard": ("cheshire", [arc_arrow("#9fc0ff", 50, -200, 300, 8), at(card("#ff9a2a", "diamond"), 64, 66, 1.3, 8)]),
+    "cheshire_q": ("cheshire", [path("M26 104 C18 72 22 48 28 22 L48 40 C58 36 72 36 82 40 L102 22 C108 48 112 72 104 104 C84 116 46 116 26 104 Z", "#20264a", "#9fc0ff", 5), path("M40 66 L58 74 L42 82 Z M90 66 L72 74 L88 82 Z", "#ffe45e"), line("M46 94 C56 104 74 104 84 94", W, 5)]),
+    "cheshire_e": ("cheshire", [at(card("#7f8fd0", "spade"), 44, 58, 1.15, -12), at(card("#1f2a5a", "spade"), 82, 70, 1.15, 12), line("M24 106 H52 M44 98 L54 106 L44 114", "#ffe45e", 6)]),
+    # 이스카제나
+    "iskazena_attack": ("iskazena", [at(hatchet("#e8ecf6", "#ff4a68"), 56, 66, 1.12, 28), path("M96 20 C118 44 118 82 92 108 C104 82 106 48 96 20 Z", "#ffb0c0")]),
+    "iskazena_guard": ("iskazena", [circle(64, 66, 20, "#ffe0e8"), at(wisp("#ff6a86"), 30, 56, 0.95, -30), at(wisp("#ff6a86"), 98, 56, 0.95, 30), at(wisp("#ffb0c0"), 64, 104, 0.8, 180), at(wisp("#ffb0c0"), 64, 26, 0.8)]),
+    "iskazena_q": ("iskazena", [arc_arrow("#ffb0c0", 48, -160, 220, 8), at(hatchet("#e8ecf6", "#ff4a68"), 62, 66, 0.95, 62)]),
+    "iskazena_e": ("iskazena", [path("M64 114 C18 80 10 58 13 40 C16 18 48 12 64 36 C80 12 112 18 115 40 C118 58 110 80 64 114 Z", "#ff3a5e"), line("M64 38 L54 58 L74 70 L58 90", "#4a0a1c", 7), at(flame("#ffb0c0", W), 64, 24, 0.62)]),
+    "line_cards": ("common", [at(card("#1f2a5a", "spade"), 40, 64, 1.25, -16), at(card("#e0304a", "heart"), 84, 64, 1.25, 16)]),
+    "line_soul": ("common", [at(wisp("#ff7a96"), 64, 60, 1.75)]),
 }
 
 

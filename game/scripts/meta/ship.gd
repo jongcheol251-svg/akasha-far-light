@@ -8,7 +8,7 @@ const STATIONS := [
 	{"id": "recorder", "name": "항해 기록기", "at": Vector3(-5.6, 0, -10.2), "color": Color(0.5, 0.6, 1.0), "spot": "함교"},
 	{"id": "contracts", "name": "위험 항로 계약", "at": Vector3(5.8, 0, -10.6), "color": Color(0.9, 0.3, 0.35), "spot": "함교"},
 	{"id": "bonuses", "name": "탐사단 현황판", "at": Vector3(3.7, 0, -13.5), "color": Color(0.45, 0.85, 1.0), "spot": "함교"},
-	{"id": "cafe", "name": "탐사선 카페", "at": Vector3(11.1, 0, 3.3), "color": Color(0.95, 0.7, 0.45), "spot": "휴게실"},
+	{"id": "cafe", "name": "모험가 카페", "at": Vector3(11.1, 0, 3.3), "color": Color(0.95, 0.7, 0.45), "spot": "휴게실"},
 	{"id": "forms", "name": "장비 형태", "at": Vector3(-9.6, 0, -3.2), "color": Color(0.9, 0.5, 0.4), "spot": "장비실"},
 	{"id": "keepsakes", "name": "소지품 보관함", "at": Vector3(7.2, 0, -3.3), "color": Color(0.7, 0.6, 0.9), "spot": "휴게실"},
 	{"id": "album", "name": "탐사 기록", "at": Vector3(13.0, 0, -3.3), "color": Color(0.55, 0.75, 0.95), "spot": "휴게실"},
@@ -51,7 +51,7 @@ func shape() -> Dictionary:
 		"holes": holes_of(BLOCKS), "doors": [Vector2(0, -7)], "center": Vector2(0, 0), "start": Vector2(0, 2)}
 
 
-## 공사 하나가 놓이는 자리. Works.ALL의 순서대로 스물한 곳
+## 공사 하나가 놓이는 자리. Works.ALL의 순서대로 스물한 곳. 카페는 휴게실에 서므로 빠진다
 static func work_spot(index: int) -> Vector3:
 	if index < 8:
 		return Vector3([-8.2, -6.8, -5.4, -4.0, 4.0, 5.4, 6.8, 8.2][index], 0, 7.1)

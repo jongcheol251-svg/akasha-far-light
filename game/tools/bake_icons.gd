@@ -12,7 +12,7 @@ const GOLD := [Color(1.0, 0.91, 0.66), Color(0.87, 0.7, 0.4), Color(0.52, 0.36, 
 ## 모험가의 바탕색(위, 아래). make-icons.py의 COLORS와 같다
 const DISCS := {
 	"lisha": ["#b8324a", "#3a1030"], "boden": ["#d9803a", "#40200f"], "sirius": ["#8d97b8", "#22263c"], "bryn": ["#7b3fa8", "#200d33"], "baekha": ["#2f62a8", "#0d1836"],
-	"rubelia": ["#a83a56", "#33101c"], "louis": ["#2f8a9c", "#0e2433"], "robin": ["#5b8f3c", "#14290f"], "florain": ["#cf8a2a", "#3a2008"], "common": ["#4d5a78", "#171b2a"],
+	"rubelia": ["#a83a56", "#33101c"], "louis": ["#2f8a9c", "#0e2433"], "robin": ["#5b8f3c", "#14290f"], "florain": ["#cf8a2a", "#3a2008"], "cheshire": ["#4a5fd0", "#10163a"], "iskazena": ["#c23a5a", "#350a18"], "common": ["#4d5a78", "#171b2a"],
 }
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 const WIPES := 24

@@ -4,7 +4,7 @@ extends Screen
 ## 함께하는 탐사에서는 위쪽에서 사람을 바꿔 가며 볼 수 있고, 그 사람이 유물을 얻으면 바로 바뀐다.
 ## 유물 현황은 '지금 무엇을 들고 있고 무엇이 켜졌는가'를 답한다. 모든 유물과 얻는 방법은 도감(탐사선)이 답한다
 
-const GROUPS := {"pact": "브린의 계약", "relic": "유물", "upgrade": "개조 부품", "item": "생명 유지 장치", "vending": "자동 판매기에서 산 물건", "keepsake": "소지품", "form": "장비 형태",
+const GROUPS := {"pact": "브린의 계약", "relic": "유물", "upgrade": "개조 부품", "item": "생명 유지 장치", "vending": "자동 판매기에서 산 물건", "own": "이야기에서 얻은 힘", "keepsake": "소지품", "form": "장비 형태",
 	"recorder": "항해 기록기", "contract": "위험 항로 계약"}
 const BOARD := Vector2(724, 480)
 const SORTS: Array = [["who", "사람끼리"], ["rarity", "등급끼리"], ["got", "얻은 차례"]]
@@ -140,7 +140,7 @@ func refill() -> void:
 	var held := _held()
 	var ids: Array = held.map(func(e: Dictionary) -> String: return e["id"])
 	var lit := who.mods.of_source("awaken") + who.mods.of_source("resonance")
-	_note.text = "유물 %d개    켜진 공명 %d    각성 %d" % [held.size(), who.mods.of_source("resonance").size(), who.mods.of_source("awaken").size()]
+	_note.text = "유물 %d개    켜진 공명 %d    각성 %d / %d" % [held.size(), who.mods.of_source("resonance").size(), who.mods.of_source("awaken").size(), Links.MOST_AWAKE]
 	if who != app.game.me and who.name != "":
 		_note.text = "%s 님    " % who.name + _note.text
 	_heading("기술에 붙는 유물")
@@ -207,7 +207,7 @@ func refill() -> void:
 static func _nearly(ids: Array) -> Array:
 	return Links.AWAKEN.keys().filter(func(line: String) -> bool:
 		var count := Links.count_of(ids, line)
-		return count * 2 >= Links.need_of(line) and count < Links.need_of(line))
+		return count * 2 >= Links.need_of(line) and count < Links.need_of(line) and Links.awake(ids).size() < Links.MOST_AWAKE)
 
 
 func _heading(text: String) -> void:
@@ -388,7 +388,7 @@ func _show_relic(id: String) -> Dictionary:
 		for line: String in [data["line"]] + ([data["line2"]] if data.has("line2") else []):
 			var need := Links.need_of(line)
 			var count := Links.count_of(ids, line)
-			sheet.say("%s의 '%s'  %s" % [Relics.short(line), Links.AWAKEN[line]["name"], "켜짐" if count >= need else "%d / %d" % [count, need]], 14, Chart.SOFT)
+			sheet.say("%s의 '%s'  %s" % [Relics.short(line), Links.AWAKEN[line]["name"], "켜짐" if line in Links.awake(ids) else ("두 사람이 이미 각성했습니다" if Links.awake(ids).size() >= Links.MOST_AWAKE else "%d / %d" % [count, need])], 14, Chart.SOFT)
 	return mates
 
 

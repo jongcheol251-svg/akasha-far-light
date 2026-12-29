@@ -59,6 +59,8 @@ func setup(owner_game: Game) -> void:
 	if game.on_menu.is_valid():
 		for item: Array in [["지난 대화", "log"], ["설정", "settings"]]:
 			_button(pause_box, item[0], game.on_menu.bind(item[1])).focus_mode = Control.FOCUS_ALL
+	if game.host is RunDirector and game.on_menu.is_valid():
+		_button(pause_box, "탐사선으로 귀환", game.on_menu.bind("home")).focus_mode = Control.FOCUS_ALL
 	var quit := _button(pause_box, "타이틀로" if game.on_quit.is_valid() else "종료", game.quit_game)
 	quit.focus_mode = Control.FOCUS_ALL
 	_quits.append(quit)

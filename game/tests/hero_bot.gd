@@ -7,6 +7,7 @@ const STYLE := {
 	"boden": {"keep": 5.5, "reach": 9.0}, "robin": {"keep": 6.0, "reach": 10.5}, "florain": {"keep": 6.5, "reach": 12.0},
 	"sirius": {"keep": 0.0, "reach": 2.8}, "bryn": {"keep": 0.0, "reach": 4.0}, "baekha": {"keep": 0.0, "reach": 3.0},
 	"rubelia": {"keep": 0.0, "reach": 3.0}, "louis": {"keep": 0.0, "reach": 3.6},
+	"cheshire": {"keep": 5.5, "reach": 10.0}, "iskazena": {"keep": 0.0, "reach": 3.0},
 }
 
 var again_at: float = -1.0
@@ -15,6 +16,8 @@ var cross_at: float = -1.0
 var once: bool = true
 ## 다시 누르기를 하지 않는다(나가 있는 시간을 보는 시험용)
 var stay: bool = false
+## 플로레인이 만들려는 요리의 맛
+var menu: Array = []
 
 
 func _think(p: Vector3) -> void:
@@ -62,6 +65,15 @@ func _think(p: Vector3) -> void:
 		hunting = Arena.floor != null
 		_move(Shapes.flat_dir(p, target.position, Vector3.ZERO) if distance > target.radius + 1.8 else Vector3.ZERO)
 		hunting = false
+	# 바닥의 먹을 것이 가까우면 주우러 간다. 회복 음식은 다쳤을 때만 뜻이 있지만 사람은 구별 없이 줍는다
+	for treat in hero.treats:
+		if Shapes.flat_distance(treat["at"], p) < 5.0 and rng.randf() < 0.4 + profile["skill"]:
+			_move(Shapes.flat_dir(p, treat["at"], Vector3.ZERO))
+			break
+	if hero is Iskazena and (hero as Iskazena).axe_at != Vector3.INF:
+		hunting = Arena.floor != null
+		_move(Shapes.flat_dir(p, (hero as Iskazena).axe_at, Vector3.ZERO))
+		hunting = false
 	_hold(&"attack", distance < target.radius + style["reach"] and seen_now)
 
 
@@ -89,7 +101,15 @@ func _wants_e(hero: Hero, target: Enemy, close: int, distance: float) -> bool:
 		"robin":
 			return (hero as Robin).favor > 35.0 and (close >= 2 or target.is_boss)
 		"florain":
-			return (hero as Florain).bag.size() >= 3 and close > 0
+			return (hero as Florain).dish() != "" and close > 0
+		"cheshire":
+			return (hero as Cheshire).last != "card" or close >= 2 or target.is_boss
+		"iskazena":
+			# 켤 때와 끌 때: 체력이 낮은데 태울 영혼이 없으면 끈다
+			var me := hero as Iskazena
+			if me.frenzy:
+				return hero.hp < hero.max_hp() * 0.35 and me.souls == 0
+			return close > 0 and (hero.hp > hero.max_hp() * 0.5 or me.souls >= 5)
 	return close >= 3 or (target.is_boss and distance < 5.0) or (hero.hp < 45.0 and close > 0)
 
 
@@ -111,7 +131,7 @@ func _wants_q(hero: Hero, target: Enemy, _close: int, distance: float) -> bool:
 					return true
 			return false
 		"boden":
-			return distance < 6.0
+			return distance < Boden.SHOT_RADIUS + target.radius - 0.3
 		"sirius":
 			return distance > 1.5 and distance < 7.0
 		"bryn":
@@ -121,12 +141,16 @@ func _wants_q(hero: Hero, target: Enemy, _close: int, distance: float) -> bool:
 		"robin":
 			return distance < 5.0
 		"florain":
-			return not (hero as Florain).herbs.is_empty() and (hero as Florain).bag.size() < 3
+			return distance < 6.0 and distance > 2.0
+		"cheshire":
+			return distance < 8.0
+		"iskazena":
+			return distance < 7.0 and Arena.cover(hero.position, target.position) < 0
 	return distance > 2.0 and distance < 8.0
 
 
 ## 모험가마다 다른 것: 박자, 이어 누르기, 재장전
-func _extra(hero: Hero, target: Enemy, _distance: float, use: bool) -> void:
+func _extra(hero: Hero, target: Enemy, distance: float, use: bool) -> void:
 	match hero.id:
 		"boden":
 			var boden := hero as Boden
@@ -137,9 +161,26 @@ func _extra(hero: Hero, target: Enemy, _distance: float, use: bool) -> void:
 					full = boden._reload_time() * 0.66 + rng.randfn(0.0, profile["react"] * 0.3)
 				guard_at = target.position
 				guard_until = clock + maxf(full, 0.2)
+		"cheshire":
+			# 문양이 없거나 카드가 얼마 남지 않았으면 섞는다
+			var me := hero as Cheshire
+			if use and hero.guard_ready() and (me.suit == "" or me.cards <= 12):
+				_tap(&"guard")
+		"iskazena":
+			var me := hero as Iskazena
+			if use and me.armed() and me.imbued == 0 and me.souls >= me.imbue_cost() and hero.guard_ready() and clock >= guard_until and distance < 4.0:
+				guard_at = target.position
+				guard_until = clock + 0.35
 		"florain":
-			if use and hero.q_cooldown <= 0.0 and not (hero as Florain).herbs.is_empty():
-				game.input.cursor_override = (hero as Florain).herbs[-1]["at"]
+			# 만들고 싶은 요리를 정해 두고, 다음 칸의 맛이 될 때까지 바꾼다
+			var cook := hero as Florain
+			if menu.is_empty() or cook.notes.is_empty() and once:
+				menu = []
+				for i in 3:
+					menu.append(rng.randi_range(0, 2))
+				menu.sort()
+			if use and cook.notes.size() < 3 and cook.now != menu[cook.notes.size()] and hero.state in [Hero.State.FREE, Hero.State.ATTACK]:
+				_tap(&"guard")
 		"baekha":
 			var stain: float = (hero as Baekha).stain
 			if (hero as Baekha).drawn and (stain > 90.0 - 60.0 * profile["react"]) and rng.randf() < 0.35 + profile["skill"]:
@@ -156,6 +197,11 @@ func tick(delta: float) -> void:
 		"boden":
 			if hero.is_blocking() and hero.has("boden_peek"):
 				_hold(&"attack", true)
+		"iskazena":
+			var me := hero as Iskazena
+			if me.state == Hero.State.GUARD_HOLD and me.imbued == 0 and me.souls >= me.imbue_cost() and rng.randf() < profile["skill"]:
+				guard_until = 0.0
+				_tap(&"attack")
 		"sirius":
 			if (hero as Sirius).claim_time > 0.0:
 				if once and rng.randf() < profile["skill"]:

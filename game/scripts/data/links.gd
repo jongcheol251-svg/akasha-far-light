@@ -2,12 +2,14 @@ class_name Links
 extends RefCounted
 ## 공명과 각성.
 ## 공명: 두 사람의 유물이 하나씩 갖춰지면(needs의 두 묶음마다 하나 이상) 저절로 켜지는 이름 붙은 조합. 고르는 유물이 아니다
-## 각성: 한 사람의 유물을 COUNT개(보든은 COUNT_SWIFT개) 모으면 그 사람의 힘이 몸을 두르고, 규칙 하나가 바뀐다
+## 각성: 한 사람의 유물을 COUNT개(보든은 COUNT_SWIFT개) 모으면 그 사람의 힘이 몸을 두르고, 규칙 하나가 바뀐다. 한 탐사에 두 사람까지만
 ## 붙이고 떼는 일은 Mods._settle이 유물이 바뀔 때마다 한다. 효과의 형식은 relics.gd와 같다(game/README.md)
 ## tie: 두 사람이 어떻게 이어지는지 한 줄(도감). 근거는 studio/design/resonance.md
 
 const COUNT := 6
 const COUNT_SWIFT := 5
+## 한 탐사에서 각성할 수 있는 사람의 수. 먼저 채운 두 사람까지
+const MOST_AWAKE := 2
 
 const RESONANCE := {
 	# ── 리샤 ──
@@ -127,33 +129,41 @@ const RESONANCE := {
 
 const AWAKEN := {
 	"storm": {"line": "storm", "name": "멈추지 않는 전류", "desc": "번개에 맞은 적이 반드시 감전되고, 감전이 터질 때마다 가까운 적 {n}명에게 번개가 옮겨 가 {d}의 피해를 줍니다.",
-		"show": {"d": {"base": 40, "flat": true}, "n": 2},
+		"show": {"d": {"base": 70, "flat": true}, "n": 3},
 		"on": [{"event": "effect_hit", "when": {"tag": "lightning"}, "do": "status", "status": "jolt", "power": "d"}, {"event": "jolted", "do": "chain", "damage": "d", "jumps": "n"}]},
-	"tide": {"line": "tide", "name": "바다가 따르는 사람", "desc": "밀쳐 낸 적이 물결이 되어 주변의 적까지 밀쳐 내고 {d}의 피해를 줍니다. 0.6초에 한 번만 일어납니다.",
-		"show": {"d": {"base": 45, "flat": true}},
-		"on": [{"event": "shove", "cooldown": 0.6, "do": "area", "at": "target", "radius": 3.0, "hit": "d", "push": 1.4}]},
-	"bond": {"line": "bond", "name": "놓지 않는 손", "desc": "공격을 막거나 탄환을 튕겨 내면 보호막을 {d} 얻고, 0.8초 동안 다치지 않습니다. 4초에 한 번만 일어납니다.",
-		"show": {"d": 6},
-		"on": [{"event": "guard", "cooldown": 4.0, "do": "shield", "amount": "d", "time": 0.8}, {"event": "deflect", "cooldown": 4.0, "do": "shield", "amount": "d", "time": 0.8}]},
-	"mirage": {"line": "mirage", "name": "가시화원의 주인", "desc": "약화된 적이 쓰러지면 주변의 적이 {d}초 동안 매혹됩니다. 보스에게는 통하지 않는 대신, 약화된 보스에게 주는 피해가 15% 늘어납니다.",
-		"show": {"d": 1.2},
-		"stats": [{"stat": "damage", "add": 0.15, "when": {"boss": true, "status": "weak"}}, {"stat": "effect_damage", "add": 0.15, "when": {"boss": true, "status": "weak"}}],
+	"tide": {"line": "tide", "name": "바다가 따르는 사람", "desc": "밀쳐 낸 적이 물결이 되어 주변의 적까지 밀쳐 내고 {d}의 피해를 줍니다. 0.5초에 한 번만 일어납니다.",
+		"show": {"d": {"base": 80, "flat": true}},
+		"on": [{"event": "shove", "cooldown": 0.5, "do": "area", "at": "target", "radius": 3.6, "hit": "d", "push": 1.4}]},
+	"bond": {"line": "bond", "name": "놓지 않는 손", "desc": "공격을 막거나 탄환을 튕겨 내면 보호막을 {d} 얻고, 1초 동안 다치지 않습니다. 3초에 한 번만 일어납니다.",
+		"show": {"d": 10},
+		"on": [{"event": "guard", "cooldown": 3.0, "do": "shield", "amount": "d", "time": 1.0}, {"event": "deflect", "cooldown": 3.0, "do": "shield", "amount": "d", "time": 1.0}]},
+	"mirage": {"line": "mirage", "name": "가시화원의 주인", "desc": "약화된 적이 쓰러지면 주변의 적이 {d}초 동안 매혹됩니다. 보스에게는 통하지 않는 대신, 약화된 보스에게 주는 피해가 25% 늘어납니다.",
+		"show": {"d": 2.0},
+		"stats": [{"stat": "damage", "add": 0.25, "when": {"boss": true, "status": "weak"}}, {"stat": "effect_damage", "add": 0.25, "when": {"boss": true, "status": "weak"}}],
 		"on": [{"event": "kill", "when": {"status": "weak"}, "cooldown": 1.5, "do": "stun", "time": "d", "radius": 4.0, "at": "target"}]},
-	"debt": {"line": "debt", "name": "거두는 자", "desc": "채무가 터지면 그 피해의 {d}만큼이 가까운 적 2명에게 새 채무로 옮겨 갑니다.",
-		"show": {"d": {"base": 0.4, "percent": true}},
-		"on": [{"event": "burst", "when": {"applied": "debt"}, "do": "pass_on", "ratio": "d", "count": 2}]},
+	"debt": {"line": "debt", "name": "거두는 자", "desc": "채무가 터지면 그 피해의 {d}만큼이 가까운 적 3명에게 새 채무로 옮겨 갑니다.",
+		"show": {"d": {"base": 0.55, "percent": true}},
+		"on": [{"event": "burst", "when": {"applied": "debt"}, "do": "pass_on", "ratio": "d", "count": 3}]},
 	"edge": {"line": "edge", "name": "뽑아 든 청명", "desc": "치명타를 낼 때마다 검 한 자루가 뒤따라 {d}의 피해를 줍니다. 0.4초에 한 번만 날아갑니다.",
-		"show": {"d": {"base": 45, "flat": true}},
+		"show": {"d": {"base": 80, "flat": true}},
 		"on": [{"event": "crit", "cooldown": 0.4, "do": "arrows", "count": 1, "hit": "d", "crit": 0.25}]},
 	"venom": {"line": "venom", "name": "숲의 맛을 잇는 사람", "desc": "매운맛이 다섯 번 쌓인 적에게서 매운맛이 주변으로 {n}번 번지고, 체력을 {h} 회복합니다.",
-		"show": {"n": 3, "h": 1.0},
+		"show": {"n": 4, "h": 2.0},
 		"on": [{"event": "peak", "when": {"applied": "hangover"}, "do": "area", "at": "target", "radius": 4.0, "hit": 20, "status": "hangover", "power": 12, "stacks": "n"}, {"event": "peak", "when": {"applied": "hangover"}, "cooldown": 1.0, "do": "heal", "amount": "h"}]},
 	"frost": {"line": "frost", "name": "세 정령의 벗", "desc": "정령이 여섯만 꼬여도 적이 붙들리고, 그때마다 주변에 {d}의 피해를 줍니다. 붙들리지 않는 보스에게도 피해는 들어갑니다.",
-		"show": {"d": {"base": 90, "flat": true}},
+		"show": {"d": {"base": 160, "flat": true}},
 		"stats": [{"stat": "chill_peak", "flat": -4.0}],
 		"on": [{"event": "peak", "when": {"applied": "chill"}, "do": "area", "at": "target", "radius": 2.6, "hit": "d"}]},
+	"cards": {"line": "cards", "name": "끝나지 않는 무대", "desc": "{Q기술}이나 {E}을(를) 쓸 때마다 카드 5장이 날아가 한 장마다 {d}의 피해를 주고, 다른 쪽 기술의 재사용 대기시간이 {n}초 줄어듭니다.",
+		"show": {"d": {"base": 65, "flat": true}, "n": 2.5},
+		"on": [{"event": "throw", "cooldown": 0.5, "do": "arrows", "count": 5, "hit": "d"}, {"event": "throw", "cooldown": 0.5, "do": "refund", "slot": "e", "amount": "n"},
+			{"event": "e_end", "cooldown": 0.5, "do": "arrows", "count": 5, "hit": "d"}, {"event": "e_end", "cooldown": 0.5, "do": "refund", "slot": "q", "amount": "n"}]},
+	"soul": {"line": "soul", "name": "떠나지 않는 사랑", "desc": "적이 쓰러지면 그 영혼이 가까운 적 2명에게 달려들어 {d}의 피해를 줍니다. 체력이 절반 아래면 받는 피해가 25% 줄어듭니다.",
+		"show": {"d": {"base": 140, "flat": true}},
+		"stats": [{"stat": "damage_taken", "add": -0.25, "when": {"hp_below": 0.5}}],
+		"on": [{"event": "kill", "cooldown": 0.3, "do": "arrows", "count": 2, "other": true, "hit": "d"}]},
 	"swift": {"line": "swift", "name": "실시간 특종", "desc": "대쉬를 마치거나 공격을 피하면 2초 동안 모든 피해와 공격 속도가 {d} 늘어납니다.",
-		"show": {"d": {"base": 0.15, "percent": true}},
+		"show": {"d": {"base": 0.25, "percent": true}},
 		"on": [{"event": "dash_end", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "damage", "add": "d"}, {"stat": "attack_speed", "add": "d"}]}}, {"event": "evade", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "damage", "add": "d"}, {"stat": "attack_speed", "add": "d"}]}}]},
 }
 
@@ -173,9 +183,23 @@ static func active(ids: Array) -> Array:
 	for id: String in RESONANCE:
 		if RESONANCE[id]["needs"].all(func(group: Array) -> bool: return group.any(func(one: String) -> bool: return one in ids)):
 			out.append(["resonance", id])
-	for line: String in AWAKEN:
-		if count_of(ids, line) >= need_of(line):
-			out.append(["awaken", line])
+	for line in awake(ids):
+		out.append(["awaken", line])
+	return out
+
+
+## 각성한 사람들. 유물을 얻은 순서대로 세어 먼저 채운 MOST_AWAKE명까지만
+static func awake(ids: Array) -> Array[String]:
+	var out: Array[String] = []
+	var count := {}
+	for id: String in ids:
+		if not Relics.ALL.has(id):
+			continue
+		for line: String in [Relics.ALL[id]["line"], Relics.ALL[id].get("line2", "")]:
+			if AWAKEN.has(line):
+				count[line] = int(count.get(line, 0)) + 1
+				if count[line] == need_of(line) and out.size() < MOST_AWAKE:
+					out.append(line)
 	return out
 
 

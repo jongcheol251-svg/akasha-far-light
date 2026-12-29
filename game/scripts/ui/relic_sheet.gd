@@ -135,9 +135,11 @@ func link(source: String, id: String, hero: String, held: Array, known: bool, li
 		say("한 번 켜면 이름과 효과가 적힙니다.", 13, Chart.DIM, inside)
 	if source == "awaken":
 		var need := Links.need_of(id)
-		var words := "%s의 유물 %d개를 모으면 켜집니다. 융합 유물도 셉니다." % [Relics.short(id), need]
+		var words := "%s의 유물 %d개를 모으면 켜집니다. 융합 유물도 셉니다. 한 탐사에 두 사람까지 각성합니다." % [Relics.short(id), need]
 		if mods != null:
 			words = "%s의 유물 %d / %d" % [Relics.short(id), Links.count_of(held, id), need]
+			if not id in Links.awake(held) and Links.awake(held).size() >= Links.MOST_AWAKE:
+				words += "  (이번 탐사에는 두 사람이 이미 각성했습니다)"
 		say(words, 13, Chart.SOFT, inside)
 		return
 	for i in 2:

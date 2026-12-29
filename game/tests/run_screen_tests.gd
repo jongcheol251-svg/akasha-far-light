@@ -237,6 +237,14 @@ func _banners() -> void:
 	FightBanner.forced = true
 	app.run._shown_region = -1
 	app.run.enter(app.run.state.room)
+	# 탐사의 첫 장면은 도울 여섯 사람, 그다음이 지역의 돌입 장면
+	var helpers := app.screens.current as HelperIntro
+	_check(helpers != null and app.game.frozen and helpers.lines == app.run.state.helpers and helpers.lines.size() == 6, "도우미 여섯 명을 불러 세움")
+	for i in 400:
+		if app.screens.current is RegionIntro:
+			break
+		await process_frame
+	_check(helpers == null or not is_instance_valid(helpers) or helpers._landed == 6, "여섯 명이 모두 나옴")
 	var intro := app.screens.current as RegionIntro
 	_check(intro != null and app.game.frozen and intro.total == RegionIntro.LONG, "처음 가는 지역은 길게, 싸움은 멈춤")
 	await _until_open()
@@ -367,7 +375,7 @@ func _debug() -> void:
 	await process_frame
 	_check(app.screens.current.request["body"].contains("디버그판"), "타이틀에 디버그판이라고 알림")
 	app.save.wipe()
-	_check(MetaRules.heroes(app.save).size() == Heroes.ALL.size() and Heroes.ALL.size() == 9, "아홉 명 모두 출발 가능")
+	_check(MetaRules.heroes(app.save).size() == Heroes.ALL.size() and Heroes.ALL.size() == 11, "열한 명 모두 출발 가능")
 	app.come_home()
 	await process_frame
 	app.screens.close()
@@ -375,7 +383,7 @@ func _debug() -> void:
 	app.go_ship()
 	await process_frame
 	app.screens.close()
-	_check(app.game.props.size() == Ship.STATIONS.size() + 8, "여덟 명이 탐사선에 있음 (%d)" % app.game.props.size())
+	_check(app.game.props.size() == Ship.STATIONS.size() + 10, "열 명이 탐사선에 있음 (%d)" % app.game.props.size())
 	for id: String in Heroes.ALL:
 		_check(MetaRules.pick_hero(app.save, id), "%s 고르기" % id)
 		app.start_run(7)

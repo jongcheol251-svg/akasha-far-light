@@ -47,6 +47,12 @@ static func area(fb: Feedback, line: String, at: Vector3, radius: float, facing:
 		"venom":
 			fb.voxel("splash", [wide], color, at, turn, 0.8 if big else 0.55)
 			fb.voxel("puff", [minf(wide * 0.7, 3.0)], STEAM, at + Vector3(0, 0.3, 0), turn, 0.7)
+		"cards":
+			fb.voxel("blades", [wide, span], color, at, turn, 0.45)
+			fb.voxel("petals", [wide], Color(0.96, 0.97, 1.0), at, turn, 0.8 if big else 0.6)
+		"soul":
+			fb.voxel("swirl", [wide, 2.0 if big else 1.3], color, at, turn, 0.7 if big else 0.5)
+			fb.voxel("splash", [wide], color.darkened(0.25), at, turn, 0.6)
 		"frost":
 			_spirits(fb, at, wide, turn, big)
 		"swift":
@@ -93,11 +99,23 @@ static func dart(fb: Feedback, line: String, from: Vector3, to: Vector3) -> void
 			fb.voxel("blast", [1.2, 360.0], color, to, 0.0, 0.36)
 			fb.spark(to + Vector3(0, 0.8, 0), color)
 			fb.flare(to, color, 2.4, 3.0)
+		"cards":
+			card(fb, from, to, color)
 		"edge":
 			sword(fb, from, to)
 		_:
 			fb.line(from, to, color, "cord")
 			fb.spark(to + Vector3(0, 0.8, 0), color)
+
+
+## 카드 한 장이 날아가 꽂히고 흩어진다
+static func card(fb: Feedback, from: Vector3, to: Vector3, tone_of: Color) -> void:
+	if not Voxel.ready():
+		fb.line(from, to, Color(tone_of, 0.7))
+		return
+	fb.along("streak", from, to, 0.35, tone_of.lightened(0.4), [], 0.3)
+	fb.voxel("petals", [0.8], Color(0.96, 0.97, 1.0), to, fb.spin(), 0.45)
+	fb.flare(to, tone_of, 1.4, 1.6)
 
 
 ## 검 한 자루가 날아가 베고 사라진다

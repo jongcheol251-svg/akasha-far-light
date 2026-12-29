@@ -32,7 +32,7 @@ func build() -> void:
 	_panel.add_theme_stylebox_override("panel", ChartBox.plate(Chart.GOLD, 22.0))
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size.x = WIDE
-	add_label("빛의 근원에 도달했습니다" if won else "탐사선으로 긴급 회수되었습니다", 30, Chart.TITLE)
+	add_label("빛의 근원에 도달했습니다" if won else ("탐사를 마치고 탐사선으로 귀환했습니다" if run.returning else "탐사선으로 긴급 회수되었습니다"), 30, Chart.TITLE)
 	box.add_child(Chart.Divider.new(520.0))
 	var pay := int(run.game.me.kit.record.get("bean_pay", 0))
 	if pay > 0:
@@ -84,13 +84,13 @@ func _draw_side(kit: Kit) -> void:
 	column.custom_minimum_size.x = SIDE
 	column.add_theme_constant_override("separation", 6)
 	_body.add_child(column)
-	column.add_child(Portrait.new(kit.hero, "happy" if won else "concerned"))
+	column.add_child(Portrait.new(kit.hero, "happy" if won else ("neutral" if run.returning else "concerned")))
 	add_label(Heroes.ALL[kit.hero]["name"], 23, Portraits.color(kit.hero).lightened(0.4), column)
 	column.add_child(Route.new(run.state.region, kit.record["bosses"], won))
 	var place := "%s · %d번 구역" % [Regions.ALL[run.state.region]["name"], run.state.number]
 	add_label(place, 16, Chart.SOFT, column)
 	var foe: String = kit.record.get("foe", "")
-	if not won and foe != "":
+	if not won and foe != "" and not run.returning:
 		add_label("마지막으로 맞선 적  %s" % foe, 15, Color(1.0, 0.7, 0.66), column)
 	var grid := GridContainer.new()
 	grid.columns = 2

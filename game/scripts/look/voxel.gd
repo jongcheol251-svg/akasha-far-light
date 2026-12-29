@@ -699,6 +699,28 @@ func _solid_blade(tone: Color) -> void:
 		_dot(Vector3(0, 0, -5 - i) * U, U, tone.darkened(0.5))
 
 
+## 날아가는 카드. 앞면에 문양의 색 점이 있다
+func _solid_card(tone: Color) -> void:
+	const U := 0.07
+	for x in range(-2, 3):
+		for z in range(-3, 4):
+			var edge := absi(x) == 2 or absi(z) == 3
+			var mark := absi(x) + absi(z) <= 1
+			_dot(Vector3(x, 0, z) * U, U, tone if mark else (Color(0.8, 0.84, 0.95) if edge else Color(0.99, 0.98, 1.0)))
+
+
+## 던진 한손 도끼: 자루와 은빛 날, 붉은 테
+func _solid_axe(tone: Color) -> void:
+	const U := 0.08
+	for i in range(-5, 5):
+		_dot(Vector3(0, 0, i) * U, U, Color(0.36, 0.22, 0.2) if i % 3 else Color(0.5, 0.32, 0.28))
+	for x in range(1, 5):
+		for z in range(1, 5):
+			if x < 3 and z in [1, 4] and x > 1:
+				continue
+			_dot(Vector3(x, 0, z) * U, U, tone if x == 4 else Color(0.86, 0.88, 0.95))
+
+
 ## 구슬: 앞쪽이 희고 뒤로 갈수록 제 색
 func _solid_orb(radius: float, tone: Color) -> void:
 	var u := clampf(radius * 0.34, 0.06, 0.14)

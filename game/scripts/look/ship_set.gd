@@ -369,12 +369,27 @@ func _fill_honors() -> void:
 			_pile(Vector3(1.5 if i % 2 == 0 else 0.9, 0.1, 0.1), Vector3(0, 3.0, -15.6), light(GOLD, 2.6), 0.0, 0.0)
 		for i in 5:
 			_pile(Vector3(0.12, 1.5 - absf(i - 2.0) * 0.55, 0.1), Vector3((i - 2) * 0.16, 3.0, -15.6), light(GOLD, 2.4))
+	if Works.owned(save, "cafe"):
+		_fill_cafe()
 	if save.data["cafe"].get("brew", "") != "":
 		_pile(Vector3(0.2, 0.24, 0.2), Vector3(10.6, 1.0, 4.2), flat(Color(0.9, 0.88, 0.84)))
 		_pile(Vector3(0.15, 0.03, 0.15), Vector3(10.6, 1.13, 4.2), flat(Color(0.3, 0.17, 0.1)))
 	if save.data["cafe"].get("kit", "") != "":
 		_pile(Vector3(0.5, 0.36, 0.4), Vector3(11.1, 1.06, 4.4), painted(Color(0.5, 0.34, 0.25), 63))
 		_pile(Vector3(0.52, 0.06, 0.1), Vector3(11.1, 1.1, 4.4), light(GOLD, 0.9))
+
+
+## 카페를 지으면 주방 위에 줄무늬 차양과 간판, 커피 기계가 놓인다
+func _fill_cafe() -> void:
+	for i in 9:
+		_pile(Vector3(0.42, 0.08, 0.9), Vector3(8.02 + i * 0.42, 2.05, 4.55), flat(Color(0.93, 0.88, 0.8) if i % 2 == 0 else Color(0.62, 0.27, 0.2)))
+	for x: float in [7.9, 11.5]:
+		_pile(Vector3(0.09, 2.0, 0.09), Vector3(x, 1.0, 4.9), painted(Color(0.42, 0.29, 0.22), 62))
+	_pile(Vector3(1.0, 0.44, 0.08), Vector3(9.7, 2.36, 4.5), painted(Color(0.3, 0.19, 0.13), 62))
+	_pile(Vector3(0.22, 0.2, 0.06), Vector3(9.66, 2.38, 4.56), light(Color(1.0, 0.82, 0.5), 2.0))
+	_pile(Vector3(0.08, 0.1, 0.06), Vector3(9.82, 2.4, 4.56), light(Color(1.0, 0.82, 0.5), 2.0))
+	_pile(Vector3(0.46, 0.56, 0.4), Vector3(8.25, 1.16, 4.5), StarfallSet.tiles("metal"))
+	_pile(Vector3(0.3, 0.07, 0.06), Vector3(8.25, 1.3, 4.28), light(Color(1.0, 0.45, 0.3), 1.8))
 
 
 ## 무기 벽: 모험가 아홉 명의 장비 형태 서른여섯 칸. 연 것만 걸리고, 강화할수록 길고 밝아진다
@@ -449,6 +464,8 @@ func _fill_goals() -> void:
 func _fill_works() -> void:
 	var i := 0
 	for id: String in Works.ALL:
+		if id == "cafe":
+			continue
 		var at := Ship.work_spot(i)
 		i += 1
 		if not Works.owned(save, id):

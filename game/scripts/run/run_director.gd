@@ -265,6 +265,33 @@ func boss_name() -> String:
 	return ", ".join(names)
 
 
+## 탐사 도중에 스스로 탐사선으로 돌아간다. 여기까지 얻은 것을 가지고 판을 마친다. 쓰러진 것이 아니므로 패배로 적지 않는다
+var returning: bool = false
+
+
+func can_go_home() -> bool:
+	return not over and not returning and _falling <= 0.0 and game.phase in [Game.Phase.READY, Game.Phase.STARTING, Game.Phase.FIGHT]
+
+
+func go_home() -> void:
+	if not can_go_home():
+		return
+	returning = true
+	for kit in state.kits:
+		kit.record["returned"] = true
+	game.waves.reset()
+	game.clear_hostile()
+	for who in game.seats:
+		who.input.mute = true
+		who.hero.statuses.clear()
+	game.sfx.play("launch_hum")
+	game.sfx.play("arrive")
+	game._finish(false)
+	if HomeBeam.wanted():
+		game.phase_time = HomeBeam.TIME
+		HomeBeam.play(game)
+
+
 func finished(won: bool) -> void:
 	if over:
 		return
@@ -290,9 +317,11 @@ func _close_book(won: bool) -> void:
 	state.record["peak_new"] = Peak.keep(save, state.hero, state.record)
 	save.data["run"] = null
 	save.data["stats"]["runs"] += 1
-	Voyage.note(save, state.region, state.region == Regions.LAST and state.room.get("kind", "") == "boss")
-	save.data["stats"]["wins" if won else "deaths"] += 1
-	save.data["stats"]["last"] = {"won": won, "region": state.region, "number": state.number, "bosses": state.record["bosses"].size(),
+	if won:
+		Tales.won(save, state.hero)
+	var ending := "wins" if won else ("returns" if returning else "deaths")
+	save.data["stats"][ending] = int(save.data["stats"].get(ending, 0)) + 1
+	save.data["stats"]["last"] = {"won": won, "returned": returning, "region": state.region, "number": state.number, "bosses": state.record["bosses"].size(),
 		"boss": state.room.get("kind", "") == "boss"}
 
 
@@ -397,18 +426,17 @@ func _announce(kind: String) -> bool:
 	if net != null:
 		_announce_all(kind, kind == "boss" or (fresh and kind != "rest"))
 		return false
-	if kind == "boss" or not FightBanner.wanted():
+	if kind == "boss":
 		return false
 	var words := _entry_words(kind)
-	if fresh and kind != "rest" and not save.data["settings"]["skip_vs"]:
-		var intro := RegionIntro.meet(save, state)
-		intro.on_close = func() -> void:
-			if not words.is_empty():
+	var scenes := _arrival_scenes() if fresh and kind != "rest" else []
+	if not scenes.is_empty():
+		_show_all(scenes, func() -> void:
+			if not words.is_empty() and FightBanner.wanted():
 				FightBanner.enter(game, words, _entry_tone(kind), false)
-			_pay_tolls()
-		ui.open(intro)
+			_pay_tolls())
 		return true
-	if not words.is_empty():
+	if not words.is_empty() and FightBanner.wanted():
 		FightBanner.enter(game, words, _entry_tone(kind), true)
 	return false
 
@@ -419,22 +447,53 @@ func _announce_all(kind: String, scene: bool) -> void:
 	if scene:
 		net.wait_for_all()
 	as_seat(game.me, func() -> void:
-		var shown: Screen = null
-		if scene and FightBanner.wanted() and not save.data["settings"]["skip_vs"]:
-			if kind == "boss":
-				shown = BossIntro.meet(save, state.hero, Regions.ALL[state.region]["bosses"][int(state.map.get("boss", 0))])
-			else:
-				shown = RegionIntro.meet(save, state)
+		var scenes: Array = []
+		if scene and kind != "boss":
+			scenes = _arrival_scenes()
+		elif scene and FightBanner.wanted() and not save.data["settings"]["skip_vs"]:
+			scenes = [BossIntro.meet(save, state.hero, Regions.ALL[state.region]["bosses"][int(state.map.get("boss", 0))])]
 		var after := func() -> void:
 			if not words.is_empty():
-				FightBanner.enter(game, words, _entry_tone(kind), shown == null)
+				FightBanner.enter(game, words, _entry_tone(kind), scenes.is_empty())
 			if scene:
 				net.order(["ready"])
-		if shown == null:
-			after.call()
-		else:
-			shown.on_close = after
-			ui.open(shown))
+		for one: Screen in scenes:
+			if one is TaleScreen:
+				(one as TaleScreen).limit = SharedRun.TALE_TIME - 5.0
+				net.order(["tale"])
+		_show_all(scenes, after))
+
+
+## 새 지역에 닿았을 때의 장면들: 탐사의 처음이면 도울 여섯 사람, 지역의 이름, 이 모험가로 처음 온 곳이면 그 사람의 이야기.
+## 대결 연출을 끈 사람에게도 이야기는 나온다
+func _arrival_scenes() -> Array:
+	var out: Array = []
+	if FightBanner.wanted() and not save.data["settings"]["skip_vs"]:
+		if not state.record.get("called", false) and not state.helpers.is_empty() and HelperIntro.wanted():
+			state.record["called"] = true
+			out.append(HelperIntro.meet(state))
+		out.append(RegionIntro.meet(save, state))
+	var key := Tales.arrival(save, state.hero, state.region) if TaleScreen.wanted() else ""
+	if key != "":
+		out.append(TaleScreen.meet(state.hero, key))
+	return out
+
+
+## 장면을 차례로 띄우고 모두 끝나면 after. 이야기는 끝까지 가거나 넘겨야 본 것이 된다
+func _show_all(scenes: Array, after: Callable) -> void:
+	if scenes.is_empty():
+		after.call()
+		return
+	var now: Screen = scenes[0]
+	var book := save
+	var hero := state.hero
+	now.on_close = func() -> void:
+		if now is TaleScreen:
+			# 바로 적어 둔다. 구역을 도는 중에 그만두면 마지막 저장으로 되돌아가 이야기가 다시 나온다
+			Tales.mark(book, hero, (now as TaleScreen).key)
+			book.write()
+		_show_all(scenes.slice(1), after)
+	ui.open(now)
 
 
 ## 돌입 띠의 [큰 글, 작은 글]. 바로 싸우지 않는 구역은 빈 배열
@@ -477,6 +536,7 @@ func _feat() -> String:
 
 ## 완벽한 전투는 크레딧과 지원 게이지를, 아슬아슬한 전투는 체력과 크레딧을 준다
 func _reward_feat() -> void:
+	game.hero.fight_over(_feat(), state.room["kind"] == "boss")
 	match _feat():
 		"perfect":
 			state.record["perfects"] = int(state.record.get("perfects", 0)) + 1
@@ -794,6 +854,8 @@ func notify(event: String, ctx: Dictionary) -> void:
 			all_seats(func() -> void:
 				state.record["kills"] += 1
 				Album.defeat(save, foe.kind)
+				if foe.elite:
+					Companions.count(save, "iskazena", 1)
 				_pay_for(foe))
 			if foe.is_boss and not game.enemies.any(func(e: Enemy) -> bool: return e.is_boss and not e.dead):
 				_fallen = BossFall.note(game, foe) if BossFall.wanted() else {}
@@ -1305,6 +1367,7 @@ func _reroll(door: Prop) -> void:
 	if state.dice <= 0 or not door.enabled:
 		return
 	state.dice -= 1
+	Companions.count(save, "cheshire", 1)
 	var spec: Dictionary = door.data["room"]
 	var others: Array = []
 	for item in doors:
@@ -1455,11 +1518,11 @@ const NOTHING := {"resonance": "레벨을 올릴 유물이 없습니다", "rarit
 
 
 func _tell(story: Dictionary) -> void:
-	# 다른 모험가만 할 수 있는 일은 보여 주지 않는다
-	var list: Array = story["choices"].filter(func(c: Dictionary) -> bool: return c.get("hero", hero_id()) == hero_id())
+	# 끝에 지금 모험가만 할 수 있는 일을 붙인다
+	var list: Array = story["choices"] + [Stories.own_choice(story, hero_id(), int(state.mods.find("own", hero_id()).get("stacks", 0)))]
 	var options := list.map(func(c: Dictionary) -> Dictionary:
 		var cost: Dictionary = c.get("cost", {})
-		var card := {"title": c["title"], "text": c["text"], "note": "%s만 할 수 있는 일" % Heroes.ALL[c["hero"]]["name"] if c.has("hero") else Stories.price(c),
+		var card := {"title": c["title"], "text": c["text"], "note": "%s만 할 수 있는 일%s" % [Heroes.ALL[c["hero"]]["name"], c["tail"]] if c.has("hero") else Stories.price(c),
 			"enabled": state.credits >= int(cost.get("credits", 0)) and game.hero.hp > float(cost.get("hp", 0))
 				and not (c["give"] is Dictionary and c["give"].get("fill", false) and state.revives >= state.revives_max)}
 		# 받을 수 없는 것은 값을 치르기 전에 알린다
@@ -1467,10 +1530,12 @@ func _tell(story: Dictionary) -> void:
 		if not gifts.any(_sellable):
 			card["enabled"] = false
 			card["note"] = NOTHING.get(gifts[0]["type"], "지금은 받을 것이 없습니다")
+		if c.has("hero"):
+			card["color"] = Portraits.color(c["hero"]).lightened(0.3)
 		return card)
 	ui.ask({"title": story["who"], "guard": PICK_GUARD, "body": story["text"], "options": options, "cancel": "조금 더 생각하기", "on_pick": func(at: int) -> void:
 		var choice: Dictionary = list[at]
-		var i: int = story["choices"].find(choice)
+		var i := at
 		_remove("story")
 		state.credits -= int(choice.get("cost", {}).get("credits", 0))
 		game.hero.hp -= float(choice.get("cost", {}).get("hp", 0))
@@ -1515,7 +1580,7 @@ func _note_blessings() -> void:
 func _sellable(reward: Dictionary) -> bool:
 	match reward["type"]:
 		"swift":
-			return Offers.has_offer(state, "swift")
+			return Offers.has_offer(state, "swift") and Offers.helping(state, "swift")
 		"resonance":
 			return not Offers.levelable(state).is_empty()
 		"upgrade":
@@ -1583,8 +1648,6 @@ func _sell(title: String, stock: Array, mood: String = "hello") -> void:
 			return
 		var bought := "debt" if lender and state.debt > 0 else "thanks"
 		item["sold"] = true
-		if item.get("id", "") in Shop.FOODS:
-			Companions.count(save, "florain", 1)
 		give(item["give"], func() -> void: _sell(title, stock, bought))}
 	if title == _shop_name():
 		_keeper_talks(request, stock, mood)
@@ -1772,9 +1835,9 @@ func give(reward: Dictionary, done: Callable) -> void:
 		"mod":
 			var id: String = reward["id"]
 			change_mods(func() -> void:
-				var entry := state.mods.attach("vending", id)
+				var entry := state.mods.attach(reward.get("source", "vending"), id)
 				if entry["left"] > 0:
-					entry["left"] += int(state.mods.stat("vending_time", 0.0)), not Shop.VENDING[id].get("no_heal", false))
+					entry["left"] += int(state.mods.stat("vending_time", 0.0)), not Shop.VENDING.get(id, {}).get("no_heal", false))
 		"vending":
 			var ids: Array = Shop.VENDING.keys().filter(func(id: String) -> bool: return Shop.VENDING[id].get("give", {}).get("type", "") != "vending")
 			var item := _vending_item(ids[state.rng.randi_range(0, ids.size() - 1)])
@@ -1791,6 +1854,8 @@ func give(reward: Dictionary, done: Callable) -> void:
 				state.revives += amount
 		"call":
 			state.call = minf(state.call + amount, RunRules.CALL_MAX)
+		"own":
+			game.hero.own_gift(amount)
 		"blood":
 			if game.hero.hp > reward["hp"]:
 				game.hero.hp -= reward["hp"]
@@ -1858,6 +1923,7 @@ func _show_offers(line: String, boost: bool, done: Callable, offers: Array) -> v
 	if state.pick_dice > 0:
 		request["reroll"] = func() -> void:
 			state.pick_dice -= 1
+			Companions.count(save, "cheshire", 1)
 			_pick_relic(line, boost, done)
 		request["reroll_text"] = "다시 뽑기 (%d번 남음)" % state.pick_dice
 	ui.ask(request)
