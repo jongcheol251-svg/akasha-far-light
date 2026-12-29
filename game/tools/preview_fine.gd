@@ -63,10 +63,10 @@ func _go() -> void:
 			print("손으로 다듬은 그림을 검사한다")
 	var mark: Callable = bake.maker(MODEL, true)
 	var beside := await BakeFine.sheet(root, mark, cell_max(cell, bake.cell_of(1.0, 2.0, bake.TALL_PITCH, bake.TALL_PER_METER)), room.y * 0.5, [["idle", 4]], bake.TALL_PITCH, bake.TALL_PER_METER, true)
-	_beside(image, cell, beside).save_png(folder.path_join("beside.png"))
+	_beside(image, cell, beside).save_png(folder.path_join("beside%s.png" % _tail()))
 	var row := 0
 	for action: Array in actions:
-		_look(image, cell, row, action[1]).save_png(folder.path_join("look_%s.png" % action[0]))
+		_look(image, cell, row, action[1]).save_png(folder.path_join("look_%s%s.png" % [action[0], _tail()]))
 		row += action[1]
 	for text: String in FineModel.faults:
 		faults.append(text)
@@ -175,7 +175,12 @@ func _faces(doll: FineDoll) -> int:
 func _report(folder: String, faults: Array[String], notes: Array) -> void:
 	var text := ("모두 통과\n" if faults.is_empty() else "고칠 것 %d가지\n- %s\n" % [faults.size(), "\n- ".join(faults.slice(0, 40))]) + "\n".join(notes) + "\n"
 	print(text)
-	var file := FileAccess.open(folder.path_join("check.txt"), FileAccess.WRITE)
+	var file := FileAccess.open(folder.path_join("check%s.txt" % _tail()), FileAccess.WRITE)
 	file.store_string(text)
 	file.close()
 	quit(0 if faults.is_empty() else 1)
+
+
+## 둘째 벌(bare)의 그림은 첫째 벌을 덮어쓰지 않게 이름 끝에 _bare를 붙인다
+static func _tail() -> String:
+	return "_bare" if "bare" in OS.get_cmdline_user_args() else ""
