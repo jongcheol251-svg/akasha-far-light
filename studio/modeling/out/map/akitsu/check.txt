@@ -1,0 +1,21 @@
+모두 통과
+back_factory_a.glb  10.47 x 8.18 x 5.57 m, 면 3676, 재질 3
+back_gear_a.glb  7.95 x 7.95 x 1.43 m, 면 2444, 재질 1
+back_smelter_a.glb  7.48 x 12.77 x 6.87 m, 면 2712, 재질 3
+back_stack_a.glb  5.58 x 12.27 x 2.71 m, 면 1836, 재질 2
+door_gate_a.glb  5.15 x 4.35 x 1.70 m, 면 3788, 재질 3
+edge_rail_a.glb  2.00 x 1.11 x 0.38 m, 면 388, 재질 1
+edge_rail_b.glb  2.00 x 1.11 x 0.38 m, 면 508, 재질 2
+floor_ash_a.glb  1.16 x 0.04 x 0.67 m, 면 384, 재질 1
+floor_grate_a.glb  1.76 x 0.06 x 0.69 m, 면 292, 재질 2
+floor_plate_a.glb  1.53 x 0.06 x 1.07 m, 면 376, 재질 1
+low_grass_a.glb  1.73 x 0.60 x 0.73 m, 면 1200, 재질 1
+low_ingots_a.glb  1.15 x 0.67 x 0.95 m, 면 880, 재질 1
+low_keg_a.glb  1.29 x 0.69 x 0.64 m, 면 672, 재질 1
+pillar_lamp_a.glb  1.48 x 2.54 x 1.48 m, 면 376, 재질 2
+pillar_post_a.glb  1.22 x 2.60 x 1.22 m, 면 1140, 재질 1
+prop_anvil_a.glb  1.55 x 1.35 x 1.01 m, 면 344, 재질 2
+prop_forge_a.glb  1.47 x 2.02 x 1.47 m, 면 1336, 재질 3
+wall_cart_a.glb  1.41 x 1.23 x 0.69 m, 면 664, 재질 1
+wall_lantern_a.glb  1.53 x 1.53 x 0.47 m, 면 844, 재질 3
+wall_tools_a.glb  1.63 x 1.52 x 0.60 m, 면 688, 재질 1

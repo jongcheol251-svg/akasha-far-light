@@ -1,0 +1,6 @@
+모두 통과
+색 24가지(외곽선 포함, 24까지)
+부위의 면 10196개
+인형의 크기 가로 1.37 높이 1.88 앞뒤 1.28 m(첫 장면)
+그림 한 칸 (160, 176), 세로 43줄
+검사한 동작 idle, run, slash_a, slash_b, smash, guard, throw, dash, leap, burst, hurt, down

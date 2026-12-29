@@ -1,0 +1,21 @@
+모두 통과
+back_ancient_a.glb  22.10 x 23.93 x 21.94 m, 면 4836, 재질 1
+back_gallery_a.glb  14.12 x 7.76 x 4.37 m, 면 3270, 재질 1
+back_thicket_a.glb  6.28 x 2.30 x 3.71 m, 면 2852, 재질 1
+door_bower_a.glb  4.93 x 4.45 x 1.25 m, 면 2096, 재질 2
+edge_tangle_a.glb  2.00 x 0.58 x 0.59 m, 면 432, 재질 1
+edge_tangle_b.glb  2.00 x 0.91 x 0.59 m, 면 944, 재질 1
+floor_leaves_a.glb  1.29 x 0.05 x 0.85 m, 면 126, 재질 1
+floor_moss_a.glb  1.17 x 0.05 x 0.92 m, 면 234, 재질 1
+floor_petals_a.glb  0.86 x 0.05 x 0.57 m, 면 312, 재질 1
+low_caps_a.glb  1.14 x 0.68 x 0.69 m, 면 878, 재질 1
+low_fern_a.glb  1.21 x 0.54 x 1.39 m, 면 738, 재질 1
+low_roots_a.glb  1.71 x 0.61 x 0.60 m, 면 622, 재질 1
+pillar_plinth_a.glb  1.22 x 2.26 x 1.19 m, 면 678, 재질 1
+pillar_stump_a.glb  1.55 x 2.25 x 1.55 m, 면 1572, 재질 1
+pillar_stump_b.glb  1.54 x 1.25 x 1.55 m, 면 1050, 재질 1
+prop_spore_a.glb  2.08 x 2.29 x 2.08 m, 면 1500, 재질 3
+prop_spring_a.glb  2.28 x 1.98 x 2.27 m, 면 1480, 재질 2
+wall_lantern_a.glb  0.87 x 1.52 x 0.60 m, 면 366, 재질 2
+wall_root_a.glb  1.83 x 1.50 x 0.62 m, 면 660, 재질 1
+wall_votive_a.glb  1.15 x 1.38 x 0.64 m, 면 490, 재질 1

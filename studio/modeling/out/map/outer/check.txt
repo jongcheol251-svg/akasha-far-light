@@ -1,0 +1,21 @@
+모두 통과
+back_columns_a.glb  13.44 x 12.12 x 2.52 m, 면 3176, 재질 1
+back_isle_a.glb  9.29 x 13.58 x 8.28 m, 면 2072, 재질 2
+back_isle_b.glb  9.29 x 9.88 x 8.28 m, 면 1604, 재질 2
+back_orbit_a.glb  12.16 x 12.47 x 4.45 m, 면 3140, 재질 2
+door_orbit_a.glb  4.30 x 4.23 x 0.99 m, 면 2756, 재질 3
+edge_star_a.glb  2.00 x 1.25 x 0.76 m, 면 392, 재질 2
+edge_star_b.glb  2.00 x 0.93 x 0.51 m, 면 272, 재질 2
+floor_chart_a.glb  1.63 x 0.06 x 1.63 m, 면 312, 재질 1
+floor_chart_b.glb  1.63 x 0.05 x 1.63 m, 면 264, 재질 1
+floor_crack_a.glb  1.47 x 0.06 x 1.08 m, 면 100, 재질 1
+low_crystal_a.glb  1.33 x 0.68 x 0.58 m, 면 576, 재질 2
+low_globe_a.glb  1.30 x 0.67 x 0.97 m, 면 520, 재질 2
+low_rubble_a.glb  1.45 x 0.55 x 0.64 m, 면 288, 재질 1
+pillar_crystal_a.glb  1.40 x 2.49 x 1.40 m, 면 676, 재질 3
+pillar_ruin_a.glb  1.13 x 2.19 x 1.13 m, 면 620, 재질 2
+prop_altar_a.glb  1.85 x 2.40 x 1.85 m, 면 1096, 재질 3
+prop_altar_b.glb  1.85 x 2.33 x 1.85 m, 면 740, 재질 3
+wall_candles_a.glb  1.49 x 1.59 x 0.54 m, 면 536, 재질 3
+wall_rune_a.glb  1.07 x 1.53 x 0.66 m, 면 412, 재질 2
+wall_rune_b.glb  1.07 x 1.53 x 0.61 m, 면 400, 재질 2

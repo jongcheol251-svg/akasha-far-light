@@ -1,0 +1,21 @@
+모두 통과
+back_falls_a.glb  10.29 x 7.25 x 5.74 m, 면 1980, 재질 2
+back_islet_a.glb  8.85 x 6.69 x 6.83 m, 면 1650, 재질 1
+back_temple_a.glb  10.29 x 7.57 x 6.67 m, 면 3372, 재질 2
+door_tide_a.glb  4.69 x 4.45 x 1.40 m, 면 2376, 재질 2
+edge_curb_a.glb  2.00 x 0.47 x 0.55 m, 면 128, 재질 1
+edge_curb_b.glb  2.00 x 0.63 x 0.60 m, 면 258, 재질 1
+floor_crack_a.glb  1.51 x 0.04 x 1.09 m, 면 164, 재질 1
+floor_kelp_a.glb  0.68 x 0.05 x 1.14 m, 면 240, 재질 1
+floor_scallop_a.glb  1.31 x 0.05 x 1.31 m, 면 284, 재질 1
+low_coral_a.glb  1.08 x 0.66 x 0.59 m, 면 574, 재질 1
+low_shells_a.glb  1.16 x 0.57 x 0.67 m, 면 410, 재질 1
+low_urn_a.glb  1.01 x 0.65 x 0.48 m, 면 660, 재질 1
+pillar_column_a.glb  1.46 x 2.42 x 1.46 m, 면 704, 재질 1
+pillar_column_b.glb  1.46 x 1.69 x 1.46 m, 면 798, 재질 1
+pillar_reef_a.glb  1.47 x 2.40 x 1.45 m, 면 950, 재질 1
+prop_altar_a.glb  2.21 x 2.10 x 2.10 m, 면 996, 재질 2
+prop_brazier_a.glb  1.94 x 2.26 x 1.56 m, 면 1236, 재질 3
+wall_anchor_a.glb  1.37 x 1.48 x 0.61 m, 면 722, 재질 1
+wall_effigy_a.glb  1.26 x 1.35 x 0.65 m, 면 556, 재질 1
+wall_urn_a.glb  1.20 x 1.00 x 0.65 m, 면 650, 재질 1
