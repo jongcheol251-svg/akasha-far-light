@@ -533,6 +533,14 @@ func _layout(kind: String) -> Dictionary:
 		var shapes: Array = Rooms.BOSSES[data["id"]]
 		var floor := RoomFloor.make(shapes[int(state.map.get("boss", 0)) % shapes.size()], rng.randf() < 0.5)
 		out.merge({"floor": floor, "half": floor.half, "cut": 0.0, "start": floor.start}, true)
+	elif kind == "hub":
+		var floor := RoomFloor.make(Rooms.temple())
+		# 돌아왔으면 지나온 통로의 문 앞에 선다
+		var been: Array = state.tunnels.get("done", [])
+		if not been.is_empty():
+			var gate := floor.doors[int(been[-1]) % floor.doors.size()] * 0.72
+			floor.start = Vector3(gate.x, 0, gate.y)
+		out.merge({"floor": floor, "half": floor.half, "cut": 0.0, "start": floor.start}, true)
 	# 지역의 모양이 있으면 넓은 방
 	elif kind in FIGHTS and Rooms.ALL.has(data["id"]):
 		var shapes: Array = Rooms.ALL[data["id"]]
@@ -1202,13 +1210,37 @@ func _check_tunnel() -> void:
 		tell("항로 좌표를 찾았습니다! 중앙 구역에서 빛의 근원으로 갈 수 있습니다.")
 
 
+## 신전에서 보스의 문이 서는 자리: 상점 바로 위쪽
+const LIGHT_GATE := Vector3(0, 0, -7.4)
+
+## 신전의 문: 통로마다 제자리가 있고, 빛의 근원으로 가는 문은 상점 위쪽에 따로 선다
+func _gate_place(spec: Dictionary) -> Array:
+	if not spec.has("tunnel"):
+		return [LIGHT_GATE, 0.0]
+	var place := Arena.floor.doors[int(spec["tunnel"]) % Arena.floor.doors.size()]
+	var inward := Arena.floor.inward(place)
+	return [Vector3(place.x + inward.x * 0.4, 0, place.y + inward.y * 0.4), atan2(inward.x, inward.y)]
+
+
+## 이미 지나온 통로에는 닫힌 문만 남는다
+func _close_tunnels() -> void:
+	for t: int in state.tunnels["done"]:
+		var place := _gate_place({"tunnel": t})
+		var gate := game.add_prop(place[0], {"label": "지나온 통로", "shape": "door", "enabled": false, "color": Color(0.3, 0.32, 0.4), "reach": 0.0, "data": {"role": "spent"}})
+		gate.rotation.y = place[1]
+
+
 func _add_doors(specs: Array) -> void:
 	var half := Arena.half
 	var gap := minf(5.5, (half.x * 2.0 - 5.0) / maxf(specs.size() - 1, 1))
 	for i in specs.size():
 		var at := Vector3((i - (specs.size() - 1) * 0.5) * gap, 0, -half.y + 0.4)
 		var turn := 0.0
-		if Arena.floor != null:
+		if Arena.floor != null and Arena.floor.temple:
+			var spot := _gate_place(specs[i])
+			at = spot[0]
+			turn = spot[1]
+		elif Arena.floor != null:
 			# 문이 하나면 가운데, 둘이면 양 끝 자리
 			var places := Arena.floor.doors
 			var place := places[1 if specs.size() == 1 else i * (places.size() - 1) / (specs.size() - 1)]
@@ -1217,6 +1249,9 @@ func _add_doors(specs: Array) -> void:
 			turn = atan2(inward.x, inward.y)
 		var door := game.add_prop(at, {"shape": "door", "enabled": false, "color": Color(0.5, 0.55, 0.6), "reach": 2.0, "data": {"role": "door"}})
 		door.rotation.y = turn
+		if Arena.floor != null and Arena.floor.temple and not specs[i].has("tunnel"):
+			door.scale = Vector3.ONE * 1.25
+			game.feedback.plainly(game.feedback.shockwave.bind(at, 5.0, Color(1.0, 0.85, 0.5)))
 		doors.append(door)
 		_dress(door, specs[i])
 
@@ -1353,7 +1388,8 @@ func _furnish(kind: String) -> void:
 		"shop":
 			_add_merchant(Vector3.ZERO, false)
 		"hub":
-			_add_merchant(Vector3(-5, 0, 1), true)
+			_add_merchant(Vector3.ZERO, true)
+			_close_tunnels()
 		"fountain":
 			_add_fountain(Vector3.ZERO)
 		"rest":

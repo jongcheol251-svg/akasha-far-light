@@ -22,6 +22,12 @@ func fire() -> void:
 
 func flare() -> void:
 	foe.game.feedback.slash(foe.position, foe.attack_dir, 1 + _next_side(), spec["range"] + Balance.LISHA_RADIUS, spec["angle"], color(1.0))
+	if spec["angle"] >= 360.0:
+		# 한 바퀴를 때리는 공격은 바닥까지 울린다
+		foe.game.feedback.area(foe.position, spec["range"] + Balance.LISHA_RADIUS, color(1.0))
+		Plume.scatter(foe.game, foe.position + Vector3(0, 0.2, 0), 40, float(spec["range"]) * 0.5, color(1.0).lightened(0.2), float(spec["range"]) * 3.2, 0.22)
+		foe.game.feedback.shake(0.22, 0.2)
+		foe.game.sfx.play("shock")
 
 
 ## 이어지는 베기가 서로 다른 쪽으로 기울게

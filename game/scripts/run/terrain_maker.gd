@@ -79,7 +79,7 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 				if i < picked.size():
 					var sides: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]
 					var side := sides[rng.randi_range(0, 3)]
-					out.get_or_add("gimmicks", []).append({"type": "flood", "side": side, "reach": minf(half.x, half.y) * rng.randf_range(0.95, 1.15), "first": rng.randf_range(2.0, 4.0)})
+					out.get_or_add("gimmicks", []).append({"type": "flood", "side": side, "reach": minf(half.x, half.y) * rng.randf_range(0.8, 1.0), "first": rng.randf_range(2.0, 4.0)})
 			"giant", "bombing", "wrath", "eruption":
 				# 방 전체를 쓰는 것은 넓은 방에도 하나만
 				if i < picked.size():

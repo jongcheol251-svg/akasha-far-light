@@ -16,6 +16,8 @@ var mates: PackedStringArray = []
 var choices: Dictionary = {}
 var taken: Dictionary = {}
 var last_hit: String = ""
+## 지역과 보스방 여부로 나눈 받은 피해
+var where: Dictionary = {}
 
 
 class Meter extends Combat:
@@ -36,6 +38,11 @@ class Meter extends Combat:
 				from = "trap"
 			sim.taken[from] = sim.taken.get(from, 0.0) + hurt
 			sim.last_hit = from
+			if from == "field" and (target as Hero).statuses.get("sunk", {}).get("stacks", 0) >= 5:
+				from = "drown"
+			var room: Dictionary = (game.host as RunDirector).state.room
+			var spot := "%d%s:%s" % [(game.host as RunDirector).state.region, "b" if room.get("kind", "") == "boss" else "", from]
+			sim.where[spot] = sim.where.get(spot, 0.0) + hurt
 		return result
 
 
@@ -100,6 +107,7 @@ func _new_save(path: String, id: String = who) -> Save:
 func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	seed(seed_value)
 	taken.clear()
+	where.clear()
 	last_hit = ""
 	var save := _new_save(path)
 	# 지역 사건은 탐사 횟수에 따라 돌아 나오므로 판마다 다르게 둔다
@@ -210,7 +218,7 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	var result := {"profile": profile, "seed": seed_value, "won": run.over and game.won, "problem": problem, "region": state.region, "number": state.number,
 		"room": state.room["kind"], "time": snappedf(state.record["time"], 0.1), "taken_total": roundi(state.record["taken"]), "dealt": roundi(state.record["dealt"]),
 		"kills": state.record["kills"], "earned": state.record.get("earned", 0), "bounty": state.record.get("bounty", 0), "loans": state.record.get("loans", []), "rooms": state.record["rooms"], "hp_lowest": snappedf(lowest, 0.01), "danger_time": snappedf(danger, 0.1),
-		"regions": regions, "fights": fights, "taken": taken.duplicate(), "killer": "" if game.won else last_hit, "relics": relics, "links": state.record.get("links", []), "peak": [roundi(Peak.of(state.record)["hit"]), roundi(Peak.of(state.record)["rush"]), Peak.of(state.record)["chain"]],
+		"regions": regions, "fights": fights, "taken": taken.duplicate(), "where": where.duplicate(), "killer": "" if game.won else last_hit, "relics": relics, "links": state.record.get("links", []), "peak": [roundi(Peak.of(state.record)["hit"]), roundi(Peak.of(state.record)["rush"]), Peak.of(state.record)["chain"]],
 		"pact": state.mods.of_source("pact").map(func(e: Dictionary) -> String: return e["id"]), "deeds": state.deeds.duplicate(), "requests": save.data["requests"].duplicate(),
 		"upgrades": state.mods.of_source("upgrade").size(), "actions": bot.actions.duplicate()}
 	result["perfect"] = perfect

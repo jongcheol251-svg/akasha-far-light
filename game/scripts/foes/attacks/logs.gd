@@ -1,6 +1,6 @@
 extends FoeAttack
 ## 통나무 굴리기: 한쪽 벽에서 방의 너비만 한 통나무가 굴러온다. 빈틈으로 비켜서거나 대쉬로 넘는다. 막을 수 없다.
-## count(잇달아), beat(다음 것까지), speed, gap(빈틈의 너비). 빈틈의 자리는 굴러오기 전에 바닥으로 보여 준다
+## mix(통나무마다 다른 벽에서 온다), count(잇달아), beat(다음 것까지), speed, gap(빈틈의 너비). 빈틈의 자리는 굴러오기 전에 바닥으로 보여 준다
 
 var _fired: int = 0
 var _dir: Vector3 = Vector3.RIGHT
@@ -17,9 +17,19 @@ func build() -> void:
 func begin() -> void:
 	_fired = 0
 	_dir = wall_dir(foe.position)
+	if spec.get("mix", false):
+		_turn()
 	_side = Vector3(-_dir.z, 0, _dir.x)
 	_way = 1.0 if foe.game.fight_rng.randf() < 0.5 else -1.0
 	_choose(foe.game.hero.position.dot(_side))
+
+
+## 앞의 것과 다른 벽을 고른다. 직각으로 꺾이면 앞의 빈틈을 따라 걸어서 다음 빈틈에 닿는다
+func _turn() -> void:
+	var from := _dir
+	while _dir == from:
+		_dir = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD][foe.game.fight_rng.randi_range(0, 3)]
+	_side = Vector3(-_dir.z, 0, _dir.x)
 
 
 ## 다음 빈틈은 지금 자리에서 걸어서 닿을 만큼 옆이다. 벽에 막히면 반대로 간다
@@ -87,7 +97,13 @@ func _send() -> void:
 	foe.game.sfx.play("shock")
 	foe.game.feedback.shake(0.18, 0.2)
 	if _fired < int(spec.get("count", 1)):
-		_choose(_hole)
+		if spec.get("mix", false):
+			var before := _dir
+			_turn()
+			# 마주 오는 것의 옆은 뒤집힌다
+			_choose(-_hole if _dir == -before else foe.game.hero.position.dot(_side))
+		else:
+			_choose(_hole)
 
 
 func refuge(p: Vector3) -> Vector3:

@@ -135,3 +135,18 @@ const BOSSES := {
 			"doors": [Vector2(-18, 0), Vector2(0, -15), Vector2(18, 0)], "center": Vector2(0, -5), "start": Vector2(0, 10.5)},
 	],
 }
+
+
+## 외우주의 중앙: 둥근 신전. 문 다섯이 별의 꼭짓점에 있다(위, 오른쪽, 오른쪽 아래, 왼쪽 아래, 왼쪽). doors의 순서가 통로의 번호다
+const TEMPLE_WIDE := 14.0
+
+static func temple() -> Dictionary:
+	var ring: Array[Vector2] = []
+	var gates: Array[Vector2] = []
+	# 스무 모. 문은 언제나 변의 가운데에 온다
+	for i in 20:
+		var turn := TAU * (i + 0.5) / 20.0
+		ring.append(Vector2(sin(turn), -cos(turn)) * TEMPLE_WIDE / cos(PI / 20.0))
+	for i in 5:
+		gates.append(Vector2(sin(TAU * i / 5.0), -cos(TAU * i / 5.0)) * TEMPLE_WIDE)
+	return {"name": "다섯 갈래 신전", "temple": true, "outer": ring, "doors": gates, "center": Vector2.ZERO, "start": Vector2(0, 5.5)}

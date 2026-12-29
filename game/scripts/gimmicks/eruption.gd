@@ -2,12 +2,12 @@ extends Gimmick
 ## 아키츠의 용암 분출: 바닥이 달아오르다 용암이 솟아 한동안 고인다. 위에 서면 느려지고 계속 다친다. first(처음까지)
 ## 한 번에 두 곳. 하나는 사람의 발밑, 하나는 빈자리
 
-const QUIET := 6.5
+const QUIET := 9.0
 const WARN := 1.6
 const STAY := 4.5
 const PERIOD := QUIET + WARN + STAY
 const RADIUS := 2.5
-const DAMAGE := 4.0
+const DAMAGE := 3.0
 const BEAT := 0.5
 
 var _set: bool = false

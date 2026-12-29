@@ -72,6 +72,9 @@ func draw_props(hud: Hud) -> void:
 			at = Vector2(clampf(at.x, 150.0, size.x - 150.0), minf(at.y, size.y - 210.0))
 			while tags.any(func(other: Vector2) -> bool: return absf(other.x - at.x) < 200.0 and absf(other.y - at.y) < 84.0):
 				at.y += 12.0
+		elif is_door and Arena.floor != null and Arena.floor.temple:
+			while tags.any(func(other: Vector2) -> bool: return absf(other.x - at.x) < 110.0 and absf(other.y - at.y) < 52.0):
+				at.y += 8.0
 		for taken in busy:
 			if taken.intersects(Rect2(at - Vector2(110, 46), Vector2(220, 96))):
 				at.y = taken.end.y + 50.0
@@ -83,6 +86,9 @@ func draw_props(hud: Hud) -> void:
 			MapIcons.draw(hud._canvas, prop.data["icon"], at + Vector2(0, -31), 11.0, color)
 		var mark: String = "▶ " if prop.data.get("mark", false) else ""
 		hud._text(at, mark + ("F  " if on else "") + prop.label, 20, Color(1.0, 0.85, 0.35) if mark != "" else color)
+		# 신전에는 문이 많아 설명은 가까이 갔을 때만 적는다
+		if is_door and not on and Arena.floor != null and Arena.floor.temple and prop.position.distance_to(game.hero.position) > 5.5:
+			continue
 		if prop.sub != "":
 			hud._text(at + Vector2(0, 22), prop.sub, 15, color.darkened(0.1))
 		if prop.data.has("about"):

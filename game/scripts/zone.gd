@@ -3,7 +3,7 @@ extends Node3D
 ## 바닥 장판, 폭탄, 함정. 예고(delay) 뒤 time 동안 interval마다 원 안을 때린다.
 ## spec: radius, damage, delay, time(0이면 한 번), interval, cycle(>0이면 그만큼 쉬고 되풀이),
 ##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), stun(때린 적을 이만큼 기절시킴. 보스는 빼고), from(막을 때의 방향. 없으면 장판의 자리), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec),
-##       line(유물의 효과로 터짐), struck(사람이 맞을 때마다 부름), near(지뢰: 사람이 이만큼 다가올 때까지 기다렸다가 delay를 센다), life(지뢰가 저절로 꺼지기까지)
+##       wide(고인 동안 이 크기까지 넓어짐), line(유물의 효과로 터짐), struck(사람이 맞을 때마다 부름), near(지뢰: 사람이 이만큼 다가올 때까지 기다렸다가 delay를 센다), life(지뢰가 저절로 꺼지기까지)
 
 var game: Game
 ## 깔아 놓은 사람(적이 깐 것은 그때 노리던 사람). 적에게 주는 피해는 이 사람의 유물을 따른다
@@ -121,6 +121,11 @@ func tick(delta: float) -> void:
 			return
 		delta = 0.0
 		beat = 0.0
+	if spec.has("wide") and left > 0.0:
+		# 고인 독은 앞의 60% 동안 점점 넓어진다
+		radius = lerpf(spec["radius"], spec["wide"], clampf((1.0 - left / float(spec["time"])) / 0.6, 0.0, 1.0))
+		for mark: MeshInstance3D in [_outline, _fill]:
+			mark.scale = Vector3(1, 1, 1) * (radius / float(spec["radius"]))
 	left -= delta
 	beat -= delta
 	if beat <= Balance.EPS:
@@ -169,6 +174,10 @@ func _pulse() -> void:
 		if Voxel.ready():
 			game.feedback.burst(position, radius * 0.5, spec.get("color", Color.WHITE))
 		Plume.scatter(game, position + Vector3(0, 0.2, 0), 34, radius * 0.35, spec.get("color", Color.WHITE), radius * 5.5, 0.24)
+	elif _mine == null and _plume == null and spec.get("lisha", false) and spec.get("time", 0.0) <= 0.0 and Voxel.ready():
+		# 날아오는 것도 솟는 것도 없는 공격은 터지는 모습이라도 보인다
+		game.feedback.area(position, radius, spec.get("color", Color.WHITE))
+		Plume.scatter(game, position + Vector3(0, 0.2, 0), 18, radius * 0.4, spec.get("color", Color.WHITE), radius * 4.0, 0.18)
 	var tags: Array[String] = []
 	tags.assign(spec.get("tags", ["unblockable"]))
 	var damage: float = spec.get("damage", 0.0)

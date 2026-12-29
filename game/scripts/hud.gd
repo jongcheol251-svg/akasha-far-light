@@ -499,7 +499,7 @@ func _draw_world_labels(size: Vector2) -> void:
 		if enemy.stun > 0.0:
 			_text(at - Vector2(0, 8 if mark == "" else 34), "정지", 16, Color(0.6, 0.9, 1.0))
 		if enemy is Leviathan and (enemy as Leviathan).exposed():
-			_head_mark(_screen_pos((enemy as Leviathan).head_spot()))
+			_head_mark(_screen_pos((enemy as Leviathan).head_spot()), (enemy as Leviathan).label())
 	if game.phase == Game.Phase.READY and game.host == null:
 		_text(_screen_pos(Balance.DEVICE_POS + Vector3(0, 1.8, 0)), "F: 전투 시작", 22)
 	for item in game.waves.pending:
@@ -509,7 +509,7 @@ func _draw_world_labels(size: Vector2) -> void:
 
 
 ## 해룡의 머리를 감싸는 네 귀퉁이 표시: 목과 몸통이 아니라 머리를 때려야 한다
-func _head_mark(at: Vector2) -> void:
+func _head_mark(at: Vector2, words: String) -> void:
 	var tone := Leviathan.HOT
 	var reach := 58.0 + 3.0 * sin(Time.get_ticks_msec() * 0.006)
 	for x: float in [-1.0, 1.0]:
@@ -518,7 +518,7 @@ func _head_mark(at: Vector2) -> void:
 			var bend := PackedVector2Array([corner - Vector2(x * 18.0, 0), corner, corner - Vector2(0, y * 18.0)])
 			_canvas.draw_polyline(bend, Color(0, 0, 0, 0.6), 7.0, true)
 			_canvas.draw_polyline(bend, tone, 3.0, true)
-	_text(at + Vector2(0, reach * 0.8 + 20.0), "머리", 15, tone)
+	_text(at + Vector2(0, reach * 0.8 + 20.0), words, 15, tone)
 
 
 ## 동료의 이름과 체력, 쓰러진 사람의 일으키기

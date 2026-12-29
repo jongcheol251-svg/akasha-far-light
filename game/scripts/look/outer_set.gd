@@ -6,6 +6,8 @@ extends StageSet
 const DEPTH := -34.0
 const RUNE := Color(0.62, 0.5, 1.0)
 const STAR := Color(0.72, 0.84, 1.0)
+## 신전 바닥에 새긴 선
+const GLYPH := Color(0.4, 0.32, 0.72)
 const LAMP_EVERY := 9.0
 
 var _drift: Array[Dictionary] = []
@@ -61,15 +63,22 @@ func build() -> void:
 	for loop: PackedVector2Array in [_floor.outer] + _floor.holes:
 		for i in loop.size():
 			spare = _edge(loop[i], loop[(i + 1) % loop.size()], spare)
-	_backdrop()
+	if _floor.temple:
+		_temple()
+	else:
+		_backdrop()
 	_rocks()
 	_flush()
-	Clutter.fill(self, "outer")
+	if not _floor.temple:
+		Clutter.fill(self, "outer")
 	_sparks(STAR, 1.6, 60, Vector3(0, -5.0, -3.0), Vector3(_floor.half.x + 9.0, 5.0, _floor.half.y + 8.0), 0.35)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _floor.temple:
+		# 문 다섯이 한눈에 들어오게 물러난다
+		game.camera_rig.ask(1.3, Vector3.ZERO)
 	for item in _drift:
 		var node: Node3D = item["node"]
 		node.position.y = float(item["y"]) + sin(_clock * 0.5 + float(item["shift"])) * 0.35
@@ -273,6 +282,76 @@ func _ring(at: Vector3) -> void:
 	add_child(node)
 	node.add_child(MapParts.node("outer", "back_orbit_a", Vector3(0, -5.6 * 0.42, 0), 0.42))
 	_drift.append({"node": node, "y": node.position.y, "shift": 2.0, "axis": Vector3.BACK, "speed": 0.12})
+
+
+# --- 중앙의 둥근 신전 ---
+
+## 바닥에 새긴 고리와 별, 가운데의 단, 뒤쪽을 두른 기둥과 들보, 앞쪽의 낮은 등
+func _temple() -> void:
+	var wide := Rooms.TEMPLE_WIDE
+	_circle(wide - 1.7, 0.16, GLYPH, 0.35)
+	_circle(wide - 2.2, 0.06, GLYPH, 0.5)
+	_circle(3.9, 0.12, Color(0.72, 0.58, 0.32), 0.3)
+	# 문과 문을 하나씩 건너 이으면 별이 된다
+	for i in 5:
+		var a := _floor.doors[i] * 0.86
+		var b := _floor.doors[(i + 2) % 5] * 0.86
+		_inlay(a, b, 0.13, GLYPH, 0.4)
+		_inlay(_floor.doors[i].normalized() * 4.0, _floor.doors[i] * 0.84, 0.34, Color(0.3, 0.33, 0.5), 0.12)
+	for step in 2:
+		var disc := CylinderMesh.new()
+		disc.top_radius = 3.5 - step * 0.35
+		disc.bottom_radius = 3.6 - step * 0.35
+		disc.height = 0.05
+		disc.radial_segments = 40
+		add_child(Shapes.instance(disc, blocks(), Vector3(0, 0.015 + 0.03 * step, 0)))
+	var out := wide + 1.0
+	for i in 20:
+		var turn := TAU * (i + 0.5) / 20.0
+		var way := Vector3(sin(turn), 0, -cos(turn))
+		var at := way * out
+		if way.z < 0.25:
+			# 뒤와 옆: 높은 기둥과 그 위를 잇는 들보
+			_column(at)
+			var next := TAU * (i + 1.5) / 20.0
+			var other := Vector3(sin(next), 0, -cos(next))
+			if other.z < 0.25:
+				var middle := (at + other * out) * 0.5
+				_box(Vector3(at.distance_to(other * out) + 0.5, 0.5, 0.9), middle + Vector3(0, 5.0, 0), blocks(), Shapes.yaw(middle.normalized()))
+				_box(Vector3(at.distance_to(other * out) + 0.2, 0.07, 0.96), middle + Vector3(0, 4.82, 0), light(STAR, 0.8), Shapes.yaw(middle.normalized()))
+		else:
+			_part("low_globe_a" if i % 2 == 0 else "low_crystal_a", at * 0.985, Vector3.ONE * 0.95, turn)
+	for side: float in [-1.0, 1.0]:
+		_part("back_isle_a" if side < 0.0 else "back_isle_b", Vector3(side * 13.5, -1.2, -20.0), Vector3.ONE * 0.95, 0.3 * side)
+		_lamp(Vector3(side * 8.0, 3.0, -9.5), STAR, 2.6, 9.0)
+	_ring(Vector3(0, 3.6, -17.0))
+	_lamp(Vector3(0, 3.4, 0.5), Color(1.0, 0.86, 0.6), 2.2, 8.0)
+
+
+func _column(at: Vector3) -> void:
+	var shaft := CylinderMesh.new()
+	shaft.top_radius = 0.42
+	shaft.bottom_radius = 0.5
+	shaft.height = 4.4
+	shaft.radial_segments = 10
+	add_child(Shapes.instance(shaft, blocks(), at + Vector3(0, 2.4, 0)))
+	for item: Array in [[0.15, 1.35, 0.5], [4.62, 1.25, 0.34]]:
+		_box(Vector3(item[1], item[2], item[1]), at + Vector3(0, item[0], 0), blocks(), Shapes.yaw(at.normalized()))
+	_box(Vector3(0.62, 0.1, 0.62), at + Vector3(0, 1.3, 0), light(RUNE, 1.1), Shapes.yaw(at.normalized()))
+	# 기둥 아래의 바위
+	var base := Shapes.instance(Forms.crag(int(absf(at.x)) % 5, 0.4), rock(), at + Vector3(0, -0.1, 0))
+	base.scale = Vector3(1.5, 2.4, 1.5)
+	add_child(base)
+
+
+func _inlay(a: Vector2, b: Vector2, wide: float, tint: Color, power: float) -> void:
+	_box(Vector3(a.distance_to(b), 0.012, wide), Vector3((a.x + b.x) * 0.5, 0.012, (a.y + b.y) * 0.5), light(tint, power), -(b - a).angle())
+
+
+func _circle(radius: float, wide: float, tint: Color, power: float) -> void:
+	for i in 40:
+		var turn := TAU * i / 40.0
+		_inlay(Vector2.from_angle(turn) * radius, Vector2.from_angle(turn + TAU / 40.0) * radius, wide, tint, power)
 
 
 # --- 떠다니는 바위 ---

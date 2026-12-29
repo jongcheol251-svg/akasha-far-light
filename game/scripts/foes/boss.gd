@@ -4,10 +4,18 @@ extends Foe
 ## 체력 막대가 둘 이상이면 data["bars"]에 막대마다 {hp, open, phases}를 적는다. 없으면 data 자체가 막대 하나다.
 
 const SHIFT_TIME := 1.0
+## 광폭화한 뒤 행동의 빠르기와 공격 사이의 쉼
+const FURY_PACE := 1.05
+const FURY_REST := 0.75
+## 이 공격을 하는 동안에는 storm을 섞지 않는다(피할 자리가 없어진다)
+const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall"]
 
 var bars: Array = []
 var bar: int = 0
 var next_phase: int = 0
+## 체력이 절반이 되면 광폭화한다(단계 자료의 rage). 행동이 빨라지고, 공격마다 적어 둔 rage의 값으로 세지고, storm이 섞인다
+var furious: bool = false
+var _storm_left: float = 0.0
 ## 단계가 바뀌는 동안의 무적
 var shifting: float = 0.0
 ## 이 적들이 모두 쓰러질 때까지 무적
@@ -69,6 +77,41 @@ func tick(delta: float) -> void:
 		return
 	_tick_help(delta)
 	super.tick(delta)
+	_tick_storm(delta)
+
+
+## 광폭화한 뒤에는 다른 공격을 하는 동안에도 때때로 하나가 더 나온다. storm: [간격, 공격 번호]
+func _tick_storm(delta: float) -> void:
+	var storm: Array = data.get("storm", [])
+	if not furious or storm.is_empty() or dead or shifting > 0.0 or stun > 0.0 or is_warded():
+		return
+	_storm_left -= delta
+	if _storm_left > 0.0 or not game.sees(position) or attack != Attack.NONE and current != null and current.spec["type"] in CALM or not game.rings.is_empty():
+		return
+	_storm_left = storm[0]
+	attacks[storm[1]].set_meta("used", true)
+	attacks[storm[1]].burst()
+
+
+func enrage() -> void:
+	furious = true
+	pace *= FURY_PACE
+	data = data.duplicate()
+	data["rest"] = float(data.get("rest", 0.4)) * FURY_REST
+	for i in attacks.size():
+		if attacks[i].spec.has("rage"):
+			var old := attacks[i]
+			attacks[i] = FoeAttack.make(self, old.spec.merged(old.spec["rage"], true))
+			attacks[i].enabled = old.enabled
+	current = null
+	_storm_left = float(data.get("storm", [6.0])[0]) * 0.6
+	game.clear_hostile()
+	HazardCry.shout(game, "광폭화", Color(1.0, 0.25, 0.22))
+	if Look.can_draw():
+		var aura := Shapes.sector(radius + 0.55, 360.0, Color(1.0, 0.16, 0.12, 0.9), radius + 0.3)
+		aura.position.y = 0.06
+		add_child(aura)
+		Plume.cubes(self, 26, 0.8, radius * 0.9, Color(1.0, 0.2, 0.12), 1.0, 3.2, 0.15).gravity = Vector3(0, 1.5, 0)
 
 
 ## 셋 이상이면 때때로 그 지역의 작은 적을 부른다. 앞서 부른 것이 남아 있으면 기다린다
@@ -143,6 +186,8 @@ func _shift(spec: Dictionary) -> void:
 	targetable = false
 	game.feedback.plainly(game.feedback.shockwave.bind(position, 4.0))
 	game.sfx.play("shock")
+	if spec.get("rage", false):
+		enrage()
 	if spec.has("attacks") and spec["attacks"][0] is int:
 		_use(spec["attacks"])
 	speed *= spec.get("speed_mul", 1.0)

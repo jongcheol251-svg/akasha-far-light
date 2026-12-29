@@ -718,6 +718,8 @@ func _t_outer() -> void:
 		run.enter(run._spec("hub", 1))
 		_check(run.state.number == 45 and run.doors.size() == 5, "중앙 구역에서 통로 5개")
 		_check(run.state.tunnels["mids"].size() == 2, "중간 보스 통로 2개")
+		_check(Arena.floor != null and Arena.floor.temple and run.doors[0].position.z < -10.0 and run.doors[1].position.x > 10.0 and run.doors[4].position.x < -10.0 and run.doors[2].position.z > 8.0 and run.doors[3].position.z > 8.0, "신전: 별의 꼭짓점마다 문")
+		_check(_props("shop")[0].position.length() < 0.1, "신전: 상점이 한가운데")
 		var first := true
 		while not run.state.tunnels["found"] and run.state.tunnels["done"].size() < 5:
 			var tunnel: int = run.doors[0].data["room"]["tunnel"]
@@ -733,7 +735,8 @@ func _t_outer() -> void:
 				first = false
 		_check(run.state.tunnels["found"], "좌표를 찾음")
 		var last: Prop = run.doors[-1]
-		_check(last.data["room"]["kind"] == "boss", "빛의 근원으로 가는 문")
+		_check(last.data["room"]["kind"] == "boss" and absf(last.position.x) < 0.1 and last.position.z < -3.0 and last.position.z > -9.0, "빛의 근원으로 가는 문이 상점 위쪽에 생김")
+		_check(_props("spent").size() == run.state.tunnels["done"].size() and run.doors.size() == 6 - run.state.tunnels["done"].size(), "지나온 통로는 닫힌 문으로 남음")
 
 
 func _t_special() -> void:
@@ -1202,15 +1205,19 @@ func _t_ledger() -> void:
 	await _start(4)
 	ui.hold = true
 	run.enter(run._spec("fight", 5))
-	var foe := game.enemies[0] if not game.enemies.is_empty() else null
-	for i in 300:
+	# 나타나는 중이라 아직 때릴 수 없는 적은 기다린다
+	var foe: Enemy = null
+	for i in 600:
+		for enemy: Enemy in game.enemies:
+			if enemy.targetable and enemy.armor <= 0.0:
+				foe = enemy
 		if foe != null:
 			break
 		_step()
-		foe = game.enemies[0] if not game.enemies.is_empty() else null
 	foe.max_hp = 1e6
 	foe.hp = 1e6
 	foe.armor = 0.0
+	foe.barrier = 0.0
 	foe.stun = 1e6
 	var book := Ledger.of(run.state.record)
 	var plain := _hit(foe, 10.0)

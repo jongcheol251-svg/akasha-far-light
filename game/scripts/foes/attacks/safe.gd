@@ -5,6 +5,8 @@ extends FoeAttack
 const LIGHT := Color(0.45, 1.0, 0.85)
 
 var _spots: Array[Vector3] = []
+## 밝은 원을 감싸는 빛의 장막과 오르는 조각, "안전" 글씨. 화면이 있을 때만
+var _domes: Array[Node3D] = []
 
 
 func build() -> void:
@@ -12,6 +14,52 @@ func build() -> void:
 	for i in int(spec.get("count", 2)):
 		add_mark(Shapes.sector(spec["radius"], 360.0, Color(LIGHT, 0.95), float(spec["radius"]) - 0.16))
 		add_mark(Shapes.sector(spec["radius"], 360.0, Color(LIGHT, 0.45)))
+
+
+func _dome() -> Node3D:
+	var out := Node3D.new()
+	foe.game.add_child(out)
+	var size: float = spec["radius"]
+	var veil := CylinderMesh.new()
+	veil.top_radius = size
+	veil.bottom_radius = size
+	veil.height = 1.7
+	veil.cap_top = false
+	veil.cap_bottom = false
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(LIGHT, 0.2)
+	out.add_child(Shapes.instance(veil, mat, Vector3(0, 0.85, 0)))
+	var rise := Plume.cubes(out, 30, 1.1, size * 0.8, LIGHT, 1.2, 2.6, 0.13)
+	rise.gravity = Vector3.ZERO
+	var word := Label3D.new()
+	word.text = "안전"
+	word.font = Chart.strong()
+	word.font_size = 72
+	word.pixel_size = 0.011
+	word.outline_size = 18
+	word.modulate = LIGHT.lightened(0.4)
+	word.outline_modulate = Color(0.02, 0.12, 0.12)
+	word.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	word.no_depth_test = true
+	word.position.y = 2.5
+	out.add_child(word)
+	return out
+
+
+func _exit_domes() -> void:
+	for dome in _domes:
+		if is_instance_valid(dome):
+			dome.queue_free()
+	_domes.clear()
+
+
+func stop() -> void:
+	super()
+	_exit_domes()
 
 
 func begin() -> void:
@@ -40,6 +88,12 @@ func begin() -> void:
 			_spots.append(best)
 	if _spots.is_empty():
 		_spots.append(Arena.clamp_point(Vector3.ZERO, size))
+	_exit_domes()
+	if Look.can_draw():
+		for at in _spots:
+			var dome := _dome()
+			dome.position = at
+			_domes.append(dome)
 
 
 func place_marks(progress: float) -> void:

@@ -18,8 +18,8 @@ const REEL_BITE := 4.0
 const HOLD := 1.2
 
 ## 물에 빠짐이 한 겹 쌓이는 간격, 익사의 피해와 간격
-const SINK_STEP := 0.8
-const DROWN := 3.0
+const SINK_STEP := 1.0
+const DROWN := 2.0
 const DROWN_BEAT := 0.5
 const DEFS := {
 	"debt": {"name": "채무", "mode": "burst", "time": 1.1, "max": 1},
@@ -34,7 +34,10 @@ const DEFS := {
 	# 물에 들어가면 걸린다. 번개 피해가 커지고 정령이 더 꼬이며 화염을 덜 받는다
 	"wet": {"name": "젖음", "mode": "none", "time": 2.0, "max": 1, "stats": {"speed": -0.12}},
 	# 물에 서 있는 동안 쌓인다. 다섯 겹이면 익사: 물에서 나올 때까지 계속 다친다(sink)
-	"sunk": {"name": "물에 빠짐 ", "mode": "none", "time": 1.0, "max": 5, "stats": {"speed": -0.09}},
+	"sunk": {"name": "물에 빠짐 ", "mode": "none", "time": 1.0, "max": 5, "stats": {"speed": -0.07}},
+	# 파수목의 독 웅덩이, 창잡이의 사슬(foes/attacks/leash.gd가 끌어당긴다)
+	"bog": {"name": "독 웅덩이", "mode": "none", "time": 0.7, "max": 1, "stats": {"speed": -0.25}},
+	"leash": {"name": "사슬에 묶임", "mode": "none", "time": 6.0, "max": 1, "stats": {}},
 	# 용암 위에 서면 걸린다
 	"mire": {"name": "쇳물에 발이 묶임", "mode": "none", "time": 0.7, "max": 1, "stats": {"speed": -0.35}},
 	"venom": {"name": "독", "mode": "tick", "time": 5.0, "interval": 1.0, "max": 1},

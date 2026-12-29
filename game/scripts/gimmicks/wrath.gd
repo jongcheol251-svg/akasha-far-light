@@ -3,13 +3,13 @@ extends Gimmick
 ## 멈춰 서면 맞고 계속 움직이면 비켜 간다. 적도 다친다
 
 const Root := preload("res://scripts/gimmicks/root.gd")
-const QUIET := 11.0
+const QUIET := 13.0
 const SHAKE := 1.5
-const CHASE := 5.0
-const BEAT := 0.5
+const CHASE := 4.2
+const BEAT := 0.7
 const FUSE := 0.8
 const RADIUS := 1.1
-const DAMAGE := 10.0
+const DAMAGE := 6.0
 const STAND := 0.8
 const PERIOD := QUIET + SHAKE + CHASE + FUSE
 

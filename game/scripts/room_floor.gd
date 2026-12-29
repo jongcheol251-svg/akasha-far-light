@@ -21,6 +21,8 @@ var area: float = 0.0
 var doors: Array[Vector2] = []
 var center: Vector3 = Vector3.ZERO
 var start: Vector3 = Vector3.ZERO
+## 외우주의 중앙 신전인가
+var temple: bool = false
 ## 몸의 반지름 → 가장자리에서 그만큼 줄인 테두리
 var _insets: Dictionary = {}
 var _navs: Dictionary = {}
@@ -38,6 +40,7 @@ static func make(shape: Dictionary, mirror: bool = false) -> RoomFloor:
 		out.rifts.append(_loop(rift, mirror))
 	for p in out.outer:
 		out.half = Vector2(maxf(out.half.x, absf(p.x)), maxf(out.half.y, absf(p.y)))
+	out.temple = shape.get("temple", false)
 	out.area = _size(out.outer)
 	for hole in out.holes:
 		out.area -= _size(hole)

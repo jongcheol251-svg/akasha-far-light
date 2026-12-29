@@ -48,12 +48,21 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		for i in 4:
 			hud._bar(Rect2(at + Vector2(1 + i * 16.5, -13), Vector2(14, 5)), state.call - i, Color(1.0, 0.85, 0.3))
 	var row := 0
+	var tails := 0
 	for enemy: Enemy in run.game.enemies:
 		if enemy.targetable:
 			hud.edge_arrow(enemy.position, size, Color(1.0, 0.25, 0.25) if enemy.is_boss else Color(1.0, 0.6, 0.25), 18.0 if enemy.is_boss else 9.0)
 		if not enemy.is_boss:
 			continue
 		var boss := enemy as Boss
+		if boss is LeviathanTail and row > 0:
+			# 꼬리는 머리의 막대 아래에 반씩 나란히
+			var part := Rect2(size.x * 0.5 - 260 + 268 * (tails % 2), 88 + (row - 1) * 50, 252, 7)
+			hud._bar(part, boss.hp / boss.max_hp, Color(0.95, 0.55, 0.3))
+			hud._canvas.draw_rect(part.grow(2.0), Color(Chart.GOLD, 0.7), false, 1.0)
+			hud._text(part.position + Vector2(126, -7), "꼬리", 14, Chart.TITLE)
+			tails += 1
+			continue
 		var rect := Rect2(size.x * 0.5 - 260, 50 + row * 50, 520, 11)
 		hud._bar(rect, boss.hp / boss.max_hp, Color(0.45, 0.45, 0.55) if boss.is_warded() else Color(0.9, 0.24, 0.32))
 		hud._canvas.draw_rect(rect.grow(3.0), Color(Chart.GOLD, 0.85), false, 1.2)

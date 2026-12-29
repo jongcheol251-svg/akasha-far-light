@@ -22,11 +22,13 @@ func _go() -> void:
 	await process_frame
 	var args := ",".join(OS.get_cmdline_user_args()).split(",", false)
 	if args.is_empty():
-		args = ["rules", "purple", "source", "gimmicks", "foes", "mids", "bosses"]
+		args = ["rules", "purple", "source", "gimmicks", "foes", "mids", "bosses:1", "bosses:2", "bosses:3", "bosses:4", "bosses:5", "fury"]
 	for item in args:
 		section = item
 		if item.begins_with("bossrooms:"):
 			await _t_bossrooms(int(item.get_slice(":", 1)) - 1)
+		elif item.begins_with("bosses:"):
+			await _t_bosses(int(item.get_slice(":", 1)) - 1)
 		elif item.begins_with("soak:"):
 			var part := item.get_slice(":", 2) if item.count(":") > 1 else "0-%d" % SOAK_RUNS
 			await _t_soak(int(item.get_slice(":", 1)) - 1, int(part.get_slice("-", 0)), int(part.get_slice("-", 1)))
@@ -88,7 +90,7 @@ func _t_purple() -> void:
 	_check(specs.size() >= 15, "보라색 공격을 모두 찾음: %d" % specs.size())
 	for item: Array in specs:
 		var spec: Dictionary = item[1]
-		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0], "tide": [3.0, 7.0], "pull": [5.0], "mine": [6.0], "safe": [4.0], "lanes": [5.0], "logs": [3.0, 7.0], "verdict": [5.0], "cage": [5.0]}[spec["type"]]
+		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0], "tide": [3.0, 7.0], "pull": [5.0], "mine": [6.0], "safe": [4.0], "lanes": [5.0], "logs": [3.0, 7.0], "verdict": [5.0], "cage": [5.0], "bloomfall": [5.0], "pierce": [5.0], "leash": [4.0]}[spec["type"]]
 		for distance: float in spots:
 			for pace: float in [1.0, 1.4]:
 				for dodge: bool in [true, false]:
@@ -525,16 +527,127 @@ func _t_rules() -> void:
 				_check(spec["active"] / spec.get("count", 1) >= Balance.DASH_COOLDOWN or spec.get("count", 1) == 1, kind + ": 고리 간격")
 
 
-func _t_bosses() -> void:
-	for region in Regions.ALL.size():
-		for group: Array in Regions.ALL[region]["bosses"]:
-			for kind: String in group:
-				_check(Bosses.ALL.has(kind), kind + ": 보스 데이터 있음")
-				await _every_attack(kind, false)
-			for first in group.size():
-				await _boss_fight(group, {}, first)
-	await _t_gimmicks()
-	await _every_attack("serpent_head", false)
+func _t_bosses(region: int) -> void:
+	for group: Array in Regions.ALL[region]["bosses"]:
+		for kind: String in group:
+			_check(Bosses.ALL.has(kind), kind + ": 보스 데이터 있음")
+			await _every_attack(kind, false)
+		for first in group.size():
+			await _boss_fight(group, {}, first)
+	if region == 1:
+		await _every_attack("serpent_head", false)
+		await _every_attack("leviathan_tail", false)
+
+
+## 협공의 자세한 규칙, 사방에서 오는 통나무, 넓어지는 독, 꼬리
+func _t_fury() -> void:
+	# 방패: 앞에서는 거의 안 들고 뒤에서는 그대로
+	await _lab()
+	var spear := game.spawn_enemy("pack_spear", Vector3(0, 0, -4)) as PackMate
+	var axe := game.spawn_enemy("pack_axe", Vector3(3, 0, -4)) as PackMate
+	game.lisha.position = Vector3(0, 0, 4)
+	game.lisha.invuln = 1.0e6
+	spear.duet.rest = 1.0e6
+	spear.cooldown = 1.0e6
+	axe.guard_mate(3.0)
+	_step(30)
+	_check(axe.position.z > spear.position.z + 1.0, "방패: 짝의 앞을 막아섬")
+	var was := axe.hp
+	_hit(axe, 100.0, "slash")
+	var front := was - axe.hp
+	was = axe.hp
+	game.lisha.position = Vector3(axe.position.x, 0, axe.position.z - 6)
+	_hit(axe, 100.0, "slash")
+	_check(front < 20.0 and was - axe.hp > 80.0, "방패: 앞은 막고 뒤는 막지 못함 (%.0f, %.0f)" % [front, was - axe.hp])
+	# 사슬: 멀리 가지 못하고, 돌진이 묶은 쪽을 치면 둘 다 넘어진다
+	await _lab()
+	spear = game.spawn_enemy("pack_spear", Vector3(0, 0, -2)) as PackMate
+	axe = game.spawn_enemy("pack_axe", Vector3(0, 0, -7)) as PackMate
+	game.lisha.position = Vector3(0, 0, 4)
+	spear.duet._bag.assign(["leash"])
+	spear.duet.rest = 0.0
+	var caught := false
+	var far := 0.0
+	var both := false
+	for i in 60 * 9:
+		game.lisha.hp = game.lisha.max_hp()
+		_step()
+		if game.lisha.statuses.has("leash"):
+			if caught:
+				far = maxf(far, Shapes.flat_distance(game.lisha.position, spear.position) if i % 60 > 40 else 0.0)
+			caught = true
+			game.lisha.position = Shapes.clamp_room(spear.position + Vector3(0, 0, 3.5), 0.4)
+		both = both or spear.stun > 0.0 and axe.stun > 0.0
+	_check(caught and far <= 4.2, "사슬: 묶이면 원 밖으로 나가지 못함 (%.1f)" % far)
+	_check(both, "사슬: 돌진이 묶은 쪽을 치면 둘 다 넘어짐")
+	_check(not game.lisha.statuses.has("leash"), "사슬: 끝나면 풀림")
+	# 통나무: 벽이 바뀌고, 언제나 설 자리가 있다
+	await _lab()
+	var tree := game.spawn_enemy("elder_treant", Vector3(0, 0, -6)) as Boss
+	var logs := tree.attacks[5]
+	game.lisha.invuln = 1.0e6
+	game.lisha.position = Vector3(0, 0, 2)
+	tree.cooldown = 0.0
+	tree.start_attack(logs)
+	var walls := {}
+	var crossed := {}
+	for i in 60 * 14:
+		if tree.attack == Enemy.Attack.NONE:
+			tree.cooldown = 1.0
+		_step()
+		for ring in game.rings:
+			walls[str((ring as RollingWall).dir)] = true
+			crossed[ring.get_instance_id()] = true
+	_check(walls.size() >= 2 and crossed.size() == 5, "통나무: 여러 벽에서 다섯 개 (%d방향, %d개)" % [walls.size(), crossed.size()])
+	# 독꽃: 가운데로 가고, 고인 독이 넓어진다
+	await _lab()
+	tree = game.spawn_enemy("elder_treant", Vector3(5, 0, -5)) as Boss
+	game.lisha.position = Vector3(-4, 0, 3)
+	game.lisha.invuln = 1.0e6
+	tree.start_attack(tree.attacks[8])
+	var small := 0.0
+	var wide := 0.0
+	var home := 9.0
+	for i in 60 * 12:
+		if tree.attack == Enemy.Attack.NONE:
+			tree.cooldown = 1.0
+		_step()
+		if tree.current == tree.attacks[8] and tree.attack == Enemy.Attack.ACTIVE:
+			home = Shapes.flat_distance(tree.position, Vector3.ZERO)
+		for zone: Zone in game.zones:
+			if zone.spec.has("wide") and zone.left > 0.0:
+				small = zone.radius if small == 0.0 else small
+				wide = maxf(wide, zone.radius)
+	_check(home < 0.6 and small < 1.6 and absf(wide - 3.3) < 0.1, "독꽃: 가운데에서 피우고 독이 넓어짐 (%.1f, %.1f~%.1f)" % [home, small, wide])
+	# 나무 기둥: 길에 서 있으면 맞고, 비켜서면 맞지 않는다
+	for aside: bool in [false, true]:
+		await _lab()
+		tree = game.spawn_enemy("elder_treant", Vector3(0, 0, -6)) as Boss
+		tree.cooldown = 1.0e6
+		game.lisha.position = Vector3(0, 0, 2)
+		tree.attacks[10].burst()
+		var trunk := game.rings[0] as TrunkSpear
+		if aside:
+			game.lisha.position = trunk.refuge(game.lisha.position)
+		_step(60 * 2)
+		_check((game.lisha.hp < game.lisha.max_hp()) != aside, "나무 기둥: %s" % ("비켜서면 맞지 않음" if aside else "서 있으면 맞음"))
+	# 해룡: 꼬리와 머리는 서로 다른 쪽에 있고 따로 부서진다
+	await _lab()
+	var snake := game.spawn_enemy("leviathan", Vector3(0, 0, -8)) as Leviathan
+	game.lisha.invuln = 1.0e6
+	await process_frame
+	_step(30)
+	await process_frame
+	_step(60 * 3)
+	var parts := game.enemies.filter(func(e: Enemy) -> bool: return e is Leviathan)
+	var spots := {}
+	for part: Leviathan in parts:
+		spots[str(part.anchor.round())] = true
+	_check(parts.size() == 3 and spots.size() == 3, "해룡: 머리와 꼬리 둘이 서로 다른 쪽에 (%d, %d)" % [parts.size(), spots.size()])
+	snake.hp = 0.0
+	snake.dead = true
+	_step(10)
+	_check(game.enemies.filter(func(e: Enemy) -> bool: return e is LeviathanTail and not e.dead).size() == 2, "해룡: 머리가 쓰러져도 꼬리는 남음")
 
 
 ## 보스마다 자기 방에서 싸운다. 좌우로 뒤집은 방까지
@@ -567,6 +680,9 @@ func _boss_fight(group: Array, layout: Dictionary = {}, first: int = 0) -> void:
 	for i in group.size():
 		bosses.append(game.spawn_enemy(group[i], Shapes.clamp_room(Vector3(i * 4.0 - 2.0, 0, -5), 1.2)) as Boss)
 	var expected := {}
+	var furious := {}
+	var duets := {}
+	var tails := 0
 	for boss in bosses:
 		var bars: Array = boss.data.get("bars", [boss.data])
 		for b in bars.size():
@@ -601,6 +717,14 @@ func _boss_fight(group: Array, layout: Dictionary = {}, first: int = 0) -> void:
 					seen["%s:%d" % [boss.kind, boss.current.spec["with"][i][1]]] = true
 			for p in boss.next_phase:
 				phases["%s:%d:%d" % [boss.kind, boss.bar, p + 1]] = true
+			for i in boss.attacks.size():
+				# 광폭화한 뒤 다른 공격 사이에 섞이는 것
+				if boss.attacks[i].has_meta("used"):
+					seen["%s:%d" % [boss.kind, i]] = true
+			furious[boss.kind] = furious.get(boss.kind, false) or boss.furious
+			if boss is PackMate and (boss as PackMate).duet != null:
+				duets.merge((boss as PackMate).duet.shown)
+			tails = maxi(tails, game.enemies.filter(func(e: Enemy) -> bool: return e is LeviathanTail).size())
 			if boss.get("support") != null and boss.get("support") >= 0:
 				support = boss.get("support")
 			warded = warded or boss.is_warded()
@@ -631,6 +755,12 @@ func _boss_fight(group: Array, layout: Dictionary = {}, first: int = 0) -> void:
 			_check(not seen[key], "%s: 짝이 있을 때는 %s을 쓰지 않음" % [label, key])
 			continue
 		_check(seen[key], "%s: 공격 %s이 저절로 나옴" % [label, key])
+	for kind: String in group:
+		_check(furious[kind], "%s: %s 체력 절반에서 광폭화" % [label, kind])
+	if group.has("pack_axe"):
+		_check(duets.size() == Duet.ALL.size(), "%s: 협공 다섯 가지가 모두 나옴 %s" % [label, str(duets.keys())])
+	if group.has("leviathan"):
+		_check(tails == 2, "%s: 꼬리 둘 (%d)" % [label, tails])
 	if group.has("serpent_mystic"):
 		_check(max_wards == 6, "신비술사: 머리 6개 (%d)" % max_wards)
 	print("  %s: %.0f초, 가장 긴 무적 %.0f초" % [label, ticks * DELTA, longest_ward * DELTA])

@@ -140,7 +140,34 @@ func _around(dir: Vector3) -> Vector3:
 	return dir
 
 
+## 허리까지 잠기면 알아채고 물 밖으로 걸어 나간다
+func _leave_sea(p: Vector3) -> bool:
+	if game.hero.statuses.get("sunk", {}).get("stacks", 0) < 2:
+		seen.erase("sea")
+		return false
+	# 물에 잠긴 것은 누구나 느끼므로 놓치지는 않고 반응만 늦다
+	if not seen.has("sea"):
+		seen["sea"] = clock + maxf(rng.randfn(profile["react"], profile["react"] * 0.25), 0.1)
+	if clock < seen["sea"]:
+		return false
+	var out := Vector3.ZERO
+	for g: Gimmick in game.terrain.gimmicks:
+		if g.spec["type"] == "flood" and g.call("wet", p):
+			out -= g.spec["side"] as Vector3
+	if out == Vector3.ZERO:
+		for patch: Dictionary in game.terrain.patches:
+			if patch["type"] == "water" and game.terrain.inside(patch, p, 0.0):
+				out += game.terrain.outward(patch, p)
+	if out.length() < 0.1:
+		return false
+	_hold(&"guard", false)
+	super._move(out.normalized())
+	return true
+
+
 func _avoid_terrain(p: Vector3) -> bool:
+	if _leave_sea(p):
+		return true
 	for i in game.terrain.patches.size():
 		var patch: Dictionary = game.terrain.patches[i]
 		if patch["type"] == "water":
@@ -261,12 +288,12 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	var at: Vector3 = foe.position
 	var distance := Shapes.flat_distance(at, p)
 	match spec["type"]:
-		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally", "logs", "snake":
+		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally", "logs", "snake", "pierce", "bloomfall":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
-		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet":
+		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley":
 			return false  # 비켜설 자리를 보고 걸어서 피한다(_avoid_walk)
-		"leap":
-			return distance < spec["start"] + 1.0
+		"leap", "leash":
+			return distance < maxf(spec.get("start", 0.0), spec.get("range", 0.0)) + 1.0
 		"fan":
 			return distance < spec["range"] + 0.9
 		"beam", "charge", "slam":

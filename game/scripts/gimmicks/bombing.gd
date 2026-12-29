@@ -2,12 +2,12 @@ extends Gimmick
 ## 무툴루스의 폭격: 잠잠하다가 외침과 함께 하늘에서 미사일이 잇달아 떨어진다. 절반은 사람의 곁을, 절반은 아무 데나 노린다. first(처음까지)
 ## 적도 다친다
 
-const QUIET := 11.0
-const COUNT := 9
+const QUIET := 13.0
+const COUNT := 8
 const GAP := 0.42
 const FUSE := 1.35
 const RADIUS := 1.5
-const DAMAGE := 12.0
+const DAMAGE := 7.0
 const PERIOD := QUIET + COUNT * GAP + FUSE
 const FROM := Vector3(-5.0, 17.0, -6.0)
 
@@ -38,7 +38,7 @@ func run(delta: float, on: bool) -> void:
 		cry("파난군의 폭격!", "폭격의 기억!", Color(1.0, 0.42, 0.25))
 	while _dropped < COUNT and t >= _dropped * GAP:
 		_dropped += 1
-		_drop(_dropped % 2 == 0)
+		_drop(_dropped % 3 == 0)
 
 
 func _drop(near: bool) -> void:

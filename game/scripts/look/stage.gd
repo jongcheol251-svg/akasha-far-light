@@ -173,7 +173,7 @@ func _color(enemy: Enemy) -> Color:
 
 ## 문은 빛나는 관문으로, 인물은 도트로 바꾼다. 나머지는 스스로 빛나게만 한다
 func _dress_prop(prop: Prop, camera: Camera3D) -> void:
-	var door: bool = prop.data.get("role", "") == "door"
+	var door: bool = prop.data.get("role", "") in ["door", "spent"]
 	if not prop.has_meta("skin"):
 		var plain := prop.get_children()
 		var person := plain.size() == 1 and plain[0] is MeshInstance3D and (plain[0] as MeshInstance3D).mesh is CapsuleMesh

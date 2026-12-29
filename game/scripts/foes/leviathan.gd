@@ -60,7 +60,8 @@ func _pick() -> void:
 	var best: Array = []
 	for dir: Vector3 in SIDES:
 		var at := side_point(dir)
-		var score := absf(Shapes.flat_distance(at, from) - 6.5) + (30.0 if _placed and Shapes.flat_distance(at, anchor) < 1.0 else 0.0) + game.fight_rng.randf() * 7.0
+		var taken := game.enemies.any(func(e: Enemy) -> bool: return e != self and e is Leviathan and not e.dead and (e as Leviathan)._placed and Shapes.flat_distance((e as Leviathan).anchor, at) < 3.0)
+		var score := (90.0 if taken else 0.0) + absf(Shapes.flat_distance(at, from) - 6.5) + (30.0 if _placed and Shapes.flat_distance(at, anchor) < 1.0 else 0.0) + game.fight_rng.randf() * 7.0
 		best.append([score, at, dir])
 	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	_settle(best[0][1])
@@ -114,16 +115,14 @@ func start_attack(which: FoeAttack) -> void:
 func tick(delta: float) -> void:
 	if not _placed:
 		_pick()
+		_call_tails.call_deferred()
 	super.tick(delta)
 	targetable = shifting <= Balance.EPS and wards.is_empty() and (under <= 0.0 or under > UNDER - SINK * 0.5)
 
 
 func behave(delta: float) -> void:
 	_clock += delta
-	# 바다에 있는 몸까지 보이게 물러나고, 머리 쪽으로 조금 기운다
-	var gap := anchor - game.me.hero.position
-	gap.y = 0.0
-	game.camera_rig.ask(1.28, (gap * 0.35).limit_length(4.6 if out.z > 0.5 else 3.2))
+	_look()
 	if under > 0.0:
 		_swim(delta)
 	elif attack == Attack.NONE and Shapes.flat_distance(position, anchor) > 0.2:
@@ -139,6 +138,34 @@ func behave(delta: float) -> void:
 	_aim.scale = Vector3.ONE * (1.0 + 0.05 * sin(_clock * 5.0))
 	if Look.can_draw():
 		_pose()
+
+
+## 바다에 있는 몸까지 보이게 물러나고, 머리 쪽으로 조금 기운다
+func _look() -> void:
+	var gap := anchor - game.me.hero.position
+	gap.y = 0.0
+	game.camera_rig.ask(1.28, (gap * 0.35).limit_length(4.6 if out.z > 0.5 else 3.2))
+
+
+## 화면의 표시에 적는 말
+func label() -> String:
+	return "머리"
+
+
+## 꼬리를 자료의 수(tails)만큼 채운다
+func _call_tails() -> void:
+	if dead or not is_inside_tree():
+		return
+	var have := game.enemies.filter(func(e: Enemy) -> bool: return e.kind == "leviathan_tail" and not e.dead).size()
+	for i in range(have, int(data.get("tails", 0))):
+		var tail := game.spawn_enemy("leviathan_tail", position)
+		tail.caller = self
+		tail.cooldown = 1.6 + 1.2 * i
+
+
+func enrage() -> void:
+	super()
+	_call_tails()
 
 
 ## 머리가 바닥 위에 나와 있어 때릴 수 있는가

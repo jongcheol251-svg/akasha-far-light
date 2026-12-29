@@ -9,7 +9,7 @@ const CRACK := 0.1
 const HUSH := 0.6
 const BURST := 0.68
 ## machine: 불꽃과 쇳조각, tree: 잎, water: 물기둥, light: 별이 되어 하늘로, soul: 빛의 조각
-const STYLES := {"raider_red": "machine", "raider_blue": "machine", "raider_green": "machine", "leviathan": "water", "serpent_mystic": "water", "elder_treant": "tree", "grand_inquisitor": "soul",
+const STYLES := {"raider_red": "machine", "raider_blue": "machine", "raider_green": "machine", "leviathan": "water", "leviathan_tail": "water", "serpent_mystic": "water", "elder_treant": "tree", "grand_inquisitor": "soul",
 	"pack_spear": "soul", "pack_axe": "soul", "light_source": "light"}
 const TONES := {"machine": Color(1.0, 0.62, 0.25), "water": Color(0.45, 0.85, 1.0), "tree": Color(0.6, 0.95, 0.45), "soul": Color(1.0, 0.75, 0.45), "light": Color(1.0, 0.92, 0.65)}
 

@@ -2,14 +2,14 @@ extends Gimmick
 ## 스타폴의 거대한 지즈 기체: 방 뒤편에 서서 지켜보다가 로켓 주먹을 날린다. first(처음까지)
 ## 내리꽂기는 사람의 자리를 크게, 훑기는 방을 앞뒤로 가른다. 주먹에는 적도 맞고 기절한다
 
-const QUIET := 6.5
+const QUIET := 8.5
 const WARN := 1.6
 const STEP := 0.11
 const LAST := 1.6
 const PERIOD := QUIET + WARN + LAST
 const SLAM := 3.0
 const LANE := 1.7
-const DAMAGE := 15.0
+const DAMAGE := 11.0
 const STUN := 1.2
 ## 난간 바로 뒤에 가슴까지 솟아 있다: 크기, 물러선 거리, 발밑의 깊이
 const SIZE := 0.62
