@@ -27,6 +27,18 @@ func tick(delta: float) -> void:
 			if enemy.targetable and not enemy.immovable and enemy.armor <= 0.0 and distance <= radius + 1.5 and distance > 0.2:
 				enemy.position = Shapes.clamp_room(enemy.position + Shapes.flat_dir(enemy.position, position, Vector3.FORWARD) * PULL_SPEED * delta, enemy.radius)
 	super.tick(delta)
+	if done and spec.has("wave"):
+		_burst()
+
+
+## 사라질 때 이는 물결: 둘레의 적을 때리고 밀쳐 낸다
+func _burst() -> void:
+	var shover: ModEffect = Mods._effect("shove")
+	var reach := radius + 1.0
+	RelicFx.area(game.feedback, spec.get("line", ""), position, reach, Vector3.BACK, 360.0, true)
+	for enemy in shover.enemies_in(game, position, reach):
+		shover.strike(game, enemy, spec["wave"], position, "", "wave")
+		shover.shove(game, enemy, position, 2.4)
 
 
 func _pulse() -> void:

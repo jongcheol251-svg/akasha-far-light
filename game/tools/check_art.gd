@@ -1,7 +1,7 @@
 extends SceneTree
 ## 받은 그림이 규격(studio/art/codex/README.md)에 맞는지 본다.
 ## 실행: … --headless --path game --script res://tools/check_art.gd -- 유물아이콘|상징 폴더(저장소에서의 자리나 전체 경로) [계열,계열]
-## 계열(예: cards,soul)을 적으면 그 계열에서 빠진 그림을 알려 준다. 상징은 각성만 찾고, 공명은 resonance를, 융합 유물은 duo를 더 적으면 찾는다(duo를 적으면 융합만).
+## 계열(예: cards,soul)을 적으면 그 계열에서 빠진 그림을 알려 준다. new라고 적으면 게임에 그림이 아직 없는 유물을 모두 찾는다. 상징은 각성만 찾고, 공명은 resonance를, 융합 유물은 duo를 더 적으면 찾는다(duo를 적으면 융합만).
 ## 폴더에 look.png를 남긴다: 게임의 원판에 얹은 모습. 윗줄은 크게, 아랫줄은 유물 현황에 나오는 크기. 맨 아래는 견줄 지금의 그림
 
 const KINDS := {"유물아이콘": {"side": 48, "edge": 3, "colors": 16}, "상징": {"side": 64, "edge": 3, "colors": 20}}
@@ -42,7 +42,10 @@ func _initialize() -> void:
 
 static func _missing(kind: String, folder: String, lines: PackedStringArray) -> PackedStringArray:
 	var want: PackedStringArray = []
-	if kind == "유물아이콘":
+	if "new" in lines:
+		# 게임에 그림이 아직 없는 유물
+		want = PackedStringArray(Relics.ALL.keys().filter(func(id: String) -> bool: return not ResourceLoader.exists("res://assets/icons/relic/%s.png" % id)))
+	elif kind == "유물아이콘":
 		for id: String in Relics.ALL:
 			var both: bool = Relics.ALL[id].has("line2")
 			if both == ("duo" in lines) and (Relics.ALL[id]["line"] in lines or Relics.ALL[id].get("line2", "") in lines):

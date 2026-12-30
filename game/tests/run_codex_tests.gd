@@ -179,7 +179,7 @@ func _t_status() -> void:
 		var screen: Variant = app.screens.current
 		_check(screen is ModsScreen, "I키로 열림: " + hero)
 		_check(screen._faces.is_empty(), "혼자면 사람 단추가 없음")
-		_check(screen.cells.size() == 5 + 4, "칸 다섯과 지닌 유물 넷: %d" % screen.cells.size())
+		_check(screen.cells.size() == Relics.SLOTS.size() + 4, "기술 칸과 지닌 유물 넷: %d" % screen.cells.size())
 		_check(screen.board.links.size() == 1, "켜진 공명 하나가 이어짐")
 		_check(screen._note.text.contains("유물 6개") and screen._note.text.contains("공명 1"), "세어 알림: " + screen._note.text)
 		for cell: RelicCell in screen.cells:
@@ -196,12 +196,12 @@ func _t_status() -> void:
 		mods.attach("relic", "storm_bounce")
 		mods.attach("relic", "storm_static")
 		await create_timer(0.35).timeout
-		_check(screen.cells.size() == 11 and screen._note.text.contains("각성 1"), "바로 바뀜: " + screen._note.text)
+		_check(screen.cells.size() == Relics.SLOTS.size() + 6 and screen._note.text.contains("각성 1"), "바로 바뀜: " + screen._note.text)
 		_check(screen._picked == ["relic", "storm_attack"], "고른 것은 그대로")
 		for sort: String in ["rarity", "got", "who"]:
 			ModsScreen.sort = sort
 			screen.refill()
-			_check(screen.cells.size() == 11, "정렬해도 빠지지 않음: " + sort)
+			_check(screen.cells.size() == Relics.SLOTS.size() + 6, "정렬해도 빠지지 않음: " + sort)
 		await _tap(&"relic_list")
 		_check(app.screens.current == null, "I키로 닫힘")
 		await _shut()

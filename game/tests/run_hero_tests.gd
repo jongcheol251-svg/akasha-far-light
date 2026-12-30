@@ -55,6 +55,7 @@ func _go() -> void:
 		await _fight_all(id)
 		await _own(id)
 		await _walls(id)
+		await _curtain(id)
 		print("[%s] 끝" % id)
 	print("검사 %d개, 실패 %d개" % [checks, failures])
 	OS.delay_msec(200)
@@ -221,6 +222,26 @@ func _hold(action: StringName, on: bool = true) -> void:
 
 
 ## 막기: 모습이 저마다 있고, 보이는 만큼 막는다
+## 체셔의 '저절로 열리는 커튼콜': 누르지 않아도 E가 나간다. 저절로 나가면 다치는 두 사람에게는 나오지 않는다
+func _curtain(id: String) -> void:
+	await _open(id)
+	var may := Offers.fits(id, Relics.ALL["cards_curtain"])
+	_check(may == (not id in ["bryn", "iskazena"]), "저절로 나가는 E를 고를 수 있는가: %s" % may)
+	if not may:
+		return
+	game.mods.attach("relic", "cards_curtain")
+	var hero := game.hero
+	if id == "florain":
+		hero.set("notes", ["spicy", "sweet", "spicy"] as Array[String])
+	_dummy(hero.position + Vector3(0, 0, 3.0), 1.0e6)
+	game.phase = Game.Phase.READY
+	_step(60)
+	_check(hero.e_time <= 0.0 and hero.e_cooldown <= 0.0, "싸우지 않을 때는 나가지 않음")
+	game.phase = Game.Phase.FIGHT
+	_step(150)
+	_check(hero.e_time > 0.0 or hero.e_cooldown > 0.0, "저절로 나가는 E")
+
+
 func _walls(id: String) -> void:
 	await _open(id)
 	var hero := game.hero

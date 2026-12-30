@@ -171,6 +171,7 @@ func _fire_e() -> void:
 func _end_e() -> void:
 	var reach := _m("e_radius", Balance.E_RADIUS)
 	var damage := minf(Balance.E_BASE_DAMAGE + over * Balance.E_OVER_SCALE, Balance.E_MAX_DAMAGE)
+	var had := over
 	over = 0.0
 	game.sfx.play("shock")
 	game.feedback.shake(Balance.FEEDBACK["shock"]["shake"], Balance.FEEDBACK["shock"]["shake_time"])
@@ -182,7 +183,7 @@ func _end_e() -> void:
 		if Shapes.flat_distance(position, enemy.position) <= reach + enemy.radius:
 			if game.combat.apply(enemy, damage, "shock", position, self, ["e"]) == "hit" and enemy.tags.has("machine"):
 				enemy.stun = Balance.E_STUN
-	game.event("e_end", {"pos": position, "radius": reach})
+	game.event("e_end", {"pos": position, "radius": reach, "over": had})
 
 
 # --- 화면 ---

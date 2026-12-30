@@ -1,6 +1,6 @@
 extends ModEffect
 ## 장판. kind(rift 칼날, mist 안개, frost 광선, storm, orb), at(target), ahead(앞으로 거리), radius, hit/damage,
-## interval, time, count, status, power, slot, speed(앞으로 나아감)
+## interval, time, count, status, power, slot, speed(앞으로 나아감), pull(끌어당김), wave(끝날 때 밀쳐 내는 물결의 고정 피해)
 ## 보정: 칼날은 rift_radius, rift_time, rift_ramp, rift_seek, rift_pull, rift_chill. 마법은 magic_time, magic_seek
 
 const Field := preload("res://scripts/mods/field.gd")
@@ -34,6 +34,10 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		data["seek"] = data.get("seek", false) or mods.stat("magic_seek", 0.0) > 0.0
 	if kind == "mist":
 		data["mist"] = true
+	if spec.get("pull", false):
+		data["pull"] = true
+	if spec.has("wave"):
+		data["wave"] = flat(spec, "wave", entry)
 	if spec.has("status"):
 		data["status"] = {"id": spec["status"], "power": flat(spec, "power", entry)}
 	# 안개처럼 피해도 상태도 없는 장판은 적을 건드리지 않는다

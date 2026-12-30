@@ -25,6 +25,9 @@ func tick(delta: float) -> void:
 
 
 func _pulse() -> void:
+	# 저마다 부르는 지원과 달리, E의 먹구름은 머리 위에 떠 있다
+	if spec["line"] == "storm" and "e" in spec.get("tags", []):
+		game.feedback.voxel("cloud", [1.9], Color(0.5, 0.47, 0.68), position, 0.0, float(spec["interval"]) + 0.12)
 	var tags: Array[String] = ["effect"]
 	tags.append_array(spec.get("tags", []))
 	for enemy in by.hero.foes_in(position, radius):

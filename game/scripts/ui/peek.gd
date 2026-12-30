@@ -67,11 +67,11 @@ func _row(who: Seat, at: Vector2) -> void:
 			_canvas.draw_arc(center, 20.0, 0.0, TAU, 36, Color(Chart.DIM, 0.4), 1.0, true)
 		else:
 			_relic(who, found[0], center, 20.0)
-		x += 47.0
+		x += 44.0
 	x += 4.0
 	var rest := held.filter(func(e: Dictionary) -> bool: return e["data"].get("slot", "") == "")
-	for i in mini(rest.size(), 24):
-		_relic(who, rest[i], Vector2(x + (i % 12) * 34.0, at.y + 15.0 + (i / 12) * 33.0), 14.0)
+	for i in mini(rest.size(), 22):
+		_relic(who, rest[i], Vector2(x + (i % 11) * 34.0, at.y + 15.0 + (i / 11) * 33.0), 14.0)
 	# 켜진 공명과 각성
 	var words := at + Vector2(88, 74)
 	for source: String in ["awaken", "resonance"]:

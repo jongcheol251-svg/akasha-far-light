@@ -824,6 +824,11 @@ func _read_input(input: PlayerInput) -> void:
 	if game.phase == Game.Phase.FIGHT and game.mods.has_flag("auto_q") and state in [State.FREE, State.ATTACK] and not away() and q_ready() and nearest_foe(position, 12.0) != null:
 		buffer = &"skill_q"
 		buffer_time = Balance.BUFFER
+	# 저절로 열리는 커튼콜: E도 쓸 수 있을 때마다 저절로 나간다
+	if game.phase == Game.Phase.FIGHT and game.mods.has_flag("auto_e") and buffer == &"" and state in [State.FREE, State.ATTACK] \
+			and e_cooldown <= Balance.EPS and e_time <= 0.0 and nearest_foe(position, 9.0) != null and _can_start(&"skill_e"):
+		buffer = &"skill_e"
+		buffer_time = Balance.BUFFER
 
 
 func _tick_timers(delta: float) -> void:
@@ -844,7 +849,8 @@ func _tick_timers(delta: float) -> void:
 		e_cooldown = maxf(e_cooldown - delta, 0.0)
 	over_idle += delta
 	if over_idle >= Balance.OVER_DECAY_DELAY and not state in [State.GUARD_WINDUP, State.GUARD_HOLD, State.E_WINDUP] and e_time <= 0.0:
-		over = maxf(over - Balance.OVER_DECAY * delta, 0.0)
+		if not game.mods.has_flag("keep_over"):
+			over = maxf(over - Balance.OVER_DECAY * delta, 0.0)
 	if state != State.ATTACK and combo_time > 0.0:
 		combo_time -= delta
 		if combo_time <= Balance.EPS:

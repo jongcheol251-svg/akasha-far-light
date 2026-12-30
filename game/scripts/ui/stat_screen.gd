@@ -14,7 +14,7 @@ const NAMES := {
 	"dash_count": ["이어서 대쉬하는 수", "n", 1], "dash_cooldown": ["대쉬의 대기시간", "n", -1], "dash_distance": ["대쉬 거리", "x", 1],
 	"throw_cooldown": ["{Q기술}의 대기시간", "x", -1], "throw_range": ["{Q기술}이(가) 닿는 거리", "x", 1], "throw_speed": ["던지는 속도", "x", 1], "hover_time": ["{Q}이(가) 머무는 시간", "n", 1], "leap_width": ["{Q기술}의 폭", "x", 1],
 	"e_cooldown": ["{E}의 대기시간", "x", -1], "e_radius": ["{E}의 넓이", "x", 1], "e_duration": ["{E}의 지속 시간", "n", 1],
-	"guard_convert": ["막은 피해가 보호막이 되는 비율", "p", 1], "guard_cooldown": ["막기 게이지가 차는 시간, 반격의 대기시간", "x", -1], "counter_damage": ["반격의 피해", "x", 1], "reflect_damage": ["되돌려 주는 피해", "x", 1], "slam_damage": ["벽에 부딪힐 때의 피해", "x", 1],
+	"guard_convert": ["막은 피해가 보호막이 되는 비율", "p", 1], "guard_cooldown": ["막기 게이지가 차는 시간, 반격의 대기시간", "x", -1], "counter_damage": ["반격의 피해", "x", 1], "reflect_damage": ["되돌려 주는 피해", "x", 1], "reflect_burst": ["튕겨 낸 탄환이 터지는 피해", "p", 1], "slam_damage": ["벽에 부딪힐 때의 피해", "x", 1],
 	"magic_radius": ["막을 때 나가는 공격의 넓이", "x", 1], "magic_time": ["막을 때 나가는 공격의 시간", "n", 1], "magic_seek": ["막을 때 나가는 공격이 적을 쫓음", "f", 1],
 	"call_start": ["전투를 시작할 때의 지원 게이지", "n", 1], "call_gain": ["지원 게이지가 차는 속도", "x", 1], "chain_jumps": ["번개가 더 옮겨붙는 수", "n", 1], "bolt_radius": ["벼락의 넓이", "x", 1], "jolt_keep": ["감전이 남음", "f", 1],
 	"wet_time": ["적이 젖어 있는 시간", "n", 1], "effect_damage": ["유물이 스스로 내는 피해", "x", 1], "debt_power": ["채무의 피해", "x", 1], "debt_time": ["채무가 터지기까지 더 걸리는 시간", "n", 0], "debt_repeat": ["채무가 거듭될 때 불어나는 피해", "n", 1], "weak_dealt": ["약화된 적이 덜 주는 피해", "p", 1], "weak_time": ["약화가 이어지는 시간", "n", 1],

@@ -1,6 +1,6 @@
 extends ModEffect
 ## 원이나 앞쪽 부채꼴. damage(그대로), hit(고정 피해), radius, angle, at(target/shield), slot, tag,
-## status, power(고정 피해), stacks, push(밀쳐냄), crit(치명타 확률), size(반지름 배율의 수치 이름), color
+## lost(체력을 모두 잃었을 때 늘어나는 비율), status, power(고정 피해), stacks, push(밀쳐냄), crit(치명타 확률), size(반지름 배율의 수치 이름), color
 
 
 func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> void:
@@ -35,7 +35,7 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 			RelicFx.area(game.feedback, line, far.position, far.radius + 0.5)
 			struck.append(far)
 	for enemy in struck:
-		var amount := damage_of(spec, entry)
+		var amount := damage_of(spec, entry) * (1.0 + num(spec, "lost", entry) * clampf(1.0 - game.hero.hp / game.hero.max_hp(), 0.0, 1.0))
 		var crit := chance > 0.0 and mods.rng.randf() < chance
 		if crit:
 			amount *= mods.stat("crit_damage", Mods.CRIT, {"target": enemy})

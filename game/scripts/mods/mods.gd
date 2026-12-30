@@ -238,6 +238,7 @@ func sum_of(title: String) -> Dictionary:
 
 ## 데이터의 값 하나를 읽는다. 숫자이거나 아래 항목의 합이다.
 ## rarity: 등급별 배열, rank: 단계별 배열, each: 단계마다, level: 2레벨부터 레벨마다, stack: 겹친 수마다
+## slow_e: E를 드물게 쓰는 모험가에게 커지는 수치(Relics.SLOW_E)
 ## pom: 첫 강화의 증가 비율(일반값 대비). 이후 0.7배씩 줄고 하한은 0.1
 ## 문자열이면 그 항목 show의 같은 이름 값(설명과 효과가 한 수치를 쓴다)
 static func value(v: Variant, entry: Dictionary) -> float:
@@ -259,6 +260,9 @@ static func value(v: Variant, entry: Dictionary) -> float:
 		var common: float = v["rarity"][0] if v.has("rarity") else v.get("base", 0.0)
 		for n in entry.get("level", 1) - 1:
 			out += common * maxf(float(v["pom"]) * pow(0.7, n), 0.1)
+	if v.has("slow_e"):
+		# 싸울 때는 가진 사람, 고르는 화면에서는 보고 있는 사람
+		out *= float(Relics.SLOW_E.get(entry.get("hero", Words.hero), 1.0))
 	return out
 
 
@@ -325,13 +329,14 @@ func emit(event: String, ctx: Dictionary) -> void:
 			var game: Game = ctx.get("game")
 			var was := game.credit if game != null else ""
 			if game != null:
+				entry["hero"] = game.hero.id
 				game.credit = "%s:%s" % [entry["source"], entry["id"]]
 				if event != "tick" and game.host != null:
 					game.host.tally("uses", game.credit, 1.0)
 			effect.run(self, entry, spec, ctx)
 			if game != null:
 				game.credit = was
-			if event in SPOKEN:
+			if event in SPOKEN and not spec.get("quiet", false):
 				_speak(entry, ctx)
 	_depth -= 1
 

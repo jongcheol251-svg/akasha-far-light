@@ -9,7 +9,7 @@ extends RefCounted
 const LINES := {
 	"storm": {"name": "루이의 유물", "who": "louis", "kind": "번개", "about": "여러 적에게 튀는 번개", "color": Color(1.0, 0.92, 0.35)},
 	"tide": {"name": "루벨리아의 유물", "who": "rubelia", "kind": "파도", "about": "적을 밀쳐 벽에 부딪히게", "color": Color(0.3, 0.6, 1.0)},
-	"bond": {"name": "리샤의 유물", "who": "lisha", "kind": "결속", "about": "피해를 막고 탄환을 튕기기", "color": Color(0.9, 0.9, 1.0)},
+	"bond": {"name": "리샤의 유물", "who": "lisha", "kind": "결속", "about": "보호막을 쌓고, 막은 만큼 되돌려 주기", "color": Color(0.9, 0.9, 1.0)},
 	"mirage": {"name": "브린의 유물", "who": "bryn", "kind": "매혹", "about": "적을 홀려 약하게 만들고 체력 채우기", "color": Color(0.8, 0.42, 1.0)},
 	"debt": {"name": "시리우스의 유물", "who": "sirius", "kind": "채무", "about": "잠시 뒤 터지는 큰 피해", "color": Color(0.9, 0.25, 0.25)},
 	"edge": {"name": "백하의 유물", "who": "baekha", "kind": "검기", "about": "치명타와 따라붙는 검", "color": Color(0.5, 0.95, 0.6)},
@@ -20,15 +20,18 @@ const LINES := {
 	"swift": {"name": "보든의 유물", "who": "boden", "kind": "신속", "about": "더 빠른 움직임과 공격", "color": Color(1.0, 0.75, 0.3), "special": true},
 	"far": {"name": "먼 빛의 유물", "kind": "먼 빛", "about": "저주를 견디면 축복이 되는 유물", "color": Color(0.75, 0.6, 1.0), "special": true},
 }
-const SLOTS := {"attack": "기본 공격", "q": "Q 기술", "magic": "막기", "dash": "대쉬", "call": "지원 요청"}
-const SLOT_KEYS := {"attack": "좌클릭", "q": "Q", "magic": "우클릭", "dash": "SPACE", "call": "R"}
+## E가 25초에 한 번쯤인 모험가. 7~11초마다 쓰는 사람과 견주어 E 유물이 너무 약하지 않도록, show에 slow_e가 적힌 수치가 이만큼 커진다.
+## 근거는 studio/design/balance.md(E 유물)
+const SLOW_E := {"lisha": 2.0, "boden": 2.0, "rubelia": 2.0, "louis": 2.0, "robin": 2.0}
+const SLOTS := {"attack": "기본 공격", "q": "Q 기술", "e": "E 기술", "magic": "막기", "dash": "대쉬", "call": "지원 요청"}
+const SLOT_KEYS := {"attack": "좌클릭", "q": "Q", "e": "E", "magic": "우클릭", "dash": "SPACE", "call": "R"}
 
 ## 그 모험가의 호감도가 이만큼 되어야 나오는 유물. 처음 만나는 유물 수를 줄이고, 자주 고른 사람의 유물이 깊어진다
 const LOCKS := {
-	"storm_static": 1, "storm_swell": 3, "storm_legend": 3, "tide_treasure": 1, "tide_shoals": 3, "tide_legend": 3, "bond_flash": 1, "bond_deathless": 3, "bond_legend": 3,
+	"storm_static": 1, "storm_swell": 3, "storm_legend": 3, "tide_treasure": 1, "tide_shoals": 3, "tide_legend": 3, "bond_flash": 1, "bond_ring": 2, "bond_deathless": 3, "bond_legend": 3,
 	"mirage_lament": 1, "mirage_life": 3, "mirage_legend": 3, "debt_rage": 1, "debt_harvest": 3, "debt_legend": 3, "edge_exit": 1, "edge_flawless": 3, "edge_legend": 3,
 	"venom_influence": 1, "venom_vintage": 3, "venom_legend": 3, "frost_touch": 1, "frost_arctic": 3, "frost_legend": 3,
-	"cards_encore": 1, "cards_finale": 3, "cards_legend": 3, "soul_feast": 1, "soul_last": 3, "soul_legend": 3,
+	"cards_encore": 1, "cards_curtain": 2, "cards_finale": 3, "cards_legend": 3, "soul_feast": 1, "soul_last": 3, "soul_legend": 3,
 	"swift_delivery": 1, "swift_evasion": 3, "swift_recall_legend": 3, "swift_news_legend": 3,
 }
 
@@ -40,18 +43,18 @@ static func short(line: String) -> String:
 
 # 선행 조건에 쓰는 묶음
 const CALLS := ["storm_call", "tide_call", "bond_call", "mirage_call", "debt_call", "edge_call", "venom_call", "frost_call", "cards_call", "soul_call"]
-const STORM := ["storm_attack", "storm_q", "storm_magic", "storm_dash", "storm_call"]
-const TIDE := ["tide_attack", "tide_q", "tide_magic", "tide_dash", "tide_call"]
-const BOND := ["bond_attack", "bond_q", "bond_magic", "bond_dash", "bond_call"]
-const MIRAGE := ["mirage_attack", "mirage_q", "mirage_magic", "mirage_dash", "mirage_call"]
-const DEBT := ["debt_attack", "debt_q", "debt_magic", "debt_dash", "debt_call"]
-const EDGE := ["edge_attack", "edge_q", "edge_magic", "edge_dash", "edge_call"]
-const VENOM := ["venom_attack", "venom_q", "venom_magic", "venom_dash", "venom_call"]
-const FROST := ["frost_attack", "frost_q", "frost_magic", "frost_dash", "frost_call"]
-const CARDS := ["cards_attack", "cards_q", "cards_magic", "cards_dash", "cards_call"]
+const STORM := ["storm_attack", "storm_q", "storm_e", "storm_magic", "storm_dash", "storm_call"]
+const TIDE := ["tide_attack", "tide_q", "tide_e", "tide_magic", "tide_dash", "tide_call"]
+const BOND := ["bond_attack", "bond_q", "bond_e", "bond_magic", "bond_dash", "bond_call"]
+const MIRAGE := ["mirage_attack", "mirage_q", "mirage_e", "mirage_magic", "mirage_dash", "mirage_call"]
+const DEBT := ["debt_attack", "debt_q", "debt_e", "debt_magic", "debt_dash", "debt_call"]
+const EDGE := ["edge_attack", "edge_q", "edge_e", "edge_magic", "edge_dash", "edge_call"]
+const VENOM := ["venom_attack", "venom_q", "venom_e", "venom_magic", "venom_dash", "venom_call"]
+const FROST := ["frost_attack", "frost_q", "frost_e", "frost_magic", "frost_dash", "frost_call"]
+const CARDS := ["cards_attack", "cards_q", "cards_e", "cards_magic", "cards_dash", "cards_call"]
 ## 카드가 날아가는 유물(대쉬의 카드는 그 자리에서 터진다)
-const SHOTS := ["cards_attack", "cards_q", "cards_magic", "cards_call"]
-const SOUL := ["soul_attack", "soul_q", "soul_magic", "soul_dash", "soul_call"]
+const SHOTS := ["cards_attack", "cards_q", "cards_e", "cards_magic", "cards_call"]
+const SOUL := ["soul_attack", "soul_q", "soul_e", "soul_magic", "soul_dash", "soul_call"]
 
 const ALL := {
 	# ── 번개 ──
@@ -63,6 +66,10 @@ const ALL := {
 		"desc": "{Q}에 맞은 적에게 낙뢰가 떨어져 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [30, 38, 45, 60], "pom": 0.4, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "area", "at": "target", "radius": 0.8, "size": "bolt_radius", "hit": "d", "tag": "lightning bolt"}]},
+	"storm_e": {"line": "storm", "slot": "e", "tier": 1, "name": "따라오는 먹구름",  # 자체
+		"desc": "{E}을(를) 쓰면 4초 동안 먹구름이 따라다니며, 주변의 적에게 0.5초마다 낙뢰를 떨어뜨려 {d}의 피해를 줍니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"slow_e": true, "rarity": [14, 17, 21, 27], "pom": 0.4, "flat": true}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "barrage", "radius": 4.0, "time": 4.0, "interval": 0.5, "hit": "d", "slot": "e", "tag": "lightning bolt"}]},
 	"storm_magic": {"line": "storm", "slot": "magic", "tier": 1, "name": "방전 방벽",
 		"desc": "공격을 막으면 공격해 온 쪽으로 번개가 뻗어 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [60, 70, 81, 90], "pom": 0.4, "flat": true}},
@@ -108,6 +115,10 @@ const ALL := {
 		"desc": "번개에 맞은 적이 감전되어, 공격하는 순간 {d}의 피해를 받습니다.",
 		"show": {"d": {"rarity": [60, 84, 114, 144], "pom": 0.6, "flat": true}},
 		"on": [{"event": "effect_hit", "when": {"tag": "lightning"}, "do": "status", "status": "jolt", "power": "d"}]},
+	"storm_dynamo": {"line": "storm", "tier": 2, "name": "비상 발전기", "needs": [CALLS],  # 자체
+		"desc": "{E}을(를) 쓰면 지원 게이지가 {d}칸 찹니다. 8초에 한 번만 찹니다.",
+		"show": {"d": {"slow_e": true, "rarity": [0.5, 0.6, 0.72, 0.9], "pom": 0.3}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "gauge", "amount": "d"}]},
 	"storm_legend": {"line": "storm", "tier": 3, "name": "연쇄 방전", "levels": false, "needs": [["storm_bounce", "storm_double", "storm_voltage"]],
 		"desc": "번개에 맞은 적에게서 전기가 한 번 더 터져 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 40, "flat": true}},
@@ -123,6 +134,10 @@ const ALL := {
 		"show": {"d": {"rarity": [0.7, 0.98, 1.33, 1.68], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "shove", "push": 1.8}]},
+	"tide_e": {"line": "tide", "slot": "e", "tier": 1, "name": "모았다 놓는 물살",  # 자체
+		"desc": "{E}을(를) 쓴 자리에 1.5초 동안 소용돌이가 일어 적을 끌어모은 뒤, 큰 물결로 터지며 {d}의 피해를 주고 밀쳐 냅니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"slow_e": true, "rarity": [95, 112, 132, 160], "pom": 0.4, "flat": true}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "field", "kind": "rift", "radius": 3.0, "time": 1.5, "interval": 0.25, "hit": 4, "pull": true, "wave": "d", "slot": "e"}]},
 	"tide_magic": {"line": "tide", "slot": "magic", "tier": 1, "name": "방파제",
 		"desc": "공격을 막으면 공격해 온 쪽으로 물결이 일어 {d}의 피해를 주고 적을 밀쳐 냅니다.",
 		"show": {"d": {"rarity": [60, 72, 84, 96], "pom": 0.6, "flat": true}},
@@ -173,74 +188,90 @@ const ALL := {
 		"desc": "얻는 즉시 {d} 크레딧과 기록 조각 {s}개를 받습니다.",
 		"show": {"d": {"rarity": [80, 110, 150, 190]}, "s": {"rarity": [10, 14, 19, 24]}},
 		"on": [{"event": "relic", "when": {"relic_id": "tide_treasure"}, "do": "reward", "credits": "d", "shard": "s", "once": true}]},
+	"tide_ebb": {"line": "tide", "tier": 2, "name": "밀물과 썰물", "needs": [TIDE],  # 자체
+		"desc": "밀려난 적이 벽에 부딪히면 {E}의 재사용 대기시간이 {d}초 줄어듭니다. 0.3초에 한 번만 줄어듭니다.",
+		"show": {"d": {"rarity": [0.9, 1.15, 1.4, 1.8], "pom": 0.3}},
+		"on": [{"event": "slam", "cooldown": 0.3, "do": "refund", "slot": "e", "amount": "d"}]},
 	"tide_legend": {"line": "tide", "tier": 3, "name": "되밀려오는 파도", "levels": false, "needs": [["tide_typhoon", "tide_breaker"], TIDE],
 		"desc": "밀쳐 낸 적을 한 번 더 밀쳐 내며 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 30, "flat": true}},
 		"on": [{"event": "shove", "cooldown": 0.3, "do": "shove", "push": 2.4, "hit": "d", "quiet": true}]},
 	# ── 결속 ──
+	# 보호막을 쌓고(때리기, 막기, 튕기기), 지키고(덧댄 장갑판), 되돌려 준다(Q, E, 되갚기). 까닭은 studio/design/relics-lisha.md
 	"bond_attack": {"line": "bond", "slot": "attack", "tier": 1, "name": "맞잡은 일격",
-		"desc": "기본 공격의 피해가 {d} 늘어나고, 휘두를 때 주변의 탄환을 튕겨 냅니다.",
-		"show": {"d": {"rarity": [0.4, 0.56, 0.76, 0.96], "pom": 0.4, "percent": true}},
-		"stats": [{"stat": "attack_damage", "add": "d"}],
-		"on": [{"event": "swing", "do": "deflect", "radius": 2.6}]},
+		"desc": "기본 공격이 맞으면 보호막을 {s} 얻습니다. 1.5초에 한 번만 얻습니다. 보호막이 있는 동안 기본 공격의 피해가 {d} 늘어나고, 휘두를 때 주변의 탄환을 튕겨 냅니다.",
+		"show": {"s": {"rarity": [2, 2.3, 2.6, 3]}, "d": {"rarity": [0.42, 0.58, 0.78, 0.98], "pom": 0.4, "percent": true}},
+		"stats": [{"stat": "attack_damage", "add": "d", "when": {"over_min": 0.5}}],
+		"on": [{"event": "swing", "do": "deflect", "radius": 2.6}, {"event": "hit", "when": {"slot": "attack"}, "cooldown": 1.5, "do": "shield", "amount": "s", "quiet": true}]},
 	"bond_q": {"line": "bond", "slot": "q", "tier": 1, "name": "되돌리는 기세",
-		"desc": "{Q}의 피해가 {d} 늘어나고, 쓰는 순간 주변의 탄환을 튕겨 냅니다.",
-		"show": {"d": {"rarity": [0.6, 0.84, 1.14, 1.44], "pom": 0.4, "percent": true}},
+		"desc": "{Q}의 피해가 {d} 늘어나고, 맞은 적에게 지금 가진 보호막의 {s}만큼 피해를 더 줍니다. 쓰는 순간 주변의 탄환을 튕겨 냅니다.",
+		"show": {"d": {"rarity": [0.45, 0.62, 0.84, 1.06], "pom": 0.4, "percent": true}, "s": {"rarity": [0.5, 0.6, 0.7, 0.85], "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
-		"on": [{"event": "throw", "do": "deflect", "radius": 3.5}]},
+		"on": [{"event": "throw", "do": "deflect", "radius": 3.5}, {"event": "hit", "when": {"slot": "q"}, "cooldown": 0.15, "do": "bash", "ratio": "s"}]},
+	"bond_e": {"line": "bond", "slot": "e", "tier": 1, "name": "한데 모은 힘",  # 자체
+		"desc": "{E}이(가) 끝나는 순간 보호막을 모두 터뜨려, 주변에 {d}의 피해를 줍니다. 터뜨린 보호막 1마다 피해가 {s}씩 늘어납니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"slow_e": true, "rarity": [75, 90, 106, 128], "pom": 0.4, "flat": true}, "s": {"rarity": [1.6, 1.9, 2.2, 2.7]}},
+		"on": [{"event": "e_end", "cooldown": 8.0, "do": "unleash", "radius": 4.5, "hit": "d", "ratio": "s", "slot": "e"}]},
 	"bond_magic": {"line": "bond", "slot": "magic", "tier": 1, "name": "맞물린 방벽",
-		"desc": "공격을 막으면 공격해 온 쪽에 {d}의 피해를 주고, 주변의 탄환을 튕겨 냅니다.",
-		"show": {"d": {"rarity": [85, 102, 119, 136], "pom": 0.6, "flat": true}},
+		"desc": "공격을 막으면 보호막을 {s} 얻고, 공격해 온 쪽에 {d}의 피해를 주며, 주변의 탄환을 튕겨 냅니다.",
+		"show": {"d": {"rarity": [80, 96, 112, 128], "pom": 0.6, "flat": true}, "s": {"rarity": [4, 5, 6, 7.5]}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "area", "radius": 3.0, "angle": 120.0, "size": "magic_radius", "hit": "d", "slot": "magic"},
-			{"event": "guard", "cooldown": 0.5, "do": "deflect", "radius": 3.0}]},
+			{"event": "guard", "cooldown": 0.5, "do": "deflect", "radius": 3.0}, {"event": "guard", "cooldown": 0.5, "do": "shield", "amount": "s", "quiet": true}]},
 	"bond_dash": {"line": "bond", "slot": "dash", "tier": 1, "name": "수호 질주",
-		"desc": "대쉬를 시작할 때 탄환을 튕겨 내고, 끝난 자리에 {d}의 피해를 줍니다.",
-		"show": {"d": {"rarity": [10, 12, 14, 16], "pom": 0.6, "flat": true}},
-		"on": [{"event": "dash_start", "do": "deflect", "radius": 3.0},
+		"desc": "대쉬를 시작한 자리에 {s}초 동안 방벽이 남아, 들어오는 탄환을 모두 튕겨 냅니다. 대쉬가 끝난 자리에는 {d}의 피해를 줍니다.",
+		"show": {"d": {"rarity": [12, 15, 18, 22], "pom": 0.6, "flat": true}, "s": {"rarity": [2, 2.4, 2.8, 3.4]}},
+		"on": [{"event": "dash_start", "do": "rampart", "radius": 2.2, "time": "s"},
 			{"event": "dash_end", "do": "area", "radius": 2.2, "hit": "d", "slot": "dash"}]},
 	"bond_call": {"line": "bond", "slot": "call", "tier": 1, "name": "결속 지원",  # 자체
-		"desc": "지원을 부르면 {d}초 동안 다치지 않고, 주변의 탄환을 튕겨 냅니다. 게이지가 가득할 때 부르면 3배 오래 이어지고, 체력을 20% 회복합니다.",
+		"desc": "지원을 부르면 {d}초 동안 다치지 않고, 보호막을 15 얻으며, 주변의 탄환을 튕겨 냅니다. 게이지가 가득할 때 부르면 3배 오래 이어지고, 체력을 20% 회복합니다.",
 		"show": {"d": {"rarity": [1.5, 1.65, 1.8, 1.95], "pom": 0.165}},
-		"on": [{"event": "call", "do": "ward", "time": "d"}, {"event": "call", "do": "deflect", "radius": 8.0},
+		"on": [{"event": "call", "do": "ward", "time": "d"}, {"event": "call", "do": "deflect", "radius": 8.0}, {"event": "call", "do": "shield", "amount": 15},
 			{"event": "call", "full_only": true, "do": "heal", "ratio": 0.2}]},
 	"bond_footing": {"line": "bond", "tier": 2, "name": "자석 장화", "levels": false,
-		"desc": "함정에서 받는 피해가 {d} 줄어듭니다.",
-		"show": {"d": {"rarity": [0.6, 0.75, 0.9, 0.95], "percent": true}},
-		"stats": [{"stat": "damage_taken", "mul": {"base": 1.0, "rarity": [-0.6, -0.75, -0.9, -0.95]}, "when": {"tag": "trap"}}]},
+		"desc": "가까이 온 탄환이 몸에 닿는 대신 자석에 붙어 주변을 돕니다. {d}개까지, 1.5초에 하나씩 붙습니다. 기본 공격을 휘두르면 붙은 탄환이 하나씩 적에게 날아갑니다.",
+		"show": {"d": {"rarity": [2, 3, 4, 5]}},
+		"on": [{"event": "tick", "do": "magnet", "most": "d", "gap": 1.5}, {"event": "swing", "cooldown": 0.2, "do": "magnet"}]},
 	"bond_skin": {"line": "bond", "tier": 2, "name": "덧댄 장갑판",
-		"desc": "받는 피해가 {d} 줄어듭니다.",
-		"show": {"d": {"abs": true, "rarity": [-0.05, -0.075, -0.1, -0.125], "pom": 0.5, "percent": true}},
-		"stats": [{"stat": "damage_taken", "add": "d"}]},
+		"desc": "보호막이 저절로 줄어들지 않고, 전투를 시작할 때마다 {d}씩 얻습니다. 보호막의 한도도 15 늘어납니다.",
+		"show": {"d": {"rarity": [5, 6, 7.5, 9.5], "pom": 0.3}},
+		"flags": ["keep_over"], "stats": [{"stat": "max_over", "flat": 15.0}],
+		"on": [{"event": "room_start", "do": "shield", "amount": "d"}]},
 	"bond_thorns": {"line": "bond", "tier": 2, "name": "함께 되갚기",
-		"desc": "피해를 받으면 주변 적에게 {d}의 피해를 되갚습니다.",
-		"show": {"d": {"rarity": [30, 42, 57, 72], "pom": 0.8, "flat": true}},
-		"on": [{"event": "hurt", "cooldown": 0.5, "do": "area", "radius": 3.0, "hit": "d"}]},
+		"desc": "막거나 맞은 피해를 모아 둡니다. 25 넘게 모이면, 다음에 기본 공격이 맞은 자리에서 터져 주변에 모은 피해의 {d}배를 되갚습니다. 60까지 모입니다.",
+		"show": {"d": {"rarity": [1.6, 2.0, 2.5, 3.1], "pom": 0.3}},
+		"on": [{"event": "guard", "do": "bank", "quiet": true, "need": 25.0, "most": 60.0}, {"event": "hurt", "do": "bank", "quiet": true, "need": 25.0, "most": 60.0},
+			{"event": "hit", "when": {"slot": "attack"}, "do": "bank", "need": 25.0, "most": 60.0, "ratio": "d", "radius": 3.0}]},
+	"bond_ring": {"line": "bond", "tier": 2, "name": "둥근 방진", "needs": [BOND],  # 자체
+		"desc": "{E}을(를) 쓴 뒤 {d}초 동안 둥근 방벽이 따라다니며, 다가오는 탄환을 모두 튕겨 냅니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"rarity": [3, 3.6, 4.2, 5.2], "pom": 0.2}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "rampart", "radius": 2.4, "time": "d", "follow": true}]},
 	"bond_bearing": {"line": "bond", "tier": 2, "name": "출항 점호", "needs": [CALLS],
 		"desc": "전투를 시작할 때 지원 게이지가 최소 {d}칸 차 있습니다.",
 		"show": {"d": {"rarity": [0.8, 1.0, 1.2, 1.6], "pom": 0.5}},
 		"stats": [{"stat": "call_start", "flat": "d"}]},
 	"bond_deathless": {"line": "bond", "tier": 2, "name": "붙든 손",
-		"desc": "긴급 소생으로 일어선 뒤 {d}초 동안 피해를 받지 않습니다.",
-		"show": {"d": {"rarity": [4.0, 4.5, 5.0, 5.5], "pom": 0.4}},
-		"on": [{"event": "death", "when": {"no_revives": false}, "do": "grant", "data": {"time": "d", "stats": [{"stat": "damage_taken", "mul": 0.0}]}}]},
+		"desc": "쓰러질 만큼 다쳐도 {d}초 동안 쓰러지지 않고 버팁니다. 그동안 준 피해의 8%만큼 체력을 되찾고, 최대 체력의 35%까지 차오릅니다. 150초에 한 번만 버팁니다.",
+		"show": {"d": {"rarity": [4.0, 4.5, 5.0, 6.0], "pom": 0.1}},
+		"on": [{"event": "death", "cooldown": 150.0, "do": "cling", "time": "d"},
+			{"event": "hit", "do": "cling", "ratio": 0.08, "upto": 0.35}, {"event": "effect_hit", "do": "cling", "ratio": 0.08, "upto": 0.35}]},
 	"bond_laststand": {"line": "bond", "tier": 2, "name": "동료의 부축",
-		"desc": "긴급 소생으로 일어설 때, 최대 체력의 {d}만큼 더 회복합니다.",
-		"show": {"d": {"rarity": [0.1, 0.12, 0.14, 0.16], "pom": 0.4, "percent": true}},
-		"stats": [{"stat": "revive_ratio", "flat": "d"}]},
-	"bond_riposte": {"line": "bond", "tier": 2, "name": "증폭 반사", "needs": [["bond_attack", "bond_q", "bond_dash", "bond_thorns"]],
-		"desc": "튕겨 낸 탄환의 피해가 {d} 늘어납니다.",
-		"show": {"d": {"rarity": [0.8, 1.12, 1.6, 2.0], "pom": 0.4, "percent": true}},
-		"stats": [{"stat": "reflect_damage", "add": "d"}]},
+		"desc": "맞아서 체력을 잃으면 4초 안에 기본 공격으로 적을 때려 되찾을 수 있습니다. 네 번 때리면 잃은 체력의 {d}까지 돌아옵니다.",
+		"show": {"d": {"rarity": [0.28, 0.35, 0.42, 0.52], "pom": 0.3, "percent": true}},
+		"on": [{"event": "hurt", "do": "regain", "quiet": true, "ratio": "d", "window": 4.0}, {"event": "hit", "when": {"slot": "attack"}, "cooldown": 0.2, "do": "regain", "window": 4.0}]},
+	"bond_riposte": {"line": "bond", "tier": 2, "name": "증폭 반사", "needs": [["bond_attack", "bond_q", "bond_magic", "bond_dash", "bond_ring", "bond_footing"]],
+		"desc": "튕겨 낸 탄환의 피해가 {d} 늘어나고, 꽂힌 자리에서 터져 주변의 적에게도 절반의 피해를 줍니다.",
+		"show": {"d": {"rarity": [0.7, 1.0, 1.4, 1.8], "pom": 0.4, "percent": true}},
+		"stats": [{"stat": "reflect_damage", "add": "d"}, {"stat": "reflect_burst", "flat": 0.5}]},
 	"bond_flash": {"line": "bond", "tier": 2, "name": "약점 공유", "needs": [["bond_attack", "bond_q", "bond_magic", "bond_dash"]],
 		"desc": "기본 공격과 {Q}, 튕겨 낸 탄환에 맞은 적이 5초 동안 노출됩니다. 노출된 적은 등 뒤에서 {d} 더 큰 피해를 받습니다.",
 		"show": {"d": {"rarity": [0.5, 0.625, 0.75, 0.875], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"status": "exposed", "back": true}}],
 		"on": [{"event": "deflect", "do": "status", "status": "exposed"},
 			{"event": "hit", "when": {"slots": ["attack", "q"]}, "do": "status", "status": "exposed"}]},
-	"bond_legend": {"line": "bond", "tier": 3, "name": "순환 방호막", "levels": false, "needs": [["bond_riposte"]],
-		"desc": "{d}초마다 한 번, 받는 피해를 완전히 막아 냅니다.",
+	"bond_legend": {"line": "bond", "tier": 3, "name": "순환 방호막", "levels": false, "needs": [["bond_riposte", "bond_thorns", "bond_skin"], BOND],
+		"desc": "{d}초마다 한 번, 받는 피해를 완전히 막아 냅니다. 막는 순간 보호막을 12 얻고 주변의 적을 1.2초 동안 멈춰 세웁니다. 탄환을 튕겨 낼 때마다 1초 빨리 찹니다. 보스는 멈추지 않습니다.",
 		"show": {"d": {"base": 20}},
-		"on": [{"event": "before_hurt", "cooldown": "d", "do": "cancel"}]},
+		"on": [{"event": "before_hurt", "cooldown": "d", "do": "aegis", "radius": 3.5, "time": 1.2, "amount": 12}, {"event": "deflect", "do": "aegis", "hasten": 1.0}]},
 	# ── 매혹(브린) ──
 	"mirage_attack": {"line": "mirage", "slot": "attack", "tier": 1, "name": "시들게 하는 손길",
 		"desc": "기본 공격의 피해가 {d} 늘어나고, 맞은 적을 약화시킵니다.",
@@ -252,6 +283,10 @@ const ALL := {
 		"show": {"d": {"rarity": [0.8, 1.12, 1.52, 1.92], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "weak"}]},
+	"mirage_e": {"line": "mirage", "slot": "e", "tier": 1, "name": "눈을 뗄 수 없는 꽃",  # 자체
+		"desc": "{E}을(를) 쓰면 가까운 적 3명이 약화되고, {d}초 동안 매혹되어 멈춥니다. 보스는 약화만 됩니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"rarity": [1.8, 2.1, 2.4, 2.9], "pom": 0.15}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "allure", "count": 3, "radius": 8.0, "time": "d"}]},
 	"mirage_magic": {"line": "mirage", "slot": "magic", "tier": 1, "name": "가시 돋친 담장",
 		"desc": "공격을 막으면 공격해 온 쪽에 {d}의 피해를 주고 적을 약화시킵니다.",
 		"show": {"d": {"rarity": [90, 100, 110, 120], "pom": 0.6, "flat": true}},
@@ -296,6 +331,10 @@ const ALL := {
 		"desc": "막을 때 나가는 공격의 범위가 2배로 넓어지고, 다치지 않은 적에게는 {d} 더 큰 피해를 줍니다.",
 		"show": {"d": {"rarity": [0.5, 0.75, 1.0, 1.25], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "magic_damage", "add": "d", "when": {"undamaged": true}}, {"stat": "magic_radius", "add": 1.0}]},
+	"mirage_reap": {"line": "mirage", "tier": 2, "name": "꽃이 치르는 값", "needs": [MIRAGE],  # 자체
+		"desc": "{E}을(를) 쓰면 주변의 약화된 적 하나마다 체력을 {d} 회복합니다. 다섯 명까지 세고, 8초에 한 번만 회복합니다.",
+		"show": {"d": {"slow_e": true, "rarity": [1.0, 1.25, 1.5, 1.9], "pom": 0.3}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "reap", "status": "weak", "radius": 8.0, "most": 5, "amount": "d"}]},
 	"mirage_legend": {"line": "mirage", "tier": 3, "name": "거절할 수 없는 권유", "levels": false, "needs": [MIRAGE, ["mirage_empty", "mirage_resolve", "mirage_surrender"]],
 		"desc": "적을 약화시킬 때 {c}의 확률로 {d}초 동안 매혹합니다. 보스에게는 통하지 않습니다.",
 		"show": {"c": {"base": 0.15, "percent": true}, "d": {"base": 4}},
@@ -309,6 +348,10 @@ const ALL := {
 		"desc": "{Q}에 맞은 적에게 {d}의 채무를 지웁니다.",
 		"show": {"d": {"rarity": [60, 80, 100, 120], "pom": 0.34, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "debt", "power": "d"}]},
+	"debt_e": {"line": "debt", "slot": "e", "tier": 1, "name": "일괄 청구서",  # 자체
+		"desc": "{E}을(를) 쓰면 주변의 모든 적에게 {d}의 채무를 지웁니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"slow_e": true, "rarity": [105, 124, 146, 176], "pom": 0.4, "flat": true}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "area", "radius": 6.0, "status": "debt", "power": "d", "slot": "e"}]},
 	"debt_magic": {"line": "debt", "slot": "magic", "tier": 1, "name": "압류 집행",
 		"desc": "공격을 막으면 공격해 온 쪽에 1초 동안 주먹 세례가 쏟아져 0.25초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [20, 22, 24, 26], "pom": 0.8, "flat": true}},
@@ -358,6 +401,10 @@ const ALL := {
 		"desc": "채무의 피해가 {d} 늘어나는 대신, 0.5초 늦게 터집니다.",
 		"show": {"d": {"rarity": [0.6, 0.66, 0.72, 0.78], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "debt_power", "add": "d"}, {"stat": "debt_time", "flat": 0.5}]},
+	"debt_collector": {"line": "debt", "tier": 2, "name": "수금 일정표", "needs": [["debt_attack", "debt_q", "debt_e", "debt_vengeance"]],  # 자체
+		"desc": "채무가 터질 때마다 {E}의 재사용 대기시간이 {d}초 줄어듭니다.",
+		"show": {"d": {"rarity": [0.35, 0.45, 0.55, 0.7], "pom": 0.3}},
+		"on": [{"event": "burst", "do": "refund", "slot": "e", "amount": "d"}]},
 	"debt_legend": {"line": "debt", "tier": 3, "name": "복리의 덫", "levels": false, "needs": [["debt_metal", "debt_vortex"]],
 		"desc": "주먹 세례가 적을 때릴 때마다 그 주먹 세례의 피해가 {d}씩 늘어납니다.",
 		"show": {"d": {"base": 2, "flat": true}},
@@ -371,6 +418,10 @@ const ALL := {
 		"desc": "{Q}의 피해가 {d}, 치명타 확률이 20% 늘어납니다.",
 		"show": {"d": {"rarity": [0.4, 0.56, 0.76, 0.96], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}, {"stat": "q_crit", "flat": 0.2}]},
+	"edge_e": {"line": "edge", "slot": "e", "tier": 1, "name": "발도의 여운",  # 자체
+		"desc": "{E}을(를) 쓰면 검 5자루가 떠올라 차례로 날아가고, 한 자루마다 {d}의 피해를 줍니다. 치명타 확률은 25%입니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"slow_e": true, "rarity": [22, 27, 32, 40], "pom": 0.4, "flat": true}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "arrows", "count": 5, "row": true, "hit": "d", "crit": 0.25, "slot": "e"}]},
 	"edge_magic": {"line": "edge", "slot": "magic", "tier": 1, "name": "칼등으로 흘리기",
 		"desc": "공격을 막으면 공격해 온 쪽에 {d}의 피해를 줍니다. 10%의 확률로 치명타가 됩니다.",
 		"show": {"d": {"rarity": [70, 80, 90, 100], "pom": 0.6, "flat": true}},
@@ -418,6 +469,10 @@ const ALL := {
 		"desc": "적을 쓰러뜨리면 다른 적에게 검이 날아가 {d}의 피해를 줍니다. 1초에 한 번만 날아갑니다.",
 		"show": {"d": {"rarity": [100, 120, 140, 160], "pom": 0.4, "flat": true}},
 		"on": [{"event": "kill", "cooldown": 1.0, "do": "arrows", "count": 1, "other": true, "hit": "d"}]},
+	"edge_sure": {"line": "edge", "tier": 2, "name": "칼집에서 고른 숨", "needs": [EDGE],  # 자체
+		"desc": "{E}을(를) 쓴 뒤 휘두르는 기본 공격 {d}번은 반드시 치명타가 됩니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"rarity": [2, 3, 4, 5]}}, "levels": false,
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "surehit", "count": "d"}, {"event": "swing", "do": "surehit"}]},
 	"edge_legend": {"line": "edge", "tier": 3, "name": "되돌리는 쌍검", "levels": false, "needs": [["edge_exit", "edge_pressure", "edge_support"]],  # 자체
 		"desc": "공격을 막아 내면 검 2자루가 날아가 한 자루마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 70, "flat": true}},
@@ -431,6 +486,10 @@ const ALL := {
 		"desc": "{Q}에 맞은 적에게 매운맛을 먹여, 0.5초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [5, 6, 7, 8], "pom": 0.4, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "hangover", "power": "d"}]},
+	"venom_e": {"line": "venom", "slot": "e", "tier": 1, "name": "넘쳐흐른 국물",  # 자체
+		"desc": "{E}을(를) 쓴 자리에 4초 동안 뜨거운 김이 자욱하게 남습니다. 그 속의 적은 매운맛을 거듭 맛보아 0.5초마다 {d}의 피해를 받습니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"slow_e": true, "rarity": [4, 5, 6, 7.5], "pom": 0.4, "flat": true}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "field", "kind": "mist", "radius": 3.4, "time": 4.0, "interval": 0.8, "status": "hangover", "power": "d", "slot": "e"}]},
 	"venom_magic": {"line": "venom", "slot": "magic", "tier": 1, "name": "뚜껑 열린 솥",
 		"desc": "공격을 막으면 공격해 온 쪽에 {d}의 피해를 주고, 4초 동안 뜨거운 김이 자욱하게 남습니다.",
 		"show": {"d": {"rarity": [100, 120, 140, 160], "pom": 0.6, "flat": true}},
@@ -477,6 +536,10 @@ const ALL := {
 		"desc": "막을 때 생긴 김 속에 있으면 받는 피해가 {d} 줄어듭니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.1, -0.13, -0.2, -0.25], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage_taken", "add": "d", "when": {"in_mist": true}}]},
+	"venom_snack": {"line": "venom", "tier": 2, "name": "돌아가며 한 입",  # 자체
+		"desc": "{E}을(를) 쓸 때마다 매운맛, 단맛, 짠맛을 차례로 한 입 먹습니다. 매운맛은 8초 동안 모든 피해를 {a} 늘리고, 단맛은 체력을 {b} 회복하며, 짠맛은 8초 동안 받는 피해를 {a} 줄입니다. 5초에 한 번만 먹습니다.",
+		"show": {"a": {"rarity": [0.18, 0.23, 0.28, 0.35], "pom": 0.3, "percent": true}, "b": {"slow_e": true, "rarity": [5, 6, 7.5, 9.5], "pom": 0.3}},
+		"on": [{"event": "e_start", "cooldown": 5.0, "do": "snack", "power": "a", "heal": "b", "guard": "a", "time": 8.0}]},
 	"venom_legend": {"line": "venom", "tier": 3, "name": "센 불에 한 번 더", "levels": false, "needs": [["venom_magic"], ["venom_attack", "venom_q", "venom_dash", "venom_call"]],
 		"desc": "김 속에서 매운맛을 본 적에게 주는 피해가 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.6, "percent": true}},
@@ -492,6 +555,10 @@ const ALL := {
 		"show": {"d": {"rarity": [0.6, 0.84, 1.14, 1.44], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "chill", "stacks": 2}]},
+	"frost_e": {"line": "frost", "slot": "e", "tier": 1, "name": "정령들의 행차",  # 자체
+		"desc": "{E}을(를) 쓰면 4초 동안 정령들이 따라다니며, 가까운 적에게 0.4초마다 {d}의 피해를 주고 하나씩 꼬여 듭니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"slow_e": true, "rarity": [8, 10, 12, 15], "pom": 0.4, "flat": true}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "field", "kind": "frost", "radius": 3.2, "follow": true, "hit": "d", "time": 4.0, "interval": 0.4, "status": "chill", "slot": "e"}]},
 	"frost_magic": {"line": "frost", "slot": "magic", "tier": 1, "name": "운디네의 물줄기",
 		"desc": "공격을 막으면 1초 동안 공격해 온 쪽으로 물줄기가 나가 0.2초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [8, 9.2, 10.4, 11.6], "pom": 0.8, "flat": true}},
@@ -539,6 +606,11 @@ const ALL := {
 		"show": {"d": {"rarity": [2.0, 2.4, 2.8, 3.2], "pom": 0.5}},
 		"stats": [{"stat": "magic_time", "flat": "d"}],
 		"on": [{"event": "effect_hit", "when": {"tag": "frost"}, "do": "status", "status": "chill"}]},
+	"frost_breeze": {"line": "frost", "tier": 2, "name": "실프의 배웅",  # 자체
+		"desc": "{E}을(를) 쓰면 대쉬를 곧바로 다시 쓸 수 있고, 4초 동안 이동 속도가 {d} 빨라지며 대쉬가 끝난 자리의 적에게 정령이 둘씩 꼬입니다. 5초에 한 번만 일어납니다.",
+		"show": {"d": {"rarity": [0.2, 0.26, 0.32, 0.4], "pom": 0.3, "percent": true}},
+		"on": [{"event": "e_start", "cooldown": 5.0, "do": "redash"}, {"event": "e_start", "cooldown": 5.0, "do": "grant", "data": {"line": "frost", "time": 4.0, "stats": [{"stat": "move_speed", "add": "d"}],
+			"on": [{"event": "dash_end", "do": "area", "radius": 2.4, "status": "chill", "stacks": 2, "slot": "dash"}]}}]},
 	"frost_legend": {"line": "frost", "tier": 3, "name": "정령에게 이끌려", "levels": false, "needs": [["frost_ravenous", "frost_arctic", "frost_killing"], FROST],
 		"desc": "정령이 꼬인 적의 체력이 10% 아래로 떨어지면 정령들이 데려가며, 주변에 {d}의 피해를 줍니다. 보스에게는 통하지 않습니다.",
 		"show": {"d": {"base": 50, "flat": true}},
@@ -554,6 +626,10 @@ const ALL := {
 		"show": {"d": {"rarity": [20, 25, 31, 40], "pom": 0.4, "flat": true}},
 		"stats": [{"stat": "throw_cooldown", "add": -0.1}],
 		"on": [{"event": "throw", "cooldown": 0.5, "do": "arrows", "count": 4, "hit": "d", "slot": "q"}]},
+	"cards_e": {"line": "cards", "slot": "e", "tier": 1, "name": "관객이 눈을 깜빡인 사이",
+		"desc": "{E}을(를) 쓰면 카드 4장이 흩어져 한 장마다 {a}의 피해를 주고, {d}초 동안 적의 눈에 띄지 않습니다. 공격하면 드러납니다. 5초에 한 번만 일어납니다.",
+		"show": {"d": {"rarity": [2.0, 2.4, 2.8, 3.4], "pom": 0.2}, "a": {"slow_e": true, "rarity": [18, 22, 27, 34], "flat": true}},
+		"on": [{"event": "e_start", "cooldown": 5.0, "do": "arrows", "count": 4, "hit": "a", "slot": "e"}, {"event": "e_start", "cooldown": 5.0, "do": "veil", "time": "d"}]},
 	"cards_magic": {"line": "cards", "slot": "magic", "tier": 1, "name": "카드 장막",
 		"desc": "공격을 막으면 카드 4장이 흩어져 한 장마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [22, 26, 30, 36], "pom": 0.6, "flat": true}},
@@ -598,6 +674,10 @@ const ALL := {
 		"desc": "{Q기술}을(를) 쓴 뒤 3초 동안 기본 공격의 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.22, 0.3, 0.39, 0.5], "pom": 0.4, "percent": true}},
 		"on": [{"event": "throw", "do": "grant", "data": {"time": 3.0, "stats": [{"stat": "attack_damage", "add": "d"}]}}]},
+	"cards_curtain": {"line": "cards", "tier": 2, "name": "저절로 열리는 커튼콜", "levels": false, "needs": [CARDS], "heroes": ["lisha", "boden", "sirius", "baekha", "rubelia", "louis", "robin", "florain", "cheshire"],
+		"desc": "{E}의 재사용 대기시간이 {d} 짧아집니다. 그 대신 싸우는 동안 적이 가까이 있으면, 쓸 수 있게 될 때마다 저절로 나갑니다.",
+		"show": {"d": {"abs": true, "rarity": [-0.35, -0.41, -0.47, -0.55], "percent": true}},
+		"flags": ["auto_e"], "stats": [{"stat": "e_cooldown", "add": "d"}]},
 	"cards_legend": {"line": "cards", "tier": 3, "name": "멈추지 않는 쇼", "levels": false, "needs": [["cards_haste", "cards_encore", "cards_tempo", "cards_deal"], CARDS],
 		"desc": "{Q기술}의 재사용 대기시간이 60% 짧아지고 피해가 {d} 늘어납니다. 그 대신 싸우는 동안에는 쓸 수 있게 될 때마다 저절로 나갑니다.",
 		"show": {"d": {"base": 0.3, "percent": true}},
@@ -611,6 +691,10 @@ const ALL := {
 		"desc": "{Q}에 맞은 적에게 원혼이 달려들어, 그 주변까지 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [25, 32, 39, 52], "pom": 0.4, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "area", "at": "target", "radius": 1.8, "hit": "d"}]},
+	"soul_e": {"line": "soul", "slot": "e", "tier": 1, "name": "몰려드는 영혼",
+		"desc": "{E}을(를) 쓰면 영혼들이 주변을 휩쓸어 {d}의 피해를 줍니다. 체력이 줄어든 만큼 강해져, 바닥에 가까우면 두 배가 됩니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"slow_e": true, "rarity": [90, 107, 126, 152], "pom": 0.4, "flat": true}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "area", "radius": 4.5, "hit": "d", "lost": 1.0, "slot": "e"}]},
 	"soul_magic": {"line": "soul", "slot": "magic", "tier": 1, "name": "영혼의 포옹",
 		"desc": "공격을 막으면 영혼들이 몸 주변을 휩쓸어 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [55, 64, 73, 84], "pom": 0.6, "flat": true}},
@@ -656,6 +740,11 @@ const ALL := {
 		"desc": "적을 쓰러뜨리면 3초 동안 모든 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.12, 0.16, 0.21, 0.27], "pom": 0.4, "percent": true}},
 		"on": [{"event": "kill", "do": "grant", "data": {"time": 3.0, "stats": [{"stat": "damage", "add": "d"}]}}]},
+	"soul_plea": {"line": "soul", "tier": 2, "name": "아직은 안 돼요", "needs": [SOUL],
+		"desc": "체력이 절반 아래일 때 {E}을(를) 쓰면 {d}초 동안 다치지 않고, 재사용 대기시간이 25% 짧아집니다. 8초에 한 번만 다치지 않습니다.",
+		"show": {"d": {"rarity": [1.0, 1.25, 1.5, 1.9], "pom": 0.2}},
+		"stats": [{"stat": "e_cooldown", "add": -0.25, "when": {"hp_below": 0.5}}],
+		"on": [{"event": "e_start", "when": {"hp_below": 0.5}, "cooldown": 8.0, "do": "ward", "time": "d"}]},
 	"soul_legend": {"line": "soul", "tier": 3, "name": "영원히 함께", "levels": false, "needs": [["soul_brink", "soul_pulse", "soul_thrill", "soul_last"], SOUL],
 		"desc": "체력이 절반 아래면 영혼 전사가 함께 싸워, 기본 공격과 {Q}이(가) 맞을 때마다 그 주변에 {d}의 피해를 더 줍니다.",
 		"show": {"d": {"base": 34, "flat": true}},
@@ -720,9 +809,9 @@ const ALL := {
 		"show": {"d": {"base": 0.5, "percent": true}},
 		"on": [{"event": "tick", "do": "slow_shots", "ratio": "d"}]},
 	"duo_bond_frost": {"line": "bond", "line2": "frost", "tier": 3, "levels": false, "name": "정령의 간호", "needs": [BOND, FROST],
-		"desc": "긴급 소생이 남아 있지 않으면 전투 중 0.8초마다 체력을 {d} 회복합니다.",
-		"show": {"d": {"base": 1}},
-		"on": [{"event": "tick", "when": {"no_revives": true, "in_fight": true}, "cooldown": 0.8, "do": "heal", "amount": "d"}]},
+		"desc": "보호막이 10 넘게 있는 동안에는 전투 중 2초마다 체력을 {d} 회복합니다.",
+		"show": {"d": {"base": 0.9}},
+		"on": [{"event": "tick", "when": {"over_min": 10.0, "in_fight": true}, "cooldown": 2.0, "do": "heal", "amount": "d"}]},
 	"duo_bond_edge": {"line": "bond", "line2": "edge", "tier": 3, "levels": false, "name": "되받는 칼끝", "needs": [["bond_attack", "bond_q", "bond_magic", "bond_dash"], EDGE],
 		"desc": "탄환을 튕겨 낸 뒤 2초 동안 치명타 확률이 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.2, "percent": true}},
@@ -860,6 +949,14 @@ const ALL := {
 		"desc": "{Q기술}의 재사용 대기시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.1, -0.2, -0.3, -0.4], "percent": true}},
 		"stats": [{"stat": "throw_cooldown", "add": "d"}]},
+	"swift_e": {"line": "swift", "tier": 2, "levels": false, "name": "긴급 편성",  # 자체
+		"desc": "{E}의 재사용 대기시간이 {d} 짧아집니다.",
+		"show": {"d": {"abs": true, "rarity": [-0.1, -0.18, -0.26, -0.35], "percent": true}},
+		"stats": [{"stat": "e_cooldown", "add": "d"}]},
+	"swift_onair": {"line": "swift", "tier": 2, "levels": false, "name": "생방송의 열기",  # 자체
+		"desc": "{E}을(를) 쓴 뒤 6초 동안 공격과 이동이 {d} 빨라집니다. 8초에 한 번만 일어납니다.",
+		"show": {"d": {"rarity": [0.15, 0.2, 0.25, 0.32], "percent": true}},
+		"on": [{"event": "e_start", "cooldown": 8.0, "do": "grant", "data": {"time": 6.0, "stats": [{"stat": "attack_speed", "add": "d"}, {"stat": "move_speed", "add": "d"}]}}]},
 	"swift_guard": {"line": "swift", "tier": 2, "levels": false, "name": "민첩한 태세",  # 자체
 		"desc": "막기 게이지가 다시 차는 시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.2, -0.4, -0.6, -0.8], "percent": true}},

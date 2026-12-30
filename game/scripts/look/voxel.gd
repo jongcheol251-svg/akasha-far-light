@@ -444,6 +444,18 @@ func _build_impact(wide: float, unit: float) -> void:
 		_put(way * wide * 0.3, unit * 0.6, 1.3 if i % 2 else 0.9, way * wide * 0.75, 0.2, 0.6)
 
 
+## 몸 둘레를 도는 붙잡은 탄환. 한 번에 잠깐만 그리고, 돌린 채로 이어 그려 도는 것처럼 보인다
+func _build_beads(count: int) -> void:
+	const U := 0.11
+	for i in count:
+		var at := _way(TAU * i / count) * 1.05 + Vector3(0, 0.95, 0)
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				for z in range(-1, 2):
+					if absi(x) + absi(y) + absi(z) < 3:
+						_put(at + Vector3(x, y, z) * U, U, 1.5 if y == 1 else 1.0)
+
+
 ## 떨어지거나 흩날리는 꽃잎, 동전, 종잇조각
 func _build_petals(radius: float) -> void:
 	for i in 44:
@@ -609,6 +621,32 @@ func _build_bulwark(radius: float, angle: float) -> void:
 	var rim := int(radius * half * 2.0 / 0.3)
 	for i in rim:
 		_put(_way(-half + 2.0 * half * (i + 0.5) / rim) * radius + Vector3(0, 0.08, 0), 0.1, 1.2, Vector3.ZERO, 0.3, 0.6)
+
+
+## 둥글게 둘러선 방패들. 제자리에 서 있어서, 조금씩 돌려 가며 이어 그리면 방벽이 남아 있는 것처럼 보인다
+func _build_rampart(radius: float) -> void:
+	const U := 0.1
+	const FACE := ["0111110", "1122211", "1123211", "1122211", "0112110", "0011100", "0001000"]
+	var many := clampi(int(radius * TAU / 1.7), 4, 10)
+	for i in many:
+		var way := _way(TAU * i / many)
+		var side := way.rotated(Vector3.UP, PI * 0.5)
+		for y in 7:
+			for x in 7:
+				var mark := int(FACE[y][x])
+				if mark > 0:
+					_put(way * radius + side * (x - 3) * U + Vector3(0, 0.2 + (6 - y) * U, 0), U, [0.0, 0.72, 1.15, 1.8][mark])
+	var rim := int(radius * TAU / 0.26)
+	for i in rim:
+		_put(_way(TAU * i / rim) * radius + Vector3(0, 0.06, 0), 0.09, 1.3)
+
+
+## 머리 위에 뜬 먹구름
+func _build_cloud(wide: float) -> void:
+	for i in 46:
+		var way := _way(_rng.randf() * TAU) * sqrt(_rng.randf())
+		var high := (1.0 - way.length()) * 0.45
+		_put(way * wide * 0.5 + Vector3(0, 3.1 + _rng.randf_range(-0.1, 1.0) * high, 0), _rng.randf_range(0.2, 0.32), 0.55 + high * 1.4)
 
 
 ## 피어오르는 아지랑이: 물결치며 오르는 가는 줄기들

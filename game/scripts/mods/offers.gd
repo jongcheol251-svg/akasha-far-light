@@ -7,8 +7,8 @@ const RARITY_NAMES: Array[String] = ["일반", "희귀", "영웅", "신화"]
 const RARITY_COLORS: Array[Color] = [Color(0.85, 0.87, 0.9), Color(0.4, 0.65, 1.0), Color(0.8, 0.45, 1.0), Color(1.0, 0.55, 0.25)]
 const DUO_COLOR := Color(0.45, 1.0, 0.55)
 const LEGEND_COLOR := Color(1.0, 0.75, 0.2)
-## 빈 칸을 먼저 채우는 순서. 부름은 여기에 없다
-const PRIORITY: Array[String] = ["attack", "q", "dash", "magic"]
+## 비어 있으면 먼저 채워 주는 칸(차례는 뜻이 없다). 부름은 여기에 없다
+const PRIORITY: Array[String] = ["attack", "q", "dash", "e", "magic"]
 ## 계열별 [희귀, 영웅] 기본 확률. 없으면 base
 const CHANCES := {"base": [0.10, 0.05], "swift": [0.06, 0.03]}
 ## 전설과 이중이 선택지에 끼는 확률
@@ -269,8 +269,8 @@ const MARK_STATS := {
 	"foe": ["weak_time", "weak_dealt", "hangover_speed", "hangover_max", "hangover_interval", "chill_speed", "jolt_keep", "debt_repeat", "debt_power"],
 }
 const MARK_WORKS := {
-	"heart": ["heal", "rally"], "guard": ["cancel", "slow_shots"], "coin": ["reward", "extra_level", "crop"], "call": ["gauge"],
-	"foe": ["status", "spread", "shove", "echo"], "burst": ["area", "arrows", "field", "chain", "shatter", "collect", "spree"], "speed": ["refund", "veil"],
+	"heart": ["heal", "rally", "regain", "reap", "snack"], "guard": ["cancel", "slow_shots", "aegis", "rampart", "magnet", "bank", "shield"], "coin": ["reward", "extra_level", "crop"], "call": ["gauge"],
+	"foe": ["status", "spread", "shove", "echo"], "burst": ["area", "arrows", "field", "chain", "shatter", "collect", "spree", "surehit"], "speed": ["refund", "veil", "redash"],
 }
 
 
