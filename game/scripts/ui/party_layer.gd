@@ -108,7 +108,7 @@ func _draw_run() -> void:
 	if not picking.is_empty():
 		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 고르는 중" % ", ".join(picking), 16, Chart.SOFT)
 	elif not watching.is_empty() and not shared.waiting.has(shared.mine):
-		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 %s 보는 중" % [", ".join(watching), "이야기를" if shared.waiting.values().any(func(v: Variant) -> bool: return v is String) else "장면을"], 16, Chart.SOFT)
+		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 %s 보는 중" % [", ".join(watching), "이야기를" if shared.waiting.values().any(func(v: Dictionary) -> bool: return v["tale"]) else "장면을"], 16, Chart.SOFT)
 	elif not late.is_empty() and not shared.run.owes(shared.game.me):
 		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 아직 보상을 줍지 않았습니다" % ", ".join(late), 16, Chart.SOFT)
 	if not shared.homes.is_empty():

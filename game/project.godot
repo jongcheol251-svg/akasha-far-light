@@ -96,7 +96,16 @@ peek={
 map={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":77,"script":null)
-, Object(InputEventKey,"device":-1,"physical_keycode":4194306,"script":null)
+]
+}
+helpers={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194306,"script":null)
+]
+}
+terms={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194325,"script":null)
 ]
 }
 pause={

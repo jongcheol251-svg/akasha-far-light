@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_jump, _m_faces, _m_home, _m_party, _m_versus, _m_training, _m_pinned, _m_numbers]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_pad, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_jump, _m_faces, _m_home, _m_party, _m_versus, _m_training, _m_pinned, _m_numbers]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -310,9 +310,16 @@ func _m_keepsakes() -> void:
 	_check(run.state.credits == 100, "coin_pouch: 판마다 한 번")
 	await _keep("skull_pin")
 	enemy = _foe()
-	_near(_hit(enemy, 10.0), 10.0, "skull_pin: 체력이 많으면 없음")
+	_step()
+	_near(_hurt(10.0), 10.0, "skull_pin: 체력이 많으면 그대로 다침")
 	game.lisha.hp = 30.0
-	_near(_hit(enemy, 10.0), 12.0, "skull_pin: +20%")
+	_near(_hurt(10.0), 8.0, "skull_pin: 받는 피해 -20%")
+	game.lisha.hp = 30.0
+	_near(_hit(enemy, 10.0), 10.0, "skull_pin: 주는 피해는 그대로")
+	await _keep("skull_pin", 3)
+	_step()
+	game.lisha.hp = 30.0
+	_near(_hurt(10.0), 7.0, "skull_pin: 3단계 -30%")
 	await _keep("old_tune")
 	_near(_hit(_foe(Vector3(0, 0, 8)), 10.0), 11.0, "old_tune: 먼 적")
 	_near(_hit(_foe(Vector3(2, 0, 0)), 10.0), 10.0, "old_tune: 가까운 적은 아님")
@@ -947,7 +954,7 @@ func _m_save() -> void:
 	save.data["goals"] = {"first_city": true}
 	save.data["boss_first"] = {"lisha:0:0": true}
 	save.data["assist_deaths"] = 4
-	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "numbers": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "skip_vs": true, "lesson": false, "fx": false, "fx_dim": 0.5, "mate_fx": false, "mate_fx_dim": 0.8, "name": "별지기", "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
+	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "numbers": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "skip_vs": true, "lesson": false, "fx": false, "fx_dim": 0.5, "mate_fx": false, "mate_fx_dim": 0.8, "name": "별지기", "pads": {"dash": ["b", 1], "attack": ["a", 4]}, "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
 	save.data["album"] = {"foes": {"robot": 12}, "relics": {"storm_attack": 2}, "links": {"resonance:storm_bond": 1}}
 	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
 	_check(save.write() and save.write(), "저장")
@@ -1068,6 +1075,39 @@ func _m_input() -> void:
 	_check(input.pad_cursor(Vector3.ZERO, Vector3(0, 0, 1), foes).x > 5.0, "오른쪽 스틱이 우선")
 	input.aim = Vector2(0.05, 1)
 	_check(input.pad_cursor(Vector3.ZERO, Vector3(1, 0, 0), foes) == Vector3(0.6, 0, 5), "오른쪽 스틱도 가까운 적에 붙음")
+	# 게임패드의 배치 바꾸기: 맞바꾸고, 저장한 모양 그대로 되살리고, 이상한 값은 처음 배치로
+	var pads := {}
+	_check(Keys.assign_pad({}, pads, "dash", ["b", int(JOY_BUTTON_DPAD_LEFT)]) == "" and Keys.label("dash") == "←", "빈 단추로 바꾸기")
+	_check(Keys.assign_pad({}, pads, "skill_q", ["a", int(JOY_AXIS_TRIGGER_RIGHT)]) == "attack" and Keys.label("attack") == "RB" and Keys.label("skill_q") == "RT", "쓰던 단추는 서로 맞바꿈")
+	var copied: Dictionary = JSON.parse_string(JSON.stringify(pads))
+	Keys.apply({})
+	_check(Keys.label("skill_q") == "RB", "처음 배치로 되돌림")
+	Keys.apply({}, copied)
+	_check(Keys.label("skill_q") == "RT" and Keys.label("attack") == "RB" and Keys.say("Q를 누르세요") == "RT를 누르세요", "저장했다가 읽어도 같고 글도 바뀜")
+	input = PlayerInput.new()
+	input.handle(_joy(JOY_BUTTON_RIGHT_SHOULDER))
+	input.handle(_axis(JOY_AXIS_TRIGGER_RIGHT, 0.9))
+	_check(input.was_pressed(&"attack") and input.was_pressed(&"skill_q") and not input.was_pressed(&"dash"), "바꾼 단추가 눌림")
+	Keys.assign({}, "skill_e", ["key", int(KEY_Y)])
+	_check(Keys.label("skill_q") == "RT", "키보드를 바꿔도 게임패드 배치는 그대로")
+	for bad: Variant in [["b", 999], ["a", 0], ["b", int(JOY_BUTTON_START)], ["x", 1], "b", ["b"], [1, 2], ["b", "z"], null]:
+		Keys.apply({}, {"dash": bad})
+		_check(Keys.pad_now("dash") == ["b", int(JOY_BUTTON_A)], "이상한 값은 처음 배치로: " + str(bad))
+	_check(Keys.read_pad(_joy(JOY_BUTTON_START)).is_empty() and Keys.read_pad(_axis(JOY_AXIS_LEFT_X, 1.0)).is_empty() and Keys.read_pad(_axis(JOY_AXIS_TRIGGER_LEFT, 0.3)).is_empty(), "멈춤, 스틱, 덜 당긴 방아쇠는 고를 수 없음")
+	Keys.apply({})
+	Keys.use_pad(true, "PS5 Controller")
+	_check(Keys.label("dash") == "×" and Keys.say("SPACE를 누르세요. Q로 던집니다") == "×를 누르세요. R1로 던집니다", "플레이스테이션의 단추 이름: " + Keys.say("SPACE를 누르세요. Q로 던집니다"))
+	for mark: String in Keys.PAD_SONY.values() + Keys.PAD_NAMES.values():
+		for i in mark.length():
+			_check(Chart.strong().has_char(mark.unicode_at(i)) and Chart.body().has_char(mark.unicode_at(i)), "글꼴에 있는 이름: " + mark)
+	var used := {}
+	for action: String in Keys.PAD:
+		used[str(Keys.pad_now(action))] = true
+	_check(used.size() == Keys.PAD.size(), "처음 배치에 겹치는 단추가 없음")
+	Keys.use_pad(true)
+	Keys.use_pad(false)
+	Keys.use_pad(true)
+	_check(Keys.say(Words.whole("누른 채 좌클릭은 힘, SPACE를 누르세요")) == Words.whole("누른 채 RT는 힘, A를 누르세요"), "이어 둔 글도 바뀜: " + Keys.say(Words.whole("누른 채 좌클릭은 힘, SPACE를 누르세요")).replace("\u2060", ""))
 	Keys.use_pad(false)
 	# 화면: 조작 바꾸기, 지난 대화
 	await _drop()
@@ -1104,6 +1144,25 @@ func _m_input() -> void:
 	_key(KEY_ESCAPE)
 	await process_frame
 	_check(app.screens.current == screen and Keys.label("dash", false) == "V", "ESC는 바꾸기만 그만둠")
+	screen._wait("dash", true)
+	root.push_input(_joy(JOY_BUTTON_Y))
+	await process_frame
+	_check(app.save.data["settings"]["pads"] == {"dash": ["b", int(JOY_BUTTON_Y)], "support": ["b", int(JOY_BUTTON_A)]}, "화면에서 게임패드 바꾸기: " + str(app.save.data["settings"]["pads"]))
+	_check((screen._pad_rows["dash"] as Button).text == "Y" and (screen._pad_rows["support"] as Button).text == "A", "칸의 글도 바뀜")
+	screen._wait("dash", true)
+	root.push_input(_joy(JOY_BUTTON_START))
+	await process_frame
+	_check(app.screens.current == screen and screen._waiting == "" and Keys.pad_now("dash") == ["b", int(JOY_BUTTON_Y)], "START는 바꾸기만 그만둠")
+	screen._wait("attack")
+	root.push_input(_joy(JOY_BUTTON_X))
+	await process_frame
+	_check(screen._waiting == "" and Keys.now("attack") == ["mouse", 1], "키보드 칸을 기다릴 때 게임패드를 누르면 그만둠")
+	screen._reset()
+	_check(app.save.data["settings"]["pads"].is_empty() and Keys.pad_now("dash") == ["b", int(JOY_BUTTON_A)], "되돌리기는 게임패드까지")
+	screen._wait("dash")
+	_key(KEY_V)
+	await process_frame
+	Keys.use_pad(false)
 	screen.close()
 	await process_frame
 	_check(app.screens.current is SettingsScreen, "닫으면 설정으로")
@@ -1114,6 +1173,137 @@ func _m_input() -> void:
 	disk.read()
 	_check(disk.data["settings"]["keys"].has("dash"), "바꾼 키를 저장")
 	Keys.apply({})
+	app.queue_free()
+	await process_frame
+
+
+# --- 게임패드로 창 다루기 ---
+
+## 한 번 눌렀다 뗀다. 창이 막 뜬 뒤의 막힌 시간은 지나가게 한다
+func _push(button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		root.push_input(_joy(button, down))
+		await process_frame
+
+
+func _m_pad() -> void:
+	await _drop()
+	Keys.apply({})
+	_check(InputMap.action_has_event(&"ui_accept", _joy(JOY_BUTTON_A)) and InputMap.action_has_event(&"ui_cancel", _joy(JOY_BUTTON_B)), "확인과 취소에 단추가 있음")
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "pad.json"
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	app.save.data["settings"]["open_all"] = true
+	var menu: PadMenu = null
+	for child in app.get_children():
+		if child is PadMenu:
+			menu = child
+	# 선택지: 십자 단추로 옮기고 A로 고른다. B는 닫을 수 있는 창만 닫는다
+	var seen: Array = []
+	var request := {"title": "[시험]", "options": [{"title": "하나"}, {"title": "둘"}, {"title": "셋"}], "on_pick": func(i: int) -> void: seen.append(i)}
+	app.go_ship()
+	await process_frame
+	app.screens.ask(request)
+	await process_frame
+	await _push(JOY_BUTTON_DPAD_DOWN)
+	_check(Keys.pad and app.screens.current.buttons[1].has_focus(), "십자 단추로 다음 칸")
+	_check(menu._hint.visible and menu._hint.text.contains("A  고르기") and not menu._hint.text.contains("B"), "안내: 꼭 골라야 하는 창 " + menu._hint.text)
+	await _push(JOY_BUTTON_B)
+	_check(app.screens.current != null and seen.is_empty(), "꼭 골라야 하는 창은 B로 닫히지 않음")
+	await _push(JOY_BUTTON_A)
+	_check(seen == [1], "A로 고름 %s" % [seen])
+	app.screens.close()
+	request["cancel"] = "닫기"
+	app.screens.ask(request)
+	await process_frame
+	await process_frame
+	_check(menu._hint.text.contains("B  닫기"), "안내: 닫을 수 있는 창 " + menu._hint.text)
+	await _push(JOY_BUTTON_B)
+	_check(app.screens.current == null and seen == [1], "B로 닫음")
+	# 왼쪽 스틱: 한 번에 한 칸, 밀고 있으면 이어서
+	app.screens.ask(request)
+	await process_frame
+	for value: float in [0.6, 0.8, 1.0, 1.0]:
+		root.push_input(_axis(JOY_AXIS_LEFT_Y, value))
+		await process_frame
+	_check(app.screens.current.buttons[1].has_focus(), "스틱을 밀면 한 칸만")
+	for i in 40:
+		await process_frame
+	_check(not app.screens.current.buttons[1].has_focus(), "밀고 있으면 이어서 옮겨 감")
+	root.push_input(_axis(JOY_AXIS_LEFT_Y, 0.0))
+	# 고른 칸을 잃으면 되찾는다
+	root.gui_release_focus()
+	await process_frame
+	await process_frame
+	_check(root.gui_get_focus_owner() != null and app.screens.current.is_ancestor_of(root.gui_get_focus_owner()), "잃은 칸을 되찾음")
+	app.screens.close()
+	# 일시정지: START로 멈추고 B로 돌아온다
+	await _push(JOY_BUTTON_START)
+	_check(app.game.paused, "START로 멈춤")
+	await _push(JOY_BUTTON_B)
+	_check(not app.game.paused, "B로 계속하기")
+	await _push(JOY_BUTTON_START)
+	await _push(JOY_BUTTON_A)
+	_check(not app.game.paused, "A로 '계속'을 고름")
+	# 자리마다: 고른 칸이 있고, 단추를 돌아다녀도 오류가 없고, B로 닫힌다
+	for info: Dictionary in Ship.STATIONS + Harbor.STATIONS + [{"id": "talk", "who": "boden"}]:
+		if info["id"] in ["leave", "board", "training"]:
+			continue
+		app.open_station(info["id"], info)
+		await process_frame
+		await process_frame
+		var at := root.gui_get_focus_owner()
+		_check(app.screens.current != null and at != null and app.screens.current.is_ancestor_of(at), "%s: 고른 칸이 있음" % info["name"] if info.has("name") else "대화: 고른 칸이 있음")
+		for button: JoyButton in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT]:
+			await _push(button)
+		_check(app.screens.current != null, "%s: 돌아다녀도 닫히지 않음" % info["id"])
+		root.push_input(_axis(JOY_AXIS_RIGHT_Y, 1.0))
+		await process_frame
+		root.push_input(_axis(JOY_AXIS_RIGHT_Y, 0.0))
+		for i in 4:
+			if app.screens.current != null:
+				await _push(JOY_BUTTON_B)
+		_check(app.screens.current == null, "%s: B로 닫힘" % info["id"])
+		app.screens.close()
+	for screen: Screen in [SettingsScreen.new(), LogScreen.new(), CreditsScreen.new()]:
+		app.screens.open(screen)
+		await process_frame
+		await process_frame
+		_check(root.gui_get_focus_owner() != null and screen.is_ancestor_of(root.gui_get_focus_owner()), "설정과 글: 고른 칸이 있음")
+		await _push(JOY_BUTTON_B)
+		_check(app.screens.current == null, "설정과 글: B로 닫힘")
+		app.screens.close()
+	# 탐사: 유물, 능력치, 지도
+	app.start_run(4)
+	for i in 20:
+		if app.screens.current != null:
+			app.screens.close()
+		await process_frame
+	for screen: Screen in [ModsScreen.new(), StatScreen.new()]:
+		app.screens.open(screen)
+		await process_frame
+		await process_frame
+		await _push(JOY_BUTTON_DPAD_DOWN)
+		_check(app.screens.current == screen, "유물과 능력치: 십자 단추로 닫히지 않음")
+		await _push(JOY_BUTTON_B)
+		_check(app.screens.current == null, "유물과 능력치: B로 닫힘")
+	var map := MapScreen.new()
+	app.screens.open(map)
+	await process_frame
+	_check(map.view.hover >= 0 and not map._about.text.contains("마우스"), "지도: 지금 있는 곳에서 시작 " + map._about.text)
+	var before: int = app.run.state.map["nodes"][map.view.hover]["row"]
+	await _push(JOY_BUTTON_DPAD_UP)
+	_check(app.run.state.map["nodes"][map.view.hover]["row"] == before + 1, "지도: 위로 한 구역")
+	await _push(JOY_BUTTON_A)
+	_check(app.run.state.goal == map.view.hover and app.screens.current == map, "지도: A로 목적지를 정함")
+	for i in 60:
+		map.view.step(Vector2.UP)
+	_check(app.run.state.map["nodes"][map.view.hover]["row"] == map.view.rows(), "지도: 끝까지 올라감")
+	await _push(JOY_BUTTON_B)
+	_check(app.screens.current == null, "지도: B로 닫힘")
+	Keys.use_pad(false)
 	app.queue_free()
 	await process_frame
 

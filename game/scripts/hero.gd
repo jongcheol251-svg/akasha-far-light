@@ -1164,7 +1164,20 @@ func _swing(delta: float) -> void:
 func _strike_began(data: Dictionary) -> void:
 	# 함께할 때 내 화면에서 먼저 그린 베기는 다시 그리지 않는다
 	if game.net == null or not game.net.sight.foretold(self):
-		_show_swing(data)
+		show_attack(data)
+
+
+## 휘두르는 모습과 소리. 맞지 않아도 소리가 난다
+func show_attack(data: Dictionary) -> void:
+	_show_swing(data)
+	var sound := swing_sound()
+	if sound != "":
+		game.sfx.play(sound, 0.0 if self == game.me.hero else 8.0)
+
+
+## 지금 타격의 휘두르는 소리. 쏘거나 던지는 모험가는 쏘는 소리가 따로 있으므로 비워 둔다
+func swing_sound() -> String:
+	return ["swing_blade", "swing_blade2", "swing_big"][clampi(attack_step, 1, 3) - 1]
 
 
 ## 휘두르는 모습. 규칙은 넣지 않는다(net/foresight.gd가 먼저 부르기도 한다). 쏘는 모험가는 비워 둔다

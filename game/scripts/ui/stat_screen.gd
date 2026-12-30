@@ -210,10 +210,10 @@ func _open_mods() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"stats"):
+	if Keys.hit(event, &"stats"):
 		get_viewport().set_input_as_handled()
 		close()
-	elif event.is_action_pressed(&"relic_list"):
+	elif Keys.hit(event, &"relic_list"):
 		get_viewport().set_input_as_handled()
 		_open_mods()
 	elif event.is_action_pressed(&"ui_down", true) or event.is_action_pressed(&"move_down", true):

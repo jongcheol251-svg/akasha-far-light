@@ -1,6 +1,6 @@
 class_name Rubelia
 extends Hero
-## 루벨리아: 정령 하나와 함께 싸운다. Q로 그 정령을 먼 곳에 보내 따로 싸우게 하고 기다리던 정령을 부르며,
+## 루벨리아: 정령 하나와 함께 싸운다. Q로 그 정령을 풀어놓아 적을 쫓아다니며 싸우게 하고 기다리던 정령을 부르며,
 ## E로 곁의 정령을 무기에 깃들인다. 오닉스(물)는 빠른 쌍검, 페블스(바위)는 검기를 날리는 대검이 된다
 
 const BOND_MAX := 100.0
@@ -12,14 +12,17 @@ const ARMS := 7.0
 const ARMS_BOND := 3.0
 const TWIN := 6.0
 const EDGE := 15.0
-## 보낸 정령: 머무는 시간, 물줄기와 바위의 박자와 피해
-const STAY := 4.6
+## 풀어놓은 정령: 스스로 적을 쫓아다니는 시간과 빠르기, 적에게 다가서는 거리, 물줄기와 바위의 박자와 피해.
+## 오닉스는 조금 떨어져서 쏘고, 페블스는 바로 앞까지 붙는다
+const STAY := 5.5
+const CHASE := 9.0
+const CLOSE := {"onyx": 3.2, "pebbles": 0.9}
 const STREAM_BEAT := 0.9
-const STREAM := 9.0
+const STREAM := 8.0
 const STREAM_REACH := 7.0
 const STREAM_BOUNCE := 3
 const ROCK_BEAT := 1.2
-const ROCK := 14.0
+const ROCK := 12.0
 const ROCK_REACH := 2.4
 ## 보낸 정령이 때릴 때마다 줄어드는 E의 대기(초)
 const HASTE := 0.5
@@ -39,7 +42,7 @@ var _pets: Dictionary = {}
 var _leap_age: float = 9.0
 var _crossed: bool = false
 var care: float = 0.0
-## 싸우러 보낸 정령 {title, at, left, beat}
+## 풀어놓은 정령 {title, at, left, beat}. at은 정령을 따라 움직인다
 var sent: Dictionary = {}
 var _ring: MeshInstance3D
 
@@ -121,6 +124,11 @@ const STONE := Color(0.95, 0.68, 0.36)
 
 func _strong() -> float:
 	return (1.0 + bond * 0.005) * _m("spirit_damage", 1.0)
+
+
+## 쌍검은 두 번 스치고, 대검은 언제나 묵직하다
+func swing_sound() -> String:
+	return super() if armed() == "" else ("swing_twin" if spirit == "onyx" else "swing_big")
 
 
 func _show_swing(data: Dictionary) -> void:
@@ -289,18 +297,21 @@ func _greet(title: String, at: Vector3) -> void:
 				Status.add(game, enemy, "rupture", 1.0)
 
 
-## 보낸 정령이 스스로 싸운다
+## 풀어놓은 정령이 스스로 적을 찾아가 싸운다
 func _tick_sent(delta: float) -> void:
 	if sent.is_empty():
 		return
 	sent["left"] -= delta
 	sent["beat"] -= delta
+	var friend: Pet = _pets[sent["title"]]
 	if sent["left"] <= 0.0:
+		game.feedback.bloom("splash" if sent["title"] == "onyx" else "briar", friend.global_position, 1.0, _tint(sent["title"]), [] if sent["title"] == "onyx" else [360.0], 0.35)
 		sent = {}
 		return
+	_hunt(friend, delta)
+	sent["at"] = Vector3(friend.global_position.x, 0, friend.global_position.z)
 	if sent["beat"] > 0.0:
 		return
-	var friend: Pet = _pets[sent["title"]]
 	var hits := _stream(friend) if sent["title"] == "onyx" else _rock(friend)
 	sent["beat"] = 0.2 if hits == 0 else (STREAM_BEAT if sent["title"] == "onyx" else ROCK_BEAT)
 	if hits > 0:
@@ -308,6 +319,22 @@ func _tick_sent(delta: float) -> void:
 		add_bond(1.5)
 		if e_time <= 0.0:
 			e_cooldown = maxf(e_cooldown - HASTE * hits, 0.0)
+
+
+## 가장 가까운 적에게 달려간다. 때리는 동안에는 멈추고, 적이 없으면 루벨리아 곁으로 온다
+func _hunt(friend: Pet, delta: float) -> void:
+	if friend.strike > 0.0:
+		return
+	var from := friend.global_position
+	var target := nearest_foe(from, 99.0)
+	if target == null:
+		var home := position - facing.rotated(Vector3.UP, 0.9) * 1.6
+		if Shapes.flat_distance(from, home) > 1.0:
+			friend.go(Shapes.clamp_room(home, 0.5), CHASE, delta)
+		return
+	var near: float = target.radius + CLOSE[sent["title"]]
+	if Shapes.flat_distance(from, target.position) > near + 0.3:
+		friend.go(Shapes.clamp_room(target.position + Shapes.flat_dir(target.position, from, -facing) * near, 0.5), CHASE, delta)
 
 
 ## 물줄기: 서로 다른 적 셋까지 튕긴다
@@ -331,7 +358,7 @@ func _stream(friend: Pet) -> int:
 
 ## 바위: 가까운 적의 발밑에서 솟아 둘레까지 친다
 func _rock(friend: Pet) -> int:
-	var target := nearest_foe(friend.global_position, 5.5)
+	var target := nearest_foe(friend.global_position, ROCK_REACH + 0.6)
 	if target == null:
 		return 0
 	friend.look(target.position)
@@ -436,7 +463,7 @@ func _tick_props(delta: float) -> void:
 			goal = target.position + Shapes.flat_dir(position, target.position, facing) * (target.radius + 1.1)
 	if friend.strike <= 0.0:
 		friend.go(Shapes.clamp_room(goal, 0.5), 11.0, delta)
-	# 보낸 정령이 싸우는 자리
+	# 풀어놓은 정령의 발밑
 	_ring.visible = not sent.is_empty()
 	if not sent.is_empty():
 		_ring.global_position = Vector3(sent["at"].x, 0.04, sent["at"].z)
@@ -460,4 +487,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  협공 (마지막 타격을 정령이 돕습니다)", "우클릭  정령 방벽 (정령에 따라 물이나 바위로 막고 되받아칩니다)", "Q  곁의 정령을 커서로 보내 싸우게 하고 다른 정령을 부릅니다", "E  정령 무장 (오닉스는 빠른 쌍검, 페블스는 검기를 날리는 대검)"]
+	return ["좌클릭  협공 (마지막 타격을 정령이 돕습니다)", "우클릭  정령 방벽 (정령에 따라 물이나 바위로 막고 되받아칩니다)", "Q  곁의 정령을 풀어놓아 적을 쫓게 하고 다른 정령을 부릅니다", "E  정령 무장 (오닉스는 빠른 쌍검, 페블스는 검기를 날리는 대검)"]

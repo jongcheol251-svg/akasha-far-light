@@ -139,6 +139,10 @@ func _strike_began(data: Dictionary) -> void:
 		_join()
 
 
+func swing_sound() -> String:
+	return super() if drawn else ""
+
+
 func _show_swing(data: Dictionary) -> void:
 	if not drawn:
 		return

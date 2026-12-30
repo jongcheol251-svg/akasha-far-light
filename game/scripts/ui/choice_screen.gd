@@ -99,7 +99,7 @@ func termed() -> Array:
 	var options: Array = request.get("options", [])
 	var at := -1
 	for i in mini(options.size(), buttons.size()):
-		if buttons[i].is_hovered() or (at < 0 and buttons[i].has_focus()):
+		if (buttons[i].is_hovered() and not Keys.pad) or (at < 0 and buttons[i].has_focus()):
 			at = i
 	return [options[at].get("text", ""), buttons[at].get_global_rect()] if at >= 0 else []
 
@@ -113,6 +113,13 @@ func _add_reopen() -> void:
 	_reopen.visible = false
 	_reopen.pressed.connect(fold.bind(false))
 	add_child(_reopen)
+
+
+func refocus() -> void:
+	if folded:
+		_reopen.grab_focus()
+	else:
+		focus_first()
 
 
 ## 고르기 전에 내 기술과 싸움터를 볼 수 있게 창을 숨기거나 다시 연다. 고르는 일은 그대로 남아 있다
@@ -136,7 +143,7 @@ func fold(on: bool) -> void:
 
 func _input(event: InputEvent) -> void:
 	super(event)
-	if _reopen != null and guard <= 0.0 and event.is_action_pressed(&"peek"):
+	if _reopen != null and guard <= 0.0 and Keys.hit(event, &"peek"):
 		get_viewport().set_input_as_handled()
 		fold(not folded)
 

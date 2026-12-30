@@ -9,7 +9,7 @@ var _shown: String = ""
 
 
 static func held() -> bool:
-	return Input.is_key_pressed(KEY_SHIFT)
+	return Input.is_action_pressed(&"terms")
 
 
 ## 용어마다 한 줄씩 쌓는다

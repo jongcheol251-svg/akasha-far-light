@@ -143,11 +143,27 @@ SOUNDS.update({
     # 커피 내리기: 주전자의 김, 졸졸 떨어지는 물방울, 부푸는 원두, 마지막 잔 놓는 소리
     "brew": [noise(3000, 5200, 3.1, .34, .15, floor=900, attack=.5)] + [tone(620 + 90 * (i * 7 % 5) + i * 9, 900 + 70 * (i * 3 % 4) + i * 12, .07, .5, 26, "sine", at=.62 + i * .105 + .02 * (i * 5 % 3)) for i in range(21)] + [noise(700, 420, 2.2, .5, .3, floor=120, attack=.4, at=.5), bell(1244, .4, .4, 12, at=2.95), tone(240, 150, .06, .8, 40, "tri", at=2.94)],
 })
+# 무기를 휘두르는 바람 소리. 맞지 않아도 난다. 가장 큰 때가 0.03~0.05초라 칼날이 지나는 때와 맞는다
+def whoosh(low, high, long, floor, rise=.035, fall=14):
+    return [noise(low, high, rise + .02, .8, 2, floor=floor, attack=rise), noise(high, low, long, .85, fall, at=rise, floor=floor, attack=.004)]
+
+
+SOUNDS.update({
+    "swing_blade": whoosh(1800, 8200, .13, 900) + [bell(3150, .1, .05, 30, at=.03)],
+    "swing_blade2": whoosh(1400, 6600, .14, 700) + [bell(2700, .1, .05, 30, at=.03)],
+    "swing_big": whoosh(420, 3000, .26, 150, .05, 10) + [tone(140, 62, .2, .5, 12, attack=.03)],
+    "swing_axe": whoosh(650, 3900, .18, 260, .04, 13),
+    "swing_twin": whoosh(2200, 9000, .09, 1100, .025, 20) + [(at + .055, v) for at, v in whoosh(1800, 7600, .1, 900, .02, 20)],
+    "swing_fist": whoosh(500, 2600, .09, 180, .025, 24) + [tone(190, 110, .07, .35, 30, attack=.02)],
+    "swing_fist_big": whoosh(380, 2300, .17, 120, .035, 15) + [tone(150, 58, .16, .7, 16, attack=.02)],
+    "swing_chain": whoosh(1100, 5200, .16, 500, .035, 14) + [bell(2050 + 330 * (i * 2 % 3), .07, .1, 45, at=.012 + i * .026) for i in range(5)],
+    "swing_chain_big": whoosh(600, 3800, .24, 240, .045, 11) + [bell(1700 + 290 * (i * 2 % 3), .08, .13, 38, at=.012 + i * .03) for i in range(7)],
+})
 # 크기를 정할 기준: 박자 소리는 예전보다 조금 크게, 알림은 작게
-BOOST = {"perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_baekha": .62, "tick_": .42}
+BOOST = {"swing_big": .46, "swing_fist_big": .46, "swing_chain_big": .46, "swing_": .38, "perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_baekha": .62, "tick_": .42}
 
 # 예전 소리의 크기: [모양, 길이]
-OLD = {"brew": ("sine", .12), "charm": ("sine", .12), "spirit": ("sine", .12), "sizzle": ("noise", .08), "resonate": ("sine", .25), "awaken": ("sine", .4), "blaze": ("sine", .2), "reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
+OLD = {**{name: ("sine", .1) for name in SOUNDS if name.startswith("swing_")}, "brew": ("sine", .12), "charm": ("sine", .12), "spirit": ("sine", .12), "sizzle": ("noise", .08), "resonate": ("sine", .25), "awaken": ("sine", .4), "blaze": ("sine", .2), "reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
     "throw": ("sine", .12), "catch": ("sine", .12), "fail": ("square", .08), "effect": ("tri", .05), "perfect": ("sine", .18), "shot_hit": ("square", .03),
     "gun": ("noise", .04), "bow": ("tri", .07), "zap": ("saw", .12), "swish": ("sine", .1), "versus_in": ("sine", .2), "versus": ("noise_sine", .5), "launch_hum": ("sine", .3), "launch_go": ("noise_sine", .5), "bell": ("sine", .25), "reward": ("sine", .25), "break": ("noise", .2), "dive": ("noise_sine", .3), "cleared": ("sine", .35), "arrive": ("noise_sine", .4)}
 LEVEL = {"square": .5, "noise": .404, "tri": .577, "saw": .577, "sine": .707, "noise_sine": .483}

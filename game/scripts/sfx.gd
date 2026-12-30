@@ -32,7 +32,8 @@ func _ready() -> void:
 		_players.append(player)
 
 
-func play(key: String) -> void:
+## soft: 이만큼(dB) 작게. 함께하는 사람이 휘두르는 소리에 쓴다
+func play(key: String, soft: float = 0.0) -> void:
 	played[key] = played.get(key, 0) + 1
 	var now := Time.get_ticks_msec()
 	if now - int(_last.get(key, -GAP)) < GAP:
@@ -42,7 +43,7 @@ func play(key: String) -> void:
 	_next = (_next + 1) % VOICES
 	player.stream = _streams[key]
 	player.pitch_scale = 1.0 if key in STEADY or key.begins_with("perfect_") or key.begins_with("tick_") else _rng.randf_range(0.93, 1.07)
-	player.volume_db = -8.0 if key.begins_with("perfect_") else -12.0
+	player.volume_db = (-8.0 if key.begins_with("perfect_") else -12.0) - soft
 	player.play()
 	if key.begins_with("perfect_"):
 		punched = now

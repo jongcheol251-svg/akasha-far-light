@@ -1589,10 +1589,10 @@ func _t_app() -> void:
 	_key(KEY_C)
 	await process_frame
 	_check(app.screens.current == null and not app.game.frozen, "C로 닫음")
-	for code: Key in [KEY_TAB, KEY_M]:
+	for code: Key in [KEY_M]:
 		_key(code)
 		await process_frame
-		_check(app.screens.current is MapScreen and app.game.frozen, "실제 Tab과 M 키: 지도")
+		_check(app.screens.current is MapScreen and app.game.frozen, "실제 M 키: 지도")
 		_key(KEY_I)
 		await process_frame
 		_check(app.screens.current is ModsScreen, "지도에서 I: 가진 것")

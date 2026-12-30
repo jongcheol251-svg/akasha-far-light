@@ -1821,7 +1821,7 @@ func _fits_all() -> void:
 					_check(Mods.describe(data, {"level": level, "data": data}) != Mods.describe(data, {"level": level + 1, "data": data}), "레벨을 올려도 글이 같은 유물: %s %d" % [id, level])
 			# 유물의 이름은 준 사람의 말이라 그 사람의 기술이 나와도 된다. 설명은 받은 사람의 기술로 적는다
 			text = text.trim_prefix(data["name"])
-			for foreign: String in ["방패", "볼트", "덩굴", "드론", "어검", "실프", "실피"]:
+			for foreign: String in ["방패", "볼트", "덩굴", "가시 화원", "드론", "어검", "실프", "실피"]:
 				_check(not text.contains(foreign) or str(Heroes.ALL[hero]["words"].values()).contains(foreign), "%s의 카드에 남의 기술: %s" % [hero, text])
 		var state := _fresh(1)
 		state.hero = hero

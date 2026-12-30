@@ -105,6 +105,10 @@ func _watch_gear() -> void:
 	_was_held = held
 
 
+func swing_sound() -> String:
+	return "swing_big" if attack_step == 3 else "swing_axe"
+
+
 func _strike_began(data: Dictionary) -> void:
 	super(data)
 	if has("louis_spear") and attack_step == 3:

@@ -359,7 +359,7 @@ static func _allowed(value: Variant) -> bool:
 	match value[0]:
 		"answer":
 			return value.size() == 4 and value[1] is int and value[2] is String and value[3] is int
-		"ready":
+		"ready", "tale":
 			return value.size() == 1
 		"goal":
 			return value.size() == 2 and value[1] is int

@@ -39,6 +39,36 @@ func _ready() -> void:
 	center_on(run.state.node)
 
 
+## 게임패드: 지금 있는 곳에서 시작해 한 칸씩 옮겨 가며 본다
+func start_pad() -> void:
+	if run.state.region != Regions.LAST:
+		_point(maxi(run.state.goal if run.state.goal >= 0 else run.state.node, 0))
+
+
+func step(way: Vector2) -> void:
+	if run.state.region == Regions.LAST:
+		return
+	if hover < 0:
+		start_pad()
+		return
+	var nodes: Array = run.state.map["nodes"]
+	var here: Dictionary = nodes[hover]
+	var from := place(here)
+	var best := INF
+	var to := -1
+	for node: Dictionary in nodes:
+		var off := place(node) - from
+		if node["row"] != here["row"] - int(way.y) or way.x != 0.0 and off.x * way.x <= 1.0:
+			continue
+		if absf(off.x) < best:
+			best = absf(off.x)
+			to = node["id"]
+	if to >= 0:
+		_point(to)
+		var row: int = nodes[to]["row"]
+		aim = clampf(length() - BOTTOM - (row - 1) * STEP - _tall() * 0.5, 0.0, _limit())
+
+
 func rows() -> int:
 	return run.state.map["nodes"][-1]["row"]
 
@@ -75,11 +105,11 @@ func _process(delta: float) -> void:
 	var way := Input.get_axis(&"move_up", &"move_down")
 	if absf(way) < 0.2:
 		way = Input.get_axis(&"ui_up", &"ui_down")
-	if absf(way) > 0.2:
+	if absf(way) > 0.2 and not Keys.pad:
 		move(way * KEY_SPEED * delta)
 	if absf(scroll - aim) > 0.3:
 		scroll = lerpf(scroll, aim, 1.0 - exp(-16.0 * delta))
-		if _grab == Vector2.INF and hover >= 0:
+		if _grab == Vector2.INF and hover >= 0 and not Keys.pad:
 			_point(at(get_local_mouse_position()))
 		queue_redraw()
 

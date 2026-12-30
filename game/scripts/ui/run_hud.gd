@@ -79,6 +79,8 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		_draw_blaze(hud, run.blaze, size)
 	if run.rival != null:
 		run.rival.draw(hud)
+	if state.room.get("kind", "") == "sealed" and run.chest.is_empty() and run.game.phase == Game.Phase.FIGHT:
+		_draw_sealed(hud, run, size)
 	if not run.chest.is_empty():
 		hud._text(Vector2(size.x * 0.5, 130), "보급 상자가 닫히기까지 %.1f초" % run.chest["left"], 26, Color(1.0, 0.85, 0.3))
 		hud._text(Vector2(size.x * 0.5, 154), "안에 든 것: %s%s" % [Rewards.title(run.chest["prize"]), "   +덤 %d 크레딧" % RunRules.CHEST_EXTRA["amount"] if run.chest["left"] >= RunRules.CHEST_TIME * RunRules.CHEST_QUICK else ""], 16, Chart.SOFT)
@@ -87,6 +89,21 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		var parts := run.notice.split("\n")
 		for i in parts.size():
 			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + down + i * 34), parts[i], 27, Chart.TITLE, Chart.serif())
+
+
+## 봉쇄 구역의 조건과 보상. 싸우는 내내 화면 위에 떠 있고, 피해를 받으면 놓쳤다고 바뀐다
+static func _draw_sealed(hud: Hud, run: RunDirector, size: Vector2) -> void:
+	var middle := size.x * 0.5
+	var prize := Rewards.title(run.state.room["reward"])
+	if run.hurt_here:
+		hud._text(Vector2(middle, 62), "피해를 받아 보상을 놓쳤습니다", 23, Color(0.78, 0.74, 0.76))
+	else:
+		hud._text(Vector2(middle, 62), "피해를 받지 않고 이기면 더 좋은 보상을 얻습니다", 23, Color(1.0, 0.85, 0.3))
+		hud._text(Vector2(middle, 86), "얻을 보상: " + prize, 17, Chart.TITLE)
+	var people := run.people()
+	if people.size() > 1:
+		var safe: Array = people.filter(func(who: Seat) -> bool: return not who.kit.hurt_here).map(func(who: Seat) -> String: return who.name)
+		hud._text(Vector2(middle, 86 if run.hurt_here else 109), "보상을 얻을 수 있는 사람: %s" % (", ".join(safe) if not safe.is_empty() else "없음"), 16, Chart.SOFT)
 
 
 ## 이번 탐사의 가장 큰 한 방: 불붙은 숫자

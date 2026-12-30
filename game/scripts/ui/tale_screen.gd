@@ -11,6 +11,9 @@ const OUT := 0.55
 const EPILOGUE := {"lisha": 3}
 const PLACES: Array[String] = ["starfall", "ohsone", "mutulus", "akitsu", "outer"]
 
+## 쪽을 넘겼다. 함께할 때 아직 보고 있다고 알린다
+signal moved
+
 static var forced: bool = false
 
 var who: String = ""
@@ -18,8 +21,9 @@ var key: String = ""
 var head: String = ""
 var small: String = ""
 var pages: Array = []
-## 함께할 때 남들이 끝없이 기다리지 않게 저절로 닫는 시간. 0이면 없다
+## 함께할 때 자리를 비운 사람을 남들이 끝없이 기다리지 않게, 이만큼 손대지 않으면 저절로 닫는다. 0이면 없다
 var limit: float = 0.0
+var _idle: float = 0.0
 var at: int = -1
 var clock: float = 0.0
 var hold: HoldSkip
@@ -105,6 +109,8 @@ func text() -> String:
 func next() -> void:
 	if _leaving >= 0.0:
 		return
+	_idle = 0.0
+	moved.emit()
 	if at < 0:
 		clock = maxf(clock, CARD)
 		return
@@ -145,6 +151,7 @@ func _turn(to: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_idle += delta
 	delta = minf(delta, 0.05)
 	clock += delta
 	if at < 0 and clock >= CARD:
@@ -155,7 +162,7 @@ func _process(delta: float) -> void:
 	_art.modulate.a = move_toward(_art.modulate.a, 1.0 if _art.texture != null else 0.0, delta * 5.0)
 	_old_art.modulate.a = move_toward(_old_art.modulate.a, 0.0, delta * 6.0)
 	_front.flash = move_toward(_front.flash, 0.0, delta * 1.1)
-	if limit > 0.0 and clock > limit:
+	if limit > 0.0 and _idle > limit:
 		finish()
 	if _leaving >= 0.0:
 		_leaving += delta

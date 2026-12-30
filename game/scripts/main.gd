@@ -468,6 +468,8 @@ func _unhandled_input(input_event: InputEvent) -> void:
 		# 쓰러진 뒤에 멈추고 나가면 그 결과가 저장되지 않으므로 막는다
 		if phase != Phase.RESULT and phase != Phase.ENDING:
 			set_paused(not paused)
+	elif paused and input_event is InputEventJoypadButton and input_event.is_action_pressed(&"ui_cancel"):
+		set_paused(false)
 	elif not paused and phase != Phase.RESULT:
 		(net.keys if net != null else input).handle(input_event)
 

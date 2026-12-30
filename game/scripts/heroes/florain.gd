@@ -1,7 +1,7 @@
 class_name Florain
 extends Hero
 ## 플로레인: 우클릭으로 화살의 맛을 매운맛 → 단맛 → 쓴맛 순서로 바꾸고, 기술은 지금 맛을 따라 달라진다.
-## 쓴 맛은 세 칸까지 기록에 남고, E는 그 조합마다 정해진 요리를 낸다. 요리는 터지거나, 바닥에 깔리거나, 누구든 주워 먹는다. 재료는 식물만 쓴다
+## 기본 공격과 Q로 적에게 맞힌 맛은 세 칸까지 기록에 남고(싸우지 않을 때 재료를 모으지 못하게), E는 그 조합마다 정해진 요리를 낸다. 요리는 터지거나, 바닥에 깔리거나, 누구든 주워 먹는다. 재료는 식물만 쓴다
 
 const RANGE := 14.0
 const TASTES := ["spicy", "sweet", "bitter"]
@@ -32,7 +32,7 @@ const DISHES := {
 
 ## 지금 화살의 맛(TASTES의 차례)
 var now: int = 0
-## 최근에 쓴 맛. 새것이 뒤에 붙고 세 칸이 넘으면 오래된 것부터 빠진다
+## 최근에 맞힌 맛. 새것이 뒤에 붙고 세 칸이 넘으면 오래된 것부터 빠진다
 var notes: Array[String] = []
 var heat: float = 0.0
 var out_time: float = 0.0
@@ -74,7 +74,7 @@ func taste() -> String:
 	return TASTES[now]
 
 
-## 쓴 맛을 기록한다
+## 맞힌 맛을 기록한다
 func _note(what: String) -> void:
 	notes.append(what)
 	while notes.size() > NOTES:
@@ -91,6 +91,10 @@ func attack_speed() -> float:
 	return 3.4
 
 
+func swing_sound() -> String:
+	return ""
+
+
 func _show_swing(_data: Dictionary) -> void:
 	pass
 
@@ -103,9 +107,8 @@ func _strike_began(data: Dictionary) -> void:
 	if what == "spicy":
 		tags.append("fire")
 	var spec := {"speed": 38.0, "range": _m("attack_range", RANGE), "size": 0.24, "damage": data["damage"], "kind": "slash", "tags": tags, "color": TINTS[what], "look": "arrow",
-		"pierce": int(_m("arrow_pierce", 0.0)) + (1 if what == "bitter" else 0), "hit": _tasted.bind(what)}
+		"pierce": int(_m("arrow_pierce", 0.0)) + (1 if what == "bitter" else 0), "hit": _tasted.bind(what, {"new": true})}
 	shoot(position + facing * 0.4, facing, spec)
-	_note(what)
 	if has("florain_split"):
 		for side: float in [-0.2, 0.2]:
 			var extra := spec.duplicate()
@@ -119,7 +122,11 @@ func _strike(_data: Dictionary) -> void:
 	pass
 
 
-func _tasted(enemy: Enemy, what: String) -> void:
+## arrow의 new: 이 화살이 아직 아무도 맞히지 않았다. 여럿을 꿰뚫어도 기록은 한 칸이다
+func _tasted(enemy: Enemy, what: String, arrow: Dictionary = {}) -> void:
+	if arrow.get("new", false):
+		arrow["new"] = false
+		_note(what)
 	match what:
 		"spicy":
 			game.feedback.bloom("splash", enemy.position, 1.9, TINTS["spicy"])
@@ -194,7 +201,6 @@ func _blocked(_hit: Combat.Hit) -> void:
 		game.feedback.bloom("petals", position, 3.0, Color(1.0, 0.8, 0.6))
 		for enemy in blast(position, 3.0, 14.0, "slash", ["magic"]):
 			_weaken(enemy, 4.0)
-	_note(what)
 
 
 # --- Q: 실피의 바람 ---
@@ -207,8 +213,12 @@ func _fire_q() -> void:
 	leap_to(position + facing * _m("throw_range", GUST), 14.0, 21.0, false)
 
 
-## 쓴맛의 바람에 스친 적은 약해지고 자세가 드러난다
+## 처음 맞힌 적에게서 맛을 얻는다. 쓴맛의 바람에 스친 적은 약해지고 자세가 드러난다
 func _grazed(enemy: Enemy) -> void:
+	if hit_list.size() == 1:
+		_note(taste())
+		if has("florain_breeze"):
+			_note(taste())
 	if taste() == "bitter" and not enemy.dead:
 		_weaken(enemy, 4.0)
 		Status.add(game, enemy, "exposed", 0.0)
@@ -221,7 +231,7 @@ func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
 		game.feedback.bloom("petals", from.lerp(to, 0.2 + 0.3 * i), 1.3, TINTS[taste()])
 
 
-## 매운맛은 지나온 길에 불을, 단맛은 내린 자리에 꿀을 남긴다
+## 매운맛은 지나온 길에 불을, 단맛은 내린 자리에 꿀을 남긴다. 꿀은 싸울 때만 나온다
 func _landed(_blocker: Enemy) -> void:
 	var what := taste()
 	game.event("catch", {"pos": position})
@@ -229,13 +239,10 @@ func _landed(_blocker: Enemy) -> void:
 		"spicy":
 			for i in 3:
 				game.add_zone(leap_from.lerp(position, 0.15 + 0.35 * i), {"radius": _m("dish_size", 1.4), "time": _m("dish_time", 2.0), "interval": 0.5, "damage": 5.0, "foes": true, "tags": ["fire"], "color": TINTS["spicy"]})
-		"sweet":
+		"sweet" when game.phase == Game.Phase.FIGHT:
 			_serve(1, 3.0, "꿀", func(who: Hero, gain: float) -> Array:
 				who.heal(gain)
 				return [], 1.6)
-	_note(what)
-	if has("florain_breeze"):
-		_note(what)
 
 
 func is_out() -> bool:
@@ -493,4 +500,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  장궁 (매운맛은 터지고, 단맛은 회복시키고, 쓴맛은 약하게 합니다)", "우클릭  맛 바꾸기와 아지랑이 (금빛 고리가 조여 올 때 누르면 공격을 흘립니다)", "Q  실피의 바람 (지금 맛에 따라 불길, 꿀, 약화)", "E  최근에 쓴 세 가지 맛으로 요리 (누르고 있다가 김이 오를 때 놓기)"]
+	return ["좌클릭  장궁 (매운맛은 터지고, 단맛은 회복시키고, 쓴맛은 약하게 합니다)", "우클릭  맛 바꾸기와 아지랑이 (금빛 고리가 조여 올 때 누르면 공격을 흘립니다)", "Q  실피의 바람 (지금 맛에 따라 불길, 꿀, 약화)", "E  적에게 맞힌 세 가지 맛으로 요리 (누르고 있다가 김이 오를 때 놓기)"]

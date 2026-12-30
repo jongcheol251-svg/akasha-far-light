@@ -39,6 +39,8 @@ func _ready() -> void:
 	add_child(screens)
 	add_child(PartyLayer.new(self))
 	add_child(Peek.new(self))
+	# 창보다 뒤에 있어야 입력을 먼저 받는다
+	add_child(PadMenu.new(self))
 	Input.joy_connection_changed.connect(_pad_changed)
 	# 게임 파일의 확인 번호는 묶음을 모두 읽어야 나온다. 방을 만들 때 멈추지 않게 미리 뒤에서 구해 둔다
 	if Look.can_draw():
@@ -73,7 +75,7 @@ func apply_settings() -> void:
 		game.numbers.clear()
 	Hero.timing_scale = 1.5 if settings["easy_timing"] else 1.0
 	Boden.chat_on = settings["chat"]
-	Keys.apply(settings["keys"])
+	Keys.apply(settings["keys"], settings["pads"])
 	Look.on = settings["dots"]
 	Look.pitch = 45.0 if settings["low_camera"] else Balance.CAMERA_PITCH
 	Look.light = settings["light"]
@@ -213,15 +215,6 @@ func _ask_home(back: Callable) -> void:
 			run.go_home()
 		else:
 			shared.order(["home", not shared.homes.has(shared.mine)])})
-
-
-## 마지막에 만진 것이 게임패드인지 키보드인지에 따라 화면의 키 이름이 바뀐다
-func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		Keys.use_pad(true)
-	elif event is InputEventKey or event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 3.0):
-		Keys.use_pad(false)
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if Keys.pad else Input.MOUSE_MODE_VISIBLE
 
 
 func _pad_changed(_id: int, connected: bool) -> void:

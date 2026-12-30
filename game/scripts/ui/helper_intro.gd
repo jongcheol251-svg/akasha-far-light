@@ -220,4 +220,4 @@ func _title(leave: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		Chart.star(self, center + Vector2(side * (total * 0.5 + 40.0), -16.0), 13.0 * alpha)
 	if clock > _shine_at():
-		_center(Chart.body(), "이번 모험에는 이 여섯 사람의 유물이 나옵니다" if lines.size() == 6 else "이번 모험에는 이 사람들의 유물이 나옵니다", Vector2(size.x * 0.5, size.y - 22.0), 16, Color(Chart.SOFT, clampf((clock - _shine_at()) / 0.3, 0.0, 1.0) * (1.0 - leave)))
+		_center(Chart.body(), Keys.say("이번 모험에는 이 여섯 사람의 유물이 나옵니다. TAB을 누르고 있으면 다시 볼 수 있습니다" if lines.size() == 6 else "이번 모험에는 이 사람들의 유물이 나옵니다. TAB을 누르고 있으면 다시 볼 수 있습니다"), Vector2(size.x * 0.5, size.y - 22.0), 16, Color(Chart.SOFT, clampf((clock - _shine_at()) / 0.3, 0.0, 1.0) * (1.0 - leave)))

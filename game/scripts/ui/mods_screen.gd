@@ -429,17 +429,17 @@ func _open_map() -> void:
 	screens.open(MapScreen.new())
 
 
-## 위아래 키와 Tab은 단추의 포커스 이동이 먼저 가져가므로 그 전에 받는다
+## 위아래 키는 단추의 포커스 이동이 먼저 가져가므로 그 전에 받는다
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"relic_list"):
+	if Keys.hit(event, &"relic_list"):
 		get_viewport().set_input_as_handled()
 		close()
 		return
-	if event.is_action_pressed(&"stats"):
+	if Keys.hit(event, &"stats"):
 		get_viewport().set_input_as_handled()
 		_open_stats()
 		return
-	if event.is_action_pressed(&"map"):
+	if Keys.hit(event, &"map"):
 		get_viewport().set_input_as_handled()
 		_open_map()
 		return

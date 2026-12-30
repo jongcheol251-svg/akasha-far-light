@@ -117,6 +117,10 @@ func _may_attack() -> bool:
 	return ammo >= 1.0
 
 
+func swing_sound() -> String:
+	return ""
+
+
 func _show_swing(_data: Dictionary) -> void:
 	pass
 

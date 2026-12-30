@@ -43,6 +43,8 @@ var notice_time: float = 0.0
 var pending_reward: Dictionary = {}
 ## 제 몫을 이미 주운 자리 번호, 주운 것을 고르는 중인 자리 번호(한 컴퓨터의 시험용. 인터넷에서는 net.asks를 본다)
 var _claims: Dictionary = {}
+## 봉쇄 구역에서 피해를 받아 보상을 놓친 자리 번호
+var _missed: Dictionary = {}
 var _picking: Dictionary = {}
 ## 누군가 처음 주웠을 때 할 일, 모두 줍고 고르기까지 마쳤을 때 할 일과 그것을 기다려 주는 시간
 var _on_first: Callable = Callable()
@@ -365,6 +367,7 @@ func enter(room: Dictionary) -> void:
 	coins.clear()
 	pending_reward = {}
 	_claims.clear()
+	_missed.clear()
 	_picking.clear()
 	_on_first = Callable()
 	_on_all = Callable()
@@ -472,7 +475,10 @@ func _announce_all(kind: String, scene: bool) -> void:
 				net.order(["ready"])
 		for one: Screen in scenes:
 			if one is TaleScreen:
-				(one as TaleScreen).limit = SharedRun.TALE_TIME - 5.0
+				(one as TaleScreen).limit = SharedRun.TALE_REST
+				(one as TaleScreen).moved.connect(func() -> void:
+					if net != null:
+						net.order(["tale"]))
 				net.order(["tale"])
 		_show_all(scenes, after))
 
@@ -517,7 +523,7 @@ func _entry_words(kind: String) -> Array:
 		"mid":
 			return ["강적 출현", "쓰러뜨리면 더 좋은 유물을 얻습니다"]
 		"sealed":
-			return ["봉쇄 구역 돌입", "한 번도 맞지 않아야 보상을 얻습니다"]
+			return ["봉쇄 구역 돌입", "피해를 받지 않고 이기면 더 좋은 보상을 얻습니다: %s" % Rewards.title(state.room["reward"])]
 	return []
 
 
@@ -533,6 +539,8 @@ func _clear_words() -> Array:
 	var feat := _feat()
 	if feat != "":
 		spent += "  ·  " + FEATS[feat]["note"] + (", 지원 게이지 +1칸" if feat == "perfect" and not _call_relic().is_empty() else "")
+	if state.room["kind"] == "sealed":
+		spent += "  ·  " + ("피해를 받아 봉쇄 구역의 보상을 놓쳤습니다" if hurt_here else "봉쇄 구역의 보상을 얻었습니다")
 	if state.room["kind"] == "boss" and chest.is_empty():
 		return ["보스 격파", "%s  ·  %s" % [boss_name() if state.region != Regions.LAST else "빛의 근원", spent]]
 	return [FEATS[feat]["title"] if feat != "" else "전투 종료", spent]
@@ -843,6 +851,8 @@ func notify(event: String, ctx: Dictionary) -> void:
 			if not lines.has(line) and not Relics.LINES[line].get("special", false):
 				lines.append(line)
 		"hurt":
+			if not hurt_here and game.phase == Game.Phase.FIGHT and state.room["kind"] == "sealed":
+				say("피해를 받아 봉쇄 구역의 보상을 놓쳤습니다.")
 			hurt_here = true
 			Peak.broken(state.record)
 			state.record["taken"] += ctx["dealt"]
@@ -1043,9 +1053,13 @@ func _cleared(watched: bool = false) -> void:
 			reward = {"type": "relic", "line": rival.line}
 			_end_trial()
 		"sealed":
-			if state.kits.any(func(k: Kit) -> bool: return k.hurt_here):
+			# 피해를 받은 사람만 보상을 놓치고, 대신 체력 1을 회복한다
+			var hurt := people().filter(func(who: Seat) -> bool: return who.kit.hurt_here)
+			if hurt.size() == people().size():
 				reward = {"type": "heal", "amount": 1}
-				tell("피해를 받아 봉쇄 구역의 보상이 사라졌습니다.")
+			else:
+				for who: Seat in hurt:
+					_missed[who.index] = true
 	_check_tunnel()
 	if reward.is_empty():
 		_after_reward()
@@ -1054,6 +1068,11 @@ func _cleared(watched: bool = false) -> void:
 	if not FightBanner.wanted():
 		game.sfx.play("reward")
 	_lay_reward(reward, _after_reward)
+	for who in people():
+		if _missed.has(who.index):
+			as_seat(who, func() -> void:
+				_remove("reward")
+				game.hero.heal(1.0))
 
 
 ## 한 사람이 전투를 이긴 뒤. 쓰러져 있었으면 먼저 일어난다
@@ -1101,7 +1120,7 @@ func _take_reward() -> void:
 
 ## 바닥의 보상에 제 몫이 남아 있는가
 func owes(who: Seat) -> bool:
-	return game.seats.size() > 1 and not pending_reward.is_empty() and not _claims.has(who.index)
+	return game.seats.size() > 1 and not pending_reward.is_empty() and not _claims.has(who.index) and not _missed.has(who.index)
 
 
 func owing() -> Array[Seat]:
@@ -1129,6 +1148,11 @@ func _choosing(who: Seat) -> bool:
 
 ## 모두 받아야 이어지는 보상(갈림길의 시험)을 기다린다. 자리를 비운 사람의 몫은 시간이 지나면 대신 줍는다
 func _tick_claims(delta: float) -> void:
+	if not _missed.is_empty() and _claims.is_empty() and not pending_reward.is_empty() and owing().is_empty():
+		# 보상을 받을 사람이 모두 떠났다. 남은 사람이 갇히지 않게 문을 연다
+		pending_reward = {}
+		all_seats(_remove.bind("reward"))
+		as_lead(_on_first)
 	if not _on_all.is_valid():
 		return
 	_claim_left -= delta
@@ -1191,7 +1215,7 @@ func _after_reward() -> void:
 		var prize := Rewards.draw(state, state.rng, [], true)
 		prize["boost"] = true
 		var side := _spec("sealed", state.index, {"reward": prize, "exits": _door_specs()})
-		game.add_prop(spots[4], {"label": "봉쇄 구역", "sub": Rewards.title(prize), "color": Color(0.9, 0.2, 0.3),
+		game.add_prop(spots[4], {"label": "봉쇄 구역", "sub": "피해를 받지 않고 이기면 얻는 보상: " + Rewards.title(prize), "color": Color(0.9, 0.2, 0.3),
 			"action": _leave.bind(side), "data": {"role": "sealed"}})
 	extras = {}
 	_open_doors()

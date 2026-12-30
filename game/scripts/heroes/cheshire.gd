@@ -1,7 +1,7 @@
 class_name Cheshire
 extends Hero
 ## 체셔: 카드 세 장을 부채꼴로 던진다. 덱은 54장. 우클릭으로 덱을 새로 섞으면 문양 하나가 켜지고, 그 덱이 끝날 때까지 카드가 달라진다.
-## Q는 분신을 남기고 숨고, E는 마지막에 쓴 기술을 한 번 더 흉내 낸다. 대쉬는 순간이동이고 있던 자리에 카드가 터진다
+## Q는 분신을 남기고 숨고, E는 방금 쓴 우클릭이나 Q를 한 번 더 흉내 낸다(대쉬는 흉내 내지 않는다). 대쉬는 순간이동이고 있던 자리에 카드가 터진다
 
 const DECK := 54
 const RANGE := 11.0
@@ -32,7 +32,7 @@ const AMBUSH := 1.8
 const DASH_BLAST := 2.6
 ## 흉내: 기술을 쓴 뒤 이만큼 지나면 다시 카드로 돌아간다
 const MIMIC_TIME := 7.0
-const MIMICS := {"card": "카드 뿌리기", "guard": "카드 회오리", "q": "분신", "dash": "순간이동"}
+const MIMICS := {"card": "카드 뿌리기", "guard": "카드 회오리", "q": "분신"}
 
 var cards: int = DECK
 var suit: String = ""
@@ -109,6 +109,10 @@ func _suited(what: String) -> bool:
 
 func _may_attack() -> bool:
 	return cards > 0
+
+
+func swing_sound() -> String:
+	return ""
 
 
 func _show_swing(_data: Dictionary) -> void:
@@ -313,23 +317,22 @@ func _dashed() -> void:
 	_pop(position)
 	if has("cheshire_encore"):
 		_popping = true
-	_used("dash")
 
 
 var _popping: bool = false
 
 
 ## 있던 자리에서 카드가 터져 나온다
-func _pop(at: Vector3, power: float = 1.0) -> void:
+func _pop(at: Vector3) -> void:
 	game.sfx.play("swish")
 	game.feedback.bloom("cards", at, DASH_BLAST, TINTS[suit], [360.0], 0.35)
 	game.feedback.puff(at + Vector3(0, 0.7, 0), 1.2, Color(0.25, 0.35, 0.7))
-	blast(at, _m("dash_radius", DASH_BLAST), 13.0 * power * _m("dash_blast", 1.0), "slash", ["dash"])
+	blast(at, _m("dash_radius", DASH_BLAST), 13.0 * _m("dash_blast", 1.0), "slash", ["dash"])
 
 
 # --- E: 카피 캣 ---
 
-## 마지막에 쓴 기술을 기억한다
+## 방금 쓴 우클릭이나 Q를 기억한다. 대쉬는 급할 때 저절로 쓰게 되므로 세지 않는다
 func _used(what: String) -> void:
 	last = what
 	last_left = MIMIC_TIME
@@ -356,14 +359,6 @@ func _fire_e() -> void:
 			_twin(Shapes.clamp_room(at, radius))
 			hide_for(_m("hover_time", HIDE) * 0.6, twins[-1]["at"])
 			set_boon("cheshire_hide", [{"stat": "move_speed", "add": 0.35}], veil_time)
-		"dash":
-			var goal := game.input.cursor
-			if Shapes.flat_distance(goal, position) > 9.0:
-				goal = position + Shapes.flat_dir(position, goal, facing) * 9.0
-			_pop(position, 2.0 * power)
-			position = Shapes.clamp_room(goal, radius)
-			_pop(position, 3.0 * power)
-			invuln = maxf(invuln, 0.4)
 		_:
 			for ring in 2:
 				_throw(position, facing.rotated(Vector3.UP, 0.06 * ring), 8.0 * power, suit, 9, {"pierce": 9, "tags": ["e", "light"], "speed": 32.0 - 5.0 * ring})
@@ -434,4 +429,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  카드 세 장 던지기 (덱은 54장)", "우클릭  셔플: 패링하면서 덱을 새로 섞고 문양 하나를 켭니다", "Q  분신을 남기고 숨기 (숨어 있다가 던지는 첫 카드가 강합니다)", "E  카피 캣: 마지막에 쓴 기술을 더 크게 흉내 냅니다"]
+	return ["좌클릭  카드 세 장 던지기 (덱은 54장)", "우클릭  셔플: 패링하면서 덱을 새로 섞고 문양 하나를 켭니다", "Q  분신을 남기고 숨기 (숨어 있다가 던지는 첫 카드가 강합니다)", "E  카피 캣: 방금 쓴 우클릭이나 Q를 더 크게 흉내 냅니다"]

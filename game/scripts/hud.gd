@@ -484,7 +484,7 @@ func _draw_guide() -> void:
 	var move := "왼쪽 스틱  이동      오른쪽 스틱  바라보기" if Keys.pad else "%s %s %s %s  이동      마우스  바라보기" % ["move_up", "move_left", "move_down", "move_right"].map(func(a: String) -> String: return Keys.label(a))
 	var lines: Array[String] = [move]
 	lines.append_array(game.hero.guide())
-	lines.append_array(["SPACE  대쉬 (잠시 무적)", "F  상호작용      %s  일시정지" % Keys.label("pause")])
+	lines.append_array(["SPACE  대쉬 (잠시 무적)", "TAB  조력자 보기 (누르는 동안)", "F  상호작용      %s  일시정지" % Keys.label("pause")])
 	lines.assign(lines.map(Keys.say))
 	var wide := 0.0
 	for text in lines:

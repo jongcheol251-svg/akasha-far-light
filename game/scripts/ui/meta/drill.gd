@@ -521,7 +521,7 @@ func termed() -> Array:
 
 func _input(event: InputEvent) -> void:
 	super._input(event)
-	if event.is_action_pressed(&"relic_list"):
+	if Keys.hit(event, &"relic_list"):
 		get_viewport().set_input_as_handled()
 		close()
 		return

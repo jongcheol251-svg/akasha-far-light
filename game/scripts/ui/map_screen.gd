@@ -1,6 +1,6 @@
 class_name MapScreen
 extends Screen
-## 지도(M, Tab). 길은 문으로 걸어가서 고르고, 여기서는 보고 '갈 곳'만 정한다
+## 지도(M). 길은 문으로 걸어가서 고르고, 여기서는 보고 '갈 곳'만 정한다
 
 var view: MapView
 var _title: Label
@@ -15,7 +15,8 @@ func build() -> void:
 	head.add_theme_constant_override("separation", 18)
 	box.add_child(head)
 	add_label("%s  %d번 구역" % [Regions.ALL[run.state.region]["name"], run.state.number], 24, Chart.TITLE, head)
-	add_button("가진 유물 (I)", _open_mods, head)
+	# 게임패드의 십자 단추는 지도를 옮기는 데 쓴다. 가진 유물은 지도를 닫고 연다
+	add_button("가진 유물 (I)", _open_mods, head).visible = not Keys.pad
 	add_button("닫기 (M)", close, head)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 20)
@@ -38,6 +39,8 @@ func build() -> void:
 	_about.custom_minimum_size = Vector2(300, 120)
 	side.add_child(MapLegend.new())
 	_describe(-1)
+	if Keys.pad:
+		view.start_pad()
 
 
 func _describe(id: int) -> void:
@@ -53,7 +56,7 @@ func _tell(id: int) -> void:
 		return
 	if id < 0:
 		_title.text = "항로 지도"
-		_about.text = "구역에 마우스를 올리면 설명을 볼 수 있습니다. 구역을 누르면 목적지로 정해지고, 그쪽으로 가는 문에 ▶ 표시가 나타납니다. 지도는 휠이나 위아래 키로 움직일 수 있고, 잡고 끌어도 됩니다."
+		_about.text = "십자 단추나 왼쪽 스틱으로 구역을 옮겨 가며 설명을 볼 수 있습니다. %s 단추를 누르면 목적지로 정해지고, 그쪽으로 가는 문에 ▶ 표시가 나타납니다. 지도는 오른쪽 스틱으로도 움직일 수 있습니다." % Keys.pad_name(["b", JOY_BUTTON_A]) if Keys.pad else "구역에 마우스를 올리면 설명을 볼 수 있습니다. 구역을 누르면 목적지로 정해지고, 그쪽으로 가는 문에 ▶ 표시가 나타납니다. 지도는 휠이나 위아래 키로 움직일 수 있고, 잡고 끌어도 됩니다."
 		return
 	var node: Dictionary = state.map["nodes"][id]
 	var icon := RunMap.icon(node)
@@ -84,9 +87,11 @@ func _open_mods() -> void:
 	screens.open(ModsScreen.new())
 
 
-## Tab은 단추의 포커스 이동이 먼저 가져가므로 그 전에 받는다
 func _input(event: InputEvent) -> void:
-	if event.is_action(&"map") or event.is_action(&"relic_list"):
+	if (event is InputEventJoypadButton or event is InputEventAction) and _pad(event):
+		get_viewport().set_input_as_handled()
+		return
+	if (event.is_action(&"map") or event.is_action(&"relic_list")) and not Keys.steers(event):
 		# 누르고 있을 때 되풀이되는 것도 여기서 삼킨다. 놓아두면 단추의 포커스가 왔다 갔다 한다
 		get_viewport().set_input_as_handled()
 		if event.is_action_pressed(&"map"):
@@ -96,6 +101,34 @@ func _input(event: InputEvent) -> void:
 	elif [&"ui_up", &"ui_down", &"move_up", &"move_down"].any(func(action: StringName) -> bool: return event.is_action(action)):
 		# 지도를 굴리는 키. 움직이는 일은 MapView가 한다
 		get_viewport().set_input_as_handled()
+
+
+## 게임패드: 십자 단추와 왼쪽 스틱으로 구역을 옮겨 가며 보고, A로 목적지를 정한다
+func _pad(event: InputEvent) -> bool:
+	if run.state.region == Regions.LAST:
+		return false
+	for way: Vector2 in PadMenu.WAYS:
+		if event.is_action(PadMenu.WAYS[way]):
+			if event.is_pressed():
+				view.step(way)
+			return true
+	if event.is_action(&"ui_accept"):
+		if event.is_pressed() and view.hover >= 0:
+			_pick(view.hover)
+		return true
+	return false
+
+
+func focus_first() -> void:
+	if Keys.pad and run.state.region != Regions.LAST:
+		view.focus_mode = Control.FOCUS_ALL
+		view.grab_focus()
+	else:
+		super()
+
+
+func roll(by: float) -> void:
+	view.move(by)
 
 
 ## 그림의 뜻

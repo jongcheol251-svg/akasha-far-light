@@ -32,7 +32,7 @@ func _go() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
-	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_shared_rewards, _t_doors, _t_save, _t_pact, _t_parts, _t_veil, _t_home]:
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_shared_rewards, _t_sealed, _t_tales, _t_doors, _t_save, _t_pact, _t_parts, _t_veil, _t_home]:
 		section = test.get_method().trim_prefix("_t_")
 		await test.call()
 		await _drop()
@@ -441,6 +441,89 @@ func _t_shared_rewards() -> void:
 	net._settle(game.seats[1])
 	net.advance(still)
 	_check(run.rival != null and game.phase == Game.Phase.FIGHT, "시험: 모두 받으면 겨루기가 시작됨")
+	run.net = null
+	game.net = null
+
+
+## 봉쇄 구역: 피해를 받은 사람만 보상을 놓친다
+func _t_sealed() -> void:
+	for hurt: Array in [[], [0], [1], [0, 1]]:
+		await _start(["lisha", "robin"])
+		run.enter(run._spec("sealed", 4, {"reward": {"type": "credits", "amount": 60, "boost": true}, "exits": [run._spec("fight", 5, {"reward": {"type": "credits"}})]}))
+		_check(run._entry_words("sealed")[1].contains("피해를 받지 않고 이기면"), "들어설 때 조건을 알림: %s" % run._entry_words("sealed")[1])
+		for i: int in hurt:
+			_hero(i).invuln = 0.0
+			_as(i, func() -> void: game.combat.apply(_hero(i), 5.0, "hurt", Vector3.ZERO))
+		_check(run.state.kits.map(func(k: Kit) -> bool: return k.hurt_here) == [0 in hurt, 1 in hurt], "누가 다쳤는가")
+		_place([Vector3(0, 0, 40), Vector3(3, 0, 40)])
+		for i in 60 * 60:
+			if game.phase != Game.Phase.FIGHT:
+				break
+			for enemy in game.enemies.duplicate():
+				enemy.hp = 0.01
+				enemy.armor = 0.0
+				enemy.barrier = 0.0
+				if enemy.targetable:
+					_as(0, func() -> void: game.combat.apply(enemy, 50.0, "slash", enemy.position, _hero(0), ["attack"]))
+			for who in game.seats:
+				who.hero.invuln = 1.0
+			_step()
+		var all: bool = hurt.size() == 2
+		_check(run.pending_reward.get("type", "") == ("heal" if all else "credits"), "%s 다침: 남은 보상 %s" % [hurt, run.pending_reward])
+		var before := [run.state.kits[0].credits, run.state.kits[1].credits]
+		for i in 2:
+			_check(run.owes(game.seats[i]) == (all or not i in hurt), "%s 다침: %d번의 몫" % [hurt, i])
+			_as(i, run._take_reward)
+			_check((run.state.kits[i].credits > before[i]) == (not i in hurt), "%s 다침: %d번의 보상" % [hurt, i])
+		_check(run.owing().is_empty() and run.doors[0].enabled, "%s 다침: 문이 열림" % [hurt])
+	# 보상을 받을 사람이 떠나도 남은 사람이 갇히지 않는다
+	await _start(["lisha", "robin"])
+	run._lay_reward({"type": "credits", "amount": 60}, run._after_reward)
+	run._missed[0] = true
+	_step(2)
+	_check(not run.pending_reward.is_empty() and not run.doors[0].enabled, "받을 사람을 기다림")
+	game.seats[1].away = true
+	_step(2)
+	_check(run.pending_reward.is_empty() and run.doors[0].enabled, "받을 사람이 떠나면 문이 열림")
+
+
+## 이야기를 보는 사람이 있으면 다 볼 때까지 모두 멈춘다
+func _t_tales() -> void:
+	await _start(["lisha", "robin"])
+	var net := SharedRun.new(run, 0)
+	game.net = net
+	_place([Vector3(0, 0, 3), Vector3(3, 0, 3)])
+	var foe := game.spawn_enemy("robot", Vector3(0, 0, -3))
+	var none := [PackedByteArray(), PackedByteArray()]
+	_check(Online._allowed(["tale"]) and Online._allowed(["ready"]) and not Online._allowed(["tale", 1]), "손님도 이야기를 보는 중이라고 알릴 수 있음")
+	net.wait_for_all()
+	net.advance({"inputs": none, "orders": [[0, "ready"], [1, "tale"]]})
+	var from := foe.position
+	var hp := _hero(0).hp
+	# 1분마다 한 쪽씩, 5분 동안 읽는다
+	for minute in 5:
+		for i in 60 * 60:
+			net.advance({"inputs": none, "orders": []})
+		net.advance({"inputs": none, "orders": [[1, "tale"]]})
+	_check(net.held() and foe.position == from and _hero(0).hp == hp, "5분을 읽어도 적이 움직이지 않음")
+	net.advance({"inputs": none, "orders": [[1, "ready"]]})
+	_check(not net.held(), "다 보면 이어짐")
+	for i in 300:
+		net.advance({"inputs": none, "orders": []})
+	_check(foe.position != from, "그 뒤에는 적이 움직임")
+	# 연결이 이상해 소식이 끊긴 사람을 끝없이 기다리지는 않는다. 화면은 그보다 먼저 저절로 닫힌다
+	net.wait_for_all()
+	net.advance({"inputs": none, "orders": [[0, "ready"], [1, "tale"]]})
+	for i in int(SharedRun.TALE_TIME * 60) + 2:
+		net.advance({"inputs": none, "orders": []})
+	_check(not net.held() and SharedRun.TALE_REST + 45.0 < SharedRun.TALE_TIME, "소식이 끊기면 이어 감")
+	var scene := TaleScreen.meet("lisha", "r0")
+	scene.limit = SharedRun.TALE_REST
+	var told := [0]
+	scene.moved.connect(func() -> void: told[0] += 1)
+	scene.next()
+	_check(told[0] == 1, "쪽을 넘기면 알림")
+	scene.free()
 	run.net = null
 	game.net = null
 

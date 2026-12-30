@@ -251,4 +251,38 @@ func _t_party() -> void:
 	await process_frame
 	await process_frame
 	_check(not peek._canvas.visible, "떼면 사라짐")
+	# 조력자: Tab을 누르는 동안. 지도는 열리지 않는다
+	app.run.state.pinned = app.run.state.helpers[0] if not app.run.state.helpers.is_empty() else ""
+	for down: bool in [true, false]:
+		var tab := InputEventKey.new()
+		tab.physical_keycode = KEY_TAB
+		tab.keycode = KEY_TAB
+		tab.pressed = down
+		Input.parse_input_event(tab)
+		Input.flush_buffered_events()
+		await process_frame
+		await process_frame
+		_check(peek._canvas.visible == down and peek.wants_helpers() == down and app.screens.current == null and not app.game.paused, "Tab을 누르는 동안 조력자: %s" % down)
+	# 게임패드: 유물 창에서 십자 단추는 칸을 옮기고 창을 닫지 않는다. 당기고 있는 방아쇠는 한 번만 센다
+	app.screens.open(ModsScreen.new())
+	await process_frame
+	for button: JoyButton in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
+		var press := InputEventJoypadButton.new()
+		press.button_index = button
+		press.pressed = true
+		root.push_input(press)
+		await process_frame
+		_check(app.screens.current is ModsScreen, "십자 단추로 유물 창이 닫히지 않음")
+	app.screens.close()
+	Keys.apply({}, {"relic_list": ["a", int(JOY_AXIS_TRIGGER_RIGHT)]})
+	for value: float in [0.7, 0.8, 0.9, 1.0]:
+		var pull := InputEventJoypadMotion.new()
+		pull.axis = JOY_AXIS_TRIGGER_RIGHT
+		pull.axis_value = value
+		root.push_input(pull)
+		await process_frame
+		_check(app.screens.current is ModsScreen, "방아쇠로 연 창이 열린 채로 남음 %.1f" % value)
+	app.screens.close()
+	Keys.apply({})
+	Keys.use_pad(false)
 	await _shut()

@@ -15,9 +15,11 @@ signal skipped(index: int)
 
 const DELTA := 1.0 / 60.0
 ## 장면이 끝나기를 기다려 주는 시간, 꼭 골라야 하는 것을 기다려 주는 시간, 한 사람이 갈 곳을 고른 뒤 기다려 주는 시간
-const SCENE_TIME := 20.0
-## 누군가 제 모험가의 이야기를 보고 있을 때 기다리는 시간
+const SCENE_TIME := 45.0
+## 누군가 제 모험가의 이야기를 보고 있으면 다 볼 때까지 기다린다. 쪽을 넘길 때마다 TALE_TIME부터 다시 센다.
+## 자리를 비워 TALE_REST 동안 넘기지 않으면 이야기가 저절로 닫히므로, 이야기가 떠 있는 채로 싸움이 시작되는 일은 없다
 const TALE_TIME := 150.0
+const TALE_REST := 90.0
 const PICK_TIME := 90.0
 const DOOR_TIME := 45.0
 
@@ -45,9 +47,8 @@ var door_left: float = 0.0
 var homes: Dictionary = {}
 ## 모두의 뜻이 모여 떠나는 중
 var leaving: bool = false
-## 아직 장면을 보는 사람의 자리 번호
+## 아직 장면을 보는 사람의 자리 번호 → {tale: 이야기인가, left: 더 기다려 줄 시간}
 var waiting: Dictionary = {}
-var _scene_left: float = 0.0
 var _asked: int = 0
 ## 이 틱을 마치고 옮겨 갈 구역
 var next_room: Dictionary = {}
@@ -128,9 +129,10 @@ func held() -> bool:
 
 func _tick_wait() -> void:
 	game.take(game.me)
-	_scene_left -= DELTA
-	if _scene_left <= 0.0:
-		waiting.clear()
+	for index: int in waiting.keys():
+		waiting[index]["left"] -= DELTA
+		if waiting[index]["left"] <= 0.0:
+			waiting.erase(index)
 
 
 # --- 시킨 일 ---
@@ -147,8 +149,7 @@ func _obey(what: Array) -> void:
 			skipped.emit(who.index)
 		"tale":
 			if waiting.has(who.index):
-				waiting[who.index] = "tale"
-				_scene_left = maxf(_scene_left, TALE_TIME)
+				waiting[who.index] = {"tale": true, "left": TALE_TIME}
 		"skip":
 			skipped.emit(who.index)
 		"goal":
@@ -384,9 +385,8 @@ func resume() -> void:
 
 
 func wait_for_all() -> void:
-	_scene_left = SCENE_TIME
 	for who in run.people():
-		waiting[who.index] = true
+		waiting[who.index] = {"tale": false, "left": SCENE_TIME}
 
 
 func _go_away(who: Seat) -> void:

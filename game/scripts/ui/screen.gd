@@ -258,6 +258,24 @@ func focus_first() -> void:
 			return
 
 
+## 게임패드를 쓰다가 고른 칸을 잃었을 때
+func refocus() -> void:
+	focus_first()
+
+
+## 게임패드의 오른쪽 스틱으로 넘기기. 고른 칸이 든 목록, 없으면 처음 보이는 목록이 굴러간다
+func roll(by: float) -> void:
+	var node: Node = get_viewport().gui_get_focus_owner()
+	while node != null and node != self and not node is ScrollContainer:
+		node = node.get_parent()
+	if not node is ScrollContainer:
+		var lists := find_children("*", "ScrollContainer", true, false).filter(func(one: ScrollContainer) -> bool: return one.is_visible_in_tree() and one.get_v_scroll_bar().max_value > one.size.y)
+		if lists.is_empty():
+			return
+		node = lists[0]
+	(node as ScrollContainer).scroll_vertical += roundi(by)
+
+
 ## 이동 키(WASD)로도 고른 칸을 옮긴다. 방향키는 엔진이 옮겨 준다
 func walk(event: InputEvent) -> bool:
 	for item: Array in [[&"move_up", SIDE_TOP], [&"move_down", SIDE_BOTTOM], [&"move_left", SIDE_LEFT], [&"move_right", SIDE_RIGHT]]:

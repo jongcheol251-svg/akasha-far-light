@@ -546,6 +546,7 @@ func _own(id: String) -> void:
 			_tap(&"dash")
 			_step(3)
 			_hold(&"move_down", false)
+			_check(cat.last != "dash" and not Cheshire.MIMICS.has("dash"), "카피 캣은 대쉬를 기억하지 않음: %s" % cat.last)
 			_check(hero.position.length() > 3.0 and foe.hp < left, "순간이동 %.1f, 있던 자리의 피해 %.0f" % [hero.position.length(), left - foe.hp])
 			# 카피 캣: 마지막에 쓴 기술마다 다르다
 			for what: String in Cheshire.MIMICS:
@@ -565,7 +566,6 @@ func _own(id: String) -> void:
 				_step(80 if what == "q" else 40)
 				_check(foe.hp < left and hero.e_cooldown > 2.0, "%s 흉내: %.0f" % [what, left - foe.hp])
 				_check(what != "q" or cat.twins.size() == stood + 1, "분신 흉내는 분신을 하나 더 세움")
-				_check(what != "dash" or hero.position.z < -4.0, "순간이동 흉내는 커서까지")
 				_step(40)
 			cat.cards = 1
 			_hold(&"attack")
@@ -846,6 +846,23 @@ func _own(id: String) -> void:
 			_step(150)
 			_check(life - foe.hp > greeted + 5.0, "보낸 정령이 스스로 싸움: %.0f" % (life - foe.hp - greeted))
 			_check(hero.e_cooldown < 10.0 - 3.0 - 0.9, "보낸 정령이 때리면 E의 대기가 줄어듦: %.1f" % hero.e_cooldown)
+			# 풀어놓은 정령은 적을 쫓아다닌다. 오닉스는 조금 떨어지고, 페블스는 바로 앞까지 붙는다
+			for title: String in ["onyx", "pebbles"]:
+				foe.stun = 99.0
+				foe.position = Vector3(8, 0, 6)
+				ruby.sent = {"title": title, "at": Vector3(-6, 0, -5), "left": Rubelia.STAY, "beat": 0.35}
+				(ruby._pets[title] as Pet).global_position = Vector3(-6, 0, -5)
+				(ruby._pets[title] as Pet).strike = 0.0
+				ruby.spirit = "pebbles" if title == "onyx" else "onyx"
+				life = foe.hp
+				_step(180)
+				var gap := Shapes.flat_distance(ruby.away_point(), foe.position)
+				_check(gap < foe.radius + Rubelia.CLOSE[title] + 0.5 and foe.hp < life, "%s가 적을 쫓아가 싸움: 거리 %.1f, 피해 %.0f" % [title, gap, life - foe.hp])
+				foe.position = Vector3(-7, 0, 5)
+				_step(150)
+				_check(Shapes.flat_distance(ruby.away_point(), foe.position) < foe.radius + Rubelia.CLOSE[title] + 0.5, "%s: 적이 옮기면 다시 쫓아감" % title)
+			foe.stun = 0.0
+			ruby.spirit = "pebbles"
 			_step(150)
 			_check(ruby.sent.is_empty(), "시간이 지나면 돌아옴")
 			hero.position = Vector3.ZERO
@@ -928,7 +945,33 @@ func _own(id: String) -> void:
 			_step(30)
 			_hold(&"attack", false)
 			_step(30)
-			_check(cook.notes == ["spicy"], "쏜 맛이 기록됨: %s" % str(cook.notes))
+			_check(cook.notes == ["spicy"], "맞힌 맛이 기록됨: %s" % str(cook.notes))
+			# 맞힌 적이 없으면 재료도 없다. 쏘아도, 날아가도, 흘려도 마찬가지다
+			cook.notes.clear()
+			foe.position = Vector3(0, 0, 9)
+			game.input.cursor_override = Vector3(0, 0, -8)
+			_hold(&"attack")
+			_step(30)
+			_hold(&"attack", false)
+			_step(60)
+			_tap(&"skill_q")
+			_step(60)
+			cook._blocked(null)
+			_check(cook.notes.is_empty(), "맞히지 못하면 맛을 얻지 못함: %s" % str(cook.notes))
+			cook._tasted(foe, "sweet", {"new": false})
+			_check(cook.notes.is_empty(), "꿰뚫은 화살도 한 칸만")
+			game.phase = Game.Phase.READY
+			cook._clear_treats()
+			cook.now = 1
+			cook._landed(null)
+			_check(cook.treats.is_empty(), "싸우지 않을 때는 꿀이 나오지 않음")
+			game.phase = Game.Phase.FIGHT
+			cook.now = 0
+			cook.heat = 0.0
+			hero.position = Vector3.ZERO
+			hero.q_cooldown = 0.0
+			foe.position = Vector3(0, 0, -4)
+			_step(60)
 			_tap(&"guard")
 			_step(2)
 			_check(cook.taste() == "sweet" and hero.state == Hero.State.GUARD_HOLD, "우클릭: 맛이 바뀌고 반격 자세")

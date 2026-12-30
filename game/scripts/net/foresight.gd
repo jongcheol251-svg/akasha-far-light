@@ -282,4 +282,4 @@ func _swing(hero: Hero, newest: bool) -> void:
 		# 같은 타격은 한 번만 미리 그린다
 		if newest and _clock - int(_drawn.get(hero.attack_step, -PAIR)) >= PAIR:
 			_drawn[hero.attack_step] = _clock
-			game.feedback.owned(game.me, hero._show_swing.bind(data))
+			game.feedback.owned(game.me, hero.show_attack.bind(data))

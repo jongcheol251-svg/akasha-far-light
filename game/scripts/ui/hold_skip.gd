@@ -59,11 +59,12 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var at := Vector2(size.x - 44, size.y - 40)
-	var words := "Space 꾹 눌러 건너뛰기"
+	var key := Keys.pad_name(["b", JOY_BUTTON_A]) if Keys.pad else "Space"
+	var words := key + " 꾹 눌러 건너뛰기"
 	if need > 1:
 		words = "%s  %d/%d" % ["건너뛰기에 한 표" if not votes.has(me) else "다른 사람을 기다리는 중", votes.size(), need]
 		if not votes.has(me):
-			words = "Space 꾹 눌러 " + words
+			words = key + " 꾹 눌러 " + words
 	draw_circle(at, 17.0, Color(Chart.NIGHT, 0.75))
 	draw_arc(at, 13.0, 0.0, TAU, 32, Color(1, 1, 1, 0.25), 3.0, true)
 	if held > 0.0:

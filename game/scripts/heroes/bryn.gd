@@ -299,6 +299,10 @@ func _vines(power: float) -> void:
 	game.event("catch", {"pos": at})
 
 
+func swing_sound() -> String:
+	return "swing_chain_big" if attack_step == 3 else "swing_chain"
+
+
 func _show_swing(data: Dictionary) -> void:
 	var pace := _swing_pace()
 	game.feedback.slash(position, facing, attack_step, _m("attack_range", data["range"]), _m("attack_angle", data["angle"]), tone(), (0.2 if attack_step < 3 else 0.27) / pace)

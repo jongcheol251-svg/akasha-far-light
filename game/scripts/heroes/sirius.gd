@@ -142,6 +142,10 @@ func _lock_on() -> void:
 	_chase = clampf(least - radius - 1.0, 0.0, 1.5)
 
 
+func swing_sound() -> String:
+	return "swing_fist_big" if attack_step == 3 else "swing_fist"
+
+
 func _show_swing(data: Dictionary) -> void:
 	var heavy := attack_step == 3
 	# 오른손, 왼손을 번갈아 내지르고 세 번째는 큰 주먹을 꽂는다. 때리는 범위(attacks)는 그대로다

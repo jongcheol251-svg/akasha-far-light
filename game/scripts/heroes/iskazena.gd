@@ -186,6 +186,10 @@ func _may_attack() -> bool:
 	return armed() and sweep <= 0.0
 
 
+func swing_sound() -> String:
+	return "swing_big" if attack_step == 3 else "swing_axe"
+
+
 func _strike_began(data: Dictionary) -> void:
 	var imbued_now := imbued > 0.0
 	if imbued_now:
