@@ -222,6 +222,26 @@ func add_hold(skip: Callable) -> HoldSkip:
 
 
 ## 내용을 모두 비운다. 같은 화면을 다시 그릴 때 쓴다
+## 목록을 다시 그린 뒤 굴린 자리를 at에 붙잡아 둔다. 글이 줄바꿈되며 길이가 몇 번에 나뉘어 정해지는데,
+## 그 사이에 자리를 한 번만 되돌리면 맨 아래에서 위로 튄다. 길이가 바뀔 때마다 그리기 전에 다시 맞춘다
+func hold_scroll(list: ScrollContainer, at: int) -> void:
+	var bar := list.get_v_scroll_bar()
+	var put := func() -> void: list.scroll_vertical = at
+	var follow: bool = list.get_meta("follow", list.follow_focus)
+	list.set_meta("follow", follow)
+	list.follow_focus = false
+	bar.changed.connect(put)
+	put.call_deferred()
+	for i in 4:
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+		if not is_instance_valid(list) or not list.is_inside_tree():
+			return
+	bar.changed.disconnect(put)
+	list.follow_focus = follow
+
+
 func clear() -> void:
 	for holder: Container in [box, _side]:
 		if holder != null:

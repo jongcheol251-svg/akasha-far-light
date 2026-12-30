@@ -6,6 +6,8 @@ var actor: Actor
 var body: Node3D
 var _mat: ShaderMaterial
 var _sheet: String = ""
+## 한 번 쓴 그림은 이 인물이 사라질 때까지 붙들어 둔다. 놓으면 바뀔 때마다 디스크에서 다시 읽느라 멈춘다
+var _held: Dictionary = {}
 var _hidden: Array[MeshInstance3D] = []
 var _last: Vector3
 var _walk: float = 0.0
@@ -57,6 +59,9 @@ func setup(new_actor: Actor, new_body: Node3D, sheet: String) -> void:
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
 	mesh = QuadMesh.new()
 	top_level = true
+	if actor is Hero:
+		for other in (actor as Hero).sheets():
+			_picture(other)
 	use_sheet(sheet)
 	_last = actor.global_position
 	for node: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
@@ -124,12 +129,18 @@ func place(at: Vector3, yaw: float, action: String, frame: int, camera: Camera3D
 	(get_child(0) as Node3D).global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), at + Vector3(0, 0.75 * size, 0))
 
 
+func _picture(sheet: String) -> Texture2D:
+	if not _held.has(sheet):
+		_held[sheet] = load("res://assets/dots/%s.png" % sheet)
+	return _held[sheet]
+
+
 func use_sheet(sheet: String) -> void:
 	if sheet == _sheet:
 		return
 	_sheet = sheet
 	var info: Dictionary = DotSheets.ALL[sheet]
-	var texture: Texture2D = load("res://assets/dots/%s.png" % sheet)
+	var texture := _picture(sheet)
 	_mat.set_shader_parameter("sheet", texture)
 	_mat.set_shader_parameter("cell", Vector2(info["cell"]) / texture.get_size())
 	(mesh as QuadMesh).size = Vector2(info["cell"]) / float(info["per"])

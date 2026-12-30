@@ -67,6 +67,10 @@ func sheet() -> String:
 	return "hero_iskazena" if armed() else "hero_iskazena_bare"
 
 
+func sheets() -> Array[String]:
+	return ["hero_iskazena", "hero_iskazena_bare"]
+
+
 func _build() -> void:
 	_axe = Node3D.new()
 	_axe.top_level = true

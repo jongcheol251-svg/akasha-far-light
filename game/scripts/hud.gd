@@ -229,6 +229,19 @@ func picture(path: String) -> Texture2D:
 	return _pictures[path]
 
 
+## 이 모험가의 얼굴과 기술 그림을 미리 읽는다
+func warm() -> void:
+	for who in game.seats:
+		var id := who.hero.id
+		for mood: String in ["neutral", "concerned"]:
+			picture(Portraits.FOLDER % [id, mood])
+		for file in ResourceLoader.list_directory("res://assets/icons/"):
+			if file.get_extension() == "png" and (file.begins_with(id + "_") or file.begins_with("common_") or file in ["ring.png", "wipe.png"]):
+				picture("res://assets/icons/" + file)
+	for font: Font in [Chart.body(), Chart.strong(), Chart.serif()]:
+		font.get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
+
+
 ## 다치면 붉게, 박자를 맞추면 밝은 금빛으로 잠깐 물든다
 static func _face_tint(hero: Hero) -> Color:
 	if hero.flash <= 0.0 or not Actor.flash_enabled:
@@ -247,7 +260,7 @@ func _draw_body(size: Vector2) -> void:
 	_canvas.draw_circle(center, 50.0, tone.darkened(0.75))
 	var picture_of := picture(Portraits.FOLDER % [hero.id, "neutral" if hero.hp > hero.max_hp() * 0.3 else "concerned"])
 	if picture_of != null:
-		Chart.round_picture(_canvas, picture_of, center, 47.0, Rect2(230, 40, 600, 600), _face_tint(hero))
+		Chart.round_picture(_canvas, picture_of, center, 47.0, Portraits.crop(hero.id), _face_tint(hero))
 	_canvas.draw_arc(center, 49.0, 0.0, TAU, 64, tone, 2.5, true)
 	if hero.over > 0.0:
 		var share := clampf(hero.over / maxf(hero._m("max_over", Balance.OVER_MAX), 1.0), 0.0, 1.0)

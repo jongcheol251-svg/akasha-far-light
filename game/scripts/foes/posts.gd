@@ -19,6 +19,7 @@ static func make(mesh: Mesh, count: int, glow: float = 0.0) -> Posts:
 	mat.vertex_color_is_srgb = true
 	if glow > 0.0:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	Shapes.keep(mat)
 	out.material_override = mat
 	out.top_level = true
 	out.clear()

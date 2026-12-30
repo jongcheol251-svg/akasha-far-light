@@ -53,7 +53,7 @@ func _row(who: Seat, at: Vector2) -> void:
 	var tone := Portraits.color(who.hero.id)
 	_canvas.draw_rect(Rect2(at, Vector2(WIDE - 20.0, ROW - 6.0)), Color(tone, 0.1))
 	_canvas.draw_rect(Rect2(at, Vector2(3, ROW - 6.0)), tone)
-	Chart.round_picture(_canvas, Chart.art_of(Portraits.FOLDER % [who.hero.id, "neutral"]), at + Vector2(38, 30), 24.0, Rect2(230, 40, 600, 600))
+	Chart.round_picture(_canvas, Chart.art_of(Portraits.FOLDER % [who.hero.id, "neutral"]), at + Vector2(38, 30), 24.0, Portraits.crop(who.hero.id))
 	_canvas.draw_arc(at + Vector2(38, 30), 24.5, 0.0, TAU, 40, tone, 2.0, true)
 	_canvas.draw_string(Chart.strong(), at + Vector2(4, 72), who.name if who.name != "" else String(Heroes.ALL[who.hero.id]["name"]), HORIZONTAL_ALIGNMENT_CENTER, 78, 13, Chart.TEXT)
 	var held := who.mods.of_source("relic")

@@ -295,7 +295,7 @@ class Tile extends Button:
 			var side := size.y / 0.74
 			var uv := PackedVector2Array()
 			for point in shape:
-				uv.append(Vector2(0.5 + (point.x - size.x * 0.5) / side, 0.06 + (point.y - rise) / side))
+				uv.append(Vector2(Portraits.middle(id) + (point.x - size.x * 0.5) / side, 0.06 + (point.y - rise) / side))
 			var shade := (Color.WHITE if on else Color(0.72, 0.72, 0.82)) if open else Color(0.2, 0.21, 0.32)
 			draw_polygon(shape, PackedColorArray([shade]), uv, _art)
 		var low := size.y + rise

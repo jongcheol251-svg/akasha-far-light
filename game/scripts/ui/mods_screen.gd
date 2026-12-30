@@ -196,7 +196,7 @@ func refill() -> void:
 		if not ends[0].is_empty() and not ends[1].is_empty():
 			board.links.append([ends[0][0], ends[1][0], Links.color(entry["data"]), entry["id"]])
 	board.queue_redraw()
-	_scroll.set_deferred("scroll_vertical", at)
+	hold_scroll(_scroll, at)
 	_show()
 	if had:
 		_refocus()
@@ -515,7 +515,7 @@ class SeatTab extends Button:
 		draw_rect(Rect2(0, 0, 4.0 if open else 2.0, size.y), tone)
 		if has_focus():
 			draw_rect(Rect2(Vector2.ZERO, size).grow(-1), Color(Chart.GOLD, 0.95), false, 1.5)
-		Chart.round_picture(self, Chart.art_of(Portraits.FOLDER % [who.hero.id, "sad" if who.hero.dead else "neutral"]), Vector2(34, 26), 21.0, Rect2(230, 40, 600, 600))
+		Chart.round_picture(self, Chart.art_of(Portraits.FOLDER % [who.hero.id, "sad" if who.hero.dead else "neutral"]), Vector2(34, 26), 21.0, Portraits.crop(who.hero.id))
 		draw_arc(Vector2(34, 26), 21.5, 0.0, TAU, 40, tone, 1.6, true)
 		var hero_name: String = Heroes.ALL[who.hero.id]["name"]
 		draw_string(Chart.strong(), Vector2(64, 23), who.name if who.name != "" else hero_name, HORIZONTAL_ALIGNMENT_LEFT, 130, 15, Color.WHITE)

@@ -247,7 +247,7 @@ func _section(title: String, ids: Array, wide: bool, tone: Color) -> void:
 
 
 func _fill_links() -> void:
-	talk.nobody("두 사람의 유물이 맞물리면 공명, 한 사람의 유물이 모이면 각성이 켜집니다. 고르는 유물이 아니라 저절로 켜집니다.", "공명과 각성")
+	talk.nobody("정해진 두 모험가의 유물을 함께 가지면 공명이, 한 모험가의 유물을 많이 모으면 각성이 발동합니다. 조건을 채우면 바로 효과를 얻습니다.", "공명과 각성")
 	ring = LinkRing.new(save)
 	board.add_child(ring)
 	_heading("각성  %d / %d" % [_lit("awaken"), Links.AWAKEN.size()], Chart.GOLD)
@@ -342,7 +342,7 @@ func _show_relic() -> void:
 	var mates := {}
 	var found := Links.of_relic(picked)
 	if not found.is_empty():
-		sheet.head("맞물리는 공명")
+		sheet.head("이 유물이 들어가는 공명")
 	for key in found:
 		sheet.link("resonance", key, save.data["hero"], [], Album.lit(save, "resonance:" + key) > 0, false)
 		for group: Array in Links.RESONANCE[key]["needs"]:
@@ -450,7 +450,7 @@ class Tab extends Button:
 		var center := Vector2(26, size.y * 0.5)
 		var face := Chart.art_of(Portraits.FOLDER % [key, "neutral"]) if Portraits.COLORS.has(key) else null
 		if face != null:
-			Chart.round_picture(self, face, center, 15.5, Rect2(230, 40, 600, 600))
+			Chart.round_picture(self, face, center, 15.5, Portraits.crop(key))
 			draw_arc(center, 16.0, 0.0, TAU, 32, tone, 1.4, true)
 		else:
 			Chart.star(self, center, 10.0, tone if key != "far" else Color(0.75, 0.6, 1.0))
@@ -604,7 +604,7 @@ class LinkRing extends Control:
 			draw_circle(at, 26.0, Color(Chart.NIGHT, 0.95))
 			var face := Chart.art_of(Portraits.FOLDER % [who, "happy" if on else "neutral"])
 			if face != null:
-				Chart.round_picture(self, face, at, 24.0, Rect2(230, 40, 600, 600), Color.WHITE if on or chosen == "" else Color(0.72, 0.72, 0.8))
+				Chart.round_picture(self, face, at, 24.0, Portraits.crop(who), Color.WHITE if on or chosen == "" else Color(0.72, 0.72, 0.8))
 			draw_arc(at, 25.0, 0.0, TAU, 48, tone, 3.0 if on else 1.6, true)
 			if Album.lit(save, "awaken:" + line) > 0:
 				for i in 8:

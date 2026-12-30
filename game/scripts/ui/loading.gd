@@ -40,6 +40,8 @@ var _last: int = 0
 var _took: int = 0
 var _done: int = 0
 var _calm: int = 0
+## 이만큼의 장면은 매끄러워도 걷지 않는다(look/warmup.gd가 이펙트를 미리 그리는 동안)
+var _wait: int = 0
 var _froze: bool = false
 ## 이어지는 동안 잡아 두는 자원. 이름 → [자원]
 var _kept: Dictionary = {}
@@ -112,6 +114,12 @@ static func has(key: String) -> bool:
 static func let_go(key: String) -> void:
 	if main != null:
 		main._kept.erase(key)
+
+
+## 앞으로 frames장이 지날 때까지 걷지 않는다
+static func wait(frames: int) -> void:
+	if busy():
+		main._wait = maxi(main._wait, frames)
 
 
 func _cover(text: String, freeze: bool) -> void:
@@ -191,6 +199,10 @@ func _process(_delta: float) -> void:
 		if _shade <= 0.0:
 			_close()
 			return
+	elif _wait > 0:
+		_wait -= 1
+		_took = took
+		_done = now
 	elif not held:
 		_calm = _calm + 1 if took < ROUGH or absf(took - _took) < _took * 0.25 else 0
 		_took = took

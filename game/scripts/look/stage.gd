@@ -49,6 +49,8 @@ func open_room() -> void:
 	elif game.host is Home:
 		theme = (game.host as Home).side()
 	apply()
+	if active:
+		Warmup.play(game, theme)
 
 
 ## 설정(F2, F3)이 바뀌었거나 방이 바뀌었다
@@ -261,6 +263,7 @@ func _shine(node: Node3D, power: float) -> void:
 			mat.emission_enabled = true
 			mat.emission = mat.albedo_color
 			mat.emission_energy_multiplier = power
+			Shapes.keep(mat)
 
 
 ## 입체 도트: 작은 정육면체 조각이 튀고 떨어진다

@@ -22,6 +22,10 @@ func sheet() -> String:
 	return "lisha" if game.shield.in_hand() else "lisha_bare"
 
 
+func sheets() -> Array[String]:
+	return ["lisha", "lisha_bare"]
+
+
 func e_color() -> Color:
 	return Color(1.0, 0.6, 0.9, 0.55)
 

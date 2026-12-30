@@ -28,6 +28,7 @@ func fire() -> void:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.albedo_color = Color(1.0, 0.82, 0.4, 0.5)
+		Shapes.keep(mat)
 		_pillar = Shapes.instance(tube, mat, Vector3(0, 4.5, 0))
 		_omen.add_child(_pillar)
 		var fall := Plume.cubes(_omen, 40, 0.5, float(spec["radius"]) * 0.9, Color(1.0, 0.85, 0.45), 1.0, 3.0, 0.16)

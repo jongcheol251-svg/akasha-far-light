@@ -153,7 +153,7 @@ func _draw_main(kit: Kit) -> void:
 	_draw_peak(rows, kit)
 	var links := Ledger.links(kit)
 	if not links.is_empty():
-		_head(rows, "공명과 각성  %d개" % links.size(), "유물끼리 맞물려 저절로 켜진 것")
+		_head(rows, "공명과 각성  %d개" % links.size(), "유물을 모아 발동한 추가 효과")
 	for i in links.size():
 		var item := links[i]
 		var tone := Links.color(item["data"])
@@ -204,7 +204,7 @@ func _draw_peak(rows: Container, kit: Kit) -> void:
 	var peak := Peak.of(kit.record)
 	if float(peak["hit"]) < 1.0:
 		return
-	_head(rows, "이번 탐사의 정점", "그 순간 함께 터진 것들")
+	_head(rows, "이번 탐사의 정점", "그 순간 함께 발동한 효과")
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
 	rows.add_child(line)
@@ -278,11 +278,13 @@ func _input(event: InputEvent) -> void:
 
 ## 모험가의 얼굴. 둘레에 별이 돈다
 class Portrait extends Control:
+	var who: String
 	var art: Texture2D
 	var tone: Color
 	var clock: float = 0.0
 
 	func _init(hero: String, mood: String) -> void:
+		who = hero
 		art = Portraits.face(hero, mood)
 		tone = Portraits.color(hero)
 		custom_minimum_size = Vector2(0, 142)
@@ -297,7 +299,7 @@ class Portrait extends Control:
 		draw_circle(center, 62.0, Color(tone.darkened(0.6), 0.85))
 		if art != null:
 			var wide := art.get_width() * 0.74
-			Chart.round_picture(self, art, center, 61.0, Rect2((art.get_width() - wide) * 0.5, 0, wide, wide))
+			Chart.round_picture(self, art, center, 61.0, Portraits.crop(who, wide, 0.0))
 		draw_arc(center, 62.0, 0.0, TAU, 72, tone, 2.0, true)
 		draw_arc(center, 68.0, 0.0, TAU, 72, Color(Chart.GOLD, 0.55), 1.0, true)
 		for i in 5:

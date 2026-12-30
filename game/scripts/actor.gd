@@ -19,7 +19,12 @@ func paint(node: MeshInstance3D) -> MeshInstance3D:
 	if not node.material_override is StandardMaterial3D:
 		return node
 	var mat: StandardMaterial3D = node.material_override
-	_painted.append([mat, mat.albedo_color])
+	# 번쩍일 때마다 빛을 켜고 끄면 엔진이 셰이더를 새로 만드느라 멈춘다. 늘 켜 두고 색만 바꾼다(검정이면 빛나지 않는다)
+	if not mat.emission_enabled:
+		mat.emission = Color.BLACK
+		mat.emission_enabled = true
+		Shapes.keep(mat)
+	_painted.append([mat, mat.albedo_color, mat.emission])
 	return node
 
 
@@ -33,8 +38,7 @@ func _apply_flash(on: bool) -> void:
 	for pair in _painted:
 		var mat: StandardMaterial3D = pair[0]
 		mat.albedo_color = flash_color if on else pair[1]
-		mat.emission_enabled = on
-		mat.emission = flash_color
+		mat.emission = flash_color if on else pair[2]
 
 
 func tick_flash(delta: float) -> void:

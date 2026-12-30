@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_home, _m_party, _m_versus]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_jump, _m_faces, _m_home, _m_party, _m_versus]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1499,6 +1499,49 @@ func _reachable(screen: Screen) -> Dictionary:
 		for side: Side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
 			queue.append(control.find_valid_focus_neighbor(side))
 	return seen
+
+
+## 목록을 맨 아래까지 내리고 단추를 눌러도 보던 자리가 튀지 않는다
+func _m_jump() -> void:
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "jump.json"
+	root.add_child(app)
+	await process_frame
+	app.save.wipe()
+	app.save.data["stats"] = {"runs": 3, "wins": 3, "deaths": 0, "last": {"won": true, "region": 4}}
+	app.go_ship()
+	await process_frame
+	app.open_station("contracts")
+	for i in 4:
+		await process_frame
+	var list: ScrollContainer = (app.screens.current as MetaScreen).scroll
+	list.scroll_vertical = 99999
+	await process_frame
+	var bottom := list.scroll_vertical
+	_check(bottom > 100, "계약 목록이 굴러간다: %d" % bottom)
+	var heat := Contracts.heat_of(app.save.data["contracts"])
+	for i in 3:
+		var usable := app.screens.current.buttons.filter(func(b: Button) -> bool: return not b.disabled and b.text.begins_with("+"))
+		(usable[-1] as Button).grab_focus()
+		(usable[-1] as Button).pressed.emit()
+		var far := 0
+		for k in 8:
+			await process_frame
+			far = maxi(far, absi((app.screens.current as MetaScreen).scroll.scroll_vertical - bottom))
+		_check(far == 0, "맨 아래에서 눌러도 자리가 그대로: %d번째에 %d만큼 튐" % [i + 1, far])
+	_check(Contracts.heat_of(app.save.data["contracts"]) > heat, "눌린 계약이 올라감")
+	_check((app.screens.current as MetaScreen).scroll.follow_focus, "다시 그린 뒤에도 초점을 따라간다")
+	app.queue_free()
+	await process_frame
+
+
+## 둥근 틀에 넣는 얼굴: 모두에게 가운데가 적혀 있고, 잘라 낸 자리가 그림 안에 있다
+func _m_faces() -> void:
+	for hero: String in Heroes.ALL:
+		var art := Portraits.face(hero)
+		_check(Portraits.MIDDLE.has(hero), hero + ": 얼굴의 가운데")
+		_check(Rect2(Vector2.ZERO, art.get_size()).encloses(Portraits.crop(hero)), hero + ": 자른 자리가 그림 안")
+		_check(Rect2(Vector2.ZERO, art.get_size()).encloses(Portraits.crop(hero, art.get_width() * 0.74, 0.0)), hero + ": 결과 화면의 자른 자리가 그림 안")
 
 
 func _m_screens() -> void:

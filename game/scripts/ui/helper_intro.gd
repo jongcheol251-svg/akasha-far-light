@@ -149,7 +149,7 @@ func _panel_of(index: int, area: Rect2) -> void:
 		var middle := (a.x + d.x + area.size.x) * 0.5 + lerpf(18.0, 0.0, 1.0 - pow(1.0 - settle, 3.0)) * way
 		var uv := PackedVector2Array()
 		for point in shape:
-			uv.append(Vector2(0.5 + (point.x - middle) / side, (point.y - a.y) / side))
+			uv.append(Vector2(Portraits.middle(one) + (point.x - middle) / side, (point.y - a.y) / side))
 		draw_polygon(shape, PackedColorArray([Color.WHITE]), uv, _faces[index])
 	# 이름이 놓이는 어두운 아랫단
 	var cut := 0.7

@@ -228,7 +228,7 @@ func _faces() -> void:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(64, 64)
 		var face := TextureRect.new()
-		face.texture = Portraits.face(id)
+		face.texture = Portraits.small(id)
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
@@ -258,7 +258,7 @@ func _slot(index: int) -> Control:
 		add_label("친구를 기다립니다", 14, Color(0.5, 0.55, 0.7), inner)
 		return frame
 	var face := TextureRect.new()
-	face.texture = Portraits.face(member["hero"])
+	face.texture = Portraits.small(member["hero"])
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	face.custom_minimum_size = Vector2(150, 150)

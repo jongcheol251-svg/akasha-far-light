@@ -32,6 +32,7 @@ func _dome() -> Node3D:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.albedo_color = Color(LIGHT, 0.2)
+	Shapes.keep(mat)
 	out.add_child(Shapes.instance(veil, mat, Vector3(0, 0.85, 0)))
 	var rise := Plume.cubes(out, 30, 1.1, size * 0.8, LIGHT, 1.2, 2.6, 0.13)
 	rise.gravity = Vector3.ZERO

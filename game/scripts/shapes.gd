@@ -15,11 +15,16 @@ static func material(color: Color, unshaded: bool = false) -> StandardMaterial3D
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if unshaded:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var key := [color.a < 1.0, unshaded]
+	keep(mat)
+	return mat
+
+
+## 이 재질과 같은 종류를 하나 살려 둔다. 재질의 성질을 바꿨거나 따로 만들었으면 다시 부른다
+static func keep(mat: StandardMaterial3D) -> void:
+	var key := [mat.transparency, mat.shading_mode, mat.cull_mode, mat.blend_mode, mat.emission_enabled, mat.vertex_color_use_as_albedo, mat.vertex_color_is_srgb]
 	if not _alive.has(key):
 		_alive[key] = mat.duplicate()
 		(_alive[key] as StandardMaterial3D).get_rid()
-	return mat
 
 
 static func instance(mesh: Mesh, mat: Material, offset: Vector3 = Vector3.ZERO) -> MeshInstance3D:

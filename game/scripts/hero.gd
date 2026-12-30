@@ -415,6 +415,11 @@ func sheet() -> String:
 	return "hero_" + id
 
 
+## 이 사람이 쓰는 그림 모두. 싸우는 도중에 바뀌어도 멈추지 않게 처음에 읽어 둔다
+func sheets() -> Array[String]:
+	return [sheet()]
+
+
 func pose() -> Array:
 	match state:
 		State.ATTACK:

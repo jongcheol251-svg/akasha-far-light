@@ -995,6 +995,9 @@ func _t_feedback() -> void:
 	await _until(func() -> bool: return _lost(enemy) > 0.0, 0.5)
 	_check(enemy.hitstop > 0.0 and game.lisha.hitstop > 0.0 and other.hitstop == 0.0, "히트스톱은 당사자만")
 	_check(enemy.flash > 0.0, "번쩍임")
+	# 번쩍일 때 색만 바꾼다. 재질의 종류를 바꾸면 그때마다 그림을 새로 준비하느라 멈칫한다
+	for pair: Array in enemy._painted:
+		_check((pair[0] as StandardMaterial3D).emission_enabled, "번쩍여도 재질의 종류는 그대로")
 	_check(enemy.knock_time > 0.0, "밀림")
 	_check(game.camera_rig.shake_time > 0.0, "흔들림")
 	_check(game.sfx.played.get("slash", 0) == slashes + 1, "타격음")

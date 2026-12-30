@@ -97,18 +97,36 @@ func changed() -> void:
 	rebuild()
 
 
+## 굴리는 목록들. 다시 그려도 저마다의 자리를 지킨다
+func lists() -> Array[ScrollContainer]:
+	return [scroll]
+
+
 func rebuild() -> void:
 	var focused := buttons.find(get_viewport().gui_get_focus_owner())
-	var at := scroll.scroll_vertical
+	var was := lists().map(func(one: ScrollContainer) -> int: return one.scroll_vertical)
 	clear()
 	build()
-	# 눌렀던 단추가 잠겼으면 그 다음의 누를 수 있는 단추
-	for i in buttons.size():
-		var index := (maxi(focused, 0) + i) % buttons.size()
+	_focus_near(focused)
+	var now := lists()
+	for i in mini(was.size(), now.size()):
+		hold_scroll(now[i], was[i])
+
+
+## 눌렀던 단추가 잠겼으면 같은 줄의 단추, 그것도 없으면 그 다음의 누를 수 있는 단추
+func _focus_near(focused: int) -> void:
+	if buttons.is_empty():
+		return
+	var from := clampi(focused, 0, buttons.size() - 1)
+	var order: Array = [from]
+	for near: int in [from + 1, from - 1]:
+		if near >= 0 and near < buttons.size() and buttons[near].get_parent() is HBoxContainer and buttons[near].get_parent() == buttons[from].get_parent():
+			order.append(near)
+	order.append_array(range(from, buttons.size()) + range(0, from))
+	for index: int in order:
 		if not buttons[index].disabled:
 			buttons[index].grab_focus()
-			break
-	scroll.set_deferred("scroll_vertical", at)
+			return
 
 
 func cost_text(cost: Dictionary) -> String:

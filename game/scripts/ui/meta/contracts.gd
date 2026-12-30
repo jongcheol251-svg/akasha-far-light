@@ -5,6 +5,11 @@ const LEFT := 660.0
 const RIGHT := 400.0
 
 var _shown: int = -1
+var _side_list: ScrollContainer
+
+
+func lists() -> Array[ScrollContainer]:
+	return [scroll, _side_list]
 
 
 ## 함께할 때 손님인가
@@ -41,8 +46,8 @@ func build() -> void:
 	scroll = _column(sides, LEFT)
 	list = scroll.get_child(0)
 	_contracts()
-	var other := _column(sides, RIGHT)
-	list = other.get_child(0)
+	_side_list = _column(sides, RIGHT)
+	list = _side_list.get_child(0)
 	_prizes()
 	list = scroll.get_child(0)
 	add_button("닫기", close)

@@ -41,6 +41,9 @@ func _initialize() -> void:
 				if path.contains("/data/") and not rows[i].contains("robin") and not text.contains("괜찮으십니까."):
 					for hit in polite.search_all(text):
 						_check(_final(hit.get_string(1)) != 17, "물음에는 물음표: " + at)
+	# 툴팁의 용어는 줄이지 않고 다 적는다
+	for term: String in Words.TERMS:
+		_check(term.length() >= 2, "한 글자로 줄인 용어: " + term)
 	print("검사 %d개, 실패 %d개" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 

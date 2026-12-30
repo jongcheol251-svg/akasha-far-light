@@ -36,14 +36,16 @@ func _draw() -> void:
 	var font := Chart.strong()
 	var grow := 1.0 + 0.7 * pow(clampf(1.0 - clock / 0.18, 0.0, 1.0), 2.0)
 	var fade := clampf(clock / 0.1, 0.0, 1.0) * clampf((TOTAL - clock) / 0.4, 0.0, 1.0)
-	var letter := int(46 * grow)
-	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letter).x
+	# 글자는 한 크기로만 그리고 늘여서 키운다. 크기를 매번 바꾸면 그때마다 글꼴을 새로 만드느라 멈칫한다
+	const LETTER := 46
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LETTER).x
 	var jolt := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 5.0 * Feedback.shake_scale * clampf(1.0 - clock / 0.5, 0.0, 1.0)
-	var at := Vector2((size.x - wide) * 0.5, size.y * 0.25) + jolt
+	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.25) + jolt, 0.0, Vector2.ONE * grow)
+	var at := Vector2(-wide * 0.5, 0.0)
 	# 뒤에 어두운 띠를 깔아 밝은 바닥에서도 읽힌다
-	var band := Rect2(at.x - 70, at.y - letter * 0.98, wide + 140, letter * 1.36)
+	var band := Rect2(at.x - 70, at.y - LETTER * 0.98, wide + 140, LETTER * 1.36)
 	draw_rect(band, Color(0.03, 0.02, 0.06, 0.62 * fade))
 	for y: float in [band.position.y, band.end.y]:
 		draw_line(Vector2(band.position.x, y), Vector2(band.end.x, y), Color(tone, 0.9 * fade), 2.0)
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letter, 10, Color(0.05, 0.02, 0.05, fade))
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letter, Color(tone.lightened(0.45), fade))
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LETTER, 10, Color(0.05, 0.02, 0.05, fade))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LETTER, Color(tone.lightened(0.45), fade))
