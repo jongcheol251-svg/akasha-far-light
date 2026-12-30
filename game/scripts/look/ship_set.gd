@@ -11,6 +11,9 @@ const DARK := Color(0.05, 0.06, 0.11)
 ## 방마다 바닥 띠의 색: [자리, 색]
 const ROOMS := [[Rect2(-7, -15, 14, 7), Color(0.3, 0.8, 1.0)], [Rect2(-14.6, -4.6, 9.8, 9.2), Color(1.0, 0.5, 0.36)], [Rect2(4.9, -4.6, 11.7, 9.2), Color(1.0, 0.74, 0.44)], [Rect2(-10.6, 8.6, 21.2, 4.2), Color(0.5, 0.9, 0.6)]]
 
+## 무기 벽의 가운데와 쓸 수 있는 폭. 판은 이보다 양쪽으로 0.1m씩 넓다
+const FORM_WALL := Vector2(-9.8, 8.4)
+
 var _contents: Node3D = null
 var _sign: int = 0
 var _star: Node3D = null
@@ -344,7 +347,8 @@ func _fill_honors() -> void:
 	var column := 0
 	for who: String in Companions.AIDS:
 		var tall := 0.08 + Companions.level(save, who) * 0.068
-		_pile(Vector3(0.1, tall, 0.05), Vector3(3.22 + column * 0.145, 0.96 + tall * 0.5, -14.62), light(Portraits.color(who), 1.6))
+		var place := slot(column, Companions.AIDS.size(), 3.8, 1.38)
+		_pile(Vector3(place[1] * 0.75, tall, 0.05), Vector3(place[0], 0.96 + tall * 0.5, -14.62), light(Portraits.color(who), 1.6))
 		column += 1
 	if Honors.has(save, "lantern"):
 		for i in 4:
@@ -392,38 +396,49 @@ func _fill_cafe() -> void:
 	_pile(Vector3(0.3, 0.07, 0.06), Vector3(8.25, 1.3, 4.28), light(Color(1.0, 0.45, 0.3), 1.8))
 
 
-## 무기 벽: 모험가 아홉 명의 장비 형태 서른여섯 칸. 연 것만 걸리고, 강화할수록 길고 밝아진다
+## 폭이 정해진 벽이나 판을 사람 수만큼 나눈 칸: [가운데 x, 칸의 폭]. 모험가가 늘면 칸이 좁아질 뿐 밖으로 나가지 않는다
+static func slot(index: int, count: int, middle: float, width: float) -> Array:
+	var gap := width / count
+	return [middle - width * 0.5 + (index + 0.5) * gap, gap]
+
+
+## 무기 벽: 모험가마다 한 줄, 장비 형태 네 칸. 연 것만 걸리고, 강화할수록 길고 밝아진다
 func _fill_forms() -> void:
 	var column := 0
 	for id: String in Heroes.ALL:
 		var tone := Portraits.color(id)
-		var x := -13.6 + column * 0.95
+		var place := slot(column, Heroes.ALL.size(), FORM_WALL.x, FORM_WALL.y)
+		var x: float = place[0]
+		var wide: float = place[1] / 0.95
 		var any := false
 		for row in 4:
 			var form: String = Heroes.ALL[id]["forms"][row]
 			var y := 2.02 - row * 0.5
 			var level := MetaRules.form_level(save, form)
 			if level <= 0:
-				_pile(Vector3(0.6, 0.06, 0.04), Vector3(x, y, -4.7), flat(Color(0.13, 0.15, 0.22)))
+				_pile(Vector3(0.6 * wide, 0.06, 0.04), Vector3(x, y, -4.7), flat(Color(0.13, 0.15, 0.22)))
 				continue
 			any = true
 			var rank := MetaRules.form_rank(save, form)
-			_pile(Vector3(0.5 + rank * 0.05, 0.1, 0.1), Vector3(x + 0.04, y, -4.62), light(tone, 0.6 + rank * 0.3), 0.0, 0.0)
-			_pile(Vector3(0.1, 0.3, 0.14), Vector3(x - 0.24, y, -4.62), StarfallSet.tiles("metal"))
+			_pile(Vector3((0.5 + rank * 0.05) * wide, 0.1, 0.1), Vector3(x + 0.04 * wide, y, -4.62), light(tone, 0.6 + rank * 0.3), 0.0, 0.0)
+			_pile(Vector3(0.1, 0.3, 0.14), Vector3(x - 0.24 * wide, y, -4.62), StarfallSet.tiles("metal"))
 			if rank >= 3:
-				_pile(Vector3(0.14, 0.14, 0.14), Vector3(x + 0.34 + rank * 0.02, y, -4.6), light(GOLD, 1.6), 0.8)
+				_pile(Vector3(0.14, 0.14, 0.14), Vector3(x + (0.34 + rank * 0.02) * wide, y, -4.6), light(GOLD, 1.6), 0.8)
 			if save.data["form"] == form:
-				_pile(Vector3(0.88, 0.04, 0.06), Vector3(x, y - 0.2, -4.62), light(GOLD, 1.8))
-				_pile(Vector3(0.88, 0.04, 0.06), Vector3(x, y + 0.2, -4.62), light(GOLD, 1.8))
-		_pile(Vector3(0.7, 0.05, 0.3), Vector3(x, 0.27, -4.2), light(tone, 1.0) if any else flat(Color(0.13, 0.15, 0.22)))
+				_pile(Vector3(0.88 * wide, 0.04, 0.06), Vector3(x, y - 0.2, -4.62), light(GOLD, 1.8))
+				_pile(Vector3(0.88 * wide, 0.04, 0.06), Vector3(x, y + 0.2, -4.62), light(GOLD, 1.8))
+		_pile(Vector3(0.7 * wide, 0.05, 0.3), Vector3(x, 0.27, -4.2), light(tone, 1.0) if any else flat(Color(0.13, 0.15, 0.22)))
 		column += 1
 
 
 ## 소지품 선반(가진 것마다 준 사람의 색)과 탐사 기록 책장(만난 적과 찾은 유물만큼 책이 꽂힌다)
 func _fill_shelves() -> void:
 	var i := 0
+	@warning_ignore("integer_division")
+	var each := (Keepsakes.ALL.size() + 2) / 3
 	for id: String in Keepsakes.ALL:
-		var at := Vector3(5.4 + (i % 12) * 0.33, 0.34 + (2 - i / 12) * 0.56, -4.3)
+		@warning_ignore("integer_division")
+		var at := Vector3(5.4 + (i % each) * 3.63 / (each - 1), 0.34 + (2 - i / each) * 0.56, -4.3)
 		i += 1
 		if not save.data["keepsakes"].has(id):
 			continue

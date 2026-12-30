@@ -1770,9 +1770,17 @@ func _m_home() -> void:
 				var at: Vector3 = spot[1] + Vector3(cos(i * TAU / 16.0), 0, sin(i * TAU / 16.0)) * (float(spot[2]) - 0.3)
 				near = near or floor.contains(at, 0.5)
 			_check(near, "%s: %s 앞에 설 수 있음" % [home.title(), spot[0]])
+		# 사람은 가구, 의자, 벽과 겹치지 않는다
+		for person: Dictionary in Home.PEOPLE:
+			if person.has(home.side()):
+				_check(floor.contains(person[home.side()], 0.5), "%s: %s의 자리가 가구와 겹치지 않음" % [home.title(), person["name"]])
 		for a in spots.size():
 			for b in a:
 				_check(Shapes.flat_distance(spots[a][1], spots[b][1]) > 1.5, "%s: %s과 %s이 겹치지 않음" % [home.title(), spots[a][0], spots[b][0]])
+	# 장비 벽: 모험가가 서른 명이 되어도 칸이 벽 안에 있고 서로 겹치지 않는다
+	for count in range(1, 31):
+		var ends: Array = [ShipSet.slot(0, count, ShipSet.FORM_WALL.x, ShipSet.FORM_WALL.y), ShipSet.slot(count - 1, count, ShipSet.FORM_WALL.x, ShipSet.FORM_WALL.y)]
+		_check(is_equal_approx(ends[0][0] - ends[0][1] * 0.5, -14.0) and is_equal_approx(ends[1][0] + ends[1][1] * 0.5, -5.6), "모험가 %d명의 장비 칸이 벽 안에 있음: %s" % [count, ends])
 	for i in Works.ALL.size() - 1:
 		var at := Ship.work_spot(i)
 		_check(Ship.BLOCKS.any(func(b: Array) -> bool: return absf(at.x - b[0]) <= b[2] * 0.5 and absf(at.z - b[1]) <= b[3] * 0.5), "공사 %d번의 자리가 벽 쪽 단 위" % i)

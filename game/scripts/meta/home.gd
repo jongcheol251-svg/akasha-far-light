@@ -5,7 +5,7 @@ extends RoomHost
 
 ## 모험단에 합류하기 전에는 항구(harbor)에, 합류한 뒤에는 탐사선(ship)에 있다. *_spot은 이름 아래에 보이는 장소
 const PEOPLE := [
-	{"who": "lisha", "name": "리샤", "color": Color(0.8, 0.1, 0.12), "ship": Vector3(-2.4, 0, -10.4), "ship_spot": "조타석 옆"},
+	{"who": "lisha", "name": "리샤", "color": Color(0.8, 0.1, 0.12), "ship": Vector3(-1.45, 0, -10.7), "ship_spot": "조타석 옆"},
 	{"who": "boden", "name": "보든", "color": Color(0.75, 0.6, 0.35), "harbor": Vector3(10.6, 0, -5.6), "harbor_spot": "홍보 부서 방송 부스", "ship": Vector3(14.6, 0, 2.6), "ship_spot": "휴게실 방송 자리"},
 	{"who": "baekha", "name": "백하", "color": Color(0.25, 0.35, 0.65), "harbor": Vector3(22.6, 0, 2.2), "harbor_spot": "선착장 화물 그늘", "ship": Vector3(-12.8, 0, 1.6), "ship_spot": "장비실 수련 자리"},
 	{"who": "sirius", "name": "시리우스", "color": Color(0.85, 0.85, 0.9), "harbor": Vector3(-4.4, 0, -6.4), "harbor_spot": "시리우스 론 출장소", "ship": Vector3(3.2, 0, -8.6), "ship_spot": "함교 회계석"},
@@ -14,8 +14,8 @@ const PEOPLE := [
 	{"who": "bryn", "name": "브린", "color": Color(0.35, 0.15, 0.45), "harbor": Vector3(-9.6, 0, 13.0), "harbor_spot": "덩굴 온실", "ship": Vector3(6.2, 0, 3.2), "ship_spot": "휴게실 화분 옆"},
 	{"who": "robin", "name": "로빈", "color": Color(0.35, 0.5, 0.25), "harbor": Vector3(-26.4, 0, -2.6), "harbor_spot": "붉은 숲 어귀", "ship": Vector3(-6.6, 0, 3.0), "ship_spot": "장비실 작업대"},
 	{"who": "florain", "name": "플로레인", "color": Color(0.9, 0.55, 0.2), "harbor": Vector3(3.2, 0, 13.0), "harbor_spot": "바닷가 노천 식당", "ship": Vector3(8.5, 0, 3.4), "ship_spot": "모험가 카페"},
-	{"who": "cheshire", "name": "체셔", "color": Color(0.35, 0.45, 0.95), "harbor": Vector3(-16.8, 0, -4.6), "harbor_spot": "빈 화물 상자 위", "ship": Vector3(9.4, 0, 0.6), "ship_spot": "휴게실 카드 탁자"},
-	{"who": "iskazena", "name": "이스카제나", "color": Color(0.95, 0.4, 0.55), "harbor": Vector3(-15.0, 0, 8.6), "harbor_spot": "꺼진 가로등 아래", "ship": Vector3(-11.4, 0, 5.0), "ship_spot": "장비실 등불 옆"},
+	{"who": "cheshire", "name": "체셔", "color": Color(0.35, 0.45, 0.95), "harbor": Vector3(-16.8, 0, -4.6), "harbor_spot": "빈 화물 상자 위", "ship": Vector3(8.3, 0, 0.6), "ship_spot": "휴게실 카드 탁자"},
+	{"who": "iskazena", "name": "이스카제나", "color": Color(0.95, 0.4, 0.55), "harbor": Vector3(-14.3, 0, 7.0), "harbor_spot": "꺼진 가로등 아래", "ship": Vector3(-10.6, 0, 3.6), "ship_spot": "장비실 등불 옆"},
 ]
 
 var app: App
