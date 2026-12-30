@@ -26,7 +26,7 @@ class Window : Form
     readonly List<KeyValuePair<RectangleF, Action>> _spots = new List<KeyValuePair<RectangleF, Action>>();
     readonly System.Windows.Forms.Timer _clock = new System.Windows.Forms.Timer();
     int _shown, _hover = -1, _focus = -1; float _scroll, _tall, _view = 1;
-    string _status = "새 판이 있는지 확인하는 중", _wrong = ""; double _done = -1; bool _busy = true, _stop, _selfOld;
+    string _status = "새 판이 있는지 확인하는 중", _wrong = "", _note = ""; double _done = -1; bool _busy = true, _stop, _selfOld;
     Point _grab; bool _dragging;
 
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
@@ -49,13 +49,13 @@ class Window : Form
 
     void Work(Action job, Action after)
     {
-        _busy = true; _stop = false; _wrong = ""; Invalidate();
+        _busy = true; _stop = false; _wrong = _note = ""; Invalidate();
         Thread t = new Thread(() =>
         {
             Exception bad = null;
             try { job(); } catch (Exception e) { bad = e; }
             if (IsDisposed) return;
-            try { BeginInvoke((Action)(() => { _busy = false; _done = -1; if (bad is OperationCanceledException) _wrong = "멈췄습니다. 다시 누르면 이어서 받습니다."; else if (bad != null) _wrong = Plain(bad); after(); Invalidate(); })); } catch (InvalidOperationException) { }
+            try { BeginInvoke((Action)(() => { _busy = false; _done = -1; if (bad != null) _wrong = Plain(bad); after(); Invalidate(); })); } catch (InvalidOperationException) { }
         });
         t.IsBackground = true; t.Start();
     }
@@ -72,11 +72,11 @@ class Window : Form
     void Begin()
     {
         _status = "새 판이 있는지 확인하는 중";
-        Work(() => { _core.Check(); _selfOld = _core.SelfOld; }, () => { _shown = 0; _scroll = 0; if (AutoGo) { AutoGo = false; Go(); } });
+        Work(() => { _core.Check(); _selfOld = _core.SelfOld; }, () => { _shown = 0; _scroll = 0; if (AutoGo) { AutoGo = false; Go(); } if (AutoChoose) { AutoChoose = false; BeginInvoke((Action)Choose); } });
     }
 
     /// 시험용(-go): 창을 띄운 채로 큰 단추를 한 번 누른 것처럼 한다
-    public bool AutoGo;
+    public bool AutoGo, AutoChoose;
 
     bool Fresh { get { return _core.Latest != null && _core.Installed() == _core.Latest.Tag; } }
 
@@ -105,6 +105,21 @@ class Window : Form
             for (int i = 0; i < 600 && !game.HasExited && !shown; i++) { Thread.Sleep(100); game.Refresh(); shown = !game.HasExited && game.MainWindowHandle != IntPtr.Zero; }
             if (!shown && game.HasExited && game.ExitCode != 0) throw new InvalidOperationException("게임이 바로 꺼졌습니다. 다시 한 번 눌러 주세요.");
         }, () => { if (_wrong == "") Close(); });
+    }
+
+    /// 게임을 둘 폴더를 고른다. 받아 둔 게임은 함께 옮긴다
+    void Choose()
+    {
+        if (_busy) return;
+        string start = Directory.Exists(_core.Home) ? Path.GetDirectoryName(_core.Home.TrimEnd('\\')) : null;
+        string got = Folder.Pick(Handle, "게임을 둘 폴더를 고르세요. 그 안에 AKASHA-game 폴더를 만듭니다", "여기에 두기", start ?? _core.Home);
+        if (got != null) MoveTo(got);
+    }
+
+    public void MoveTo(string folder)
+    {
+        bool moved = false; string old = _core.Home;
+        Work(() => { Say("설치 위치를 바꾸는 중", -1); moved = _core.MoveTo(folder, Say); }, () => { if (_wrong == "") _note = moved ? "게임을 새 위치로 옮겼습니다." : old == _core.Home ? "이미 그 위치에 있습니다." : "설치 위치를 바꿨습니다."; });
     }
 
     void Renew() { Work(() => _core.RenewSelf(Say), () => { if (_wrong == "") { Process.Start(Application.ExecutablePath); Close(); } }); }
@@ -177,9 +192,9 @@ class Window : Form
     void Foot(Graphics g)
     {
         string have = _core.Installed(); Release r = _core.Latest;
-        string state = _busy ? _status : _wrong != "" ? _wrong : _core.Offline ? (have == "" ? "인터넷에 이어지지 않았습니다." : "새 판을 확인하지 못했습니다. 받아 둔 게임은 할 수 있습니다.")
+        string state = _busy ? _status : _wrong != "" ? _wrong : _note != "" ? _note : _core.Lost != "" ? "정해 둔 설치 위치를 열 수 없습니다. 드라이브가 빠져 있는지 확인해 주세요." : _core.Offline ? (have == "" ? "인터넷에 이어지지 않았습니다." : "새 판을 확인하지 못했습니다. 받아 둔 게임은 할 수 있습니다.")
             : Fresh ? "가장 새 판입니다." : r == null ? "" : have == "" ? "처음이시군요. 게임을 받아 주세요." : string.Format("새 판이 나왔습니다. {0}번째 → {1}번째", have.Substring(9), r.Number);
-        Write(g, state, _head, _wrong != "" && !_busy ? Color.FromArgb(255, 170, 150) : TEXT, 42, 520);
+        Write(g, state, _head, !_busy && (_wrong != "" || _core.Lost != "" && _note == "") ? Color.FromArgb(255, 170, 150) : TEXT, 42, _busy ? 520 : 510);
         if (_busy)
         {
             RectangleF bar = new RectangleF(42, 556, 640, 12);
@@ -189,11 +204,16 @@ class Window : Form
         }
         else
         {
-            Write(g, (r != null && r.Size > 0 && !Fresh ? string.Format("받을 크기 {0:0}MB   ", r.Size / 1048576.0) : "") + "하던 저장은 새 판에서도 그대로 이어집니다.", _small, DIM, 42, 552);
-            Button(g, new RectangleF(38, 582, 124, 32), "다시 확인", _small, Begin, false);
-            Button(g, new RectangleF(170, 582, 150, 32), "설치 폴더 열기", _small, () => Process.Start("explorer.exe", "\"" + _core.Home + "\""), false);
-            if (_selfOld) Button(g, new RectangleF(328, 582, 190, 32), "실행기도 새것으로 바꾸기", _small, Renew, false);
-            if (have != "" && !Fresh && r != null) Button(g, new RectangleF(526, 582, 150, 32), "예전 판으로 시작", _small, () => Play(have), false);
+            Write(g, (r != null && r.Size > 0 && !Fresh ? string.Format("받을 크기 {0:0}MB   ", r.Size / 1048576.0) : "") + "하던 저장은 새 판에서도 그대로 이어집니다.", _small, DIM, 42, 558);
+            long free = Core.Free(_core.Home); string left = free >= 0 ? string.Format("   (남은 공간 {0:0.#}GB)", free / 1073741824.0) : "";
+            Write(g, "설치 위치  " + Short(g, _core.Home, _small, 560 - Wide(g, left, _small)) + left, _small, TEXT, 42, 537);
+            float x = 38;
+            Action<string, float, Action> small = (text, wide, act) => { Button(g, new RectangleF(x, 582, wide, 32), text, _small, act, false); x += wide + 8; };
+            small("설치 위치 바꾸기", 130, Choose);
+            small("폴더 열기", 88, () => Process.Start("explorer.exe", "\"" + _core.Home + "\""));
+            small("다시 확인", 88, Begin);
+            if (_selfOld) small("실행기도 새것으로", 142, Renew);
+            if (have != "" && !Fresh && r != null) small("예전 판으로 시작", 136, () => Play(have));
         }
         RectangleF go = new RectangleF(W - 330, 526, 292, 84);
         if (_busy && _done >= 0 && _done < .93) Button(g, go, "멈추기", _big, () => _stop = true, false);
@@ -229,6 +249,17 @@ class Window : Form
     {
         using (Brush b = new SolidBrush(Color.FromArgb(150, 0, 0, 20))) g.DrawString(s, f, b, x + 1, y + 1, StringFormat.GenericTypographic);
         using (Brush b = new SolidBrush(c)) g.DrawString(s, f, b, x, y, StringFormat.GenericTypographic);
+    }
+
+    static float Wide(Graphics g, string s, Font f) { return g.MeasureString(s, f, 9999, StringFormat.GenericTypographic).Width; }
+
+    /// 긴 경로는 가운데를 줄인다. 드라이브와 마지막 폴더가 보이게
+    static string Short(Graphics g, string s, Font f, float room)
+    {
+        if (Wide(g, s, f) <= room) return s;
+        string tail = s.Substring(3);
+        while (tail.Length > 12 && Wide(g, s.Substring(0, 3) + "…" + tail, f) > room) tail = tail.Substring(1);
+        return s.Substring(0, 3) + "…" + tail;
     }
 
     /// 낱말 사이에서만 줄을 바꾼다
@@ -287,12 +318,12 @@ class Window : Form
 
     static string Arg(string[] a, string name) { int i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
-    /// 시험용: -home 폴더, -source 배포 목록의 주소, -auto(화면 없이 받아 풀기), -renew(실행기도 바꾸기), -shot 그림 파일
+    /// 시험용: -home 폴더, -config 설치 위치를 적는 파일, -move 폴더(설치 위치 바꾸기), -choose(폴더 고르는 창 열기), -source 배포 목록의 주소, -auto(화면 없이 받아 풀기), -renew(실행기도 바꾸기), -shot 그림 파일
     [STAThread]
     static int Main(string[] args)
     {
         SetProcessDPIAware(); Core.ForgetOld();
-        Core core = new Core(Arg(args, "-home"));
+        Core core = new Core(Arg(args, "-home"), Arg(args, "-config"));
         string source = Arg(args, "-source"), shot = Arg(args, "-shot");
         if (source != null) core.Api = core.Web = source.TrimEnd('/');
         if (args.Contains("-auto"))
@@ -300,6 +331,13 @@ class Window : Form
             string log = Path.Combine(core.Home, "auto.log");
             try
             {
+                string to = Arg(args, "-move");
+                if (to != null)
+                {
+                    double last = 0; int halt = args.Contains("-halt") ? 2 : int.MaxValue, said = 0; bool moved = false;
+                    try { moved = core.MoveTo(to, (a, b) => { last = b; return ++said < halt; }); } finally { log = Path.Combine(core.Home, "auto.log"); File.WriteAllText(log, ""); }
+                    File.WriteAllText(log, string.Format("옮김 {0}  자리 {1}  받은 판 '{2}'\r\n", moved, core.Home, core.Installed())); return 0;
+                }
                 core.Check(); File.WriteAllText(log, string.Format("목록 {0}  새 판 {1}  받은 판 '{2}'  끊김 {3}  실행기 낡음 {4}\r\n", core.Releases.Count, core.Latest == null ? "" : core.Latest.Tag, core.Installed(), core.Offline, core.SelfOld));
                 if (core.Latest != null && core.Installed() != core.Latest.Tag) core.Install(core.Latest, (a, b) => true);
                 if (args.Contains("-renew") && core.SelfOld) { core.RenewSelf((a, b) => true); File.AppendAllText(log, "실행기를 바꿈\r\n"); }
@@ -317,7 +355,7 @@ class Window : Form
         }
         float dpi; using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpi = g.DpiX / 96f;
         Rectangle room = Screen.PrimaryScreen.WorkingArea;
-        Application.Run(new Window(core, Math.Min(dpi, Math.Min(room.Width / (float)W, room.Height / (float)H))) { AutoGo = args.Contains("-go") });
+        Application.Run(new Window(core, Math.Min(dpi, Math.Min(room.Width / (float)W, room.Height / (float)H))) { AutoGo = args.Contains("-go"), AutoChoose = args.Contains("-choose") });
         return 0;
     }
 }

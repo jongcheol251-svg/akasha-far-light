@@ -52,3 +52,32 @@ w=subprocess.Popen([exe,'-home',home,'-source','http://127.0.0.1:%d'%srv.server_
 print('통과' if w.poll() is None and os.path.exists(home+'/playtest-12') else '**실패**','창을 띄우고 단추로 받기:',sorted(os.listdir(home))); w.kill()
 print('새 실행기로 바뀜:',open(exe,'rb').read()==NEW,' 옛것 지움:',not os.path.exists(exe+'.old'))
 print('밖에 쓰인 파일:',[f for f in os.listdir(os.path.dirname(exe)) if '나쁨' in f])
+
+# ---- 설치 위치 바꾸기. 다른 드라이브는 subst로 잠깐 만든 글자를 쓰고 끝나면 없앤다 ----
+base=os.path.join(os.path.dirname(exe),'move%d'%int(time.time())); os.makedirs(base+'/run'); os.makedirs(base+'/disk'); config=base+'/config/folder.txt'
+mine=base+'/run/Launcher.exe'; open(mine,'wb').write(NEW[:-3]); state.update(mode='',cut=0,top=12)
+URL='http://127.0.0.1:%d'%srv.server_address[1]
+def run(*a): return subprocess.run([mine,'-config',config,'-source',URL,'-auto']+list(a),timeout=40).returncode
+def read(home): return open(home+'/auto.log',encoding='utf-8').read().strip().replace('\n',' / ') if os.path.exists(home+'/auto.log') else '(기록 없음)'
+def check(title,ok,more=''): print('%s %s | %s'%('통과' if ok else '**실패**',title,more))
+def game(home,n=12): return os.path.exists(home+'/playtest-%d/AKASHA-%d/AKASHA.exe'%(n,n))
+first=base+'/run/AKASHA-game'; state['top']=11; run(); state['top']=12; run()
+check('정하지 않으면 실행기 옆',game(first) and game(first,11) and not os.path.exists(config),sorted(os.listdir(first)))
+open(first+'/내 메모.txt','w').write('x')
+c=run('-move',base+'/게임 폴더'); os.path.exists(first+'/auto.log') and os.remove(first+'/auto.log'); second=base+'/게임 폴더/AKASHA-game'
+check('같은 드라이브로 옮기기: 두 판 모두 가고, 모르는 파일은 남는다',c==0 and game(second) and game(second,11) and os.listdir(first)==['내 메모.txt'],read(second))
+state['ranges']=[]; run(); check('다음에 켜도 그 자리를 쓰고 다시 받지 않는다',"받은 판 'playtest-12'" in read(second) and state['ranges']==[] and os.listdir(first)==['내 메모.txt'],read(second))
+c=run('-move',second+'/playtest-12'); check('설치 폴더 안으로는 못 옮긴다',c==1 and game(second),read(second))
+c=run('-move',os.environ['SystemRoot']+'/System32'); check('쓸 수 없는 폴더',c==1 and game(second) and '쓸 수 없습니다' in read(second),read(second))
+held=open(second+'/playtest-12/AKASHA-12/AKASHA.exe','rb'); c=run('-move',base+'/other'); held.close()
+check('게임이 켜져 있으면 못 옮긴다',c==1 and game(second) and game(second,11) and not os.path.exists(base+'/other/AKASHA-game'),read(second))
+letter=next(x+':' for x in 'ZYXWVUT' if not os.path.exists(x+':/')); subprocess.run(['subst',letter,os.path.abspath(base+'/disk')],check=True); far=letter+'/AKASHA-game'
+try:
+    c=run('-move',letter+'\\','-halt'); check('옮기다 멈추면 원래대로',c==1 and game(second) and game(second,11) and not os.path.exists(far),read(second))
+    open(second+'/playtest-13.zip.part','wb').write(ZIP[13][:700000])
+    c=run('-move',letter+'\\'); check('다른 드라이브로 옮기기',c==0 and game(far) and game(far,11) and not game(second) and os.path.exists(far+'/playtest-13.zip.part'),read(far))
+    same=open(far+'/playtest-12/AKASHA-12/AKASHA.exe','rb').read()==zipfile.ZipFile(io.BytesIO(ZIP[12])).read('AKASHA-12/AKASHA.exe'); check('옮긴 파일의 내용이 같다',same)
+    state.update(top=13,ranges=[]); run(); check('받던 것도 이어서 받는다',game(far,13) and state['ranges']==['bytes=700000-'],read(far))
+    state.update(mode='self'); run('-renew'); check('게임이 다른 드라이브에 있어도 실행기가 새것으로 바뀐다',open(mine,'rb').read()==NEW,read(far)); state.update(mode='')
+finally: subprocess.run(['subst',letter,'/d'])
+c=run(); check('드라이브가 빠지면 실행기 옆을 쓰고, 정한 자리는 잊지 않는다',c==0 and open(config,encoding='utf-8').read().upper().startswith(letter) and os.path.exists(first+'/auto.log'),read(first))

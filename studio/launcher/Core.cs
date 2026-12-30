@@ -25,16 +25,36 @@ class Core
     public const string REPO = "jongcheol251-svg/akasha-far-light";
     public const string SELF = "AKASHA-Launcher.exe";
     public string Api = "https://api.github.com/repos/" + REPO, Web = "https://github.com/" + REPO;
+    const string HALT = "멈췄습니다. 다시 누르면 이어서 받습니다.";
     public string Home;
     public List<Release> Releases = new List<Release>();
     /// 목록을 새로 받지 못해 지난번 것을 보여 주는가
     public bool Offline;
+    /// 정해 둔 설치 위치를 쓸 수 없을 때(뽑은 USB 따위) 그 자리. 없으면 ""
+    public string Lost = "";
+    /// 정한 설치 위치를 적어 두는 파일. 실행기를 어디에 두고 켜도 같은 게임을 찾는다
+    readonly string _config;
 
-    public Core(string home)
+    public Core(string home, string config)
     {
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-        Home = home ?? PickHome();
+        _config = config ?? (home != null ? null : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AKASHA-Launcher", "folder.txt"));
+        string chosen = Chosen();
+        if (chosen != "") try { Probe(chosen); Home = chosen; } catch (Exception) { Lost = chosen; }
+        if (Home == null) Home = home ?? PickHome();
         Directory.CreateDirectory(Home);
+    }
+
+    string Chosen()
+    {
+        try { return _config != null && File.Exists(_config) ? File.ReadAllText(_config, Encoding.UTF8).Trim() : ""; } catch (Exception) { return ""; }
+    }
+
+    /// 쓸 수 있는 폴더인지 본다. 아니면 예외
+    static void Probe(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        string probe = Path.Combine(folder, ".probe"); File.WriteAllText(probe, ""); File.Delete(probe);
     }
 
     /// 실행기 옆의 폴더. 쓸 수 없는 곳이면 사용자 폴더
@@ -43,8 +63,7 @@ class Core
         string beside = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "AKASHA-game");
         try
         {
-            Directory.CreateDirectory(beside);
-            string probe = Path.Combine(beside, ".probe"); File.WriteAllText(probe, ""); File.Delete(probe);
+            Probe(beside);
             return beside;
         }
         catch (Exception) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AKASHA-game"); }
@@ -121,15 +140,128 @@ class Core
 
     public string GameOf(string tag)
     {
-        string folder = FolderOf(tag);
-        return Directory.Exists(folder) ? Directory.GetFiles(folder, "AKASHA.exe", SearchOption.AllDirectories).FirstOrDefault() : null;
+        return GameIn(FolderOf(tag));
+    }
+
+    static string GameIn(string folder)
+    {
+        // 옮기는 동안이나 USB를 뽑았을 때 화면을 그리다가 멈추지 않게 한다
+        try { return Directory.Exists(folder) ? Directory.GetFiles(folder, "AKASHA.exe", SearchOption.AllDirectories).FirstOrDefault() : null; } catch (IOException) { return null; }
     }
 
     /// 받아 둔 것 가운데 가장 새 판. 없으면 ""
     public string Installed()
     {
-        return Directory.GetDirectories(Home, "playtest-*").Select(Path.GetFileName).Where(x => Regex.IsMatch(x, @"^playtest-\d+$") && GameOf(x) != null)
-            .OrderByDescending(x => int.Parse(x.Substring(9))).FirstOrDefault() ?? "";
+        try
+        {
+            return Tags(Home).Where(x => GameOf(x) != null).OrderByDescending(x => int.Parse(x.Substring(9))).FirstOrDefault() ?? "";
+        }
+        catch (IOException) { return ""; }
+    }
+
+    static List<string> Tags(string home) { return Directory.GetDirectories(home, "playtest-*").Select(Path.GetFileName).Where(x => Regex.IsMatch(x, @"^playtest-\d+$")).ToList(); }
+
+    // ---- 설치 위치 ----
+
+    /// 고른 폴더 안에 게임의 폴더를 따로 만든다. 고른 것이 이미 게임의 폴더이면 그대로 쓴다
+    public static string HomeIn(string folder)
+    {
+        string full = Path.GetFullPath(folder);
+        bool ours = string.Equals(Path.GetFileName(full.TrimEnd('\\')), "AKASHA-game", StringComparison.OrdinalIgnoreCase);
+        return ours ? full.TrimEnd('\\') : Path.Combine(full, "AKASHA-game");
+    }
+
+    /// 그 자리에 남은 공간. 알 수 없으면(공유 폴더) -1
+    public static long Free(string folder) { try { return new DriveInfo(Path.GetPathRoot(folder)).AvailableFreeSpace; } catch (Exception) { return -1; } }
+
+    static void Room(string folder, long need)
+    {
+        long free = Free(folder);
+        if (free >= 0 && free < need) throw new InvalidOperationException(string.Format("자리가 모자랍니다. {0:0}MB가 필요한데 {1:0}MB 남았습니다. 다른 위치를 골라 주세요.", need / 1048576.0, free / 1048576.0));
+    }
+
+    static bool Same(string a, string b) { return string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+
+    /// 설치 위치를 바꾼다. 받아 둔 게임이 있으면 함께 옮긴다. 다 옮긴 다음에만 원래 것을 지우므로, 도중에 멈춰도 게임은 원래 자리에 남는다
+    /// 실행기가 만든 것만 옮기고 지운다. 옮긴 게임이 있으면 true
+    public bool MoveTo(string folder, Func<string, double, bool> say)
+    {
+        string from = Path.GetFullPath(Home), to = HomeIn(folder);
+        if (Same(from, to)) { Remember(to); return false; }
+        if ((to + "\\").StartsWith(from.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("지금의 설치 폴더 안으로는 옮길 수 없습니다. 다른 폴더를 골라 주세요.");
+        if (to.Length > 150) throw new InvalidOperationException("폴더의 경로가 너무 깁니다. 더 짧은 곳을 골라 주세요.");
+        bool made = !Directory.Exists(to);
+        try { Probe(to); } catch (Exception) { throw new InvalidOperationException("그 폴더에는 쓸 수 없습니다. 다른 폴더를 골라 주세요."); }
+        List<string> tags = Tags(from).Where(x => GameOf(x) != null).ToList(), parts = Directory.GetFiles(from, "playtest-*").Select(Path.GetFileName).Where(x => Regex.IsMatch(x, @"^playtest-\d+\.zip(\.part)?$")).ToList();
+        List<string> placed = new List<string>(); bool near = Same(Path.GetPathRoot(from), Path.GetPathRoot(to));
+        try
+        {
+            foreach (string tag in tags) Closed(GameOf(tag));
+            List<string> go = tags.Where(x => GameIn(Path.Combine(to, x)) == null).ToList();
+            long all = Math.Max(1, go.Sum(x => Size(Path.Combine(from, x))) + parts.Sum(x => new FileInfo(Path.Combine(from, x)).Length)), done = 0;
+            if (!near) Room(to, all + 50 * 1048576L);
+            foreach (string tag in go)
+            {
+                string old = Path.Combine(from, tag), now = Path.Combine(to, tag), draft = now + ".new";
+                if (Directory.Exists(now)) Directory.Delete(now, true);
+                if (near) { Directory.Move(old, now); placed.Add(tag); continue; }
+                if (Directory.Exists(draft)) Directory.Delete(draft, true);
+                try { Copy(old, draft, all, ref done, say); } catch (Exception) { try { Directory.Delete(draft, true); } catch (Exception) { } throw; }
+                Directory.Move(draft, now); placed.Add(tag);
+            }
+            foreach (string part in parts) if (!File.Exists(Path.Combine(to, part))) File.Copy(Path.Combine(from, part), Path.Combine(to, part));
+            Remember(to);
+        }
+        catch (Exception)
+        {
+            // 하나라도 못 옮기면 옮긴 것을 되돌린다
+            foreach (string tag in placed) try { if (near) Directory.Move(Path.Combine(to, tag), Path.Combine(from, tag)); else Directory.Delete(Path.Combine(to, tag), true); } catch (Exception) { }
+            try { if (made && Directory.GetDirectories(to).Length == 0) { foreach (string part in parts) File.Delete(Path.Combine(to, part)); Directory.Delete(to); } } catch (Exception) { }
+            throw;
+        }
+        try { if (File.Exists(Cache)) File.Copy(Cache, Path.Combine(to, "releases.json"), true); } catch (Exception) { }
+        Home = to; Lost = "";
+        say("원래 자리를 정리하는 중", .95);
+        foreach (string tag in tags) try { if (Directory.Exists(Path.Combine(from, tag))) Directory.Delete(Path.Combine(from, tag), true); } catch (Exception) { }
+        foreach (string one in parts.Concat(new[] { "releases.json" })) try { File.Delete(Path.Combine(from, one)); } catch (Exception) { }
+        try { Directory.Delete(from); } catch (Exception) { } // 다른 파일이 있으면 남는다
+        return tags.Count > 0;
+    }
+
+    void Remember(string home)
+    {
+        if (_config == null) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(_config));
+        File.WriteAllText(_config, home, new UTF8Encoding(false));
+    }
+
+    /// 켜져 있는 게임은 옮길 수 없다
+    static void Closed(string exe)
+    {
+        try { using (File.Open(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } }
+        catch (Exception) { throw new InvalidOperationException("게임이 켜져 있으면 옮길 수 없습니다. 게임을 끄고 다시 눌러 주세요."); }
+    }
+
+    static long Size(string folder) { return Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Sum(x => new FileInfo(x).Length); }
+
+    static void Copy(string from, string to, long all, ref long done, Func<string, double, bool> say)
+    {
+        byte[] box = new byte[1 << 20];
+        foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string path = Path.Combine(to, file.Substring(from.TrimEnd('\\').Length + 1));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            using (FileStream a = File.OpenRead(file)) using (FileStream b = File.Create(path))
+            {
+                int n;
+                while ((n = a.Read(box, 0, box.Length)) > 0)
+                {
+                    b.Write(box, 0, n); done += n;
+                    if (!say(string.Format("게임을 옮기는 중  {0:0} / {1:0}MB", done / 1048576.0, all / 1048576.0), Math.Min(.92, done / (double)all * .92))) throw new OperationCanceledException("옮기기를 멈췄습니다. 게임은 원래 자리에 있습니다.");
+                }
+            }
+            if (new FileInfo(path).Length != new FileInfo(file).Length) throw new IOException("옮기다가 끊겼습니다. 게임은 원래 자리에 있습니다.");
+        }
     }
 
     static string Hash(string path)
@@ -160,7 +292,7 @@ class Core
                         to.Write(box, 0, n); have += n;
                         double secs = (DateTime.UtcNow - begin).TotalSeconds, speed = secs > .5 ? (have - first) / secs : 0;
                         string left = speed > 0 && all > have ? (all - have) / speed < 60 ? "  1분 안에 끝납니다" : string.Format("  약 {0:0}분 남음", Math.Ceiling((all - have) / speed / 60)) : "";
-                        if (!say(string.Format("받는 중  {0:0} / {1:0}MB{2}", have / 1048576.0, all / 1048576.0, left), all > 0 ? have / (double)all * .92 : 0)) throw new OperationCanceledException();
+                        if (!say(string.Format("받는 중  {0:0} / {1:0}MB{2}", have / 1048576.0, all / 1048576.0, left), all > 0 ? have / (double)all * .92 : 0)) throw new OperationCanceledException(HALT);
                     }
                     if (all > 0 && have != all) throw new IOException("받다가 끊겼습니다. 다시 누르면 이어서 받습니다.");
                 }
@@ -177,6 +309,7 @@ class Core
     {
         string zip = Path.Combine(Home, r.Tag + ".zip"), draft = FolderOf(r.Tag) + ".new";
         if (Directory.Exists(draft)) Directory.Delete(draft, true);
+        Room(Home, r.Size * 3); // 압축 파일과 푼 게임이 함께 있는 때가 있다
         Fetch(r.Url, zip, r.Size, r.Sha, say);
         string top = Path.GetFullPath(draft) + Path.DirectorySeparatorChar;
         using (ZipArchive z = ZipFile.OpenRead(zip))
@@ -186,7 +319,7 @@ class Core
             {
                 string to = Path.GetFullPath(Path.Combine(draft, e.FullName));
                 if (!to.StartsWith(top, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("압축 파일의 내용이 이상합니다.");
-                if (!say("압축을 푸는 중", .94 + .06 * done++ / Math.Max(1, z.Entries.Count))) throw new OperationCanceledException();
+                if (!say("압축을 푸는 중", .94 + .06 * done++ / Math.Max(1, z.Entries.Count))) throw new OperationCanceledException(HALT);
                 if (e.FullName.EndsWith("/") || e.FullName.EndsWith("\\")) { Directory.CreateDirectory(to); continue; }
                 Directory.CreateDirectory(Path.GetDirectoryName(to));
                 e.ExtractToFile(to, true);
@@ -203,7 +336,7 @@ class Core
     /// 실행기가 받아 둔 옛 판을 치운다. 바로 앞의 것 하나는 남긴다. 저장은 다른 곳에 있어 지워지지 않는다
     void Tidy(string now)
     {
-        foreach (string old in Directory.GetDirectories(Home, "playtest-*").Select(Path.GetFileName).Where(x => Regex.IsMatch(x, @"^playtest-\d+$") && x != now)
+        foreach (string old in Tags(Home).Where(x => x != now)
             .OrderByDescending(x => int.Parse(x.Substring(9))).Skip(1))
             try { Directory.Delete(FolderOf(old), true); } catch (Exception) { } // 켜져 있으면 다음에
     }

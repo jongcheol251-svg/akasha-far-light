@@ -4,4 +4,4 @@ set -e
 here="$(cd "$(dirname "$0")" && pwd)"; out="$(cygpath -w "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")")"
 cd "$here"
 /c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe -nologo -optimize+ -platform:anycpu -target:winexe -codepage:65001 -utf8output -out:"$out" \
-  -win32icon:icon.ico -resource:back.jpg,back.jpg -r:System.Web.Extensions.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll Core.cs Window.cs
+  -win32icon:icon.ico -resource:back.jpg,back.jpg -r:System.Web.Extensions.dll -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll Core.cs Window.cs Folder.cs
