@@ -1,6 +1,6 @@
 extends Screen
 ## 유물 도감. 왼쪽은 책갈피(사람마다 한 장), 가운데는 유물 판, 오른쪽은 고른 것의 설명과 그 유물을 준 사람의 말.
-## 공명은 아홉 사람을 별자리로 이은 고리에서 본다. 만난 적과 항로 이야기도 여기서 본다.
+## 공명은 모든 모험가를 별자리로 이은 고리에서 본다. 만난 적과 항로 이야기도 여기서 본다.
 ## 도감은 '모든 유물이 무엇이고 어떻게 얻는가'를 답한다. 지금 든 유물은 ModsScreen이 답한다
 
 const PEOPLE: Array[String] = ["lisha", "louis", "rubelia", "sirius", "baekha", "boden", "robin", "bryn", "florain", "cheshire", "iskazena"]
@@ -557,7 +557,7 @@ class Backdrop extends HBoxContainer:
 			Chart.star(self, at, 5.0, Color(tone, 0.28))
 
 
-## 아홉 사람을 별자리로 이은 고리. 켜 본 공명은 밝은 선, 아직인 것은 흐린 선
+## 모든 모험가를 별자리로 이은 고리. 켜 본 공명은 밝은 선, 아직인 것은 흐린 선
 class LinkRing extends Control:
 	const FAR := 112.0
 	var save: Save
@@ -569,8 +569,33 @@ class LinkRing extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _spot(line: String) -> Vector2:
-		var at := PEOPLE.find(Relics.LINES[line]["who"])
-		return Vector2(size.x * 0.5, 145) + Vector2.UP.rotated(TAU * at / PEOPLE.size()) * Vector2(1.75, 1.0) * FAR
+		return _seat(PEOPLE.find(Relics.LINES[line]["who"]))
+
+	## 납작한 고리를 같은 길이로 나눈 자리. 각도로 나누면 양옆에서 이름이 옆 사람의 얼굴에 가린다
+	func _seat(index: int) -> Vector2:
+		const STEPS := 360
+		var way := Vector2(1.75, 1.0) * FAR
+		var total := 0.0
+		var far := PackedFloat32Array([0.0])
+		for i in STEPS:
+			total += (Vector2.UP.rotated(TAU * i / STEPS) * way).distance_to(Vector2.UP.rotated(TAU * (i + 1) / STEPS) * way)
+			far.append(total)
+		var at := far.bsearch(total * index / PEOPLE.size())
+		return Vector2(size.x * 0.5, 145) + Vector2.UP.rotated(TAU * at / STEPS) * way
+
+	## 공명 상징을 놓을 곳: 두 사람의 한가운데. 다른 얼굴이나 이름과 겹치면 고리의 안쪽으로 물린다
+	func emblem_spot(from: Vector2, to: Vector2) -> Vector2:
+		var middle := (from + to) * 0.5
+		for k in 13:
+			var at := middle.lerp(Vector2(size.x * 0.5, 145), k / 12.0)
+			var clear := true
+			for i in PEOPLE.size():
+				var face := _seat(i)
+				if at.distance_to(face) < 53.0 or Rect2(face + Vector2(-32, 26), Vector2(64, 18)).grow(24).has_point(at):
+					clear = false
+			if clear:
+				return at
+		return Vector2(size.x * 0.5, 145)
 
 	func _draw() -> void:
 		var center := Vector2(size.x * 0.5, 145)
@@ -589,7 +614,8 @@ class LinkRing extends Control:
 		if not last.is_empty():
 			draw_line(last[0], last[1], Color(last[2], 0.35), 9.0, true)
 			draw_line(last[0], last[1], (last[2] as Color).lightened(0.4), 3.0, true)
-			var middle: Vector2 = ((last[0] as Vector2) + last[1]) * 0.5
+			var middle := emblem_spot(last[0], last[1])
+			draw_line(((last[0] as Vector2) + last[1]) * 0.5, middle, Color(last[2], 0.6), 2.0, true)
 			var emblem := Links.art("resonance", chosen.get_slice(":", 1))
 			if emblem == "":
 				Chart.star(self, middle, 11.0, Color.WHITE)

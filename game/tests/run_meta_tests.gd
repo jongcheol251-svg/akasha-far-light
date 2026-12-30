@@ -1542,6 +1542,18 @@ func _m_faces() -> void:
 		_check(Portraits.MIDDLE.has(hero), hero + ": 얼굴의 가운데")
 		_check(Rect2(Vector2.ZERO, art.get_size()).encloses(Portraits.crop(hero)), hero + ": 자른 자리가 그림 안")
 		_check(Rect2(Vector2.ZERO, art.get_size()).encloses(Portraits.crop(hero, art.get_width() * 0.74, 0.0)), hero + ": 결과 화면의 자른 자리가 그림 안")
+	# 도감의 고리: 얼굴과 이름, 공명 상징이 서로 가리지 않는다
+	var ring: Variant = (load("res://scripts/ui/meta/album.gd") as GDScript).get_script_constant_map()["LinkRing"].new(null)
+	ring.size = Vector2(540, 290)
+	for i in Heroes.ALL.size():
+		for k in i:
+			var gap: Vector2 = (ring._seat(i) - ring._seat(k)).abs()
+			_check(gap.x > 58.0 or gap.y > 68.0, "고리의 얼굴 %d와 %d가 겹치지 않는다: %s" % [k, i, gap])
+	for id: String in Links.RESONANCE:
+		var at: Vector2 = ring.emblem_spot(ring._spot(Links.RESONANCE[id]["line"]), ring._spot(Links.RESONANCE[id]["line2"]))
+		for i in Heroes.ALL.size():
+			_check(at.distance_to(ring._seat(i)) > 50.0, "%s의 상징이 얼굴에 가리지 않는다" % id)
+	ring.free()
 
 
 func _m_screens() -> void:
