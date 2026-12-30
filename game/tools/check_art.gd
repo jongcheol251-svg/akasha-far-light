@@ -1,16 +1,16 @@
 extends SceneTree
 ## 받은 그림이 규격(studio/art/codex/README.md)에 맞는지 본다.
-## 실행: … --headless --path game --script res://tools/check_art.gd -- 유물아이콘|상징 폴더(저장소에서의 자리나 전체 경로) [계열,계열]
+## 실행: … --headless --path game --script res://tools/check_art.gd -- 유물아이콘|소지품|상징 폴더(저장소에서의 자리나 전체 경로) [계열,계열]
 ## 계열(예: cards,soul)을 적으면 그 계열에서 빠진 그림을 알려 준다. new라고 적으면 게임에 그림이 아직 없는 유물을 모두 찾는다. 상징은 각성만 찾고, 공명은 resonance를, 융합 유물은 duo를 더 적으면 찾는다(duo를 적으면 융합만).
 ## 폴더에 look.png를 남긴다: 게임의 원판에 얹은 모습. 윗줄은 크게, 아랫줄은 유물 현황에 나오는 크기. 맨 아래는 견줄 지금의 그림
 
-const KINDS := {"유물아이콘": {"side": 48, "edge": 3, "colors": 16}, "상징": {"side": 64, "edge": 3, "colors": 20}}
+const KINDS := {"유물아이콘": {"side": 48, "edge": 3, "colors": 16}, "소지품": {"side": 48, "edge": 3, "colors": 16}, "상징": {"side": 64, "edge": 3, "colors": 20}}
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2 or not KINDS.has(args[0]):
-		print("쓰는 법: -- 유물아이콘|상징 폴더")
+		print("쓰는 법: -- 유물아이콘|소지품|상징 폴더")
 		quit(2)
 		return
 	var folder := args[1] if args[1].is_absolute_path() else ProjectSettings.globalize_path("res://").path_join("..").path_join(args[1]).simplify_path()
@@ -24,6 +24,8 @@ func _initialize() -> void:
 		var id := file.get_basename().trim_suffix("_a").trim_suffix("_b")
 		if args[0] == "유물아이콘" and not Relics.ALL.has(id):
 			wrong.append("없는 유물 이름")
+		if args[0] == "소지품" and not Keepsakes.ALL.has(id):
+			wrong.append("없는 소지품 이름")
 		if args[0] == "상징" and not (Links.RESONANCE.has(id.trim_prefix("resonance_")) or Links.AWAKEN.has(id.trim_prefix("awaken_"))):
 			wrong.append("없는 공명이나 각성 이름")
 		if wrong.is_empty():
@@ -42,7 +44,9 @@ func _initialize() -> void:
 
 static func _missing(kind: String, folder: String, lines: PackedStringArray) -> PackedStringArray:
 	var want: PackedStringArray = []
-	if "new" in lines:
+	if kind == "소지품":
+		want = PackedStringArray(Keepsakes.ALL.keys().filter(func(id: String) -> bool: return not KeepsakeIcon.drawn(id)))
+	elif "new" in lines:
 		# 게임에 그림이 아직 없는 유물
 		want = PackedStringArray(Relics.ALL.keys().filter(func(id: String) -> bool: return not ResourceLoader.exists("res://assets/icons/relic/%s.png" % id)))
 	elif kind == "유물아이콘":
@@ -71,11 +75,11 @@ static func _look(kind: String, folder: String) -> void:
 		if file.ends_with(".png") and not file.begins_with("sheet") and file != "look.png":
 			made.append(_medal(Image.load_from_file(folder.path_join(file)), file.get_basename(), kind))
 	var old: Array[Image] = []
-	var known: Array = ["storm_attack", "tide_q", "bond_magic", "mirage_dash", "debt_call", "edge_attack", "venom_q", "frost_call", "swift_haste", "far_crowd"] if kind == "유물아이콘" else ["awaken_storm", "awaken_tide", "awaken_bond", "awaken_mirage", "awaken_debt", "awaken_edge", "awaken_venom", "awaken_frost", "resonance_storm_bond", "resonance_mirage_edge"]
+	var known: Array = ["storm_attack", "tide_q", "bond_magic", "mirage_dash", "debt_call", "edge_attack", "venom_q", "frost_call", "swift_haste", "far_crowd"] if kind != "상징" else ["awaken_storm", "awaken_tide", "awaken_bond", "awaken_mirage", "awaken_debt", "awaken_edge", "awaken_venom", "awaken_frost", "resonance_storm_bond", "resonance_mirage_edge"]
 	for id: String in known:
-		var path := ("res://assets/icons/relic/%s.png" if kind == "유물아이콘" else "res://assets/icons/link/%s.png") % id
+		var path := ("res://assets/icons/relic/%s.png" if kind != "상징" else "res://assets/icons/link/%s.png") % id
 		if FileAccess.file_exists(path):
-			old.append(_medal(Image.load_from_file(ProjectSettings.globalize_path(path)), id, kind))
+			old.append(_medal(Image.load_from_file(ProjectSettings.globalize_path(path)), id, "유물아이콘" if kind == "소지품" else kind))
 	made = made.filter(func(one: Image) -> bool: return one != null)
 	if made.is_empty():
 		return
@@ -98,8 +102,10 @@ static func _medal(art: Image, id: String, kind: String) -> Image:
 		return null
 	art.convert(Image.FORMAT_RGBA8)
 	art.resize(192, 192, Image.INTERPOLATE_NEAREST)
-	var disc := "res://assets/icons/disc/%s.png" % id.trim_prefix("duo_").get_slice("_", 0)
-	if kind != "유물아이콘" or not FileAccess.file_exists(disc):
+	id = id.trim_suffix("_a").trim_suffix("_b")
+	var line := KeepsakeIcon.line_of(id) if kind == "소지품" and Keepsakes.ALL.has(id) else id.trim_prefix("duo_").get_slice("_", 0)
+	var disc := "res://assets/icons/disc/%s.png" % line
+	if kind == "상징" or not FileAccess.file_exists(disc):
 		return art
 	var out := Image.load_from_file(ProjectSettings.globalize_path(disc))
 	out.convert(Image.FORMAT_RGBA8)
