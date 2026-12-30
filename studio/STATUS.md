@@ -6,7 +6,7 @@
 열한 명이 모두 동맹 본부의 항구 → 탐사선 → 5지역 → 마지막 보스 → 결말까지 플레이할 수 있다. 그림, 음악, 효과음, 본편 대사는 임시다. 완성까지의 계획은 `studio/design/roadmap.md`(확정).
 
 ## 진행 중
-플레이테스트. 나눠 줄 파일은 꼬리표를 올리면 GitHub가 만들어 Releases에 올린다(`design/distribution.md`. 올릴 때마다 사용자의 승인을 받는다). 이 컴퓨터에서 만들기는 `studio/tools/make-release.ps1 -Unlock`. 사용자와 참여자의 의견을 기다린다
+플레이테스트. 나눠 줄 파일은 꼬리표를 올리면 GitHub가 만들어 Releases에 올린다(`design/distribution.md`. 올릴 때마다 사용자의 승인을 받는다). **친구에게 알려 줄 주소는 소개 페이지 https://jongcheol251-svg.github.io/ 하나다**(2026-12-30에 엶. 고치면 `studio/tools/site/publish-site.sh`로 다시 올린다). 이 컴퓨터에서 만들기는 `studio/tools/make-release.ps1 -Unlock`. 사용자와 참여자의 의견을 기다린다
 
 ## 다음 할 일
 **0. 두 피드백(v11, v12)의 26가지는 8단계까지 모두 만들었다(2026-12-30, `studio/design/feedback-plan.md`).** 12번째 판과 게임 실행기, 불러오는 화면을 넣은 13번째 판, 첫 이야기의 버그를 고친 14번째 판, 글을 모두 다시 고친 15번째 판까지 공개 저장소에 올렸다(`playtest-15`). 다음은 플레이 의견을 듣는 것이다.
