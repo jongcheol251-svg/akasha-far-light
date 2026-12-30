@@ -233,6 +233,17 @@ func thrust(at: Vector3, facing: Vector3, reach: float, wide: float, tone: Color
 		voxel("thrust", [snappedf(reach, 0.2), snappedf(wide, 0.1)], tone, at, Shapes.yaw(facing), 0.34)
 
 
+## 곧게 내지르는 강철 주먹. reach는 주먹이 멈추는 거리, wide는 꽂힌 자리가 터지는 넓이. hand는 1 오른손, -1 왼손
+func fist(at: Vector3, facing: Vector3, reach: float, wide: float, hand: float, heavy: bool, tone: Color) -> void:
+	if not Voxel.ready():
+		return
+	voxel("fist", [snappedf(reach, 0.2), 0.15 if heavy else 0.115, hand], tone, at, Shapes.yaw(facing), 0.42 if heavy else 0.3)
+	# 상대의 몸에 가리지 않게 카메라 쪽으로 조금 당겨 놓는다
+	voxel("impact", [snappedf(wide, 0.1), 0.13 if heavy else 0.095], tone, at + facing * reach + Vector3(0, 1.1, 0.35), 0.0, 0.42 if heavy else 0.3)
+	if heavy:
+		flare(at + facing * reach, tone, 2.6, 2.2)
+
+
 ## 하늘에서 떨어지는 번개나 빛줄기
 func fall(at: Vector3, color: Color) -> void:
 	if not Voxel.ready():

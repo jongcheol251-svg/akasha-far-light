@@ -14,6 +14,16 @@ func money_ids() -> Array:
 	return ["antimatter"]
 
 
+## 지금의 효과와 강화하면 바뀌는 수치. 아직 강화하지 않은 기본 장비는 무엇이 생기는지 따로 적는다
+static func told(data: Dictionary, level: int, more: bool) -> String:
+	var now := {"level": maxi(level, 1)}
+	if level < 1 or not more:
+		return Mods.describe(data, now)
+	var next := {"level": level + 1}
+	var out := Mods.describe(data, now, next)
+	return out if out != data.get("zero", "") else out + "\n강화하면: " + Mods.describe(data, next)
+
+
 func fill() -> void:
 	MetaRules.open_first(save, who())
 	for id: String in Heroes.FORMS:
@@ -26,7 +36,7 @@ func fill() -> void:
 		var buy := "최대" if cost < 0 else "%s: %d" % ["열기" if level == 0 else "강화", cost]
 		var on: bool = MetaRules.form_of(save, who()) == id
 		row("%s  %s%s" % [data["name"], "잠김" if level == 0 else "강화 %d/5" % rank, "  [사용 중]" if on else ""],
-			Mods.describe(data, {"level": maxi(level, 1)}), [
+			told(data, level, cost >= 0), [
 				[buy, cost >= 0 and save.data["money"]["antimatter"] >= cost, func() -> void:
 					MetaRules.buy_form(save, id)
 					changed()],

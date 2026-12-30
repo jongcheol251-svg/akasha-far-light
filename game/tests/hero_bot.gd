@@ -168,7 +168,7 @@ func _extra(hero: Hero, target: Enemy, distance: float, use: bool) -> void:
 				_tap(&"guard")
 		"iskazena":
 			var me := hero as Iskazena
-			if use and me.armed() and me.imbued == 0 and me.souls >= me.imbue_cost() and hero.guard_ready() and clock >= guard_until and distance < 4.0:
+			if use and me.armed() and me.imbued <= 0.0 and me.souls >= me.imbue_cost() and hero.guard_ready() and clock >= guard_until and distance < 4.0:
 				guard_at = target.position
 				guard_until = clock + 0.35
 		"florain":
@@ -199,7 +199,7 @@ func tick(delta: float) -> void:
 				_hold(&"attack", true)
 		"iskazena":
 			var me := hero as Iskazena
-			if me.state == Hero.State.GUARD_HOLD and me.imbued == 0 and me.souls >= me.imbue_cost() and rng.randf() < profile["skill"]:
+			if me.state == Hero.State.GUARD_HOLD and me.imbued <= 0.0 and me.souls >= me.imbue_cost() and rng.randf() < profile["skill"]:
 				guard_until = 0.0
 				_tap(&"attack")
 		"sirius":

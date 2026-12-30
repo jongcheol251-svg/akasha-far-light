@@ -392,6 +392,58 @@ func _build_thrust(reach: float, wide: float) -> void:
 	_build_streak(reach, wide * 0.35)
 
 
+## 곧게 내지르는 강철 주먹. 몸에서 reach까지 뻗어 거기서 멈춘다. hand는 어느 손인가(1 오른손, -1 왼손), unit은 도트 하나의 크기
+func _build_fist(reach: float, unit: float, hand: float) -> void:
+	const HIGH := 0.95
+	const FROM := 0.45
+	var go := Vector3(0, 0, maxf(reach - unit * 2.5 - FROM, 0.12))
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			for z in range(-3, 3):
+				# 네 귀퉁이를 깎고, 손목은 주먹보다 가늘다
+				if absi(x) == 2 and absi(y) == 2 or z == -3 and (absi(x) == 2 or absi(y) == 2):
+					continue
+				# 앞면과 윗면에는 손가락 마디가 밝게, 마디 사이는 어둡게 보인다. 손목에는 밝은 띠를 두른다
+				var heat := 0.88
+				if z >= 1 and y >= 0:
+					heat = (1.5 if z == 2 else 0.89) if absi(x) % 2 == 0 else 0.5
+				elif z == -3:
+					heat = 1.6
+				elif y < 0:
+					heat = 0.55
+				_put(Vector3(x, y, z) * unit + Vector3(0, HIGH, FROM), unit * 1.03, heat, go, 0.0, 0.8)
+	for z in 3:
+		_put(Vector3(-2.8 * hand, 0.2, z - 0.4) * unit + Vector3(0, HIGH, FROM), unit * 1.1, 0.89, go, 0.0, 0.8)
+	# 주먹 뒤로 곧게 끌리는 바람 줄기
+	for i in 8:
+		var turn := TAU * i / 8.0 + 0.4
+		var side := Vector3(cos(turn) * unit * 3.4, HIGH + sin(turn) * unit * 2.9, 0)
+		var long := _rng.randf_range(0.4, 0.75) * reach
+		for k in int(long / 0.09):
+			var t := k * 0.09 / long
+			_put(side + Vector3(0, 0, reach * 0.7 - long + k * 0.09), 0.04 + 0.04 * t, 0.7 + 0.8 * t, Vector3(0, 0, 0.25), 0.06, 0.42)
+
+
+## 주먹이 꽂힌 자리: 화면을 보고 선 굵은 별과 그 둘레의 고리
+func _build_impact(wide: float, unit: float) -> void:
+	for i in 8:
+		var turn := TAU * (i + 0.5) / 8.0 + _rng.randf_range(-0.12, 0.12)
+		var way := Vector3(cos(turn), sin(turn) * 0.72, -sin(turn) * 0.7)
+		var across := Vector3(-sin(turn), cos(turn) * 0.72, -cos(turn) * 0.7)
+		var cells := maxi(int(wide * (1.0 if i % 2 == 0 else 0.62) / unit), 3)
+		for k in cells:
+			var t := float(k) / cells
+			var at := way * unit * (0.6 + k * 0.62)
+			_put(at, unit * (1.25 - 0.75 * t), 1.9 - 0.9 * t, way * wide * 0.32, 0.14, 0.5)
+			if t < 0.45:
+				for edge: float in [-1.0, 1.0]:
+					_put(at + across * edge * unit * 0.75, unit * (0.95 - 0.8 * t), 1.1, way * wide * 0.3, 0.14, 0.46)
+	for i in 26:
+		var turn := TAU * i / 26.0
+		var way := Vector3(cos(turn), sin(turn) * 0.72, -sin(turn) * 0.7)
+		_put(way * wide * 0.3, unit * 0.6, 1.3 if i % 2 else 0.9, way * wide * 0.75, 0.2, 0.6)
+
+
 ## 떨어지거나 흩날리는 꽃잎, 동전, 종잇조각
 func _build_petals(radius: float) -> void:
 	for i in 44:

@@ -144,8 +144,17 @@ func _lock_on() -> void:
 
 func _show_swing(data: Dictionary) -> void:
 	var heavy := attack_step == 3
-	var side := facing.cross(Vector3.UP) * (0.0 if heavy else (0.26 if attack_step == 1 else -0.26))
-	game.feedback.thrust(position + side + facing * 0.7, facing, _m("attack_range", data["range"]) + 0.6, 2.0 if heavy else 1.3, tone())
+	# 오른손, 왼손을 번갈아 내지르고 세 번째는 큰 주먹을 꽂는다. 때리는 범위(attacks)는 그대로다
+	var hand := -1.0 if attack_step == 2 else 1.0
+	var side := facing.cross(Vector3.UP) * (0.0 if heavy else 0.24 * hand)
+	var reach := _m("attack_range", data["range"])
+	var wide := reach * sin(deg_to_rad(_m("attack_angle", data["angle"])) * 0.5)
+	# 맞을 상대가 있으면 그 앞면에서 멈춘다
+	var stop := reach
+	for enemy in foes_in(position, reach):
+		if facing.angle_to(Shapes.flat_dir(position, enemy.position, facing)) < deg_to_rad(40.0):
+			stop = minf(stop, maxf(Shapes.flat_distance(position, enemy.position) - enemy.radius * 0.5, 1.1))
+	game.feedback.fist(position + side, facing, stop, wide * (0.9 if heavy else 0.6), hand, heavy, tone())
 
 
 func _start(action: StringName) -> void:

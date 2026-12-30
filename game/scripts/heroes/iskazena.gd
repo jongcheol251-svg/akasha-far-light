@@ -5,11 +5,15 @@ extends Hero
 
 const SOUL_MAX := 30
 const DROPS := {"plain": 1, "elite": 3, "boss": 8}
-## 영혼 싣기: 드는 영혼, 강해지는 휘두르기의 수, 피해와 범위
+## 영혼 싣기: 드는 영혼, 공격이 강해지는 시간, 피해와 범위
 const IMBUE_COST := 3
-const IMBUE_SWINGS := 3
+const IMBUE_TIME := 3.0
 const IMBUE_POWER := 1.6
 const IMBUE_REACH := 1.3
+## 영혼을 실으며 둘레를 크게 베는 한 번. 이 동작이 끝난 뒤부터 강해지는 시간을 센다
+const SWEEP := 3.8
+const SWEEP_DAMAGE := 32.0
+const SWEEP_TIME := 0.28
 ## 도끼 던지기
 const THROW_RANGE := 10.0
 const THROW_DAMAGE := 20.0
@@ -31,7 +35,10 @@ const CHIME := 0.24
 const BLOOD := Color(1.0, 0.25, 0.38)
 
 var souls: int = 0
-var imbued: int = 0
+## 영혼을 실은 공격이 이어지는 남은 시간
+var imbued: float = 0.0
+## 둘레를 베는 동작의 남은 시간
+var sweep: float = 0.0
 ## 장비 형태가 주는 영혼을 이미 받았는가
 var gifted: bool = false
 ## 바닥에 떨어진 도끼의 자리. INF면 손에 있거나 날아가는 중이다
@@ -60,7 +67,7 @@ func e_color() -> Color:
 
 
 func tone() -> Color:
-	return BLOOD if imbued > 0 or frenzy else Color(1.0, 0.72, 0.82)
+	return BLOOD if imbued > 0.0 or frenzy else Color(1.0, 0.72, 0.82)
 
 
 func sheet() -> String:
@@ -84,7 +91,8 @@ func _build() -> void:
 
 
 func _reset_own() -> void:
-	imbued = 0
+	imbued = 0.0
+	sweep = 0.0
 	axe_at = Vector3.INF
 	flying = false
 	_thrown = null
@@ -175,13 +183,12 @@ func armed() -> bool:
 
 
 func _may_attack() -> bool:
-	return armed()
+	return armed() and sweep <= 0.0
 
 
 func _strike_began(data: Dictionary) -> void:
-	var imbued_now := imbued > 0
+	var imbued_now := imbued > 0.0
 	if imbued_now:
-		imbued -= 1
 		_boost(IMBUE_POWER * _m("imbue_power", 1.0), IMBUE_REACH)
 		game.feedback.bloom("ghosts", position, float(data["range"]) * IMBUE_REACH, BLOOD, [float(data["angle"])], 0.35, facing)
 		if has("iskazena_wail"):
@@ -238,18 +245,26 @@ func _holds_guard() -> bool:
 	return not _guard_spent
 
 
-## 막는 도중의 좌클릭: 막기를 풀고 도끼에 영혼을 싣는다
+## 막는 도중의 좌클릭: 막기를 풀고 둘레를 크게 한 번 벤 다음, 도끼에 영혼을 실어 잠깐 동안 공격이 강해진다
 func _read_input(input: PlayerInput) -> void:
 	super(input)
-	if input.was_pressed(&"attack") and state in [State.GUARD_WINDUP, State.GUARD_HOLD] and armed() and imbued == 0 and souls >= imbue_cost():
+	if input.was_pressed(&"attack") and state in [State.GUARD_WINDUP, State.GUARD_HOLD] and armed() and sweep <= 0.0 and souls >= imbue_cost():
 		souls -= imbue_cost()
-		imbued = int(_m("imbue_swings", IMBUE_SWINGS))
+		imbued = imbue_time()
+		sweep = SWEEP_TIME
 		_guard_spent = true
 		_leave()
 		_enter(State.FREE)
 		say("영혼 싣기!", BLOOD.lightened(0.4))
-		game.sfx.play("shock")
-		game.feedback.bloom("swirl", position, 1.8, BLOOD, [2.4], 0.5)
+		game.sfx.play("heavy")
+		var reach := _m("magic_radius", SWEEP)
+		game.feedback.slash(position, facing, 3, reach, 360.0, BLOOD)
+		game.feedback.bloom("ghosts", position, reach, BLOOD, [360.0], 0.5)
+		blast(position, reach, SWEEP_DAMAGE, "heavy", ["magic"])
+
+
+func imbue_time() -> float:
+	return _m("imbue_time", IMBUE_TIME)
 
 
 func imbue_cost() -> int:
@@ -425,8 +440,12 @@ func _tick_frenzy(delta: float) -> void:
 func _tick_own(delta: float) -> void:
 	_age += delta
 	rage = maxf(rage - delta, 0.0)
+	if sweep > 0.0:
+		sweep = maxf(sweep - delta, 0.0)
+	else:
+		imbued = maxf(imbued - delta, 0.0)
 	_tick_frenzy(delta)
-	if imbued == 0 and state != State.ATTACK and not game.mods.find("temp", "iskazena_imbue").is_empty():
+	if imbued <= 0.0 and state != State.ATTACK and not game.mods.find("temp", "iskazena_imbue").is_empty():
 		_boost(1.0, 1.0)
 
 
@@ -454,14 +473,33 @@ func _update_visual() -> void:
 
 
 func foreseen() -> Array[StringName]:
-	return [&"imbued", &"souls"]
+	return [&"imbued", &"souls", &"sweep"]
+
+
+func foresee(delta: float) -> void:
+	super(delta)
+	sweep = maxf(sweep - delta, 0.0)
+
+
+## 둘레를 베는 동안은 세 번째 공격의 동작이다
+func pose() -> Array:
+	if sweep > 0.0 and state == State.FREE:
+		return ["smash", _beat(SWEEP_TIME - sweep, SWEEP_TIME, DotActor.frames(sheet(), "smash"))]
+	return super()
+
+
+## 발밑: 영혼을 실은 공격이 이어지는 시간
+func near() -> Array[Dictionary]:
+	if imbued <= 0.0:
+		return super()
+	return [{"bar": clampf(imbued / imbue_time(), 0.0, 1.0), "color": BLOOD, "text": ""}]
 
 
 # --- 화면 ---
 
 func slots() -> Array[Dictionary]:
 	var out := super()
-	out[0].merge({"name": "한손 도끼", "sub": "영혼 %d번" % imbued if imbued > 0 else ("도끼 없음" if not armed() else ""), "off": not armed(), "bright": imbued > 0}, true)
+	out[0].merge({"name": "한손 도끼", "sub": "영혼 %.1f초" % imbued if imbued > 0.0 else ("도끼 없음" if not armed() else ""), "off": not armed(), "bright": imbued > 0.0}, true)
 	out[1].merge({"name": "영혼의 품", "sub": "좌클릭: 싣기" if souls >= imbue_cost() else ""}, true)
 	out[2].merge({"name": "도끼 투척", "active": axe_at != Vector3.INF, "off": not armed(), "sub": "주우러 가기" if axe_at != Vector3.INF else ""}, true)
 	out[3].merge({"name": "광애", "full": _m("e_cooldown", Balance.E_COOLDOWN) * 0.25, "active": frenzy, "sub": "끄기" if frenzy else ""}, true)
@@ -478,4 +516,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  한손 도끼 (세 번째는 주변을 모두 벱니다)", "우클릭  영혼의 품: 모든 방향을 막습니다. 막는 도중 좌클릭하면 영혼 %d개를 도끼에 싣습니다" % IMBUE_COST, "Q  도끼 투척: 맞히면 달려들고, 빗나가면 주우러 가야 합니다", "E  광애 켜기와 끄기 (체력이 적을수록 강해집니다)"]
+	return ["좌클릭  한손 도끼 (세 번째는 주변을 모두 벱니다)", "우클릭  영혼의 품: 모든 방향을 막습니다. 막는 도중 좌클릭하면 영혼 %d개로 주변을 크게 베고, %d초 동안 좌클릭이 강해집니다" % [IMBUE_COST, int(IMBUE_TIME)], "Q  도끼 투척: 맞히면 달려들고, 빗나가면 주우러 가야 합니다", "E  광애 켜기와 끄기 (체력이 적을수록 강해집니다)"]

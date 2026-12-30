@@ -585,6 +585,18 @@ func _m_forms() -> void:
 	_near(_hit(_foe(), 10.0), 11.5, "기본: 공격 +15%")
 	_near(_hit(_foe(), 10.0, ["q", "leap"]), 11.5, "기본: 방패 돌진 +15%")
 	_near(_hit(_foe(), 10.0, ["q", "throw"]), 10.0, "기본: 던지기는 아님")
+	_near(game.mods.stat("damage_taken", 1.0), 0.9, "기본: 받는 피해 -10%", 0.001)
+	# 처음 형태는 강화할 때마다 두 가지가 커지고, 강화하기 전에는 아무것도 바꾸지 않는다
+	for hero_id: String in Heroes.ALL:
+		var data: Dictionary = Heroes.FORMS[Heroes.ALL[hero_id]["forms"][0]]
+		_check(data["show"].size() == 2, hero_id + ": 기본 장비의 효과 두 가지")
+		for spec: Dictionary in data["stats"]:
+			var key := "flat" if spec.has("flat") else "add"
+			for level in range(1, 6):
+				_check(absf(Mods.value(spec[key], {"level": level + 1})) > absf(Mods.value(spec[key], {"level": level})), "%s: %s가 단계마다 커짐" % [hero_id, spec["stat"]])
+			_check(is_zero_approx(Mods.value(spec[key], {"level": 1})), hero_id + ": 강화하기 전에는 효과 없음")
+		var forms := load("res://scripts/ui/meta/forms.gd")
+		_check(String(forms.told(data, 1, true)).contains("강화하면: ") and String(forms.told(data, 2, true)).contains(" → ") and not String(forms.told(data, 6, false)).contains(" → "), hero_id + ": 강화하면 무엇이 달라지는지 보임")
 	await _form("lisha_rush", 5)
 	_near(_hit(_foe(), 10.0, ["q", "leap"]), 20.0, "맹돌진 5단계: +100%")
 	await _form("lisha_multi", 5)
@@ -2228,11 +2240,52 @@ func _m_pinned() -> void:
 	(pick.call() as Button).pressed.emit()
 	await process_frame
 	_check(Companions.pinned(save) == "" and Loadout.new_run(save, 4).pinned == "", "다시 누르면 풀림")
+	await _board(app)
 	# 남의 자료: 모르는 이름은 받지 않는다. 자격이 없으면 보내지 않는다
 	_check(Companions.sound_pin("zzz") == "" and Companions.sound_pin(3) == "" and Companions.sound_pin("robin") == "robin", "남이 보낸 값")
 	save.data["pinned"] = "robin"
 	_check(Online.outgoing(save)["pinned"] == "", "자격이 없는 값은 보내지 않음")
 	app.queue_free()
+	await process_frame
+
+
+## 탐사단 현황판: 얼굴마다 호감도와 지원이 보이고, 여기서도 조력자를 고정한다
+func _board(app: App) -> void:
+	var save := app.save
+	var before := JSON.stringify([save.data["money"], save.data["cafe"], save.data["reserve"], save.data["early_pact"], save.data["used"] if save.data.has("used") else 0])
+	save.data["cafe"]["brew"] = "latte"
+	app.open_station("bonuses")
+	await process_frame
+	await process_frame
+	var board := app.screens.current as BonusBoard
+	_check(board != null and board.tiles.size() == Companions.AIDS.size(), "현황판에 모두의 얼굴")
+	_check(save.data["cafe"]["brew"] == "latte", "현황판을 보아도 마실 커피를 쓰지 않음")
+	save.data["cafe"]["brew"] = ""
+	_check(JSON.stringify([save.data["money"], save.data["cafe"], save.data["reserve"], save.data["early_pact"], save.data["used"] if save.data.has("used") else 0]) == before, "현황판은 저장을 바꾸지 않음")
+	(board.tiles["sirius"] as Button).grab_focus()
+	_check(board.chosen == "sirius" and board.pin_button.disabled, "합류하지 않은 사람은 고정할 수 없음")
+	(board.tiles["louis"] as Button).grab_focus()
+	_check(not board.pin_button.disabled, "호감도 8이면 고정할 수 있음")
+	board.pin_button.pressed.emit()
+	await process_frame
+	var again := Save.new(app.save_path)
+	again.read()
+	_check(Companions.pinned(save) == "louis" and Companions.pinned(again) == "louis" and board.pin_button.text == "조력자 고정 풀기", "현황판에서 고정하고 저장됨")
+	(board.tiles["bryn"] as Button).grab_focus()
+	board.pin_button.pressed.emit()
+	_check(Companions.pinned(save) == "bryn", "다른 사람으로 바꿈")
+	board.pin_button.pressed.emit()
+	_check(Companions.pinned(save) == "", "다시 누르면 풀림")
+	# 아래의 수치는 실제로 떠난 탐사의 것과 같다
+	var state := Loadout.new_run(save, 1)
+	MetaRules.attach_ship_mods(save, state)
+	var seen := board.preview()
+	for title: String in StatScreen.NAMES:
+		_check(StatScreen.written(title, seen.mods.sum_of(title)) == StatScreen.written(title, state.mods.sum_of(title)), "현황판의 수치: " + title)
+	for who: String in Companions.AIDS:
+		_check(Companions.AIDS[who]["short"].length() <= 8 and Companions.aid_mark(who, 10).length() <= 6, "얼굴 아래의 짧은 글: " + who)
+	_check(Companions.aid_mark("lisha", 6) == "-6%" and Companions.aid_mark("florain", 7) == "+1.75", "지원의 크기: %s %s" % [Companions.aid_mark("lisha", 6), Companions.aid_mark("florain", 7)])
+	app.screens.close()
 	await process_frame
 
 

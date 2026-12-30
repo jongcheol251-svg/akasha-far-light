@@ -10,7 +10,7 @@ const NAMES := {
 	"damage": ["모든 피해", "x", 1], "attack_damage": ["기본 공격의 피해", "x", 1], "magic_damage": ["막을 때 나가는 공격의 피해", "x", 1], "q_damage": ["{Q기술}의 피해", "x", 1], "e_damage": ["{E}의 피해", "x", 1], "dash_damage": ["대쉬에 딸린 피해", "x", 1],
 	"crit": ["치명타 확률", "p", 1], "attack_crit": ["기본 공격의 치명타 확률", "p", 1], "q_crit": ["{Q기술}의 치명타 확률", "p", 1], "crit_damage": ["치명타일 때의 피해", "p", 1],
 	"attack_speed": ["공격 속도", "x", 1], "attack_range": ["기본 공격이 닿는 거리", "x", 1], "attack_angle": ["기본 공격의 폭", "x", 1], "armor_damage": ["방어구에 주는 피해", "x", 1],
-	"damage_taken": ["받는 피해", "x", -1], "dodge": ["저절로 피할 확률", "p", 1], "heal": ["회복하는 양", "x", 1], "hurt_invuln": ["맞은 뒤의 무적 시간", "x", 1], "revive_ratio": ["일어설 때 되찾는 체력", "p", 1], "room_heal": ["구역마다 회복", "n", 1], "fountain_heal": ["치료 장치의 회복", "x", 1], "repair": ["수리 부품의 회복", "x", 1],
+	"damage_taken": ["받는 피해", "x", -1], "dodge": ["저절로 피할 확률", "p", 1], "heal": ["회복하는 양", "x", 1], "hurt_invuln": ["맞은 뒤의 무적 시간", "x", 1], "revive_ratio": ["일어설 때 되찾는 체력", "p", 1], "room_heal": ["구역마다 회복", "n", 1], "fountain_heal": ["치료 장치의 회복", "p", 1], "repair": ["수리 부품의 회복", "x", 1],
 	"dash_count": ["이어서 대쉬하는 수", "n", 1], "dash_cooldown": ["대쉬의 대기시간", "n", -1], "dash_distance": ["대쉬 거리", "x", 1],
 	"throw_cooldown": ["{Q기술}의 대기시간", "x", -1], "throw_range": ["{Q기술}이(가) 닿는 거리", "x", 1], "throw_speed": ["던지는 속도", "x", 1], "hover_time": ["{Q}이(가) 머무는 시간", "n", 1], "leap_width": ["{Q기술}의 폭", "x", 1],
 	"e_cooldown": ["{E}의 대기시간", "x", -1], "e_radius": ["{E}의 넓이", "x", 1], "e_duration": ["{E}의 지속 시간", "n", 1],
@@ -36,7 +36,7 @@ const NAMES := {
 	"favor_gain": ["정령의 호의가 오르는 속도", "x", 1], "favor_loss": ["정령의 호의가 내려가는 정도", "x", -1], "favor_power": ["정령의 호의가 더하는 피해", "x", 1], "favor_keep": ["{E} 뒤에 남는 호의", "p", 1], "wind_shots": ["바람 화살의 수", "n", 1], "wind_power": ["바람 화살의 피해", "x", 1], "flame_damage": ["불화살이 번지는 피해", "x", 1], "flame_radius": ["불화살이 번지는 넓이", "x", 1], "undine_radius": ["운디네의 물결의 넓이", "x", 1], "arrow_pierce": ["화살이 더 꿰뚫는 수", "n", 1],
 	"deck": ["덱의 카드", "n", 1], "last_cards": ["승부수를 걸 수 있는 카드", "n", 1], "all_in_power": ["승부수의 힘", "x", 1], "suit_power": ["하트와 다이아몬드의 힘", "x", 1], "heart_radius": ["하트가 터지는 넓이", "x", 1], "bounces": ["다이아몬드가 튕기는 횟수", "n", 1],
 	"twin_speed": ["분신이 던지는 속도", "x", 1], "twin_power": ["분신의 피해", "x", 1], "twin_radius": ["분신이 터지는 넓이", "x", 1], "ambush": ["숨어 있다가 던지는 첫 카드", "x", 1], "mimic_power": ["흉내 낸 기술의 피해", "x", 1],
-	"soul_start": ["출발할 때의 영혼", "n", 1], "soul_max": ["지닐 수 있는 영혼", "n", 1], "imbue_swings": ["영혼을 실은 공격의 수", "n", 1], "imbue_power": ["영혼을 실은 공격의 힘", "x", 1], "whirl_radius": ["달려들어 베는 넓이", "x", 1], "rage_time": ["도끼를 맞힌 뒤의 강화 시간", "x", 1],
+	"soul_start": ["출발할 때의 영혼", "n", 1], "soul_max": ["지닐 수 있는 영혼", "n", 1], "imbue_time": ["영혼을 실은 공격이 이어지는 시간(초)", "n", 1], "imbue_power": ["영혼을 실은 공격의 힘", "x", 1], "whirl_radius": ["달려들어 베는 넓이", "x", 1], "rage_time": ["도끼를 맞힌 뒤의 강화 시간", "x", 1],
 	"axe_back": ["떨어진 도끼가 돌아오는 시간", "n", -1], "pick_reach": ["도끼를 줍는 거리", "n", 1], "edge_hp": ["영혼이 대신 타는 체력", "p", 1], "soul_burn": ["영혼 하나가 타는 시간", "x", 1], "frenzy_burn": ["{E}의 체력 소모", "x", -1], "frenzy_power": ["{E}로 강해지는 힘", "x", 1],
 	"cook_power": ["요리의 힘", "x", 1], "special_power": ["특선 요리의 힘", "x", 1], "sweet_heal": ["단맛의 회복", "x", 1], "heat_gain": ["불이 오르는 속도", "x", 1], "heat_keep": ["{E} 뒤에 남는 불", "p", 1], "dish_time": ["음식과 장판이 남는 시간", "x", 1], "dish_size": ["요리 장판의 넓이", "x", 1],
 }
@@ -182,7 +182,7 @@ static func written(title: String, sum: Dictionary) -> String:
 	if kind == "f":
 		return "켜짐"
 	if not is_zero_approx(flat):
-		out.append(("%+d%%" % roundi(flat * 100.0)) if kind == "p" else ("+" if flat > 0.0 else "-") + String.num(absf(flat), 1).trim_suffix(".0"))
+		out.append((("+" if flat > 0.0 else "-") + String.num(absf(flat) * 100.0, 1).trim_suffix(".0") + "%") if kind == "p" else ("+" if flat > 0.0 else "-") + String.num(absf(flat), 1).trim_suffix(".0"))
 	var ratio: float = (1.0 + sum["add"]) * sum["mul"]
 	if not is_equal_approx(ratio, 1.0):
 		out.append(_percent(ratio))

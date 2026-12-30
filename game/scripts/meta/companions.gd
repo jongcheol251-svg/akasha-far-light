@@ -36,19 +36,19 @@ const PIN_LEVEL := 8
 ## 유물을 이만큼 고를 때마다 점수 1
 const HELP_EACH := 3
 ## 언제나 듣는 영구 지원. 누구로 떠나든 함께 듣는다. 호감도 2에서 붙고 4에서 두 배, 5부터는 오를 때마다 more만큼 더 커진다(10에서 멈춘다)
-## unit: percent면 %로, 아니면 수 그대로 보인다
+## unit: percent면 %로, 아니면 수 그대로 보인다. short는 현황판의 얼굴 아래에 적는 짧은 이름
 const AIDS := {
-	"lisha": {"name": "함께 선 방패", "text": "받는 피해가 %s 줄어듭니다.", "stat": "damage_taken", "key": "add", "sign": -1.0, "base": 0.02, "more": 0.01, "unit": "percent"},
-	"boden": {"name": "발 빠른 제보", "text": "희귀 등급 유물이 나올 확률이 %s 늘어납니다.", "stat": "rare_chance", "key": "flat", "base": 0.04, "more": 0.015, "unit": "percent"},
-	"baekha": {"name": "한 수 가르침", "text": "치명타 확률이 %s 늘어납니다.", "stat": "crit", "key": "flat", "base": 0.015, "more": 0.005, "unit": "percent"},
-	"sirius": {"name": "우대 금리", "text": "크레딧을 %s 더 얻습니다.", "stat": "credit_gain", "key": "add", "base": 0.05, "more": 0.02, "unit": "percent"},
-	"rubelia": {"name": "맑은 물길", "text": "치료 장치의 회복량이 %s 늘어납니다.", "stat": "fountain_heal", "key": "add", "base": 0.1, "more": 0.04, "unit": "percent"},
-	"louis": {"name": "여분 축전지", "text": "지원 게이지가 %s 빨리 찹니다.", "stat": "call_gain", "key": "add", "base": 0.08, "more": 0.03, "unit": "percent"},
-	"bryn": {"name": "뿌리 깊은 덩굴", "text": "최대 체력이 %s 늘어납니다.", "stat": "max_hp", "key": "flat", "base": 4.0, "more": 2.0},
-	"robin": {"name": "바람의 길", "text": "이동 속도가 %s 빨라집니다.", "stat": "move_speed", "key": "add", "base": 0.02, "more": 0.01, "unit": "percent"},
-	"florain": {"name": "든든한 한 끼", "text": "전투를 마칠 때마다 체력을 %s 회복합니다.", "stat": "room_heal", "key": "flat", "base": 0.5, "more": 0.25},
-	"cheshire": {"name": "한 장 더", "text": "Q 기술의 재사용 대기시간이 %s 짧아집니다.", "stat": "throw_cooldown", "key": "add", "sign": -1.0, "base": 0.03, "more": 0.01, "unit": "percent"},
-	"iskazena": {"name": "꺼지지 않는 램프", "text": "기본 공격이 %s 더 멀리 닿습니다.", "stat": "attack_range", "key": "add", "base": 0.03, "more": 0.01, "unit": "percent"},
+	"lisha": {"name": "함께 선 방패", "short": "받는 피해", "text": "받는 피해가 %s 줄어듭니다.", "stat": "damage_taken", "key": "add", "sign": -1.0, "base": 0.02, "more": 0.01, "unit": "percent"},
+	"boden": {"name": "발 빠른 제보", "short": "희귀 유물 확률", "text": "희귀 등급 유물이 나올 확률이 %s 늘어납니다.", "stat": "rare_chance", "key": "flat", "base": 0.04, "more": 0.015, "unit": "percent"},
+	"baekha": {"name": "한 수 가르침", "short": "치명타 확률", "text": "치명타 확률이 %s 늘어납니다.", "stat": "crit", "key": "flat", "base": 0.015, "more": 0.005, "unit": "percent"},
+	"sirius": {"name": "우대 금리", "short": "크레딧 획득", "text": "크레딧을 %s 더 얻습니다.", "stat": "credit_gain", "key": "add", "base": 0.05, "more": 0.02, "unit": "percent"},
+	"rubelia": {"name": "맑은 물길", "short": "치료 장치 회복", "text": "치료 장치의 회복량이 %s 늘어납니다.", "stat": "fountain_heal", "key": "add", "base": 0.1, "more": 0.04, "unit": "percent"},
+	"louis": {"name": "여분 축전지", "short": "지원 게이지", "text": "지원 게이지가 %s 빨리 찹니다.", "stat": "call_gain", "key": "add", "base": 0.08, "more": 0.03, "unit": "percent"},
+	"bryn": {"name": "뿌리 깊은 덩굴", "short": "최대 체력", "text": "최대 체력이 %s 늘어납니다.", "stat": "max_hp", "key": "flat", "base": 4.0, "more": 2.0},
+	"robin": {"name": "바람의 길", "short": "이동 속도", "text": "이동 속도가 %s 빨라집니다.", "stat": "move_speed", "key": "add", "base": 0.02, "more": 0.01, "unit": "percent"},
+	"florain": {"name": "든든한 한 끼", "short": "전투 뒤 회복", "text": "전투를 마칠 때마다 체력을 %s 회복합니다.", "stat": "room_heal", "key": "flat", "base": 0.5, "more": 0.25},
+	"cheshire": {"name": "한 장 더", "short": "Q 대기시간", "text": "Q 기술의 재사용 대기시간이 %s 짧아집니다.", "stat": "throw_cooldown", "key": "add", "sign": -1.0, "base": 0.03, "more": 0.01, "unit": "percent"},
+	"iskazena": {"name": "꺼지지 않는 램프", "short": "공격 거리", "text": "기본 공격이 %s 더 멀리 닿습니다.", "stat": "attack_range", "key": "add", "base": 0.03, "more": 0.01, "unit": "percent"},
 }
 const DEEDS := {"sirius": "외상을 제때 갚으면 호감도가 오릅니다.", "bryn": "계약을 맺은 채 지역 보스를 쓰러뜨리면 호감도가 오릅니다."}
 const LOAN_RATES := [1.3, 1.2, 1.2, 1.1, 1.1]
@@ -78,8 +78,17 @@ static func aid_power(who: String, at: int) -> float:
 
 
 static func aid_text(who: String, at: int) -> String:
-	var power := aid_power(who, at) * (100.0 if AIDS[who].get("unit", "") == "percent" else 1.0)
-	return AIDS[who]["text"] % (String.num(power, 2) + ("%" if AIDS[who].get("unit", "") == "percent" else ""))
+	return AIDS[who]["text"] % _aid_size(who, at)
+
+
+## 부호를 붙인 크기: "+7%", "-8%"
+static func aid_mark(who: String, at: int) -> String:
+	return ("+" if AIDS[who].get("sign", 1.0) > 0.0 else "-") + _aid_size(who, at)
+
+
+static func _aid_size(who: String, at: int) -> String:
+	var share: bool = AIDS[who].get("unit", "") == "percent"
+	return String.num(aid_power(who, at) * (100.0 if share else 1.0), 2).trim_suffix(".0") + ("%" if share else "")
 
 
 ## 그 사람의 유물을 골랐다. 호감도가 올랐으면 true

@@ -575,23 +575,41 @@ func _own(id: String) -> void:
 				game.combat.apply(prey, 9999.0, "heavy", hero.position, hero, ["attack"])
 				_step(90)
 				_check(prey.dead and lover.souls == had + item[1], "영혼 %d개" % (lover.souls - had))
-			# 막으면서 좌클릭: 영혼 셋을 싣고 세 번 강해진다
+			# 막으면서 좌클릭: 영혼 셋으로 둘레를 크게 베고, 3초 동안 강해진다
 			lover.souls = 5
+			hero.position = Vector3.ZERO
+			foe.position = Vector3(0, 0, -3.4)
+			behind.position = Vector3(0, 0, 3.4)
 			_hold(&"guard")
 			_step(16)
 			_check(hero.is_blocking() and hero.guard_angle() >= 360.0, "모든 방향을 막음")
+			var ahead := foe.hp
+			var back := behind.hp
 			_tap(&"attack")
 			_step(1)
-			_check(lover.imbued == 3 and lover.souls == 2 and not hero.is_blocking(), "영혼 셋을 싣고 막기를 품: %d, %d" % [lover.imbued, lover.souls])
+			_check(lover.imbued == 3.0 and lover.souls == 2 and not hero.is_blocking(), "영혼 셋을 싣고 막기를 품: %.1f, %d" % [lover.imbued, lover.souls])
+			_check(ahead - foe.hp > 20.0 and back - behind.hp > 20.0 and hero.state != Hero.State.ATTACK, "평타보다 먼저 앞뒤를 모두 크게 벰: %.0f, %.0f" % [ahead - foe.hp, back - behind.hp])
+			ahead = foe.hp
+			_step(10)
+			_check(hero.state != Hero.State.ATTACK and foe.hp == ahead and lover.imbued == 3.0, "베는 동안은 평타도 시간도 기다림")
 			_hold(&"guard", false)
-			_step(90)
+			_step(20)
+			_check(hero.state == Hero.State.ATTACK or lover.imbued < 3.0, "누른 좌클릭이 이어서 나감")
+			_step(40)
 			hero.position = Vector3.ZERO
 			foe.position = Vector3(0, 0, -1.6)
 			var plain := foe.hp
 			_tap(&"attack")
 			_step(30)
-			_check(plain - foe.hp > 20.0 and lover.imbued <= 2, "실은 공격이 강함: %.0f" % (plain - foe.hp))
-			lover.imbued = 0
+			_check(plain - foe.hp > 20.0 and lover.imbued > 0.0, "실은 공격이 강함: %.0f" % (plain - foe.hp))
+			_step(150)
+			plain = foe.hp
+			hero.position = Vector3.ZERO
+			foe.position = Vector3(0, 0, -1.6)
+			_check(lover.imbued <= 0.0, "3초가 지나면 끝남")
+			_tap(&"attack")
+			_step(30)
+			_check(plain - foe.hp > 10.0 and plain - foe.hp < 20.0, "끝난 뒤에는 보통 공격: %.0f" % (plain - foe.hp))
 			_step(40)
 			# 영혼 공명
 			_hold(&"guard")
