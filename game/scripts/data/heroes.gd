@@ -66,7 +66,7 @@ const ALL := {
 			["q", "Q", "실피의 바람", "바람을 타고 날아갑니다. 매운맛이면 지나온 길이 불타고, 단맛이면 내린 자리에 꿀이 놓이고, 쓴맛이면 스친 적이 약해집니다."],
 			["e", "E", "요리", "최근에 쓴 맛 세 가지로 요리합니다. 조합마다 정해진 열 가지 요리가 있습니다. 바닥에 놓인 음식은 누구든 밟으면 먹습니다."]]},
 	"cheshire": {"name": "체셔", "title": "원더랜드의 검은 고양이", "words": {"Q": "검은 고양이", "Q기술": "검은 고양이", "E": "카피 캣", "나감": "분신이 서 있는 동안", "나간곳": "분신이 선 자리"},
-		"script": "res://scripts/heroes/cheshire.gd", "counter": true, "scale": {"damage": 0.48, "damage_taken": 1.05}, "forms": ["cheshire_basic", "cheshire_dealer", "cheshire_phantom", "cheshire_lucky"],
+		"script": "res://scripts/heroes/cheshire.gd", "counter": true, "scale": {"damage": 0.45, "damage_taken": 1.05}, "forms": ["cheshire_basic", "cheshire_dealer", "cheshire_phantom", "cheshire_lucky"],
 		"line": "덱을 섞을 때마다 문양이 바뀌는 카드로 싸우고, 분신을 세워 적의 눈을 속이는 마술사", "level": "보통", "timing": "승부수: 남은 카드가 12장 아래일 때 우클릭으로 섞으면, 다음 여섯 번의 카드가 40% 강해집니다.",
 		"skills": [["attack", "좌클릭", "카드 투척", "카드 세 장을 부채꼴로 던집니다. 덱은 54장이고, 다 쓰면 잠시 뒤 저절로 섞입니다."],
 			["guard", "우클릭", "셔플", "맞기 직전에 누르면 맴도는 카드가 공격을 튕겨 냅니다. 누를 때마다 덱을 새로 섞고 문양 하나를 켭니다. 스페이드는 빠르고 꿰뚫고, 클로버는 쫓아가고, 하트는 터지고, 다이아몬드는 빠르고 두 번 튕깁니다."],
