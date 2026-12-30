@@ -396,14 +396,14 @@ func explore() -> bool:
 		var role: String = prop.data.get("role", "")
 		if role == "door":
 			doors.append(prop)
-		elif game.seat != game.me and role in ["reward", "chest", "trial", "link", "sealed"]:
+		elif game.seat != game.me and role in ["chest", "trial", "link", "sealed"]:
 			continue  # 모두의 것은 방장이 연다
 		elif role != "keepsakes" and not used.has(prop.get_instance_id()):
 			used[prop.get_instance_id()] = true
 			if _wants(role):
 				_use(prop)
 				return true
-	if doors.is_empty() or game.seat != game.me:
+	if doors.is_empty() or game.seat != game.me or not run.owing().is_empty():
 		return false
 	var best: Prop = doors[0]
 	var top := -INF

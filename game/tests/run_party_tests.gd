@@ -32,7 +32,7 @@ func _go() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
-	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_doors, _t_save, _t_pact, _t_veil, _t_home]:
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_shared_rewards, _t_doors, _t_save, _t_pact, _t_veil, _t_home]:
 		section = test.get_method().trim_prefix("_t_")
 		await test.call()
 		await _drop()
@@ -361,18 +361,38 @@ func _t_down() -> void:
 
 
 func _t_rewards() -> void:
-	await _start(["lisha", "robin"])
-	var over := [0]
-	run._share({"type": "relic", "line": "storm"}, func() -> void: over[0] += 1)
-	_check(ui.asked.size() == 2, "저마다 고를 화면이 뜸")
-	# 늦게 고른 사람도 제 유물을 받는다
-	ui.asked[1]["on_pick"].call(0)
-	_check(over[0] == 0 and run.state.kits[1].mods.of_source("relic").size() == 1 and run.state.kits[0].mods.of_source("relic").is_empty(), "먼저 고른 사람만 받음")
+	await _start(["lisha", "robin"], "fountain")
+	_hero(0).position = Vector3(0, 0, 40)
+	_hero(1).position = Vector3(0, 0, 40)
+	var done := [0, 0]
+	run._lay_reward({"type": "relic", "line": "storm"}, func() -> void: done[0] += 1, func() -> void: done[1] += 1)
+	var orb: Prop = game.props[-1]
+	_step(5)
+	_check(ui.asked.is_empty() and done == [0, 0], "아무도 줍지 않으면 고르는 화면이 뜨지 않음")
+	_as(1, run._take_reward)
+	_check(ui.asked.size() == 1 and done[0] == 1 and run.owes(game.seats[0]) and not run.owes(game.seats[1]), "주운 사람에게만 고르는 화면이 뜸")
+	_check(orb in game.props and orb.done_by.has(1) and not orb.done_by.has(0), "다른 사람의 몫은 그대로 남음")
+	_as(1, run._take_reward)
+	_check(ui.asked.size() == 1, "한 사람이 두 번 줍지 못함")
 	ui.asked[0]["on_pick"].call(0)
-	_check(over[0] == 1 and run.state.kits[0].mods.of_source("relic").size() == 1 and game.seat == game.me, "모두 고르면 이어짐")
+	_step(5)
+	_check(done[1] == 0 and run.state.kits[1].mods.of_source("relic").size() == 1 and run.state.kits[0].mods.of_source("relic").is_empty(), "주운 사람만 받음")
+	var index := run.state.index
+	_as(0, func() -> void: run._leave(run._spec("fight", index + 1)))
+	_check(run.state.index == index, "제 몫을 줍기 전에는 떠나지 못함")
+	_as(0, run._take_reward)
+	_check(ui.asked.size() == 2 and not orb in game.props, "모두 주우면 치워짐")
+	_step(5)
+	_check(done[1] == 0, "고르는 동안은 기다림")
+	ui.asked[1]["on_pick"].call(0)
+	_step(5)
+	_check(done == [1, 1] and run.state.kits[0].mods.of_source("relic").size() == 1 and game.seat == game.me, "모두 고르면 이어짐")
 	var before := [run.state.kits[0].credits, run.state.kits[1].credits]
-	run._share({"type": "credits", "amount": 60}, Callable())
-	_check(run.state.kits[0].credits > before[0] and run.state.kits[0].credits - before[0] == run.state.kits[1].credits - before[1], "크레딧은 저마다 같은 만큼")
+	run._lay_reward({"type": "credits", "amount": 60})
+	_as(0, run._take_reward)
+	_check(run.state.kits[0].credits > before[0] and run.state.kits[1].credits == before[1], "크레딧도 주운 사람만 받음")
+	_as(1, run._take_reward)
+	_check(run.state.kits[0].credits - before[0] == run.state.kits[1].credits - before[1] and run.owing().is_empty(), "나중에 주워도 같은 만큼")
 	# 상점: 같은 물건이 사람마다 한 벌
 	ui.asked.clear()
 	var stock: Array = [Shop.MERCHANT[2].duplicate(true)]
@@ -384,6 +404,45 @@ func _t_rewards() -> void:
 	_check(run.state.kits[1].credits < 100 and run.state.kits[0].credits == 100 and _hero(1).hp > 30.0 and _hero(0).hp == 30.0, "산 사람만 값을 치르고 받음")
 	ui.asked[0]["on_pick"].call(0)
 	_check(run.state.kits[0].credits < 100 and _hero(0).hp > 30.0, "다른 사람도 같은 것을 살 수 있음")
+
+
+## 인터넷으로 함께할 때: 저마다 줍고, 늦은 사람의 몫은 떠날 때 대신 주워 준다
+func _t_shared_rewards() -> void:
+	await _start(["lisha", "robin"], "fountain")
+	var net := SharedRun.new(run, 0)
+	game.net = net
+	_place([Vector3(0, 0, 40), Vector3(3, 0, 40)])
+	var still := {"inputs": [PackedByteArray(), PackedByteArray()], "orders": []}
+	run._lay_reward({"type": "relic", "line": "storm"})
+	_as(1, run._take_reward)
+	_check(net.asks.has(1) and not net.asks.has(0), "주운 사람에게만 고를 것이 생김")
+	var door := run.doors[0]
+	_as(0, func() -> void: run._leave(door.data["room"]))
+	_check(net.votes.is_empty() and run.owes(game.seats[0]), "제 몫을 줍기 전에는 갈 곳을 고르지 못함")
+	net.advance({"inputs": still["inputs"], "orders": [[1, "answer", net.asks[1]["id"], "pick", 0]]})
+	_check(run.state.kits[1].mods.of_source("relic").size() == 1 and run.state.kits[0].mods.of_source("relic").is_empty(), "다른 사람에게는 주지 않음")
+	net.choose_door(game.seats[1], door)
+	net.door_left = 0.001
+	var index := run.state.number
+	net.advance(still)
+	_check(run.state.number != index and run.state.kits[0].mods.of_source("relic").size() == 1, "기다리는 시간이 끝나면 남은 몫을 대신 주워 떠남")
+	# 갈림길의 시험: 모두 받고 고른 뒤에 시작한다
+	run.enter(run._spec("trial", 5, {"reward": {"type": "trial", "lines": ["storm", "debt"]}}))
+	_place([Vector3(0, 0, 40), Vector3(3, 0, 40)])
+	_as(0, run._pick_trial.bind("storm", "debt"))
+	_check(net.asks.has(0) and not net.asks.has(1) and run.owes(game.seats[1]), "시험: 고른 사람만 먼저 받음")
+	net.advance({"inputs": still["inputs"], "orders": [[0, "answer", net.asks[0]["id"], "pick", 0]]})
+	if net.asks.has(0):
+		net.advance({"inputs": still["inputs"], "orders": [[0, "answer", net.asks[0]["id"], "pick", 1]]})
+	_check(run.rival == null, "시험: 다른 사람을 기다림")
+	run._claim_left = 0.001
+	net.advance(still)
+	_check(net.asks.has(1) and run.rival == null, "시험: 자리를 비운 사람의 몫을 대신 주움")
+	net._settle(game.seats[1])
+	net.advance(still)
+	_check(run.rival != null and game.phase == Game.Phase.FIGHT, "시험: 모두 받으면 겨루기가 시작됨")
+	run.net = null
+	game.net = null
 
 
 func _t_doors() -> void:

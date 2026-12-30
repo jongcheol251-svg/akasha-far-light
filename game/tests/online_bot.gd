@@ -122,7 +122,7 @@ func _pick(who: Seat) -> Prop:
 		var role: String = prop.data.get("role", "")
 		if role == "door":
 			doors.append(prop)
-		elif role in ["chest", "trial"] and shared.busy():
+		elif role in ["chest", "trial"] and (shared.busy() or not shared.run.owing().is_empty()):
 			continue
 		elif role in ["link", "sealed", "keepsakes", "purge"] or (index > 0 and role in ["chest", "trial"]):
 			continue

@@ -331,7 +331,7 @@ func _show_relic() -> void:
 	sheet.say(data["name"], 22, RelicCell.kind_color(data).lightened(0.35))
 	sheet.say(RelicSheet.about(data), 13, Chart.DIM)
 	if mine:
-		sheet.say(Mods.describe(data, {"rarity": grade if by_grade else 0, "level": 1}), 16)
+		sheet.tell(Mods.describe(data, {"rarity": grade if by_grade else 0, "level": 1}), 16)
 		if by_grade and grade == 3:
 			sheet.say("신화 등급은 같은 칸의 영웅 유물을 바꿀 때만 나옵니다.", 13, Chart.DIM)
 	else:
@@ -610,3 +610,7 @@ class LinkRing extends Control:
 				for i in 8:
 					Chart.star(self, at + Vector2.from_angle(TAU * i / 8.0) * 31.0, 4.0, tone.lightened(0.3))
 			draw_string(Chart.strong(), at + Vector2(-40, 40), Texts.NAMES[who], HORIZONTAL_ALIGNMENT_CENTER, 80, 13, Color.WHITE if on else Chart.SOFT)
+
+
+func termed() -> Array:
+	return [sheet.told, sheet.get_global_rect()] if sheet != null and sheet.is_visible_in_tree() else []

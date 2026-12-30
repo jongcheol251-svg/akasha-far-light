@@ -59,7 +59,7 @@ func draw_props(hud: Hud) -> void:
 	var tags: Array[Vector2] = []
 	for prop in game.props:
 		# 닫힌 문의 글자는 열릴 때 보인다
-		if prop.label == "" or not prop.enabled:
+		if prop.label == "" or not prop.enabled or prop.done_by.has(game.me.index):
 			continue
 		var at := hud._screen_pos(prop.position + Vector3(0, 2.4, 0))
 		# 화면 위로 벗어나면 끝에 붙인다. 문이 맨 위, 나머지는 그 아래

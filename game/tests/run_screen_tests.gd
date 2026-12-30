@@ -19,6 +19,8 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	await _cards()
+	await _fold()
+	await _terms()
 	await _stats()
 	await _map()
 	await _banners()
@@ -96,7 +98,7 @@ func _give(hero: String, reward: Dictionary, title: String) -> void:
 func _look(what: String) -> void:
 	var screen := app.screens.current as ChoiceScreen
 	var options: Array = screen.request["options"]
-	var said := screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var said := _texts(screen)
 	said.append_array(screen.buttons.map(func(b: Button) -> String: return b.text))
 	var all := _plain("\n".join(said))
 	for option: Dictionary in options:
@@ -109,9 +111,78 @@ func _look(what: String) -> void:
 			_check(option.get("icon", "") == "" or ResourceLoader.exists(option["icon"]), "%s: 그림 %s" % [what, option.get("icon", "")])
 
 
+func _texts(node: Node) -> Array:
+	return node.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text) + node.find_children("*", "RichTextLabel", true, false).map(func(l: RichTextLabel) -> String: return l.get_parsed_text())
+
+
 ## 띄어쓰기와 줄바꿈을 막는 보이지 않는 글자를 뺀다
 func _plain(text: String) -> String:
 	return text.replace("\u2060", "").replace(" ", "")
+
+
+## 고르는 창을 숨겼다가 다시 연다
+func _fold() -> void:
+	await _open()
+	app.run.give({"type": "relic", "line": "storm"}, Callable())
+	var screen := app.screens.current as ChoiceScreen
+	var had := app.game.mods.of_source("relic").size()
+	screen.guard = 0.0
+	screen.fold(true)
+	await process_frame
+	_check(screen.folded and not screen._panel.is_visible_in_tree() and not screen._shade.visible and not app.game.hud.quiet and app.game.frozen, "숨기면 싸움터와 기술 칸이 보이고 게임은 멈춰 있음")
+	var one := InputEventKey.new()
+	one.physical_keycode = KEY_1
+	one.pressed = true
+	screen._unhandled_input(one)
+	_check(app.screens.current == screen and app.game.mods.of_source("relic").size() == had, "숨긴 동안에는 숫자키로 골라지지 않음")
+	screen._reopen.pressed.emit()
+	await process_frame
+	_check(not screen.folded and screen._panel.is_visible_in_tree() and app.game.hud.quiet and not screen._reopen.visible, "다시 열림")
+	screen._pick(0)
+	_check(app.game.mods.of_source("relic").size() == had + 1, "다시 연 뒤에 고를 수 있음")
+	app.screens.close()
+	await _shut()
+	# 낱말 강조: 짚는 말에만 색이 들어가고, 글은 그대로다
+	var text := "[시험] 약화된 적에게 치명타를 냅니다. 공간의 균열과 가시 화원, 젖은 적"
+	var label := Chart.rich(text, 16, Color.WHITE, 400.0)
+	root.add_child(label)
+	_check(_plain(label.get_parsed_text()) == _plain(text), "강조해도 글은 그대로")
+	_check(label.text.count("[color=#%s]" % Words.BAD_TONE) == 2 and label.text.count("[color=#%s]" % Words.GOOD_TONE) == 1, "버프와 디버프의 이름만 짚음")
+	label.queue_free()
+	# 색으로 짚는 말은 모두 SHIFT로 풀어 볼 수 있다
+	for word: String in Words.BAD + Words.GOOD:
+		_check(Words.TERMS.has(word), "'%s'의 풀이" % word)
+	_check(Words.notes("공간의 균열과 가시 화원").is_empty() and Words.notes("정령이 꼬입니다. 가시를 박습니다.").size() == 2, "같은 글자의 다른 말은 풀지 않음")
+
+
+## SHIFT를 누르고 있는 동안만 효과를 풀어 보여 준다
+func _terms() -> void:
+	await _open("baekha")
+	app.game.enemies.clear()
+	await process_frame
+	var hud := app.game.hud
+	app.game.mods.attach("relic", "storm_attack")
+	var info := {"say": "적을 약화시킵니다.", "facts": [], "items": [], "all": []}
+	hud._tip._fill(info, false, "3")
+	var brief := "\n".join(_texts(hud._tip))
+	hud._tip._fill(info, true, "3")
+	var full := "\n".join(_texts(hud._tip))
+	_check(brief.contains(TermBox.HINT) and not _plain(brief).contains("30%") and _plain(full).contains("약화:") and _plain(full).contains("30%"), "기술 설명창의 상세보기")
+	app.screens.ask({"title": "시험", "options": [{"title": "하나", "text": "적을 약화시킵니다."}, {"title": "둘", "text": "빨라집니다."}], "cancel": "닫기"})
+	var screen := app.screens.current as ChoiceScreen
+	await process_frame
+	_check(not _plain("\n".join(_texts(screen))).contains("30%"), "카드에는 풀이를 늘 적지 않음")
+	screen._show_terms(true)
+	_check(screen._terms.visible and _plain("\n".join(_texts(screen._terms))).contains("30%"), "고른 카드의 풀이가 뜸")
+	screen.buttons[1].grab_focus()
+	screen._show_terms(true)
+	_check(not screen._terms.visible, "용어가 없는 카드에는 뜨지 않음")
+	screen.buttons[0].grab_focus()
+	screen._show_terms(true)
+	screen._show_terms(false)
+	_check(not screen._terms.visible, "떼면 사라짐")
+	app.screens.close()
+	await _shut()
 
 
 # --- 능력치 ---
@@ -323,7 +394,7 @@ func _tips() -> void:
 		_check(hud._spots.size() >= 5, "%s: 기술 칸 %d개" % [hero, hud._spots.size()])
 		for slot: String in SkillInfo.KEYS:
 			var info := SkillInfo.of(app.game.hero, slot)
-			_check(info["name"] != "" and info["say"].length() > 10 and not info["say"].contains("{"), "%s %s: 기술 설명" % [hero, slot])
+			_check(info["say"].length() > 10 and info["say"].length() < 70 and not info["say"].contains("{"), "%s %s: 짧은 기술 설명" % [hero, slot])
 		# 기술 칸을 차지하는 유물은 반드시 그 기술에, 다른 기술에는 말할 때만
 		for id: String in Relics.ALL:
 			var data: Dictionary = Relics.ALL[id]
@@ -344,9 +415,10 @@ func _tips() -> void:
 		_check(not tip.visible, "%s: 칸 밖에서는 뜨지 않음" % hero)
 		for i in 3:
 			tip.follow(hud, hud._spots, spot.get_center(), false, 0.1)
-		var said := _plain("\n".join(tip.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)))
+		var said := _plain("\n".join(_texts(tip)))
 		_check(tip.visible and said.contains(_plain(Relics.ALL["storm_attack"]["name"])) and not said.contains(_plain(Relics.ALL["storm_q"]["name"])), "%s: 기본 공격에는 기본 공격의 유물만" % hero)
-		_check(said.contains(_plain(Heroes.ALL[hero]["skills"][0][2])) or said.contains(_plain(app.game.hero.slots()[0]["name"])), "%s: 기술 이름" % hero)
+		var first := _plain(_texts(tip)[0] + "\n" + SkillInfo.of(app.game.hero, "attack")["say"])
+		_check(not first.contains(_plain(Heroes.ALL[hero]["skills"][0][2])) and not first.contains("좌클릭"), "%s: 칸 아래에 있는 이름과 단추는 되풀이하지 않음" % hero)
 		await process_frame
 		for slot: Dictionary in hud._spots.duplicate():
 			for i in 3:

@@ -39,8 +39,16 @@ var coins: Array[Dictionary] = []
 var extras: Dictionary = {}
 var notice: String = ""
 var notice_time: float = 0.0
-## 전투가 끝나고 할 일이 남아 문이 닫혀 있다
+## 바닥에 놓여 아직 줍지 않은 보상. 함께일 때는 저마다 제 몫을 줍고, 모두 주울 때까지 남는다
 var pending_reward: Dictionary = {}
+## 제 몫을 이미 주운 자리 번호, 주운 것을 고르는 중인 자리 번호(한 컴퓨터의 시험용. 인터넷에서는 net.asks를 본다)
+var _claims: Dictionary = {}
+var _picking: Dictionary = {}
+## 누군가 처음 주웠을 때 할 일, 모두 줍고 고르기까지 마쳤을 때 할 일과 그것을 기다려 주는 시간
+var _on_first: Callable = Callable()
+var _on_all: Callable = Callable()
+var _claim_left: float = 0.0
+const CLAIM_TIME := 60.0
 var chest: Dictionary = {}
 ## 갈림길의 시험에서 겨루는 동료. 이긴 뒤에는 유물을 건네고 다음 구역까지 서 있다
 var rival: Rival
@@ -356,6 +364,10 @@ func enter(room: Dictionary) -> void:
 	doors.clear()
 	coins.clear()
 	pending_reward = {}
+	_claims.clear()
+	_picking.clear()
+	_on_first = Callable()
+	_on_all = Callable()
 	chest = {}
 	pops.clear()
 	_falling = 0.0
@@ -683,6 +695,7 @@ func tick(delta: float) -> void:
 	for who in game.seats:
 		if not who.mods.fresh.is_empty():
 			_light(who)
+	_tick_claims(delta)
 	_tick_deadline(delta)
 	_tick_fall(delta)
 	if game.phase == Game.Phase.FIGHT:
@@ -1016,10 +1029,15 @@ func _cleared(watched: bool = false) -> void:
 			prize["amount"] = ceili(prize["amount"] * ratio)
 		var quick := ratio >= RunRules.CHEST_QUICK
 		chest = {}
-		tell("%s보급 상자에서 %s을(를) 얻었습니다." % ["빠르게 해치웠습니다! 덤 %d 크레딧, " % RunRules.CHEST_EXTRA["amount"] if quick else "", Rewards.title(prize)])
+		var alone := game.seats.size() == 1
+		tell(("%s보급 상자에서 %s을(를) 얻었습니다." if alone else "%s보급 상자에서 %s이(가) 나왔습니다.") % ["빠르게 해치웠습니다! 덤 %d 크레딧, " % RunRules.CHEST_EXTRA["amount"] if quick else "", Rewards.title(prize)])
 		if quick:
 			all_seats(func() -> void: give(RunRules.CHEST_EXTRA.duplicate(), Callable()))
-		_share(prize, _open_doors)
+		if alone:
+			give(prize, _open_doors)
+		else:
+			_open_doors()
+			_lay_reward(prize)
 		return
 	game.event_all("room_end", func() -> Dictionary: return {"kind": state.room["kind"], "hurt": hurt_here})
 	var reward: Dictionary = state.room["reward"]
@@ -1038,12 +1056,10 @@ func _cleared(watched: bool = false) -> void:
 	if reward.is_empty():
 		_after_reward()
 		return
-	pending_reward = reward
 	# 화면이 있으면 '전투 종료' 소리가 보상 소리를 대신한다
 	if not FightBanner.wanted():
 		game.sfx.play("reward")
-	game.add_prop(_center(), {"label": Rewards.title(reward), "color": Rewards.color(reward), "shape": "orb", "data": {"role": "reward", "model": Trinket.kind_of(reward)},
-		"action": _take_reward})
+	_lay_reward(reward, _after_reward)
 
 
 ## 한 사람이 전투를 이긴 뒤. 쓰러져 있었으면 먼저 일어난다
@@ -1063,32 +1079,78 @@ func _won_here() -> void:
 		MetaRules.encounter(save, state)
 
 
-## 보상을 각자 받는다. 모두 고르고 나면 done
-func _share(reward: Dictionary, done: Callable) -> void:
-	if game.seats.size() == 1:
-		give(reward, done)
-		return
-	var left := [people().size()]
-	all_seats(func() -> void: give(reward.duplicate(true), func() -> void:
-		left[0] -= 1
-		if left[0] == 0 and done.is_valid():
-			as_lead(done)))
-
-
 ## 보상이 놓이는 자리
 func _center() -> Vector3:
 	return Arena.floor.center if Arena.floor != null else Vector3.ZERO
 
 
+func _lay_reward(reward: Dictionary, first: Callable = Callable(), all: Callable = Callable()) -> void:
+	pending_reward = reward
+	_claims.clear()
+	_picking.clear()
+	_on_first = first
+	_on_all = all
+	_claim_left = CLAIM_TIME
+	game.add_prop(_center(), {"label": Rewards.title(reward), "color": Rewards.color(reward), "shape": "orb", "data": {"role": "reward", "model": Trinket.kind_of(reward)},
+		"action": _take_reward})
+
+
 func _take_reward() -> void:
+	if game.seats.size() > 1:
+		claim(game.seat)
+		return
 	var reward := pending_reward
 	pending_reward = {}
 	_remove("reward")
-	_share(reward, _after_reward)
+	give(reward, _on_first)
+
+
+## 바닥의 보상에 제 몫이 남아 있는가
+func owes(who: Seat) -> bool:
+	return game.seats.size() > 1 and not pending_reward.is_empty() and not _claims.has(who.index)
+
+
+func owing() -> Array[Seat]:
+	return people().filter(owes)
+
+
+## 한 사람이 제 몫을 줍는다. 다른 사람의 몫은 그대로 남는다
+func claim(who: Seat) -> void:
+	if not owes(who):
+		return
+	var first := _claims.is_empty()
+	var reward := pending_reward.duplicate(true)
+	_claims[who.index] = true
+	_picking[who.index] = true
+	as_seat(who, func() -> void:
+		_remove("reward")
+		give(reward, func() -> void: _picking.erase(who.index)))
+	if first and _on_first.is_valid():
+		as_lead(_on_first)
+
+
+func _choosing(who: Seat) -> bool:
+	return net.asks.has(who.index) if net != null else _picking.has(who.index)
+
+
+## 모두 받아야 이어지는 보상(갈림길의 시험)을 기다린다. 자리를 비운 사람의 몫은 시간이 지나면 대신 줍는다
+func _tick_claims(delta: float) -> void:
+	if not _on_all.is_valid():
+		return
+	_claim_left -= delta
+	if _claim_left <= 0.0 and net != null:
+		for who in owing():
+			claim(who)
+	if not owing().is_empty() or people().any(_choosing):
+		return
+	var work := _on_all
+	_on_all = Callable()
+	pending_reward = {}
+	as_lead(work)
 
 
 ## 각자 쓰는 것은 그 사람에게만 없어지고, 모두 쓰면 치운다
-const OWN: Array[String] = ["purge", "fountain", "garden", "story", "far"]
+const OWN: Array[String] = ["reward", "purge", "fountain", "garden", "story", "far"]
 
 
 func _remove(role: String) -> void:
@@ -1096,6 +1158,8 @@ func _remove(role: String) -> void:
 		for prop in game.props:
 			if prop.data.get("role", "") == role:
 				prop.done_by[game.seat.index] = true
+				if game.seat == game.me:
+					prop.visible = false
 				if people().any(func(who: Seat) -> bool: return not prop.done_by.has(who.index)):
 					return
 	for prop: Prop in game.props.duplicate():
@@ -1402,6 +1466,9 @@ func _open_doors() -> void:
 func _leave(next: Dictionary) -> void:
 	if next.get("cost", 0) > 0 and game.hero.hp <= next["cost"]:
 		say("체력이 부족합니다.")
+		return
+	if owes(game.seat):
+		say("먼저 %s을(를) 받아 주세요." % Rewards.title(pending_reward))
 		return
 	# 함께할 때는 저마다 갈 곳에 서서 고르고, 모두 고르면 떠난다
 	if net != null and not net.leaving:
@@ -1742,6 +1809,9 @@ func _open_chest() -> void:
 	if net != null and net.busy():
 		say("다른 사람이 고르는 중입니다.")
 		return
+	if not owing().is_empty():
+		say("아직 보상을 받지 않은 사람이 있습니다.")
+		return
 	_remove("chest")
 	for door in doors:
 		door.enabled = false
@@ -1760,12 +1830,18 @@ func _setup_trial(lines: Array) -> void:
 
 func _pick_trial(line: String, other: String) -> void:
 	_remove("trial")
-	_share({"type": "relic", "line": line}, func() -> void:
+	var start := func() -> void:
 		rival = Rival.new()
 		game.add_child(rival)
 		rival.setup(game, other)
 		_fight(EncounterBuilder.build(state.region, state.index, _scale(state.room), 0, game.fight_rng, game.crowd("group"), game.crowd("elite")))
-		FightBanner.enter(game, [Words.josa("%s과(와) 겨루기" % rival.title()), "이기면 %s의 유물도 받습니다" % Relics.short(other)], Relics.LINES[other]["color"], false))
+		FightBanner.enter(game, [Words.josa("%s과(와) 겨루기" % rival.title()), "이기면 %s의 유물도 받습니다" % Relics.short(other)], Relics.LINES[other]["color"], false)
+	if game.seats.size() == 1:
+		give({"type": "relic", "line": line}, start)
+		return
+	# 고른 사람은 곧바로 받고, 다른 사람은 제 몫을 줍는다. 모두 고르면 겨루기가 시작된다
+	_lay_reward({"type": "relic", "line": line}, Callable(), start)
+	claim(game.seat)
 
 
 ## 시험이 끝났다. 한 번도 맞지 않은 사람에게는 덤을 준다
@@ -1909,7 +1985,11 @@ func _show_offers(line: String, boost: bool, done: Callable, offers: Array) -> v
 		_befriend(line)
 		if done.is_valid():
 			done.call()
-	var request := {"title": Relics.LINES[line]["name"], "body": Relics.LINES[line]["about"], "guard": PICK_GUARD, "options": offers.map(func(o: Dictionary) -> Dictionary: return Offers.card(state, o)),
+	var request := {"title": Relics.LINES[line]["name"], "body": Relics.LINES[line]["about"], "guard": PICK_GUARD, "options": offers.map(func(o: Dictionary) -> Dictionary:
+			# 누구의 유물인지는 창의 제목에 이미 있다
+			var card := Offers.card(state, o)
+			card["note"] = String(card["note"]).trim_prefix(Relics.LINES[line]["name"] + " · ")
+			return card),
 		"on_pick": func(i: int) -> void:
 			var old: String = offers[i]["replace"]
 			if old == "" or old == offers[i]["id"]:

@@ -40,15 +40,21 @@ func follow(hud: Hud, spots: Array[Dictionary], mouse: Vector2, busy: bool, delt
 	if not visible and _stay < (WAIT_FIGHT if busy else WAIT):
 		return
 	var info := SkillInfo.of(hud.game.hero, now)
-	var key := str(info)
+	var detail := TermBox.held()
+	var key := str(info) + str(detail)
 	if key != _shown:
 		_shown = key
-		_fill(info)
+		_fill(info, detail, Words.crit_times(hud.game.hero.game.mods))
 	visible = true
 	modulate.a = 0.93 if busy else 1.0
 	reset_size()
 	var area := hud.get_viewport().get_visible_rect().size
 	position = Vector2(clampf(spot.get_center().x - size.x * 0.5, 12.0, area.x - size.x - 12.0), maxf(spot.position.y - 62.0 - size.y, 8.0))
+
+
+## 지금 설명을 보고 있는 칸. 없으면 비어 있다
+func looking() -> String:
+	return _over if visible else ""
 
 
 func hide_now() -> void:
@@ -71,7 +77,7 @@ func _label(text: String, letters: int, tone: Color, wide: float = 0.0, with: Fo
 	return out
 
 
-func _fill(info: Dictionary) -> void:
+func _fill(info: Dictionary, detail: bool, crit: String) -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -81,20 +87,12 @@ func _fill(info: Dictionary) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	box.add_child(head)
-	head.add_child(_label(info["name"], 21, Chart.TITLE, 0.0, Chart.serif()))
-	head.add_child(_label(info["key"], 15, Chart.GOLD))
-	box.add_child(_label(info["say"], 16, Chart.TEXT, wide))
+	# 이름과 누르는 단추는 칸 아래에 이미 적혀 있으므로 여기서는 쓰지 않는다
+	box.add_child(Chart.rich(Keys.say(info["say"]), 16, Chart.TEXT, wide))
 	if not info["facts"].is_empty():
 		box.add_child(_label("   ".join(info["facts"]), 15, Color(0.62, 0.88, 1.0), wide, Chart.strong()))
-	if info.get("plain", false):
-		return
-	box.add_child(Chart.Divider.new(minf(wide, 340.0)))
-	if items.is_empty():
-		box.add_child(_label("아직 이 기술을 바꾸는 유물이 없습니다.", 15, Chart.DIM, wide))
-	else:
+	if not items.is_empty():
+		box.add_child(Chart.Divider.new(minf(wide, 340.0)))
 		var grid := GridContainer.new()
 		grid.columns = columns
 		grid.add_theme_constant_override("h_separation", 18)
@@ -103,9 +101,25 @@ func _fill(info: Dictionary) -> void:
 		for item: Dictionary in items.slice(0, MOST):
 			grid.add_child(_row(item))
 	if items.size() > MOST:
-		box.add_child(_label("그 밖의 %d개는 가진 유물(I)에서 볼 수 있습니다." % (items.size() - MOST), 14, Chart.DIM, wide))
+		box.add_child(_label("그 밖에 %d개 (I)" % (items.size() - MOST), 14, Chart.DIM, wide))
 	if not info["all"].is_empty():
-		box.add_child(_label("모든 기술에 함께 적용: " + ", ".join(info["all"]), 14, Chart.SOFT, wide))
+		box.add_child(_label("모든 기술: " + ", ".join(info["all"]), 14, Chart.SOFT, wide))
+	_add_terms(box, info, detail, crit, wide)
+
+
+## 설명에 나온 버프와 디버프의 풀이. 평소에는 볼 수 있다는 것만 알린다
+func _add_terms(box: Container, info: Dictionary, detail: bool, crit: String, wide: float) -> void:
+	var said: Array = [info["say"]]
+	for item: Dictionary in info["items"].slice(0, MOST):
+		said.append(item["text"])
+	var notes := Words.notes("\n".join(said), crit)
+	if notes.is_empty():
+		return
+	if not detail:
+		box.add_child(_label(TermBox.HINT, 13, Chart.DIM))
+		return
+	box.add_child(Chart.Divider.new(minf(wide, 340.0)))
+	TermBox.fill(box, notes, wide)
 
 
 func _row(item: Dictionary) -> Control:
@@ -119,6 +133,7 @@ func _row(item: Dictionary) -> Control:
 	head.add_theme_constant_override("separation", 8)
 	texts.add_child(head)
 	head.add_child(_label(item["name"], 16, (item["color"] as Color).lightened(0.35), 0.0, Chart.strong()))
-	head.add_child(_label(item["note"], 13, Chart.DIM))
-	texts.add_child(_label(item["text"], 14, Chart.SOFT, WIDE - 50.0))
+	if item["note"] != "":
+		head.add_child(_label(item["note"], 13, Chart.DIM))
+	texts.add_child(Chart.rich(Keys.say(item["text"]), 14, Chart.SOFT, WIDE - 50.0))
 	return row

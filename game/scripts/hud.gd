@@ -350,7 +350,8 @@ func draw_slot(at: Vector2, who: String, data: Dictionary) -> void:
 	if sub != "":
 		_text(Vector2(center.x, at.y - 5), sub, 14, Chart.TITLE)
 	_text(Vector2(center.x, at.y + SLOT + 18), Keys.say(key), 14, Color(1.0, 0.92, 0.6) if bright else Chart.TITLE)
-	if game.phase == Game.Phase.FIGHT and not game.enemies.is_empty():
+	# 싸우는 중에는 설명을 보고 있는 칸만 이름을 적는다
+	if game.phase == Game.Phase.FIGHT and not game.enemies.is_empty() and _tip.looking() != _spots[-1]["slot"]:
 		return
 	# 긴 이름은 옆 칸을 넘지 않게 줄인다
 	var letters := 13

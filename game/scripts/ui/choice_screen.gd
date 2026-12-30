@@ -11,6 +11,10 @@ const CARD_EDGE := 12
 var request: Dictionary = {}
 var _still: float = 0.0
 var _turns: int = 0
+## 잠시 숨겼는가. 숨긴 동안에는 기술 칸과 싸움터가 보이고, 다시 여는 단추만 남는다
+var folded: bool = false
+var _reopen: Button = null
+var _tucked: Array[Control] = []
 
 
 func build() -> void:
@@ -72,15 +76,77 @@ func build() -> void:
 		var room := get_viewport_rect().size.y - REST_HEIGHT
 		scroll.custom_minimum_size = Vector2(need.x + (16.0 if need.y > room else 0.0), minf(need.y, room))
 	if cards:
+		if options.any(func(o: Dictionary) -> bool: return not Words.notes(o.get("text", "")).is_empty()):
+			add_label(TermBox.HINT, 13, Chart.DIM)
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 14)
 		box.add_child(row)
 		_add_rest(row)
+		if app != null and app.game != null and app.game.host is RunDirector:
+			add_button("잠시 숨기기 (V)", fold.bind(true), row)
+			_add_reopen()
 		for button: Button in row.get_children():
 			button.custom_minimum_size.x = 260
 	else:
 		_add_rest(null)
+
+
+## 마우스를 올린 카드, 없으면 고른 카드의 설명을 푼다
+func termed() -> Array:
+	if folded or request.get("talk", false):
+		return []
+	var options: Array = request.get("options", [])
+	var at := -1
+	for i in mini(options.size(), buttons.size()):
+		if buttons[i].is_hovered() or (at < 0 and buttons[i].has_focus()):
+			at = i
+	return [options[at].get("text", ""), buttons[at].get_global_rect()] if at >= 0 else []
+
+
+func _add_reopen() -> void:
+	_reopen = Button.new()
+	_reopen.text = Keys.say("선택지 다시 보기 (V)")
+	_reopen.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_reopen.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_reopen.offset_top = 14.0
+	_reopen.visible = false
+	_reopen.pressed.connect(fold.bind(false))
+	add_child(_reopen)
+
+
+## 고르기 전에 내 기술과 싸움터를 볼 수 있게 창을 숨기거나 다시 연다. 고르는 일은 그대로 남아 있다
+func fold(on: bool) -> void:
+	if _reopen == null or folded == on:
+		return
+	folded = on
+	if on:
+		_tucked.clear()
+		for part: Control in get_children().filter(func(c: Node) -> bool: return c is Control and c != _reopen and c != _terms and c.visible):
+			_tucked.append(part)
+	for part in _tucked:
+		part.visible = not on
+	_reopen.visible = on
+	app.game.hud.quiet = not on and request.has("who")
+	if on:
+		_reopen.grab_focus()
+	else:
+		focus_first()
+
+
+func _input(event: InputEvent) -> void:
+	super(event)
+	if _reopen != null and guard <= 0.0 and event.is_action_pressed(&"peek"):
+		get_viewport().set_input_as_handled()
+		fold(not folded)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not folded:
+		super(event)
+	elif event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		fold(false)
 
 
 ## 고르는 동안 가끔 말을 걸어온다. 오래 고민하면 재촉하는 말로 바뀐다(request.chatter: calm, late, gap, after)
@@ -197,11 +263,13 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 		inner.add_child(Chart.Emblem.new(option["title"], option["line"], option.get("icon", ""), option.get("kind", "part")))
 	var parts := _parts(option)
 	for part: Array in parts:
+		if part[3]:
+			# 설명
+			inner.add_child(Chart.rich(Keys.say(Words.josa(part[0])), part[1], part[2] * dim))
+			continue
 		var label := add_label(Words.whole(part[0]), part[1], part[2] * dim, inner)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if part[3]:
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# 카드의 높이를 글에 맞춘다
 	button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, _height(parts, button.custom_minimum_size.x - CARD_MARGIN * 2.0) + CARD_MARGIN * 2.0 + (155.0 if relic else 0.0))
 
@@ -209,7 +277,7 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 ## 카드에 들어갈 글 [글, 크기, 색, 왼쪽 맞춤인가]
 func _parts(option: Dictionary) -> Array:
 	var out := [[option["title"], 22, Chart.TEXT, false], [option.get("note", ""), 15, option.get("color", Chart.GOLD), false],
-		[option.get("text", ""), 16, Chart.SOFT, true], ["\n".join(Words.notes(option.get("text", ""), Words.crit_times(app.game.me.mods) if app != null and app.game != null else "3")), 14, Chart.DIM, true]]
+		[option.get("text", ""), 16, Chart.SOFT, true]]
 	for link: Array in option.get("links", []):
 		out.insert(3, [Words.josa(link[0]), 15, (link[1] as Color).lightened(0.35), true])
 	return out.filter(func(part: Array) -> bool: return part[0] != "")

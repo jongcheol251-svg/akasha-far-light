@@ -229,7 +229,8 @@ func _settle(who: Seat) -> void:
 func _tick_asks() -> void:
 	for index: int in asks.keys():
 		var asked: Dictionary = asks.get(index, {})
-		if asked.is_empty() or asked["request"].has("cancel"):
+		# '유물을 바꿀까요?'는 되돌아갈 수 있어도 보상을 고르는 중이므로 끝없이 기다리지 않는다
+		if asked.is_empty() or (asked["request"].has("cancel") and asked["request"].get("kind", "") != "swap"):
 			continue
 		asked["left"] -= DELTA
 		if asked["left"] <= 0.0:
@@ -260,10 +261,12 @@ func _tick_doors() -> void:
 		return
 	door_left -= DELTA
 	var people := run.people()
-	var ready := people.all(func(who: Seat) -> bool: return votes.has(who.index) and not asks.has(who.index))
+	var ready := people.all(func(who: Seat) -> bool: return votes.has(who.index) and not asks.has(who.index) and not run.owes(who))
 	if not ready and door_left > 0.0:
 		return
 	for who in people:
+		# 아직 줍지 않은 보상은 잃지 않게 대신 주워 준다
+		run.claim(who)
 		_settle(who)
 	# 많이 고른 곳으로, 같으면 먼저 온 자리(방장부터)가 고른 곳으로
 	var best: Prop = null

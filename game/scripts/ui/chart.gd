@@ -31,6 +31,24 @@ static func strong() -> Font:
 	return _strong
 
 
+## 여러 줄의 설명. 버프와 디버프의 이름에 색이 들어간다
+static func rich(text: String, letters: int, tone: Color, wide: float = 0.0) -> RichTextLabel:
+	var out := RichTextLabel.new()
+	out.bbcode_enabled = true
+	out.fit_content = true
+	out.scroll_active = false
+	out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	out.add_theme_font_override("normal_font", body())
+	out.add_theme_font_size_override("normal_font_size", letters)
+	out.add_theme_color_override("default_color", tone)
+	out.add_theme_constant_override("line_separation", 3)
+	out.custom_minimum_size.x = wide
+	out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	out.text = Words.marked(text)
+	return out
+
+
 ## 제목과 이름
 static func serif() -> Font:
 	if _serif == null:

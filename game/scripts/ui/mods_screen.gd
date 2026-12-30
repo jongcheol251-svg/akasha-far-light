@@ -360,12 +360,12 @@ func _show_relic(id: String) -> Dictionary:
 	sheet.say(RelicSheet.about(data), 13, Chart.DIM)
 	var rank := "" if data.get("tier", 1) >= 3 else "%s 등급    " % Offers.RARITY_NAMES[entry["rarity"]]
 	sheet.say(rank + "레벨 %d" % entry["level"] + ("    전투 %d번 남음" % entry["left"] if entry["left"] > 0 else ""), 15, tone_of(entry).lightened(0.2)).add_theme_font_override("font", Chart.strong())
-	sheet.say(Mods.describe(data, entry), 16)
+	sheet.tell(Mods.describe(data, entry), 16)
 	if data.get("levels", true):
 		var next := entry.merged({"level": entry["level"] + 1}, true)
 		if Mods.describe(data, next) != Mods.describe(data, entry):
 			sheet.head("레벨이 하나 오르면")
-			sheet.say(Mods.describe(data, entry, next), 14, Chart.SOFT)
+			sheet.tell(Mods.describe(data, entry, next), 14, Chart.SOFT)
 	var mates := {}
 	var on: Array = []
 	var off: Array = []
@@ -414,7 +414,7 @@ func _show_other(source: String, id: String) -> void:
 	var entry := who.mods.find(source, id)
 	sheet.say(entry["data"]["name"], 22, Chart.TITLE)
 	sheet.say(GROUPS[source], 13, Chart.DIM)
-	sheet.say(Mods.describe(entry["data"], entry) if source != "pact" else Pacts.describe(id), 16)
+	sheet.tell(Mods.describe(entry["data"], entry) if source != "pact" else Pacts.describe(id), 16)
 	if entry["left"] > 0:
 		sheet.say("전투 %d번 남음" % entry["left"], 14, Chart.SOFT)
 
@@ -526,3 +526,7 @@ class SeatTab extends Button:
 				if at.x > 196:
 					Chart.star(self, at, 9.0 if source == "awaken" else 5.5, Links.color(entry["data"]).lightened(0.25))
 					at.x -= 15.0
+
+
+func termed() -> Array:
+	return [sheet.told, sheet.get_global_rect()] if sheet != null and sheet.is_visible_in_tree() else []

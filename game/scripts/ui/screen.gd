@@ -13,6 +13,7 @@ var _face: TextureRect = null
 var _speech: Label = null
 var _ring: Ring = null
 var _name: PanelContainer = null
+var _terms: TermBox = null
 ## 대화창의 오른쪽 위에 쌓이는 선택지
 var _side: VBoxContainer = null
 ## Esc로 닫을 수 있는가. 닫을 때 부를 것
@@ -258,6 +259,24 @@ func close() -> void:
 
 func _process(delta: float) -> void:
 	guard = maxf(guard - delta, 0.0)
+	_show_terms(TermBox.held())
+
+
+## SHIFT로 풀어 볼 글과 그 자리 [글, Rect2]. 화면마다 정한다
+func termed() -> Array:
+	return []
+
+
+func _show_terms(on: bool) -> void:
+	var about := termed() if on else []
+	if about.is_empty():
+		if _terms != null:
+			_terms.visible = false
+		return
+	if _terms == null:
+		_terms = TermBox.new()
+		add_child(_terms)
+	_terms.look(about[0], about[1], Words.crit_times(app.game.me.mods) if app != null and app.game != null else "3")
 
 
 func _input(event: InputEvent) -> void:

@@ -70,6 +70,8 @@ func _words(node: Node) -> String:
 	var out := ""
 	for child: Label in node.find_children("*", "Label", true, false):
 		out += child.text + "\n"
+	for child: RichTextLabel in node.find_children("*", "RichTextLabel", true, false):
+		out += child.get_parsed_text() + "\n"
 	# 낱말이 끊기지 않게 넣은 보이지 않는 글자를 뺀다
 	return out.replace("\u2060", "")
 

@@ -5,6 +5,9 @@ extends VBoxContainer
 const WIDTH := 404.0
 const INK := Color(0.93, 0.94, 0.99)
 
+## 지금 적혀 있는 효과 설명. SHIFT 상세보기가 여기서 용어를 찾는다
+var told: String = ""
+
 
 func _init() -> void:
 	custom_minimum_size.x = WIDTH
@@ -12,6 +15,7 @@ func _init() -> void:
 
 
 func clear() -> void:
+	told = ""
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -28,6 +32,14 @@ func say(text: String, size_value: int = 16, color: Color = INK, parent: Contain
 		label.add_theme_font_override("font", Chart.serif())
 	(parent if parent != null else self).add_child(label)
 	return label
+
+
+## 효과 설명. 버프와 디버프의 이름에 색이 들어간다
+func tell(text: String, size_value: int = 16, color: Color = INK, parent: Container = null) -> void:
+	(parent if parent != null else self).add_child(Chart.rich(Keys.say(Words.josa(text)), size_value, color))
+	if Words.notes(told).is_empty() and not Words.notes(text).is_empty():
+		say(TermBox.HINT, 13, Chart.DIM, parent)
+	told += text + "\n"
 
 
 ## 작은 제목: 별 하나와 금빛 글
@@ -130,7 +142,7 @@ func link(source: String, id: String, hero: String, held: Array, known: bool, li
 	naming.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	naming.add_theme_font_override("font", Chart.strong())
 	if known:
-		say(Mods.describe(data, {"data": data, "level": 1}), 14, INK, inside)
+		tell(Mods.describe(data, {"data": data, "level": 1}), 14, INK, inside)
 	else:
 		say("한 번 켜면 이름과 효과가 적힙니다.", 13, Chart.DIM, inside)
 	if source == "awaken":

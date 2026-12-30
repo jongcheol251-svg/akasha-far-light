@@ -4,29 +4,41 @@ extends RefCounted
 ## 상태는 읽기만 한다. 보여 주는 일은 SkillTip이 한다
 
 const KEYS: Array[String] = ["attack", "guard", "q", "e", "dash", "call"]
-const DASH := "빠르게 몸을 날립니다. 그동안에는 공격에 맞지 않습니다."
+const DASH := "몸을 날리는 동안에는 공격에 맞지 않습니다."
 ## 대쉬가 남다른 모험가
-const OWN_DASH := {"cheshire": "움직이는 쪽으로 순간이동합니다. 있던 자리에서 카드가 터져 주변에 피해를 주고, 그동안에는 공격에 맞지 않습니다."}
-const CALL := "지원 게이지를 써서 동료의 도움을 부릅니다. 게이지가 4칸 모두 찼을 때 쓰면 훨씬 강합니다."
-const CALL_EMPTY := "아직 비어 있습니다. 이름이 '지원'으로 끝나는 유물을 얻으면 이 칸이 열려, R로 동료의 도움을 부를 수 있습니다. 부르는 데 쓰는 게이지는 적과 싸우는 동안 찹니다."
-## 기술 칸 위의 막대: 이름, 한 줄 설명, 자세한 설명
+const OWN_DASH := {"cheshire": "순간이동합니다. 있던 자리에서는 카드가 터집니다."}
+const CALL := "지원 게이지로 동료를 부릅니다. 4칸이 모두 찼을 때 훨씬 강합니다."
+const CALL_EMPTY := "이름이 '지원'으로 끝나는 유물을 얻으면 동료를 부를 수 있습니다."
+## 기술 칸 위의 막대: 이름, 막대 위에 늘 적히는 한 줄, 설명창에서 덧붙이는 말
 const GAUGES := {
 	"lisha": ["", "", ""],
-	"boden": ["화제성", "서로 다른 기술을 섞어 쓰면 오릅니다. 40부터 후원이 들어오고, 80부터 선물이 더 붙습니다.", "기술을 번갈아 쓰거나 적을 쓰러뜨리면 오르고, 3초 동안 아무것도 하지 않으면 내려갑니다. 40을 넘으면 걸음과 재장전이 빨라지고 싸우는 동안 크레딧을 후원받습니다. 80을 넘으면 지원 게이지, 회복 구슬, 공격력 가운데 하나를 더 받고, 포착된 적이 나눠 받는 피해도 늘어납니다. 전투를 완벽하게 또는 아슬아슬하게 이기면 시청자가 늘고, 시청자가 많을수록 후원이 커집니다."],
-	"sirius": ["강제 집행", "E를 지금 쓰면 때리는 횟수입니다. 커서에서 가까운 적의 외상이 많을수록 늘어납니다.", "커서에서 가장 가까운 적에게 강제 집행(E)을 쓰면 몇 번 때리는지입니다. 기본은 여섯 번이고, 외상이 16 쌓일 때마다 한 번 늘어납니다. 외상은 두면 이자가 붙어 저절로 불어납니다."],
-	"bryn": ["낙인", "E로 열매를 먹으면 한 칸이 찹니다. 세 칸까지 함께 이어집니다.", "열매를 먹으면 새겨지는 힘입니다. 힘(붉은색)은 피해, 견딤(은색)은 받는 피해, 활력(노란색)은 빠르기를 올리며, 모두 계약자에게 붙습니다. 세 칸이 찬 뒤에 또 먹으면 가장 오래된 낙인이 사라집니다."],
-	"baekha": ["잠식", "청명검을 뽑으면 차오릅니다. 가득 차기 전에 E로 거두세요.", "청명검(E)을 뽑은 동안, 그리고 때릴 때마다 차오릅니다. 많이 찼을 때 거둘수록 크게 베지만, 가득 차면 체력을 잃습니다. 검을 거두면 천천히 내려갑니다."],
-	"rubelia": ["교감", "정령과 함께 싸우면 오릅니다. 높을수록 정령이 강해지고 E가 오래갑니다.", "정령이 공격을 돕거나, 정령을 보내거나, 막아 낼 때 오릅니다. 높을수록 정령의 피해가 커지고 정령 무장(E)이 오래갑니다. 정령 무장을 쓰면 일부만 남습니다."],
-	"louis": ["전하", "대검으로 때리면 모입니다. 많이 모아 E를 쓸수록 강합니다.", "대검을 맞히거나 톱니를 맞물리면 모입니다. 모든 톱니(E)가 모은 전하를 한꺼번에 쓰며, 많을수록 피해가 커집니다. 역전류로 공격을 흘릴 때도 조금 씁니다."],
-	"robin": ["정령의 호의", "불, 물, 바람의 정령을 번갈아 부르면 오르고, 모든 피해가 늘어납니다.", "마지막 화살은 샐러맨더(불), 운디네의 물결(우클릭)은 운디네(물), 실프의 바람(Q)은 실프(바람)를 부릅니다. 앞서 부른 정령과 다른 정령을 부르면 오르고, 같은 정령을 이어 부르면 조금 내려갑니다. 많을수록 모든 피해가 늘어나며, 일제 사격(E)을 쓰면 절반이 됩니다."],
-	"florain": ["맛의 기록", "최근에 쓴 맛 세 가지입니다. 세 칸이 차면 E로 요리합니다.", "화살을 쏘거나, 공격을 흘리거나, 실피의 바람을 쓰면 그때의 맛이 한 칸 남습니다. 매운맛 셋은 폭발, 단맛 셋은 회복 음식, 쓴맛 셋은 약화 김이고, 세 맛을 하나씩 쓰면 특선 요리입니다. 순서는 상관없습니다. '불'은 아지랑이로 공격을 흘리면 오르고, 높을수록 요리가 강해집니다."],
-	"cheshire": ["덱", "남은 카드와 켜진 문양입니다. 우클릭으로 섞으면 문양이 바뀝니다.", "카드는 모두 54장이고 한 번에 세 장씩 던집니다. 우클릭으로 섞으면 덱이 다시 차고, 방금 쓰던 것과 다른 문양 하나가 켜져 그 덱이 끝날 때까지 이어집니다. 눈금보다 적게 남았을 때 섞으면 '승부수'가 되어 다음 여섯 번의 카드가 강해집니다. 카드를 다 쓰면 잠시 뒤 저절로 섞이지만, 이때는 문양이 켜지지 않습니다."],
-	"iskazena": ["영혼", "쓰러진 적에게서 모은 영혼입니다. 탐사가 끝날 때까지 남습니다.", "적이 쓰러지면 영혼이 하나, 정예는 셋, 보스는 여덟이 램프로 날아옵니다. 막으면서 좌클릭하면 셋을 써서 다음 세 번의 공격이 강해집니다. 광애(E)를 켠 채 체력이 30% 아래로 내려가면 체력 대신 영혼이 타고, 그동안 영혼 전사가 함께 벱니다."],
+	"boden": ["화제성", "서로 다른 기술을 섞어 쓰면 오릅니다. 40부터 후원이 들어오고, 80부터 선물이 더 붙습니다.", "3초 동안 아무것도 하지 않으면 내려갑니다. 40을 넘으면 걸음과 재장전도 빨라집니다."],
+	"sirius": ["강제 집행", "E를 지금 쓰면 때리는 횟수입니다. 커서에서 가까운 적의 외상이 많을수록 늘어납니다.", "외상이 16 쌓일 때마다 한 번 더 때립니다."],
+	"bryn": ["낙인", "E로 열매를 먹으면 한 칸이 찹니다. 세 칸까지 함께 이어집니다.", "힘(붉은색)은 피해, 견딤(은색)은 받는 피해, 활력(노란색)은 빠르기를 올립니다. 세 칸이 넘으면 오래된 것부터 사라집니다."],
+	"baekha": ["잠식", "청명검을 뽑으면 차오릅니다. 가득 차기 전에 E로 거두세요.", "많이 찼을 때 거둘수록 크게 베지만, 가득 차면 체력을 잃습니다."],
+	"rubelia": ["교감", "정령과 함께 싸우면 오릅니다. 높을수록 정령이 강해지고 E가 오래갑니다.", "정령이 돕거나 막아 낼 때 오르고, E를 쓰면 일부만 남습니다."],
+	"louis": ["전하", "대검으로 때리면 모입니다. 많이 모아 E를 쓸수록 강합니다.", "톱니를 맞물려도 모입니다. 우클릭으로 공격을 흘릴 때 조금 씁니다."],
+	"robin": ["정령의 호의", "불, 물, 바람의 정령을 번갈아 부르면 오르고, 모든 피해가 늘어납니다.", "같은 정령을 이어 부르면 조금 내려가고, E를 쓰면 절반이 됩니다."],
+	"florain": ["맛의 기록", "최근에 쓴 맛 세 가지입니다. 세 칸이 차면 E로 요리합니다.", "매운맛 셋은 폭발, 단맛 셋은 회복 음식, 쓴맛 셋은 약화 김, 세 맛 하나씩은 특선 요리입니다."],
+	"cheshire": ["덱", "남은 카드와 켜진 문양입니다. 우클릭으로 섞으면 문양이 바뀝니다.", "눈금보다 적게 남았을 때 섞으면 다음 여섯 번의 카드가 강해집니다."],
+	"iskazena": ["영혼", "쓰러진 적에게서 모은 영혼입니다. 탐사가 끝날 때까지 남습니다.", "적은 하나, 정예는 셋, 보스는 여덟을 남깁니다."],
 }
-## 박자를 맞추면 생기는 추가 효과(Heroes의 timing)를 어느 기술의 설명에 붙이는가
-const TIMING := {"lisha": "guard", "boden": "guard", "sirius": "guard", "bryn": "e", "baekha": "q", "rubelia": "q", "louis": "attack", "robin": "attack", "florain": "e", "cheshire": "guard", "iskazena": "guard"}
-## 붙어 있는 것을 보여 주는 차례와 이름
-const SOURCES := {"relic": "", "upgrade": "개조 부품", "form": "장비 형태", "pact": "계약", "vending": "자동 판매기", "own": "이야기에서 얻은 힘", "keepsake": "소지품", "recorder": "항해 기록기"}
+## 설명창에 적는 짧은 설명(좌클릭, 우클릭, Q, E). 자세한 설명은 출발 화면이 Heroes의 skills로 보여 준다
+const BRIEF := {
+	"lisha": ["세 번 이어 베고, 세 번째가 가장 강합니다.", "막은 만큼 보호막을 얻습니다. 맞기 직전에 들면 더 얻습니다.", "방패를 던지고, 다시 누르면 방패로 돌진합니다.", "잠시 쓰러지지 않고, 끝날 때 보호막만큼 강한 충격파가 터집니다."],
+	"boden": ["여러 번 맞히면 의혹이 쌓입니다.", "막으면서 재장전하고, 막아 낸 적에게도 의혹을 붙입니다.", "뒤로 물러나며 드론을 남깁니다. 드론이 포착한 적은 피해를 나눠 받습니다.", "의혹과 포착한 적이 많을수록 크게 터집니다."],
+	"sirius": ["때릴수록 외상이 쌓이고, 외상에는 이자가 붙습니다.", "맞기 직전에 누르면 흘리고 받아칩니다. 때린 적에게는 외상이 붙습니다.", "달려가 붙잡은 적을 던집니다.", "커서에서 가까운 적을 여러 번 때립니다. 그동안 적이 쓰러지면 바로 다시 쓸 수 있습니다."],
+	"bryn": ["적에게 가시를 박습니다. 가득 차면 세 번째 타격이나 Q로 터뜨립니다.", "맞기 직전에 누르면 받아칩니다. 4초 안에 다시 누르면 계약자와 함께 보호막을 얻습니다.", "계약자의 주변에 덩굴이 솟아 적을 묶고, 맞은 적이 많을수록 체력을 회복합니다.", "체력을 내고 낙인을 새깁니다. 누른 채 좌클릭은 힘, 우클릭은 견딤, Q는 활력입니다."],
+	"baekha": ["커서 자리에 검을 던져 꽂고, 지나는 길의 적을 꿰뚫습니다.", "꽂힌 검을 거두며 벱니다. 맞기 직전에 누르면 공격도 흘립니다.", "커서를 올린 검으로 날아가며 벱니다.", "좌클릭이 강한 검격으로 바뀌고 잠식이 쌓입니다. 다시 누르면 쌓인 만큼 크게 벱니다."],
+	"rubelia": ["세 번 이어 베고, 마지막 타격을 정령이 돕습니다.", "정령이 막고 주변을 벱니다. 오닉스는 적을 밀어내고, 페블스는 보호막을 더 줍니다.", "곁의 정령을 커서 자리로 보내고, 기다리던 정령을 부릅니다.", "오닉스는 빠른 쌍검, 페블스는 무거운 대검이 됩니다. Q로 바꿀 수 있습니다."],
+	"louis": ["느리고 무겁게 휘두르고, 맞힐 때마다 전하를 모읍니다.", "맞기 직전에 누르면 공격을 흘리고, 전하를 써서 번개로 되갚습니다.", "볼트가 번개 장치를 놓습니다. 다시 누르면 볼트에게 이동합니다.", "루이와 볼트, 장치를 번개로 이어 터뜨립니다. 전하가 많을수록 강합니다."],
+	"robin": ["화살 6발을 이어 쏘고, 마지막 화살은 불씨를 남깁니다.", "맞기 직전에 누르면 흘리고, 주변의 적을 밀치고 적십니다.", "바람을 타고 뛰며 화살통을 채웁니다. 다음 화살 3발이 적을 꿰뚫습니다.", "화살비를 쏟고, 적에게 남은 불씨와 바람, 물기를 모두 터뜨립니다."],
+	"florain": ["매운맛은 터지고, 단맛은 일행을 회복시키고, 쓴맛은 적을 약화시킵니다.", "누를 때마다 맛이 바뀝니다. 맞기 직전에 누르면 공격을 흘리고 김이 터집니다.", "바람을 타고 날아가며, 지금 맛의 효과를 남깁니다.", "최근에 쓴 맛 세 가지로 요리합니다. 바닥의 음식은 누구든 먹을 수 있습니다."],
+	"cheshire": ["카드 세 장을 부채꼴로 던집니다.", "덱을 섞고 문양 하나를 켭니다. 맞기 직전에 누르면 공격도 튕겨 냅니다.", "분신을 남기고 숨습니다. 숨어 있다가 던지는 첫 카드는 훨씬 강합니다.", "마지막에 쓴 기술을 더 크게 흉내 냅니다."],
+	"iskazena": ["앞을 두 번 베고, 세 번째는 주변을 모두 벱니다. 도끼가 손에 있어야 합니다.", "모든 방향을 막습니다. 막으면서 좌클릭하면 영혼 셋을 써서 다음 세 번의 공격이 강해집니다.", "도끼를 던집니다. 맞히면 달려들어 5초 동안 강해지고, 빗나가면 주우러 가야 합니다.", "켜 두면 체력이 줄고, 체력이 적을수록 빠르고 강해집니다. 다시 누르면 끕니다."],
+}
+## 붙어 있는 것을 보여 주는 차례
+const SOURCES: Array[String] = ["relic", "upgrade", "form", "pact", "vending", "own", "keepsake", "recorder"]
 ## 수치 이름과 사건이 어느 기술의 것인가
 const STATS := {"throw": "q", "hover": "q", "leap": "q", "guard": "guard", "magic": "guard", "attack": "attack", "q": "q", "e": "e", "dash": "dash", "call": "call"}
 ## 어떤 기술로 때리든 듣는 수치. 조건이 기술을 가리키면 그 기술의 것이다
@@ -51,48 +63,39 @@ const OWN := {
 }
 
 
-## {key, name, say(기술 설명), facts(지금 수치), items([{name, note, text, color, line, icon}]), all(모든 기술에 듣는 것의 이름)}
+## {say(기술 설명), facts(지금 수치), items([{name, note(레벨), text, color, line, icon}]), all(모든 기술에 듣는 것의 이름)}
 static func of(hero: Hero, slot: String) -> Dictionary:
 	if slot == "gauge":
-		var about: Array = GAUGES[hero.id]
-		return {"key": "", "name": about[0], "say": about[2], "facts": [hero.gauge().get("text", "")], "items": [], "all": [], "plain": true}
+		return {"say": GAUGES[hero.id][2], "facts": [], "items": [], "all": []}
 	var mods := hero.game.mods
 	var at := KEYS.find(slot)
-	var data := {"key": "R", "name": "지원 요청", "full": 0.0}
+	var data := {"full": 0.0}
 	if at < 5:
 		data = hero.slots()[at]
-	var say: String = OWN_DASH.get(hero.id, DASH) if slot == "dash" else (CALL if slot == "call" else Heroes.ALL[hero.id]["skills"][at][3])
+	var say: String = OWN_DASH.get(hero.id, DASH) if slot == "dash" else (CALL if slot == "call" else BRIEF[hero.id][at])
 	if slot == "call" and not mods.of_source("relic").any(func(e: Dictionary) -> bool: return e["data"].get("slot", "") == "call"):
 		say = CALL_EMPTY
-	if TIMING.get(hero.id, "") == slot:
-		say += "\n박자  " + Heroes.ALL[hero.id]["timing"]
 	var items: Array[Dictionary] = []
 	var every: Array[String] = []
 	for source: String in SOURCES:
 		for entry in mods.of_source(source):
-			var about := touches(hero.id, entry["data"])
-			if slot in about:
+			# 아직 강화하지 않은 장비 형태는 바꾸는 것이 없다
+			if source == "form" and Mods.describe(entry["data"], entry) == entry["data"].get("zero", ""):
+				continue
+			if slot in touches(hero.id, entry["data"]):
 				items.append(_item(hero, source, entry))
 			elif slot != "call" and slot != "dash" and _lifts_all(entry["data"]):
 				every.append(entry["data"]["name"] if source != "pact" else Pacts.find(entry["id"])["name"])
-	return {"key": data["key"], "name": data["name"], "say": say, "facts": _facts(hero, slot, data), "items": items, "all": every}
+	return {"say": say, "facts": _facts(hero, slot, data), "items": items, "all": every}
 
 
 static func _item(hero: Hero, source: String, entry: Dictionary) -> Dictionary:
 	var data: Dictionary = entry["data"]
 	if source == "relic":
-		var note: String = Relics.LINES[data["line"]]["name"]
-		if data.has("line2"):
-			note = "%s + %s의 유물 · 융합" % [Relics.short(data["line"]), Relics.short(data["line2"])]
-		elif data.get("tier", 1) >= 3:
-			note += " · 전설"
-		else:
-			note += " · %s" % Offers.RARITY_NAMES[entry["rarity"]]
-		if entry["level"] > 1:
-			note += " · 레벨 %d" % entry["level"]
+		var note: String = "레벨 %d" % entry["level"] if entry["level"] > 1 else ""
 		return {"name": data["name"], "note": note, "text": Mods.describe(data, entry), "color": Relics.LINES[data["line"]]["color"], "line": data["line"], "icon": Offers.icon(hero.id, data)}
 	var text := Mods.describe(data, entry) if source != "pact" else Pacts.describe(entry["id"]).replace("\n\n", "  ")
-	return {"name": data["name"], "note": SOURCES[source], "text": text, "color": Chart.GOLD, "line": "part", "icon": ""}
+	return {"name": data["name"], "note": "", "text": text, "color": Chart.GOLD, "line": "part", "icon": ""}
 
 
 ## 이 보정이 건드리는 기술들
@@ -166,9 +169,7 @@ static func _facts(hero: Hero, slot: String, data: Dictionary) -> Array[String]:
 			var crit := mods.stat_of(["crit", part + "_crit"], 0.0)
 			if crit > 0.0:
 				var times := Words.crit_times(mods)
-				out.append("치명타 확률 %d%%" % roundi(crit * 100.0))
-				var hurts := "" if slot != "attack" else " (%s)" % " / ".join(hero.attacks().map(func(a: Dictionary) -> String: return _number(a["damage"] * now * mods.stat("crit_damage", Mods.CRIT))))
-				out.append("치명타면 피해 %s배%s" % [times, hurts])
+				out.append("치명타 %d%% (피해 %s배)" % [roundi(crit * 100.0), times])
 	if slot == "attack":
 		var pace := roundi((mods.stat("attack_speed", 1.0) / float(mods.scale.get("attack_speed", 1.0)) - 1.0) * 100.0)
 		if pace != 0:
@@ -176,10 +177,8 @@ static func _facts(hero: Hero, slot: String, data: Dictionary) -> Array[String]:
 	elif slot == "guard":
 		if hero.counters():
 			out.append("받아칠 수 있는 시간 %s초" % String.num(hero.counter_window(), 2))
-		else:
-			out.append("모든 방향을 막음" if hero.guard_angle() >= 360.0 else "앞쪽을 막음")
 	if slot in ["guard", "q", "e", "dash"] and data["full"] > 0.0:
-		out.append("재사용 대기시간 %s초" % _number(data["full"]))
+		out.append("대기시간 %s초" % _number(data["full"]))
 	if slot == "dash":
 		var times := int(mods.stat("dash_count", 1.0))
 		if times > 1:
