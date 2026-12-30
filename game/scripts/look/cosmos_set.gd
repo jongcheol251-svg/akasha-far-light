@@ -39,6 +39,8 @@ func build() -> void:
 		spare = _edge(_floor.outer[i], _floor.outer[(i + 1) % _floor.outer.size()], spare)
 	_planets()
 	_shards()
+	for item in _drift:
+		carry(item["node"])
 	_sparks(Color(0.86, 0.78, 1.0), 1.8, 90, Vector3(0, -1.0, 0), Vector3(_floor.half.x + 7.0, 4.0, _floor.half.y + 7.0), 0.5)
 	for i in COMETS:
 		var node := Node3D.new()

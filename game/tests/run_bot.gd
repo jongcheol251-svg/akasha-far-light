@@ -9,6 +9,8 @@ var run: Object
 ## 가시 정원에서 할 일: random, none(들러서 거절), skip(지나침), 또는 계약 이름(비교 시험용. 나오지 않았어도 그 계약을 맺는다)
 var pact: String = "random"
 var loan: String = "random"
+## 한 사람의 유물을 노리고 모은다: 유물 계열의 이름, 또는 "auto"(셋을 먼저 모은 사람을 고른다). 비우면 노리지 않는다
+var focus: String = ""
 var used: Dictionary = {}
 var room_key: int = -1
 var last_p: Vector3 = Vector3.INF
@@ -40,8 +42,29 @@ func tick(delta: float) -> void:
 		if (run.state.call >= 4.0 or _hp_ratio() < 0.35) and rng.randf() < profile["skill"]:
 			_tap(&"support")
 	super.tick(delta)
+	_obey()
 	if game.seats.size() > 1:
 		_help()
+
+
+## 대심문관의 명: 알아들었으면 무기를 거두거나 계속 걷는다. 원은 _avoid_walk가 본다
+func _obey() -> void:
+	for enemy: Enemy in game.enemies:
+		if not enemy is Foe or (enemy as Foe).current == null or (enemy as Foe).current.spec["type"] != "edict":
+			continue
+		var foe := enemy as Foe
+		var rule: String = foe.current.get("rule")
+		var id := "edict%d%s" % [foe.get_instance_id(), rule]
+		if not foe.attack in [Enemy.Attack.WINDUP, Enemy.Attack.ACTIVE]:
+			for each: String in ["hush", "march"]:
+				seen.erase("edict%d%s" % [foe.get_instance_id(), each])
+			continue
+		if foe.attack != Enemy.Attack.ACTIVE or not rule in ["hush", "march"] or not _ready_for(id):
+			continue
+		_hold(&"attack", false)
+		if rule == "march" and not dodging and game.input.move_dir() == Vector3.ZERO:
+			# 옆으로 돌며 걷는다
+			_move(Shapes.flat_dir(foe.position, game.lisha.position, Vector3.RIGHT).rotated(Vector3.UP, PI * 0.5))
 
 
 ## 함께일 때: 쓰러진 동료에게 가장 가까운 사람이 가서 일으킨다
@@ -168,6 +191,17 @@ func _leave_sea(p: Vector3) -> bool:
 func _avoid_terrain(p: Vector3) -> bool:
 	if _leave_sea(p):
 		return true
+	for g: Gimmick in game.terrain.gimmicks:
+		if g.spec["type"] != "crumble":
+			continue
+		if not g.call("doomed", p):
+			seen.erase("crumble")
+		elif _ready_for("crumble"):
+			# 틈은 바깥으로 뻗어 있으므로 가운데로 가면 건너지 않는다
+			_hold(&"guard", false)
+			_hold(&"attack", false)
+			super._move(Shapes.flat_dir(p, Vector3.ZERO, Vector3.RIGHT))
+			return true
 	for i in game.terrain.patches.size():
 		var patch: Dictionary = game.terrain.patches[i]
 		if patch["type"] == "water":
@@ -288,9 +322,9 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	var at: Vector3 = foe.position
 	var distance := Shapes.flat_distance(at, p)
 	match spec["type"]:
-		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally", "logs", "snake", "pierce", "bloomfall":
+		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally", "logs", "snake", "pierce", "bloomfall", "meteors":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
-		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley":
+		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley", "edict":
 			return false  # 비켜설 자리를 보고 걸어서 피한다(_avoid_walk)
 		"leap", "leash":
 			return distance < maxf(spec.get("start", 0.0), spec.get("range", 0.0)) + 1.0
@@ -471,9 +505,36 @@ func _door_score(room: Dictionary) -> float:
 	var score: float = DOOR_VALUE.get(room["reward"].get("type", ""), 3.0)
 	if room["reward"].get("boost", false):
 		score += 2.0
+	if focus != "" and room["reward"].get("line", "") == _aim():
+		score += 8.0
 	if room.get("skull", false):
 		score -= 1.0 + hurt * 6.0
 	return score
+
+
+## 지금 노리는 사람
+func _aim() -> String:
+	if focus != "auto":
+		return focus
+	var ids: Array = run.state.mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
+	var best := ""
+	var most := 2
+	for line: String in Links.AWAKEN:
+		if Links.count_of(ids, line) > most:
+			most = Links.count_of(ids, line)
+			best = line
+	return best
+
+
+## 유물의 이름에서 그 유물을 준 사람들을 찾는다
+static func _names() -> Dictionary:
+	if _known.is_empty():
+		for id: String in Relics.ALL:
+			_known[Relics.ALL[id]["name"]] = [Relics.ALL[id]["line"], Relics.ALL[id].get("line2", "")]
+	return _known
+
+
+static var _known: Dictionary = {}
 
 
 ## 선택 화면을 대신 고른다
@@ -510,6 +571,8 @@ func answer(request: Dictionary) -> void:
 				score += r
 		if String(options[i].get("text", "")).contains("대신합니다"):
 			score -= 1.5
+		if focus != "" and _aim() != "" and _names().get(options[i].get("title", ""), []).has(_aim()):
+			score += 6.0
 		if score > top:
 			top = score
 			best = i

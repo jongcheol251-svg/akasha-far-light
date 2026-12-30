@@ -32,6 +32,14 @@ var _flight: float = 1.0
 ## 남아 있는 장판에서 피어오르는 조각
 var _haze: CPUParticles3D
 var _leaving: bool = false
+## 누구의 어느 공격인가 [이름, 공격]
+var cause: Array = []
+
+
+static func _kinds(of: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(of.get("tags", []))
+	return out
 
 
 func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
@@ -39,6 +47,8 @@ func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 	by = game.seat
 	credit = game.credit
 	spec = new_spec
+	if spec.get("lisha", false):
+		cause = Harm.label(game.cause, spec["attacker"] if is_instance_valid(spec.get("attacker")) else null, _kinds(spec))
 	position = Vector3(at.x, 0, at.z)
 	radius = spec.get("radius", 1.5)
 	delay = spec.get("delay", 0.0)

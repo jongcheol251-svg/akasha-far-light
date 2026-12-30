@@ -170,7 +170,7 @@ func _pin_state(level: int) -> void:
 	var now := Companions.pinned(save)
 	pin_button.disabled = not Companions.can_pin(save, chosen)
 	pin_button.text = "조력자 고정 풀기" if now == chosen else "조력자로 고정하기"
-	var text := "다음 탐사에 반드시 나옵니다." if now == chosen else ("지금은 %s을(를) 고정했습니다." % Texts.NAMES[now] if now != "" else "고정하면 다음 탐사에 반드시 나옵니다.")
+	var text := "다음 탐사에 반드시 나오고, 유물도 더 자주 보입니다." if now == chosen else ("지금은 %s을(를) 고정했습니다." % Texts.NAMES[now] if now != "" else "고정하면 다음 탐사에 반드시 나오고, 유물도 더 자주 보입니다.")
 	if chosen != "lisha" and not Companions.joined(save, chosen):
 		text = "모험단에 합류한 뒤에 고정할 수 있습니다."
 	elif level < Companions.PIN_LEVEL:
@@ -260,7 +260,7 @@ func _sources() -> void:
 	var held: String = save.data["keepsake"]
 	if Keepsakes.ALL.has(held):
 		var level := int(save.data["keepsakes"].get(held, {}).get("level", 1))
-		worn.append(["소지품", Keepsakes.ALL[held]["name"], "%d등급" % level, Mods.describe(Keepsakes.ALL[held], {"level": level})])
+		worn.append(["소지품", Keepsakes.ALL[held]["name"], "%d등급" % level, Mods.describe(Keepsakes.ALL[held], {"level": level}), held])
 	else:
 		worn.append(["소지품", "없음", "", "지닌 것이 없습니다."])
 	for kind: Array in [["brew", "커피"], ["kit", "보급품"]]:
@@ -276,7 +276,7 @@ func _sources() -> void:
 		"위험 항로 계약을 맺고 빛의 근원에 도달하면 받습니다.")
 
 
-## 세 칸씩 놓은 카드 [갈래, 이름, 단계, 설명]
+## 세 칸씩 놓은 카드 [갈래, 이름, 단계, 설명, 소지품이면 그 id]
 func _shelf(title: String, items: Array, none: String) -> void:
 	heading("%s   %d" % [title, items.size()] if items.size() > 0 and none != "" else title)
 	if items.is_empty():
@@ -292,6 +292,8 @@ func _shelf(title: String, items: Array, none: String) -> void:
 		var column := _card(grid, Color(Chart.GOLD, 0.25))
 		var top := HBoxContainer.new()
 		column.add_child(top)
+		if item.size() > 4:
+			top.add_child(KeepsakeIcon.make(item[4], 40.0))
 		_words(item[1] if item[0] == "" else "%s · %s" % [item[0], item[1]], 16, Chart.TITLE, top)
 		if item[2] != "":
 			add_label(item[2], 14, Chart.GOLD, top)

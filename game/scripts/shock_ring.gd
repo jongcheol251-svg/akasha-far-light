@@ -2,7 +2,12 @@ class_name ShockRing
 extends Node3D
 ## 바닥을 따라 퍼지는 충격 고리(막기 불가). 만든 적이 사라져도 끝까지 퍼진다.
 
-var game: Game
+var game: Game:
+	set(value):
+		game = value
+		cause = Harm.label(value.cause)
+## 누구의 어느 공격인가 [이름, 공격]
+var cause: Array = []
 ## 고리의 바깥 반지름
 var reach: float = 0.0
 ## 이미 맞았거나 무적으로 피한 사람들

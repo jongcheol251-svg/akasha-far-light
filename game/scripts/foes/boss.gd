@@ -8,7 +8,7 @@ const SHIFT_TIME := 1.0
 const FURY_PACE := 1.05
 const FURY_REST := 0.75
 ## 이 공격을 하는 동안에는 storm을 섞지 않는다(피할 자리가 없어진다)
-const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall"]
+const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "meteors"]
 
 var bars: Array = []
 var bar: int = 0
@@ -30,6 +30,9 @@ var _awake_from: Vector3 = Vector3.ZERO
 ## 각성: 가운데로 돌아가는 시간, 모습이 바뀐 뒤 다시 싸우기까지
 const AWAKE_HOME := 1.2
 const AWAKE_REST := 1.3
+
+## 저절로 줄어드는 마지막 막대(막대 자료의 drain초)를 감싼 빛의 껍질
+var _husk: MeshInstance3D
 
 
 func build() -> void:
@@ -78,6 +81,32 @@ func tick(delta: float) -> void:
 	_tick_help(delta)
 	super.tick(delta)
 	_tick_storm(delta)
+	_tick_drain(delta)
+
+
+## 마지막 발악: 막대가 저절로 줄고, 때리면 더 빨리 준다. 다 닳으면 쓰러진다
+func _tick_drain(delta: float) -> void:
+	var span: float = bars[bar].get("drain", 0.0)
+	if span <= 0.0 or dead or shifting > 0.0:
+		return
+	hp = maxf(hp - max_hp / span * delta, 1.0)
+	if _husk != null:
+		_husk.scale = Vector3.ONE * lerpf(0.72, 1.0, hp / max_hp) * (1.0 + 0.03 * sin(hp * 0.05))
+	if hp <= 1.0:
+		var tags_list: Array[String] = ["effect"]
+		game.combat.apply(self, 9999.0, "effect", position, null, tags_list)
+
+
+func _wrap() -> void:
+	if not Look.can_draw():
+		return
+	_husk = Shapes.sphere(1.0, Color(1.0, 0.86, 0.45, 0.24), Vector3(0, 1.4, 0))
+	(_husk.mesh as SphereMesh).radius = radius + 1.15
+	(_husk.mesh as SphereMesh).height = (radius + 1.15) * 2.0
+	_husk.material_override = Shapes.material(Color(1.0, 0.86, 0.45, 0.24), true)
+	_husk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_husk)
+	Plume.cubes(self, 40, 0.9, radius + 0.9, Color(1.0, 0.85, 0.4), 1.0, 3.0, 0.14).gravity = Vector3(0, 1.0, 0)
 
 
 ## 광폭화한 뒤에는 다른 공격을 하는 동안에도 때때로 하나가 더 나온다. storm: [간격, 공격 번호]
@@ -193,6 +222,13 @@ func _shift(spec: Dictionary) -> void:
 	speed *= spec.get("speed_mul", 1.0)
 	if spec.has("awaken"):
 		_begin_awaken(spec)
+	if spec.has("gimmick"):
+		game.terrain.add_gimmick(spec["gimmick"])
+	if spec.has("drain"):
+		game.clear_hostile()
+		_wrap()
+	if spec.has("cry"):
+		HazardCry.shout(game, spec["cry"][0], Color(1.0, 0.8, 0.35), spec["cry"][1], 2.6)
 	if spec.has("summon"):
 		var called := call_around(spec["summon"]) if spec.get("around", false) else call_in(spec["summon"])
 		if spec.get("invuln", false):

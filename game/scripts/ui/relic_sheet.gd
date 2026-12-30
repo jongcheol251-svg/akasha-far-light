@@ -108,8 +108,57 @@ static func group_text(group: Array) -> String:
 	return names[0] if names.size() == 1 else ", ".join(names) + " 가운데 하나"
 
 
-## 공명이나 각성 하나. held는 지금 가진 유물(도감에서는 비운다), known이 아니면 이름과 효과를 감춘다
+## 한 사람의 조력 단계를 아래에서 위로 오르는 차례대로. running이면 held로 지금 켜진 단계를 밝힌다
+func ladder(line: String, held: Array, running: bool) -> void:
+	var tone: Color = Relics.LINES[line]["color"]
+	var on := Links.active(held)
+	var count := Links.count_of(held, line)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	add_child(top)
+	var emblem := Links.art("awaken", line)
+	if emblem != "":
+		var picture := TextureRect.new()
+		picture.texture = Chart.art_of(emblem)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.custom_minimum_size = Vector2(48, 48)
+		top.add_child(picture)
+	var naming := say("%s의 조력%s" % [Relics.short(line), "  유물 %d개" % count if running else ""], 18, tone.lightened(0.45), top)
+	naming.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	naming.add_theme_font_override("font", Chart.strong())
+	for step: Array in Links.ladder(line):
+		var data := Links.find(step[1], step[2])
+		var lit := [step[1], step[2]] in on
+		var ink := Chart.GOLD if step[1] == "zenith" else tone
+		var card := PanelContainer.new()
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(ink.darkened(0.72), 0.55 if lit else 0.22)
+		plate.border_color = Color(ink, 0.95 if lit else 0.25)
+		plate.border_width_left = 5 if lit else 2
+		plate.set_content_margin_all(7)
+		plate.content_margin_top = 4
+		plate.content_margin_bottom = 5
+		card.add_theme_stylebox_override("panel", plate)
+		add_child(card)
+		var inside := VBoxContainer.new()
+		inside.add_theme_constant_override("separation", 1)
+		card.add_child(inside)
+		var words := "유물 %d개" % step[0]
+		if step[1] != "step":
+			words += "  %s '%s'" % [Links.kind_of(step[1]), data["name"]]
+		say(words + ("  켜짐" if lit else ""), 14, ink.lightened(0.45) if lit or step[1] != "step" else Chart.SOFT, inside).add_theme_font_override("font", Chart.strong())
+		tell(Mods.describe(data, {"data": data, "level": 1}), 14, INK if lit or not running else Chart.DIM, inside)
+	var foot := "앞 단계의 효과는 다음 단계가 열려도 남습니다. 융합 유물은 두 사람 모두에게 셉니다. 한 탐사에 두 사람까지 각성하고, 각성한 사람만 그다음 단계로 갑니다."
+	if running and not line in Links.awake(held) and Links.awake(held).size() >= Links.MOST_AWAKE:
+		foot = "이번 탐사에는 두 사람이 이미 각성해서, 각성부터는 열리지 않습니다."
+	say(foot, 12, Chart.DIM)
+
+
+## 공명 하나. held는 지금 가진 유물(도감에서는 비운다), known이 아니면 이름과 효과를 감춘다
 func link(source: String, id: String, hero: String, held: Array, known: bool, lit: bool, mods: Mods = null) -> void:
+	if source != "resonance":
+		ladder(id.get_slice("_", 0), held, mods != null)
+		return
 	var data := Links.find(source, id)
 	var tone := Links.color(data)
 	var card := PanelContainer.new()
@@ -125,8 +174,7 @@ func link(source: String, id: String, hero: String, held: Array, known: bool, li
 	var inside := VBoxContainer.new()
 	inside.add_theme_constant_override("separation", 3)
 	card.add_child(inside)
-	var kind := "각성" if source == "awaken" else "공명"
-	var title := "%s '%s'" % [kind, data["name"]] if known else "아직 켜 보지 못한 " + kind
+	var title := "공명 '%s'" % data["name"] if known else "아직 켜 보지 못한 공명"
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
 	inside.add_child(top)
@@ -145,15 +193,6 @@ func link(source: String, id: String, hero: String, held: Array, known: bool, li
 		tell(Mods.describe(data, {"data": data, "level": 1}), 14, INK, inside)
 	else:
 		say("한 번 켜면 이름과 효과가 적힙니다.", 13, Chart.DIM, inside)
-	if source == "awaken":
-		var need := Links.need_of(id)
-		var words := "%s의 유물 %d개를 모으면 켜집니다. 융합 유물도 셉니다. 한 탐사에 두 사람까지 각성합니다." % [Relics.short(id), need]
-		if mods != null:
-			words = "%s의 유물 %d / %d" % [Relics.short(id), Links.count_of(held, id), need]
-			if not id in Links.awake(held) and Links.awake(held).size() >= Links.MOST_AWAKE:
-				words += "  (이번 탐사에는 두 사람이 이미 각성했습니다)"
-		say(words, 13, Chart.SOFT, inside)
-		return
 	for i in 2:
 		var row := HFlowContainer.new()
 		row.add_theme_constant_override("h_separation", 5)

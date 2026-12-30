@@ -7,7 +7,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only: PackedStringArray = ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_t_data, _t_settle, _t_resonance, _t_awaken, _t_peak]:
+	for test: Callable in [_t_data, _t_settle, _t_resonance, _t_awaken, _t_steps, _t_zenith, _t_peak]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -49,7 +49,15 @@ func _t_data() -> void:
 			share[data[key]] = int(share.get(data[key], 0)) + 1
 		names[data["name"]] = true
 		_check(data.has("tie") and not Mods.describe(data, {"data": data}).contains("{"), "설명에 빈칸 없음: " + id)
+	for id: String in Steps.ALL:
+		var step := Steps.find(id)
+		var at := int(id.get_slice("_", 1))
+		_check(step["line"] == id.get_slice("_", 0) and at in Steps.AT[step["line"]] and at != Links.need_of(step["line"]), "단계의 자리: " + id)
+		_check(not Mods.describe(step, {"data": step}).contains("{"), "단계 설명에 빈칸 없음: " + id)
 	for line: String in Links.AWAKEN:
+		var ladder := Links.ladder(line)
+		_check(ladder.all(func(step: Array) -> bool: return not Links.find(step[1], step[2]).is_empty()) and ladder[-1][1] == "zenith" and ladder[-1][0] > ladder[-2][0], "단계가 모두 있음: " + line)
+		_check(Links.need_of(line) in Steps.AT[line] and not Mods.describe(Steps.ZENITH[line], {"data": Steps.ZENITH[line]}).contains("{"), "각성과 초월: " + line)
 		names[Links.AWAKEN[line]["name"]] = true
 		_check(not Mods.describe(Links.AWAKEN[line], {"data": Links.AWAKEN[line]}).contains("{"), "각성 설명에 빈칸 없음: " + line)
 	for id: String in Relics.ALL:
@@ -65,7 +73,7 @@ func _t_data() -> void:
 				_check(group.any(func(one: String) -> bool: return Offers.fits(hero, Relics.ALL[one])), "%s에게 불가능한 공명 %s" % [hero, id])
 		for line: String in Links.AWAKEN:
 			var count := Relics.ALL.keys().filter(func(id: String) -> bool: return Relics.ALL[id]["line"] == line and Offers.fits(hero, Relics.ALL[id])).size()
-			_check(count >= Links.need_of(line) + 4, "%s의 %s 유물 %d개" % [hero, line, count])
+			_check(count >= Steps.TOP[line] + 3, "%s의 %s 유물 %d개" % [hero, line, count])
 
 
 func _t_settle() -> void:
@@ -74,10 +82,11 @@ func _t_settle() -> void:
 	mods.attach("relic", "storm_attack")
 	_check(mods.of_source("resonance").is_empty(), "한쪽만으로는 켜지지 않음")
 	var card := Offers.card(run.state, {"id": "bond_attack", "rarity": 0, "level": 1, "replace": ""})
-	_check(card["links"].size() == 1 and "튀는 불꽃" in card["links"][0][0] and not "로봇" in card["links"][0][0], "처음 보는 공명은 이름을 감추고 알림: %s" % [card["links"]])
+	_check(card["links"].size() == 2 and "다음 단계까지 유물 1 / 2" in card["links"][1][0] and "튀는 불꽃" in card["links"][0][0] and not "로봇" in card["links"][0][0], "처음 보는 공명은 이름을 감추고 알림: %s" % [card["links"]])
 	mods.attach("relic", "bond_attack")
+	_check(mods.of_source("step").is_empty(), "하나로는 단계가 열리지 않음")
 	_check(not mods.find("resonance", "storm_bond").is_empty(), "두 유물이 모이면 켜짐")
-	_check(mods.fresh == [["resonance", "storm_bond"]], "처음 켜진 것을 알릴 목록에 담음")
+	_check(["resonance", "storm_bond"] in mods.fresh, "처음 켜진 것을 알릴 목록에 담음")
 	_step()
 	_check(mods.fresh.is_empty() and Album.lit(run.save, "resonance:storm_bond") == 1 and run.state.record["links"] == ["resonance:storm_bond"], "탐사 기록에 남음")
 	card = Offers.card(run.state, {"id": "tide_attack", "rarity": 0, "level": 1, "replace": "bond_attack"})
@@ -87,20 +96,27 @@ func _t_settle() -> void:
 	card = Offers.card(run.state, {"id": "bond_attack", "rarity": 0, "level": 1, "replace": ""})
 	_check("둘이서 모는 로봇" in card["links"][0][0], "켜 본 공명은 이름을 알려 줌")
 	mods.attach("relic", "bond_q")
-	_check(mods.fresh.is_empty(), "다시 켜진 것은 크게 알리지 않음")
+	_check(not ["resonance", "storm_bond"] in mods.fresh, "다시 켜진 것은 크게 알리지 않음")
 	for id: String in ["storm_q", "storm_dash", "storm_call"]:
 		mods.attach("relic", id)
 	card = Offers.card(run.state, {"id": "storm_magic", "rarity": 0, "level": 1, "replace": ""})
 	_check(card["links"].any(func(l: Array) -> bool: return "5 / 6" in l[0]), "각성까지 남은 수: %s" % [card["links"]])
 	mods.attach("relic", "storm_magic")
-	_check(mods.of_source("awaken").is_empty(), "다섯으로는 각성하지 않음")
+	_check(mods.of_source("awaken").is_empty() and not mods.find("step", "storm_2").is_empty() and not mods.find("step", "storm_4").is_empty(), "다섯으로는 두 단계만 열리고 각성하지 않음")
 	mods.attach("relic", "duo_storm_tide")
-	_check(not mods.find("awaken", "storm").is_empty() and mods.find("awaken", "tide").is_empty(), "융합 유물도 세어 일곱이면 각성")
+	_check(not mods.find("awaken", "storm").is_empty() and mods.find("awaken", "tide").is_empty(), "융합 유물도 세어 여섯이면 각성")
+	_check(mods.find("step", "storm_8").is_empty() and mods.find("zenith", "storm").is_empty(), "그 뒤의 단계는 아직")
 	# 각성은 먼저 채운 두 사람까지
 	var many: Array = []
 	for line: String in ["storm", "tide", "bond"]:
 		many.append_array(Relics.ALL.keys().filter(func(r: String) -> bool: return Relics.ALL[r]["line"] == line and not Relics.ALL[r].has("line2")).slice(0, Links.need_of(line)))
 	_check(Links.awake(many) == ["storm", "tide"] and Links.count_of(many, "bond") == Links.need_of("bond"), "세 번째 사람은 각성하지 않음: %s" % [Links.awake(many)])
+	var more := many + Relics.ALL.keys().filter(func(r: String) -> bool: return Relics.ALL[r]["line"] == "bond" and not Relics.ALL[r].has("line2") and not r in many)
+	_check(Links.count_of(more, "bond") >= Steps.TOP["bond"] and not ["step", "bond_8"] in Links.active(more) and not ["zenith", "bond"] in Links.active(more) and ["step", "bond_4"] in Links.active(more), "각성하지 못하면 그 뒤도 열리지 않음")
+	_check(Links.next_of(more, "bond").is_empty() and Links.next_of(["storm_attack"], "storm") == [2, "step", "storm_2"], "다음 단계")
+	# 끝까지 모으면 초월
+	var whole := Relics.ALL.keys().filter(func(r: String) -> bool: return Relics.ALL[r]["line"] == "storm" and not Relics.ALL[r].has("line2")).slice(0, Steps.TOP["storm"])
+	_check(["zenith", "storm"] in Links.active(whole) and not ["zenith", "storm"] in Links.active(whole.slice(1)), "끝까지 모아야 초월")
 	many.reverse()
 	_check(Links.awake(many) == ["bond", "tide"], "먼저 채운 순서대로")
 	# 저장했다가 이어도 그대로이고, 다시 알리지 않는다
@@ -380,7 +396,7 @@ func _t_awaken() -> void:
 	Status.add(game, a, "debt", 100.0)
 	_secs(1.2)
 	_has(b, "debt", "터진 채무가 옮음")
-	_near(float(b.statuses["debt"]["power"]), 55.0, "절반 남짓 55%")
+	_near(float(b.statuses["debt"]["power"]), 45.0, "절반 못 되게 45%")
 	_secs(8.0)
 	_check(a.statuses.is_empty() and b.statuses.is_empty(), "언젠가는 그침")
 	await _bare("awaken", "cards")
@@ -388,7 +404,7 @@ func _t_awaken() -> void:
 	game.lisha.e_cooldown = 10.0
 	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
 	_secs(0.5)
-	_check(_lost(a) > 50.0 and game.lisha.e_cooldown < 8.6, "기술을 쓰면 카드 다섯 장과 남은 대기: %.0f, %.1f" % [_lost(a), game.lisha.e_cooldown])
+	_check(_lost(a) > 50.0 and game.lisha.e_cooldown < 8.6, "기술을 쓰면 카드 네 장과 남은 대기: %.0f, %.1f" % [_lost(a), game.lisha.e_cooldown])
 	await _bare("awaken", "soul")
 	a = _foe(3)
 	b = _foe(3, 2)
@@ -418,10 +434,157 @@ func _t_awaken() -> void:
 	_near(_lost(a), 72.0, "주변 피해")
 	await _bare("awaken", "swift")
 	_dash()
-	_near(game.mods.stat("damage", 1.0), 1.25, "대쉬 뒤 피해")
-	_near(game.mods.stat("attack_speed", 1.0), 1.25, "대쉬 뒤 공격 속도")
+	_near(game.mods.stat("damage", 1.0), 1.18, "대쉬 뒤 피해")
+	_near(game.mods.stat("attack_speed", 1.0), 1.18, "대쉬 뒤 공격 속도")
 	for line: String in Links.AWAKEN:
 		_check(tested.has("awaken" + line), "시험이 없는 각성: " + line)
+
+
+func _t_steps() -> void:
+	await _bare("step", "storm_2")
+	var a := _foe(3)
+	for i in 60:
+		game.event("hit", {"target": a, "slot": "attack", "dealt": 1.0, "pos": a.position})
+		_secs(0.6)
+	_check(_lost(a) > 0.0 and is_zero_approx(fmod(_lost(a), 13.5)), "가끔 떨어지는 벼락: %.1f" % _lost(a))
+	await _bare("step", "bond_8")
+	game.lisha.over = 0.0
+	_near(game.mods.stat("damage", 1.0, {"game": game}), 1.0, "보호막이 없으면 그대로")
+	game.lisha.over = 5.0
+	_near(game.mods.stat("damage", 1.0, {"game": game}), 1.2, "보호막이 있으면 늘어남")
+	await _bare("step", "tide_9", "tide_attack")
+	a = _foe(2)
+	_attack()
+	_has(a, "wet", "밀쳐 낸 적")
+	await _bare("step", "mirage_9")
+	a = _foe(3)
+	var b := _foe(3, 2)
+	Status.add(game, a, "weak", 0.0)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(_lost(b), 49.5, "열매가 터짐")
+	_has(b, "weak", "맞은 적도")
+	await _bare("step", "debt_1")
+	a = _foe(3)
+	_hit(a, 5.0)
+	_has(a, "debt", "첫 단계부터 채무")
+	await _bare("step", "debt_9")
+	a = _foe(3)
+	b = _foe(3, 2)
+	Status.add(game, a, "debt", 10.0)
+	_secs(1.3)
+	_near(_lost(b), 58.5, "터질 때 주변에도")
+	await _bare("step", "cards_7")
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_near(game.mods.stat("damage", 1.0), 1.22, "기술을 쓴 뒤")
+	await _bare("step", "venom_8")
+	a = _foe(3)
+	Status.add(game, a, "hangover", 1.0)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(game.mods.stat("damage", 1.0), 1.2, "매운맛을 본 적을 쓰러뜨린 뒤")
+
+
+func _t_zenith() -> void:
+	await _bare("zenith", "storm")
+	var a := _foe(3)
+	var b := _foe(9, 2)
+	game.event("swing", {"pos": Vector3.ZERO, "dir": AHEAD, "step": 1})
+	_near(_lost(b), 0.0, "움직이지 않으면 벼락도 없음")
+	for i in 40:
+		game.lisha.position.x = pingpong(i * 0.5, 3.0)
+		game.mods.tick(0.016, game)
+	game.event("swing", {"pos": Vector3.ZERO, "dir": AHEAD, "step": 1})
+	_near(_lost(b), 117.0, "모두에게 벼락")
+	game.event("swing", {"pos": Vector3.ZERO, "dir": AHEAD, "step": 2})
+	_near(_lost(b), 117.0, "벼락은 한 번에 하나")
+	await _bare("zenith", "tide")
+	a = _foe(5)
+	var z := a.position.z
+	game.phase = Game.Phase.FIGHT
+	game.lisha.facing = AHEAD
+	game.mods.tick(0.016, game)
+	_near(_lost(a), 126.0, "해일")
+	_secs(0.5)
+	_check(absf(a.position.z) > absf(z) or a.position.distance_to(game.lisha.position) > 5.2, "멀리 밀림")
+	await _bare("zenith", "bond")
+	a = _foe(3)
+	_guard()
+	_check(_lost(a) >= 189.0, "막으면 주변에 큰 피해: %.0f" % _lost(a))
+	await _bare("zenith", "mirage")
+	a = _foe(3)
+	b = _foe(3, 2)
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_check(a.charm > 2.0 and b.charm > 2.0, "모두 매혹됨")
+	game.mods.tick(0.7, game)
+	_near(_lost(a), 42.75, "서로 때림")
+	await _bare("zenith", "debt")
+	a = _foe(3)
+	a.max_hp = 1000.0
+	a.hp = 1000.0
+	Status.add(game, a, "debt", 30.0)
+	Status.add(game, a, "debt", 30.0)
+	_secs(3.0)
+	_near(float(a.statuses.get("debt", {"power": 0.0})["power"]), 60.0, "터지지 않고 쌓임")
+	game.event("e_start", {"pos": Vector3.ZERO})
+	_near(1000.0 - a.hp, 120.0, "E로 두 배를 거둠")
+	Status.add(game, a, "debt", 990.0)
+	_secs(0.5)
+	_check(a.dead, "남은 체력을 넘으면 그 자리에서")
+	await _bare("zenith", "edge")
+	a = _foe(3)
+	for i in 20:
+		game.event("hit", {"target": a, "slot": "attack", "dealt": 1.0, "pos": a.position})
+		game.mods.tick(0.15, game)
+	_check(int(game.mods.find("zenith", "edge")["memory"]["held"]) == 12, "열두 자루까지")
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_secs(3.0)
+	_check(_lost(a) >= 12 * 40.5 - 0.1, "모두 날아감: %.0f" % _lost(a))
+	_check(int(game.mods.find("zenith", "edge")["memory"]["held"]) == 0, "다 쓰면 빈손")
+	await _bare("zenith", "venom")
+	a = _foe(3)
+	a.hp = 1.0
+	game.lisha.hp = 50.0
+	_hit(a, 10.0)
+	game.lisha.position = a.position
+	game.mods.tick(0.016, game)
+	_near(game.mods.stat("damage", 1.0), 1.12, "한 접시")
+	_near(game.lisha.hp, 51.0, "요리로 회복")
+	await _bare("zenith", "frost")
+	a = _foe(4)
+	game.mods.tick(0.016, game)
+	_near(_lost(a), 67.5, "정령이 스스로 싸움")
+	_check(int(a.statuses["chill"]["stacks"]) == 2, "정령이 꼬임")
+	await _bare("zenith", "cards")
+	a = _foe(3)
+	game.lisha.hp = 50.0
+	game.lisha.e_cooldown = 30.0
+	var seen := {}
+	for i in 24:
+		game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+		seen[game.mods.find("zenith", "cards")["memory"]["suit"]] = true
+		game.mods.tick(1.0, game)
+	_check(seen.size() == 4 and game.lisha.hp > 50.0 and _lost(a) > 100.0 and game.lisha.e_cooldown < 30.0, "네 무늬가 모두 나옴: %s" % seen)
+	await _bare("zenith", "soul")
+	a = _foe(3)
+	b = _foe(3, 2)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	game.mods.tick(0.016, game)
+	_near(_lost(b), 22.5, "영혼이 달려듦")
+	var ctx := {"game": game, "pos": Vector3.ZERO}
+	game.event("before_hurt", ctx)
+	_check(ctx.get("cancel", false), "영혼이 대신 맞음")
+	ctx = {"game": game, "pos": Vector3.ZERO}
+	game.event("before_hurt", ctx)
+	_check(not ctx.get("cancel", false), "영혼이 없으면 그대로 맞음")
+	await _bare("zenith", "swift")
+	a = _foe(3)
+	game.event("evade", {"pos": Vector3.ZERO})
+	_near(Status.factor(a, "speed"), 0.4, "적이 느려짐")
+	_near(game.mods.stat("attack_speed", 1.0), 1.3, "나는 빨라짐")
+	for line: String in Steps.ZENITH:
+		_check(tested.has("zenith" + line), "시험이 없는 초월: " + line)
 
 
 func _t_peak() -> void:

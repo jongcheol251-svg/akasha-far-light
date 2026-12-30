@@ -13,6 +13,10 @@ const LINE_MAX := 4096
 ## 시험에서는 이 컴퓨터 안의 가짜 서버로 바꾼다. 화면이 없는 시험은 진짜 서버를 쓰지 않는다
 static var place: Dictionary = REAL
 
+## 보내는 쪽이 같은 쪽지를 보내는 수. 목록의 쪽지(lobby.gd)는 한두 번만 보낸다
+var times: int = AGAIN.size()
+## 서버가 받았으면 더 보내지 않는다
+var once: bool = false
 ## 방장이 받은 답장 코드들. 읽은 쪽이 비운다
 var got: Array[String] = []
 ## 서버가 쪽지를 받았는가(손님), 듣고 있는가(방장)
@@ -40,6 +44,11 @@ func _init(key: PackedByteArray, text: String = "") -> void:
 	_text = text
 
 
+## 보낼 것을 다 보냈는가
+func done() -> bool:
+	return _http == null and _text != "" and (_sent >= times or once and works)
+
+
 func close() -> void:
 	if _http != null:
 		_http.close()
@@ -53,7 +62,7 @@ func tick(delta: float) -> void:
 	_wait -= delta
 	if _http == null:
 		if _text != "":
-			if _sent >= AGAIN.size() or _time < AGAIN[_sent]:
+			if _sent >= times or _time < AGAIN[_sent]:
 				return
 		elif _wait > 0.0:
 			return
@@ -161,7 +170,7 @@ static func lock(key: PackedByteArray, text: String) -> String:
 
 ## 열쇠가 다르거나 누가 고친 것이면 빈 글
 static func unlock(key: PackedByteArray, text: String) -> String:
-	if text.length() > 1024 or text.length() < 88 or not RegEx.create_from_string("^[A-Za-z0-9+/]+=*$").search(text):
+	if text.length() > 2048 or text.length() < 88 or not RegEx.create_from_string("^[A-Za-z0-9+/]+=*$").search(text):
 		return ""
 	var all := Marshalls.base64_to_raw(text)
 	if all.size() < 64 or all.size() % 16 != 0:

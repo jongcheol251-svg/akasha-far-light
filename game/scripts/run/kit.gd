@@ -4,7 +4,7 @@ extends RefCounted
 ## RunState가 지금 차례인 사람의 것을 같은 이름으로 내어 준다(state.credits는 state.kit.credits)
 
 const FIELDS: Array[String] = ["hero", "hp", "over", "e_cooldown", "credits", "revives", "revives_max", "dice", "pick_dice", "call",
-	"record", "used", "toll", "debt", "debt_due", "deeds", "locked"]
+	"record", "used", "toll", "debt", "debt_due", "deeds", "locked", "owed"]
 ## 적과 방을 바꾸는 수치. 방장의 계약은 모두에게 한 번만 걸린다
 const WORLD: Array[String] = ["enemy_hp", "boss_hp", "enemy_damage", "enemy_speed", "enemy_pace", "enemy_count", "time_limit", "trap_damage"]
 
@@ -40,6 +40,8 @@ var debt_due: int = 0
 var deeds: Dictionary = {}
 ## 호감도가 모자라 아직 나오지 않는 유물(Companions.locked)
 var locked: Array = []
+## 중도 참여한 사람이 합류한 뒤에 마저 고를 보상
+var owed: Array = []
 var mods := Mods.new()
 ## 이 사람의 저장. 방장이 아니면 파일에 쓰지 않는다
 var save: Save = null

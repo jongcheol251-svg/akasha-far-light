@@ -126,8 +126,12 @@ const ALL := {
 			{"type": "march", "start": 9.0, "min": 3.0, "windup": 0.8, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 5, "gap": 1.7, "step": 0.12, "radius": 0.9, "arms": 2, "spread": 34.0, "damage": 11.0, "plume": Color(0.85, 0.95, 0.9, 0.75)}], # 자체
 		"mid": [{"type": "charge", "start": 11.0, "min": 3.0, "windup": 0.9, "active": 0.6, "recovery": 1.2, "interval": 5.0, "speed": 15.0, "width": 1.0, "damage": 17.0}]}, # 자체
 	# 파수목이 심는다. 7초 안에 베지 않으면 파수목의 체력이 찬다(scripts/foes/sapling.gd)
-	"sapling": {"name": "파수목의 묘목", "regions": [], "hp": 110.0, "speed": 0.0, "radius": 0.45, "life": 8.0, "heal": 0.05, "immovable": true, "script": "res://scripts/foes/sapling.gd", # 자체
+	"sapling": {"name": "파수목의 묘목", "regions": [], "hp": 110.0, "speed": 0.0, "radius": 0.45, "life": 8.0, "heal": 0.04, "immovable": true, "script": "res://scripts/foes/sapling.gd", # 자체
 		"color": Color(0.4, 0.8, 0.35), "shape": "cylinder", "height": 1.0, "tags": [], "attacks": []},
+
+	# 대심문관이 세운다. 불길이 spread까지 넓어지고, life초가 지나면 불의 고리가 번진다(scripts/foes/pyre.gd)
+	"pyre": {"name": "화형대", "regions": [], "hp": 105.0, "speed": 0.0, "radius": 0.5, "life": 10.0, "spread": 3.6, "burn": 6.0, "blaze": 13.0, "crush": 0.035, "daze": 2.0, "immovable": true, "script": "res://scripts/foes/pyre.gd", # 자체
+		"color": Color(0.4, 0.25, 0.15), "shape": "none", "height": 3.0, "tags": [], "attacks": []},
 
 	# --- 지역 4: 아키츠 ---
 	"katana": {"name": "카타나 조직원", "cost": 1.5, "regions": [4], "hp": 95.0, "speed": 4.2, "radius": 0.45, "keep": 3.0, # 자체

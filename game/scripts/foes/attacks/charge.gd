@@ -1,5 +1,6 @@
 extends FoeAttack
-## 직선 돌진. speed, width(반폭), wall_stun(벽이나 기둥에 부딪히면 기절하는 시간), trail(지나간 자리에 남는 장판)
+## 직선 돌진. speed, width(반폭), wall_stun(벽이나 기둥에 부딪히면 기절하는 시간), trail(지나간 자리에 남는 장판),
+## breaks(기둥을 한 번에 부수고, 그 대신 이만큼 기절한다)
 
 var _crashed: bool = false
 var _dust: CPUParticles3D
@@ -62,7 +63,10 @@ func during(delta: float) -> void:
 		foe.game.feedback.puff(foe.position + foe.attack_dir * foe.radius, 1.6, Color(0.7, 0.68, 0.8))
 	var pillar := Arena.touching(foe.position, foe.radius + 0.1)
 	var stun: float = spec.get("wall_stun", 0.0)
-	if pillar >= 0:
+	if pillar >= 0 and spec.has("breaks"):
+		foe.game.terrain.break_pillar(pillar)
+		stun = maxf(stun, spec["breaks"])
+	elif pillar >= 0:
 		foe.game.terrain.hit_pillar(pillar)
 		if not foe.is_boss:
 			stun = maxf(stun, Terrain.CRASH_STUN)

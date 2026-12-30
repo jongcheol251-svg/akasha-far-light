@@ -132,6 +132,11 @@ const BOSSES := {
 	"outer": [
 		{"name": "빛의 제단", "outer": [Vector2(-9, -15), Vector2(9, -15), Vector2(18, -8), Vector2(18, 8), Vector2(9, 15), Vector2(-9, 15), Vector2(-18, 8), Vector2(-18, -8)],
 			"rifts": [[Vector2(7.3, -6.9), Vector2(9.1, -9.3), Vector2(11.6, -11.1), Vector2(14.1, -13.6), Vector2(15.6, -11.8), Vector2(13, -9.4), Vector2(10.5, -7.7), Vector2(7.9, -6.1)], [Vector2(7.9, 6.1), Vector2(10.7, 7.5), Vector2(12.8, 9.7), Vector2(15.6, 11.7), Vector2(14.1, 13.5), Vector2(11.3, 11.4), Vector2(9.3, 9.1), Vector2(7.3, 6.9)], [Vector2(-7.3, 6.9), Vector2(-9.1, 9.3), Vector2(-11.6, 11.1), Vector2(-14.1, 13.6), Vector2(-15.6, 11.8), Vector2(-13, 9.4), Vector2(-10.5, 7.7), Vector2(-7.9, 6.1)], [Vector2(-7.9, -6.1), Vector2(-10.7, -7.5), Vector2(-12.8, -9.7), Vector2(-15.6, -11.7), Vector2(-14.1, -13.5), Vector2(-11.3, -11.4), Vector2(-9.3, -9.1), Vector2(-7.3, -6.9)]],
+			# 싸우다가 차례로 무너지는 모서리(scripts/gimmicks/crumble.gd). 틈 하나씩을 품고, 바깥쪽은 테두리 밖까지 넉넉히 잡는다
+			"crumbles": [[Vector2(8.4, -17), Vector2(8.1, -13), Vector2(8.6, -11.2), Vector2(7.7, -9), Vector2(7, -6.8), Vector2(7.8, -5.9), Vector2(10.2, -6.4), Vector2(12.6, -5.9), Vector2(15.4, -6.7), Vector2(20, -6.4), Vector2(20, -17)],
+				[Vector2(20, 6.4), Vector2(15.4, 6.7), Vector2(12.6, 5.9), Vector2(10.2, 6.4), Vector2(7.8, 5.9), Vector2(7, 6.8), Vector2(7.7, 9), Vector2(8.6, 11.2), Vector2(8.1, 13), Vector2(8.4, 17), Vector2(20, 17)],
+				[Vector2(-8.4, 17), Vector2(-8.1, 13), Vector2(-8.6, 11.2), Vector2(-7.7, 9), Vector2(-7, 6.8), Vector2(-7.8, 5.9), Vector2(-10.2, 6.4), Vector2(-12.6, 5.9), Vector2(-15.4, 6.7), Vector2(-20, 6.4), Vector2(-20, 17)],
+				[Vector2(-20, -6.4), Vector2(-15.4, -6.7), Vector2(-12.6, -5.9), Vector2(-10.2, -6.4), Vector2(-7.8, -5.9), Vector2(-7, -6.8), Vector2(-7.7, -9), Vector2(-8.6, -11.2), Vector2(-8.1, -13), Vector2(-8.4, -17), Vector2(-20, -17)]],
 			"doors": [Vector2(-18, 0), Vector2(0, -15), Vector2(18, 0)], "center": Vector2(0, -5), "start": Vector2(0, 10.5)},
 	],
 }

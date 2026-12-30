@@ -63,10 +63,12 @@ func fold(label: Label, width: float) -> Label:
 
 
 ## 한 줄: 왼쪽에 설명, 오른쪽에 단추들 [글자, 누를 수 있는가, 할 일]
-func row(title: String, detail: String, actions: Array, color: Color = Color.WHITE) -> void:
+func row(title: String, detail: String, actions: Array, color: Color = Color.WHITE, picture: Control = null) -> void:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
 	list.add_child(line)
+	if picture != null:
+		line.add_child(picture)
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(texts)

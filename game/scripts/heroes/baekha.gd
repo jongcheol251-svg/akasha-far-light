@@ -27,6 +27,8 @@ const DRAW_HIT := 0.6
 const CALM := 9.0
 ## 착검: 꽂히는 순간 이 시간 안에 Q
 const CATCH := 0.24
+## 날아가는 검에 Q를 미리 눌러 둘 수 있다. 꽂히기 직전의 이 시간 안에 눌렀으면 착검으로 쳐 준다
+const EARLY := 0.07
 const EDGE := Color(0.45, 0.95, 1.0)
 
 ## 손에 띄운 검의 수와, 다음 한 자루가 차기까지
@@ -44,6 +46,10 @@ var leap_time: float = 0.0
 var stain: float = 0.0
 var drawn: bool = false
 var _air: Array[HeroShot] = []
+## Q를 미리 눌러 둔 날아가는 검, 누른 뒤로 흐른 시간, 그 검이 꽂힌 것
+var _booked: HeroShot = null
+var _booked_for: float = 0.0
+var _sure: Dictionary = {}
 var _goal: Dictionary = {}
 var _swords: Array[Node3D] = []
 var _spin: float = 0.0
@@ -87,6 +93,7 @@ func _reset_own() -> void:
 	_air.clear()
 	aimed = {}
 	_goal = {}
+	_unbook()
 	leaps = 0
 	leap_time = 0.0
 	held = most()
@@ -171,6 +178,7 @@ func _throw(data: Dictionary) -> void:
 	var shot := shoot(position + facing * 0.3, facing, {"speed": 34.0 * _m("throw_speed", 1.0), "range": reach, "size": 0.38, "damage": _m("sword_damage", data["damage"]), "kind": data["kind"],
 		"tags": ["attack", "step%d" % attack_step], "color": EDGE, "look": "blade", "pierce": 99})
 	shot.spec["end"] = _plant.bind(shot)
+	shot.spec["cursor"] = game.input.cursor
 	_air.append(shot)
 
 
@@ -190,6 +198,13 @@ func _plant(at: Vector3, shot: HeroShot = null) -> void:
 	ring.global_rotation = Vector3.ZERO
 	stuck.append({"at": spot, "left": _m("hover_time", PLANT_TIME), "age": 0.0, "node": node, "ring": ring})
 	game.feedback.spark(spot + Vector3(0, 0.3, 0), EDGE)
+	if shot != null and shot == _booked:
+		# 미리 눌러 둔 Q를 지금 누른 것으로 친다
+		_unbook(false)
+		_sure = stuck[-1]
+		_sure["early"] = _booked_for > timing(EARLY)
+		buffer = &"skill_q"
+		buffer_time = Balance.BUFFER
 	if has("baekha_quake"):
 		game.feedback.bloom("briar", spot, 1.9, EDGE)
 		blast(spot, 1.9, 8.0, "slash", ["attack", "light"])
@@ -244,6 +259,7 @@ func _guard_began() -> void:
 		shot.done = true
 		_call_in(Vector3(shot.position.x, 0, shot.position.z))
 	_air.clear()
+	_unbook()
 	for item in stuck:
 		_call_in(item["at"])
 		(item["node"] as Node).queue_free()
@@ -297,6 +313,8 @@ func q_windup() -> float:
 
 ## 커서가 올라간 검. 없으면 바라보는 쪽에 놓인 검
 func pick() -> Dictionary:
+	if not _sure.is_empty() and stuck.has(_sure):
+		return _sure
 	var best := {}
 	var near_by := HOVER
 	for item in stuck:
@@ -320,8 +338,55 @@ func q_ready() -> bool:
 
 
 func _ignores(action: StringName) -> bool:
-	# 던진 검이 아직 날아가는 동안의 누름은 담아 두지 않는다. 꽂히는 순간을 보고 눌러야 한다
-	return super(action) or (action == &"skill_q" and stuck.is_empty() and not _air.is_empty())
+	# 날아가는 검에 눌러 둔 Q는 _book이 따로 들고 있다가 꽂히는 순간에 쓴다
+	return super(action) or (action == &"skill_q" and (_booked != null or stuck.is_empty() and not _air.is_empty()))
+
+
+func _read_input(input: PlayerInput) -> void:
+	if input.was_pressed(&"skill_q") and _booked == null and not super._ignores(&"skill_q") and not dead and state != State.LEAP:
+		_book(_flying())
+	super(input)
+
+
+## Q를 미리 걸 수 있는 날아가는 검. 커서가 꽂힌 검에 더 가까우면 그 검을 고른 것이므로 없다
+func _flying() -> HeroShot:
+	var best: HeroShot = null
+	var near_by := HOVER
+	for shot in _air:
+		# 사거리보다 먼 곳에 커서를 두고 던졌으면 던질 때의 커서와도 견준다
+		var gap := minf(Shapes.flat_distance(_landing(shot), game.input.cursor), Shapes.flat_distance(shot.spec["cursor"], game.input.cursor))
+		if gap < near_by:
+			near_by = gap
+			best = shot
+	for item in stuck:
+		if Shapes.flat_distance(item["at"], game.input.cursor) < near_by:
+			return null
+	if best != null:
+		return best
+	for i in range(_air.size() - 1, -1, -1):
+		if facing.angle_to(Shapes.flat_dir(position, _landing(_air[i]), -facing)) < deg_to_rad(LOOK):
+			return _air[i]
+	return _air[-1] if not _air.is_empty() and pick().is_empty() else null
+
+
+## 날아가는 검이 꽂힐 자리
+func _landing(shot: HeroShot) -> Vector3:
+	var at := shot.position + shot.direction * maxf(float(shot.spec["range"]) - shot.travelled, 0.0)
+	return Shapes.clamp_room(Vector3(at.x, 0, at.z), radius)
+
+
+func _book(shot: HeroShot) -> void:
+	if shot == null or not (leaps > 0 or q_cooldown <= Balance.EPS):
+		return
+	_booked = shot
+	_booked_for = 0.0
+	game.feedback.hoop(_landing(shot), 0.9, EDGE)
+
+
+func _unbook(all: bool = true) -> void:
+	_booked = null
+	if all:
+		_sure = {}
 
 
 func _fire_q() -> void:
@@ -336,7 +401,8 @@ func _fire_q() -> void:
 	leaps -= 1
 	leap_time = CHAIN
 	_goal = item
-	_good = item["age"] <= timing(CATCH)
+	_sure = {}
+	_good = item["age"] <= timing(CATCH) and not item.get("early", false)
 	if _good:
 		perfect()
 	game.sfx.play("swish")
@@ -425,6 +491,12 @@ func _sheathe(willing: bool) -> void:
 
 
 func _tick_own(delta: float) -> void:
+	if _booked != null:
+		_booked_for += delta
+		if not _booked in _air:
+			_unbook()
+	if buffer != &"skill_q":
+		_sure = {}
 	if held < most():
 		refill -= delta
 		if refill <= 0.0:
@@ -530,4 +602,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  어검 투척 (커서가 있는 곳에 검을 던져 꽂습니다)", "우클릭  흘려 베기 (꽂힌 검을 모두 거두고, 금빛 고리가 조여 올 때 누르면 공격을 흘리며 주변을 벱니다)", "Q  어검경공 (꽂힌 검에 커서를 올리고 누르면 그 검으로 날아갑니다)", "E  청명검 해방 → 좌클릭이 강한 검격으로 바뀝니다. 다시 누르면 거두기"]
+	return ["좌클릭  어검 투척 (커서가 있는 곳에 검을 던져 꽂습니다)", "우클릭  흘려 베기 (꽂힌 검을 모두 거두고, 금빛 고리가 조여 올 때 누르면 공격을 흘리며 주변을 벱니다)", "Q  어검경공 (꽂힌 검에 커서를 올리고 누르면 그 검으로 날아갑니다. 날아가는 검에 미리 눌러 두면 꽂히자마자 날아갑니다)", "E  청명검 해방 → 좌클릭이 강한 검격으로 바뀝니다. 다시 누르면 거두기"]

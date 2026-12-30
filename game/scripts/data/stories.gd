@@ -112,7 +112,7 @@ const OWN := {
 	"rubelia": {"name": "두 정령의 믿음", "desc": "정령의 피해가 {a} 늘고, 교감이 {b} 빨리 깊어집니다.", "show": {"a": {"stack": 0.2, "percent": true}, "b": {"stack": 0.2, "percent": true}},
 		"stats": [{"stat": "spirit_damage", "add": "a"}, {"stat": "bond_gain", "add": "b"}],
 		"gain": "가진 유물 2개의 레벨도 1씩 오릅니다.", "give": [{"type": "resonance", "amount": 2, "random": true}]},
-	"louis": {"name": "새로 그린 설계도", "desc": "장치의 피해가 {a} 늘고, 전하가 {b} 빨리 모입니다.", "show": {"a": {"stack": 0.2, "percent": true}, "b": {"stack": 0.15, "percent": true}},
+	"louis": {"name": "새로 그린 설계도", "desc": "마법진의 피해가 {a} 늘고, 전하가 {b} 빨리 모입니다.", "show": {"a": {"stack": 0.2, "percent": true}, "b": {"stack": 0.15, "percent": true}},
 		"stats": [{"stat": "gadget_damage", "add": "a"}, {"stat": "charge_gain", "add": "b"}],
 		"gain": "부품 20개와 60 크레딧도 받습니다.", "give": [{"type": "part", "amount": 20}, {"type": "credits", "amount": 60}]},
 	"robin": {"name": "정령의 벗", "desc": "정령의 호의가 {a} 빨리 오르고, 불씨의 피해가 {b} 늘어납니다.", "show": {"a": {"stack": 0.2, "percent": true}, "b": {"stack": 0.2, "percent": true}},

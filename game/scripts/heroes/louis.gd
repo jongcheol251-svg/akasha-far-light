@@ -1,6 +1,8 @@
 class_name Louis
 extends Hero
-## 루이: 대검 스크류드라이버로 전하를 모으고, 번개 여우 볼트를 보내 번개로 잇고, 모든 톱니로 한꺼번에 연결한다
+## 루이: 마법공학자. 대검 스크류드라이버를 크게 휘둘러 전하를 모으고, 그 전하로 마법을 쓴다.
+## 우클릭을 길게 누르면 술식을 겹겹이 두르고 번개의 창을 던진다. 볼트가 새긴 마법진을 창이 지나가면 마법진이 터진다.
+## E는 모두를 번개로 이은 뒤, 겨눈 곳에 큰 벼락을 떨어뜨린다
 
 const CHARGE_MAX := 100.0
 const CHARGE_HIT := 7.0
@@ -8,18 +10,42 @@ const VOLT_TIME := 6.0
 const VOLT_RANGE := 9.0
 const ARC_BEAT := 0.4
 const ARC_DAMAGE := 7.0
+## 바닥에 새긴 마법진: 저절로 벼락을 떨어뜨리고, 번개의 창이 지나가면 터진다
 const GADGETS := 2
 const GADGET_TIME := 14.0
-const E_DAMAGE := 34.0
+const CIRCLE_BEAT := 2.4
+const CIRCLE_REACH := 5.0
+const CIRCLE_SPLASH := 1.6
+const CIRCLE_DAMAGE := 20.0
+const CIRCLE_BURST := 34.0
+const CIRCLE_WIDE := 2.8
+## 번개의 창: 누른 지 몇 초에 술식이 몇 겹인가, 겹마다의 피해와 굵기와 전하
+const LAYERS := [0.5, 1.0, 1.55]
+const SPEAR := [44.0, 86.0, 150.0]
+const SPEAR_WIDE := [0.5, 0.7, 0.95]
+const SPEAR_COST := 12.0
+const SPEAR_RANGE := 14.0
+## 창이 마법진을 지날 때마다 세지는 비율
+const SPEAR_LIFT := 0.25
+const E_DAMAGE := 26.0
+const STORM := 70.0
+const STORM_WAIT := 0.55
+const STORM_WIDE := 3.4
+const STORM_RANGE := 9.0
 ## 톱니 맞물림: 세 번째 타격의 준비 중 이 구간에서 좌클릭을 놓는다
-const GEAR := [0.16, 0.34]
+const GEAR := [0.19, 0.38]
 
 var charge: float = 0.0
 var volt_out: bool = false
 var volt_flying: bool = false
 var volt_time: float = 0.0
-## 놓아둔 장치: {at, left, beat, node}
+## 새겨 둔 마법진: {at, left, beat, node}
 var gadgets: Array[Dictionary] = []
+## 술식을 두르는 동안 누르고 있은 시간. 두르지 않으면 0
+var chant: float = 0.0
+## 떨어질 벼락: {at, left, damage, node}
+var storms: Array[Dictionary] = []
+var _seal: Node3D
 var _volt: Pet
 var _arc_beat: float = 0.0
 var _was_held: bool = false
@@ -49,6 +75,10 @@ func _reset_own() -> void:
 	for item in gadgets:
 		item["node"].queue_free()
 	gadgets.clear()
+	for item in storms:
+		item["node"].queue_free()
+	storms.clear()
+	chant = 0.0
 	_volt.global_position = position + Vector3(0.8, 0, 0.5)
 
 
@@ -64,16 +94,16 @@ func add_charge(amount: float) -> void:
 
 func attacks() -> Array:
 	return [
-		{"windup": 0.14, "active": 0.10, "recovery": 0.13, "damage": 20.0, "range": 3.0, "angle": 140.0, "step": 0.35, "kind": "heavy"},
-		{"windup": 0.14, "active": 0.10, "recovery": 0.13, "damage": 20.0, "range": 3.0, "angle": 140.0, "step": 0.35, "kind": "heavy"},
-		{"windup": 0.42, "active": 0.11, "recovery": 0.24, "damage": 46.0, "range": 3.5, "angle": 120.0, "step": 0.8, "kind": "heavy"},
+		{"windup": 0.22, "active": 0.10, "recovery": 0.20, "damage": 34.0, "range": 3.7, "angle": 190.0, "step": 0.4, "kind": "heavy"},
+		{"windup": 0.22, "active": 0.10, "recovery": 0.20, "damage": 34.0, "range": 3.7, "angle": 190.0, "step": 0.4, "kind": "heavy"},
+		{"windup": 0.48, "active": 0.12, "recovery": 0.28, "damage": 84.0, "range": 4.3, "angle": 210.0, "step": 0.9, "kind": "heavy"},
 	]
 
 
 func gear_window() -> Array:
 	var middle: float = (GEAR[0] + GEAR[1]) * 0.5
 	var half := timing((GEAR[1] - GEAR[0]) * 0.5)
-	return [maxf(middle - half, 0.04), minf(middle + half, 0.41)]
+	return [maxf(middle - half, 0.04), minf(middle + half, 0.47)]
 
 
 func _winding() -> bool:
@@ -111,8 +141,11 @@ func swing_sound() -> String:
 
 func _strike_began(data: Dictionary) -> void:
 	super(data)
+	if attack_step == 3:
+		# 내려친 자리에서 번개가 땅을 타고 번진다
+		game.feedback.bolts(position + facing * 2.0, 2.4, Color(0.5, 0.95, 1.0), 6)
 	if has("louis_spear") and attack_step == 3:
-		shoot(position, facing, {"speed": 32.0, "range": 9.0, "size": 0.35, "damage": 24.0, "kind": "slash", "tags": ["attack", "step3", "lightning"], "color": Color(0.6, 0.95, 1.0), "look": "blade", "pierce": 9})
+		shoot(position, facing, {"speed": 32.0, "range": 9.0, "size": 0.4, "damage": 24.0, "kind": "slash", "tags": ["attack", "step3", "lightning"], "color": Color(0.6, 0.95, 1.0), "look": "spear", "pierce": 99, "lit": []})
 
 
 func _strike(data: Dictionary) -> void:
@@ -154,6 +187,84 @@ func _blocked(_hit: Combat.Hit) -> void:
 	game.sfx.play("zap")
 
 
+# --- 우클릭 길게: 번개의 창 ---
+
+func _may_channel() -> bool:
+	return true
+
+
+## 지금 술식이 몇 겹인가. 전하가 모자라면 더 겹치지 않는다(첫 겹은 언제나)
+func layers() -> int:
+	if chant <= 0.0:
+		return 0
+	var pace := 1.0 + _m("chant_speed", 0.0)
+	var most := clampi(int(charge / SPEAR_COST), 1, LAYERS.size())
+	var out := 1
+	for i in range(1, most):
+		if chant >= LAYERS[0] + (LAYERS[i] - LAYERS[0]) / pace - Balance.EPS:
+			out = i + 1
+	return out
+
+
+func _channel(input: PlayerInput) -> void:
+	var was := layers()
+	chant = maxf(chant, LAYERS[0]) + _tick
+	_face_cursor()
+	var now := layers()
+	if now > was:
+		game.sfx.play("zap")
+		game.feedback.hoop(position, 1.0 + 0.45 * now, Color(0.5, 0.95, 1.0))
+	if input.is_held(&"guard"):
+		return
+	_leave()
+	_throw_spear(now)
+	_enter(State.THROW_RECOVER)
+
+
+func _leave() -> void:
+	super()
+	chant = 0.0
+
+
+func _throw_spear(step: int) -> void:
+	charge -= minf(charge, SPEAR_COST * step)
+	var damage: float = SPEAR[step - 1] * _m("spear_power", 1.0)
+	var wide: float = SPEAR_WIDE[step - 1]
+	game.sfx.play("shock" if step == 3 else "zap")
+	game.feedback.shake(0.12 * step, 0.2)
+	game.feedback.bolts(position + facing * 0.8, 0.8 + 0.5 * step, Color(0.6, 1.0, 1.0), 3 + step)
+	shoot(position + facing * 0.5, facing, {"speed": 36.0, "range": SPEAR_RANGE, "size": wide, "damage": damage, "kind": "heavy", "tags": ["magic", "lightning"],
+		"color": Color(0.55, 0.95, 1.0), "look": "spear", "pierce": 99, "lit": []})
+	hitstop = 0.03 * step
+
+
+## 창이 지나가는 마법진을 터뜨린다
+func _light_circles() -> void:
+	for shot in shots:
+		if not shot.spec.has("lit"):
+			continue
+		for item in gadgets:
+			if shot.spec["lit"].has(item) or Shapes.flat_distance(shot.position, item["at"]) > 1.5 + shot.spec["size"]:
+				continue
+			shot.spec["lit"].append(item)
+			shot.spec["damage"] *= 1.0 + SPEAR_LIFT
+			game.feedback.bolts(item["at"], CIRCLE_WIDE, Color(0.6, 1.0, 1.0), 7)
+			game.feedback.fall(item["at"], Color(0.8, 1.0, 1.0))
+			game.sfx.play("shock")
+			blast(item["at"], CIRCLE_WIDE, CIRCLE_BURST * _m("gadget_damage", 1.0), "heavy", ["magic", "lightning"])
+
+
+## 맞아도 영창이 끊기지 않는다. 피해는 그대로 받는다
+func receive(hit: Combat.Hit) -> Dictionary:
+	var held := chant if state == State.GUARD_WINDUP else 0.0
+	var out := super(hit)
+	if held > 0.0 and state == State.HURT and not dead:
+		guard_cooldown = 0.0
+		_enter(State.GUARD_WINDUP)
+		chant = held
+	return out
+
+
 # --- Q: 볼트 ---
 
 func away() -> bool:
@@ -191,21 +302,24 @@ func _settle(at: Vector3) -> void:
 	_place(_volt.global_position)
 
 
-## 볼트가 선 자리에 번개 장치를 놓는다
+## 볼트가 선 자리에 번개 마법진을 새긴다
 func _place(at: Vector3) -> void:
 	var most := int(_m("gadget_max", GADGETS))
 	while gadgets.size() >= most:
 		gadgets.pop_front()["node"].queue_free()
 	var node := Node3D.new()
 	node.top_level = true
-	node.add_child(Shapes.cylinder(0.32, 0.3, Color(0.75, 0.55, 0.28), Vector3(0, 0.15, 0)))
-	node.add_child(Shapes.cylinder(0.09, 0.9, Color(0.5, 0.55, 0.65), Vector3(0, 0.6, 0)))
-	var orb := Shapes.sphere(0.2, Color(0.5, 0.95, 1.0), Vector3(0, 1.15, 0))
-	orb.material_override = Shapes.material(Color(0.5, 0.95, 1.0), true)
-	node.add_child(orb)
+	node.add_child(_circle(1.5))
 	add_child(node)
-	node.global_position = Vector3(at.x, 0, at.z)
+	node.global_position = Vector3(at.x, 0.05, at.z)
 	gadgets.append({"at": Vector3(at.x, 0, at.z), "left": _m("gadget_time", GADGET_TIME), "beat": 0.6, "node": node})
+
+
+## 바닥에 빛나는 마법진. 그릴 수 없으면 고리로 대신한다
+func _circle(radius: float) -> Node3D:
+	if Look.can_draw():
+		return Voxel.solid("circle", [snappedf(radius, 0.1), Color(0.5, 0.95, 1.0)])
+	return Shapes.sector(radius, 360.0, Color(0.5, 0.95, 1.0, 0.8), 0.9)
 
 
 func _again() -> void:
@@ -271,6 +385,13 @@ func _fire_e() -> void:
 		game.combat.apply(enemy, damage * (1.0 + 0.25 * mini(hit[enemy] - 1, 3)), "shock", position, self, ["e", "lightning"])
 		if not enemy.dead and enemy.tags.has("machine"):
 			enemy.stun = maxf(enemy.stun, 1.0)
+	var at := position + (game.input.point - position).limit_length(STORM_RANGE) * Vector3(1, 0, 1)
+	var node := Node3D.new()
+	node.top_level = true
+	node.add_child(_circle(STORM_WIDE))
+	add_child(node)
+	node.global_position = Vector3(at.x, 0.06, at.z)
+	storms.append({"at": Vector3(at.x, 0, at.z), "left": STORM_WAIT, "damage": STORM + charge * _m("charge_power", 0.4) * 2.0, "node": node})
 	charge = charge * _m("charge_keep", 0.0)
 	if has("louis_restart"):
 		q_cooldown = 0.0
@@ -278,11 +399,58 @@ func _fire_e() -> void:
 	_spend_e(_m("e_radius", 4.2))
 
 
-func _tick_own(_delta: float) -> void:
+## 겨눈 곳에 떨어지는 큰 벼락
+func _tick_storms(delta: float) -> void:
+	for item: Dictionary in storms.duplicate():
+		item["left"] -= delta
+		(item["node"] as Node3D).rotation.y += delta * 3.0
+		if item["left"] > 0.0:
+			continue
+		storms.erase(item)
+		item["node"].queue_free()
+		for i in 3:
+			game.feedback.fall(item["at"] + Vector3(0.5, 0, 0).rotated(Vector3.UP, TAU * i / 3.0), Color(0.85, 1.0, 1.0))
+		game.feedback.bolts(item["at"], STORM_WIDE, Color(0.6, 1.0, 1.0), 10)
+		game.feedback.shockwave(item["at"], STORM_WIDE, Color(0.5, 0.9, 1.0))
+		game.feedback.shake(0.5, 0.4)
+		game.sfx.play("shock")
+		blast(item["at"], STORM_WIDE, item["damage"], "shock", ["e", "lightning"])
+
+
+var _tick: float = 0.0
+
+
+func _tick_own(delta: float) -> void:
+	_tick = delta
 	_watch_gear()
+	_show_seal(delta)
+
+
+## 영창하는 동안 발밑에서 겹겹이 커지는 마법진
+func _show_seal(delta: float) -> void:
+	var step := layers()
+	if step == 0:
+		if _seal != null:
+			_seal.queue_free()
+			_seal = null
+		return
+	if _seal == null or int(_seal.get_meta("step")) != step:
+		if _seal != null:
+			_seal.queue_free()
+		_seal = Node3D.new()
+		_seal.set_meta("step", step)
+		for i in step:
+			var ring := _circle(0.9 + 0.5 * i)
+			ring.position.y = 0.05 + 0.02 * i
+			_seal.add_child(ring)
+		add_child(_seal)
+	for i in _seal.get_child_count():
+		(_seal.get_child(i) as Node3D).rotation.y += delta * (1.6 if i % 2 == 0 else -1.2)
 
 
 func _tick_props(delta: float) -> void:
+	_light_circles()
+	_tick_storms(delta)
 	_volt.tick(delta)
 	if volt_out:
 		volt_time -= delta
@@ -307,11 +475,14 @@ func _tick_props(delta: float) -> void:
 			continue
 		if item["beat"] > 0.0:
 			continue
-		var target := nearest_foe(item["at"], 5.0)
-		item["beat"] = 1.2 * _m("gadget_beat", 1.0) if target != null else 0.2
+		var target := nearest_foe(item["at"], CIRCLE_REACH)
+		item["beat"] = CIRCLE_BEAT * _m("gadget_beat", 1.0) if target != null else 0.2
 		if target != null:
-			game.feedback.line(item["at"], target.position, Color(0.5, 0.9, 1.0))
-			game.combat.apply(target, _m("gadget_damage", 9.0), "effect", item["at"], null, ["effect", "lightning"])
+			var spot := target.position
+			game.feedback.fall(spot, Color(0.7, 1.0, 1.0))
+			game.feedback.bolts(spot, CIRCLE_SPLASH, Color(0.5, 0.95, 1.0), 4)
+			for enemy in foes_in(spot, CIRCLE_SPLASH):
+				game.combat.apply(enemy, _m("gadget_damage", CIRCLE_DAMAGE), "effect", item["at"], null, ["effect", "lightning"])
 
 
 ## 루이와 볼트 사이에 흐르는 번개
@@ -333,15 +504,22 @@ func slots() -> Array[Dictionary]:
 	var out := super()
 	out[0]["name"] = "스크류드라이버"
 	out[1]["name"] = "역전류"
+	if chant > 0.0:
+		out[1].merge({"name": "번개의 창", "bright": true, "sub": "%d겹" % layers()}, true)
 	out[2]["name"] = "가라, 볼트"
 	if volt_out:
 		out[2].merge({"name": "번개 이동", "icon": "flash", "bright": true, "left": 0.0, "sub": "%.1f" % volt_time}, true)
-	out[3].merge({"name": "모든 톱니", "sub": "장치 %d" % gadgets.size()}, true)
+	out[3].merge({"name": "모든 톱니", "sub": "마법진 %d" % gadgets.size()}, true)
 	return out
 
 
 ## 몸을 두르는 톱니 고리. 바늘이 금빛 칸에 들어왔을 때 놓는다
 func near() -> Array[Dictionary]:
+	if chant > 0.0:
+		var step := layers()
+		var most := clampi(int(charge / SPEAR_COST), 1, LAYERS.size())
+		return [{"pips": LAYERS.size(), "value": step, "tints": [Color(0.4, 0.8, 1.0), Color(0.5, 0.95, 1.0), Color(1.0, 0.9, 0.5)]},
+			{"bar": clampf((chant - LAYERS[0]) * (1.0 + _m("chant_speed", 0.0)) / (LAYERS[2] - LAYERS[0]), 0.0, 1.0), "color": Color(0.5, 0.95, 1.0), "text": "놓으면 번개의 창" if step < most or step == LAYERS.size() else "전하가 모자랍니다"}]
 	var full: float = attacks()[2]["windup"]
 	if state != State.ATTACK or attack_step != 3 or state_time >= full:
 		return []
@@ -354,4 +532,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  대검 (맞히면 전하가 모입니다)", "우클릭  역전류 (금빛 고리가 조여 올 때 누르면 공격을 흘리고 번개로 되돌려 줍니다)", "Q  볼트 보내기 → 다시 누르면 볼트에게 이동", "E  모든 톱니 (볼트와 장치를 번개로 잇습니다)"]
+	return ["좌클릭  대검 (맞히면 전하가 모입니다)", "우클릭  역전류 (금빛 고리가 조여 올 때 누르면 공격을 흘립니다)  길게 누르면 번개의 창", "Q  볼트가 마법진 새기기 → 다시 누르면 볼트에게 이동", "E  모든 톱니 (번개로 모두 이은 뒤, 겨눈 곳에 큰 벼락이 떨어집니다)"]

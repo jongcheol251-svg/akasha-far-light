@@ -102,7 +102,7 @@ func look_at(one: Seat) -> void:
 static func mark_of(one: Seat) -> int:
 	var list: Array = []
 	for entry in one.mods.entries:
-		if GROUPS.has(entry["source"]) or entry["source"] in ["resonance", "awaken"]:
+		if GROUPS.has(entry["source"]) or entry["source"] in Links.SOURCES:
 			list.append([entry["source"], entry["id"], entry["rarity"], entry["level"], entry["left"]])
 	return hash(list)
 
@@ -157,19 +157,30 @@ func refill() -> void:
 			cells.append(cell)
 		else:
 			_cell(row, found[0], lit).key = Keys.say(Relics.SLOT_KEYS[slot])
-	if not lit.is_empty() or _nearly(ids).size() > 0:
-		_heading("공명과 각성")
+	var lines := _gathered(ids)
+	if not lines.is_empty():
+		_heading("모험가의 조력")
+		var ranks := GridContainer.new()
+		ranks.columns = 2
+		ranks.add_theme_constant_override("h_separation", 6)
+		ranks.add_theme_constant_override("v_separation", 4)
+		board.add_child(ranks)
+		for line: String in lines:
+			var chip := LinkChip.of_line(line, ids)
+			chip.custom_minimum_size.x = 350
+			chip.set_meta("pick", ["awaken", line])
+			chip.focus_entered.connect(_pick.bind("awaken", line))
+			ranks.add_child(chip)
+	var tied := who.mods.of_source("resonance")
+	if not tied.is_empty():
+		_heading("공명")
 		var chips := GridContainer.new()
 		chips.columns = 2
 		chips.add_theme_constant_override("h_separation", 6)
 		chips.add_theme_constant_override("v_separation", 4)
 		board.add_child(chips)
-		for entry in lit:
+		for entry in tied:
 			_chip(chips, entry["source"], entry["id"], true)
-		for line: String in _nearly(ids):
-			var chip := _chip(chips, "awaken", line, false)
-			chip.words = "%s의 각성까지 %d / %d" % [Relics.short(line), Links.count_of(ids, line), Links.need_of(line)]
-			chip.share = float(Links.count_of(ids, line)) / Links.need_of(line)
 	var rest := held.filter(func(e: Dictionary) -> bool: return e["data"].get("slot", "") == "")
 	if not rest.is_empty():
 		_sort_row(rest.size())
@@ -203,11 +214,14 @@ func refill() -> void:
 	Words.hero = mine
 
 
-## 조금 더 모으면 각성하는 사람들: 절반을 넘긴 것만
-static func _nearly(ids: Array) -> Array:
-	return Links.AWAKEN.keys().filter(func(line: String) -> bool:
-		var count := Links.count_of(ids, line)
-		return count * 2 >= Links.need_of(line) and count < Links.need_of(line) and Links.awake(ids).size() < Links.MOST_AWAKE)
+## 유물을 하나라도 준 사람들. 많이 모은 사람부터
+static func _gathered(ids: Array) -> Array:
+	var lines := Links.AWAKEN.keys().filter(func(line: String) -> bool: return Links.count_of(ids, line) > 0)
+	lines.sort_custom(func(a: String, b: String) -> bool:
+		var one := Links.count_of(ids, a)
+		var two := Links.count_of(ids, b)
+		return one > two if one != two else a < b)
+	return lines
 
 
 func _heading(text: String) -> void:
@@ -384,18 +398,18 @@ func _show_relic(id: String) -> Dictionary:
 			for key: String in part[1]:
 				sheet.link("resonance", key, who.hero.id, ids, _known(key), part[2], who.mods)
 	if data["line"] != "far":
-		sheet.head("각성")
+		sheet.head("조력")
 		for line: String in [data["line"]] + ([data["line2"]] if data.has("line2") else []):
-			var need := Links.need_of(line)
+			var next := Links.next_of(ids, line)
 			var count := Links.count_of(ids, line)
-			sheet.say("%s의 '%s'  %s" % [Relics.short(line), Links.AWAKEN[line]["name"], "켜짐" if line in Links.awake(ids) else ("두 사람이 이미 각성했습니다" if Links.awake(ids).size() >= Links.MOST_AWAKE else "%d / %d" % [count, need])], 14, Chart.SOFT)
+			sheet.say("%s의 유물 %d개%s" % [Relics.short(line), count, "  다음 단계는 %d개" % next[0] if not next.is_empty() else ""], 14, Chart.SOFT)
 	return mates
 
 
 func _show_link(source: String, id: String) -> Dictionary:
 	var ids: Array = _held().map(func(e: Dictionary) -> String: return e["id"])
 	var on := not who.mods.find(source, id).is_empty()
-	sheet.link(source, id, who.hero.id, ids, source == "awaken" or _known(id), on, who.mods)
+	sheet.link(source, id, who.hero.id, ids, source != "resonance" or _known(id), on, who.mods)
 	var mates := {}
 	for one: String in ids:
 		if source == "awaken" and Links.count_of([one], id) > 0:
@@ -404,7 +418,7 @@ func _show_link(source: String, id: String) -> Dictionary:
 			mates[one] = true
 	if source == "resonance":
 		sheet.say(Links.RESONANCE[id]["tie"], 14, Chart.DIM)
-	sheet.head("이것을 켠 유물" if on else "지금까지 모은 유물")
+	sheet.head("이것을 켠 유물" if on and source == "resonance" else "지금까지 모은 유물")
 	for one: String in mates:
 		sheet.say("· " + Relics.ALL[one]["name"], 14, Chart.SOFT)
 	return mates
@@ -414,6 +428,8 @@ func _show_other(source: String, id: String) -> void:
 	var entry := who.mods.find(source, id)
 	sheet.say(entry["data"]["name"], 22, Chart.TITLE)
 	sheet.say(GROUPS[source], 13, Chart.DIM)
+	if source == "keepsake":
+		sheet.add_child(KeepsakeIcon.make(id, 72.0))
 	sheet.tell(Mods.describe(entry["data"], entry) if source != "pact" else Pacts.describe(id), 16)
 	if entry["left"] > 0:
 		sheet.say("전투 %d번 남음" % entry["left"], 14, Chart.SOFT)
@@ -521,10 +537,10 @@ class SeatTab extends Button:
 		draw_string(Chart.strong(), Vector2(64, 23), who.name if who.name != "" else hero_name, HORIZONTAL_ALIGNMENT_LEFT, 130, 15, Color.WHITE)
 		draw_string(Chart.body(), Vector2(64, 42), "%s · 유물 %d" % [hero_name, who.mods.of_source("relic").size()], HORIZONTAL_ALIGNMENT_LEFT, 130, 13, tone.lightened(0.4))
 		var at := Vector2(size.x - 16, 26)
-		for source: String in ["resonance", "awaken"]:
+		for source: String in ["resonance", "awaken", "zenith"]:
 			for entry in who.mods.of_source(source):
 				if at.x > 196:
-					Chart.star(self, at, 9.0 if source == "awaken" else 5.5, Links.color(entry["data"]).lightened(0.25))
+					Chart.star(self, at, 5.5 if source == "resonance" else 9.0, Links.color(entry["data"]).lightened(0.25))
 					at.x -= 15.0
 
 

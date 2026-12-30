@@ -23,7 +23,7 @@ const ALL := {
 	"forms_all": {"name": "장비 창고", "desc": "장비 형태를 4가지 여세요.", "count": "forms", "need": 4, "reward": {"floatstone": 2}},
 	"works_10": {"name": "새 단장", "desc": "탐사선 공사를 10개 마치세요.", "count": "works", "need": 10, "reward": {"floatstone": 2}},
 	"recorder_30": {"name": "항해 일지", "desc": "항해 기록기의 단계를 모두 합쳐 30까지 올리세요.", "count": "recorder", "need": 30, "reward": {"card": 10}},
-	"egg_win": {"name": "빈손의 행운", "desc": "'빈 알'을 지니고 빛의 근원에 도달하세요.", "count": "egg", "need": 1, "reward": {"floatstone": 3}},
+	"egg_win": {"name": "빈손의 행운", "desc": "'선납한 균열 통행증'을 지니고 빛의 근원에 도달하세요.", "count": "egg", "need": 1, "reward": {"floatstone": 3}},
 }
 
 

@@ -7,8 +7,8 @@ extends RefCounted
 const ALL: Array[String] = ["volley", "leash", "cover", "pincer", "toss"]
 const NAMES := {"volley": "망치 주고받기", "leash": "사슬과 돌진", "cover": "방패와 탄막", "pincer": "엇갈린 돌진", "toss": "짝 던지기"}
 const FIRST := 3.5
-const REST := 4.5
-const FURY := 2.6
+const REST := 3.0
+const FURY := 1.8
 const MOST := 14.0
 
 var lead: PackMate
@@ -125,7 +125,7 @@ func _leash(mate: PackMate) -> void:
 				_end()
 			elif not held and free:
 				_end()
-			elif held and mate.attack == Enemy.Attack.NONE and _rushes > 0:
+			elif held and mate.attack == Enemy.Attack.NONE and mate.stun <= 0.0 and _rushes > 0:
 				_rushes -= 1
 				_use(mate, "rush")
 
@@ -142,7 +142,7 @@ func _cover(mate: PackMate) -> void:
 
 
 func _pincer(mate: PackMate) -> void:
-	var free := lead.attack == Enemy.Attack.NONE and mate.attack == Enemy.Attack.NONE
+	var free := lead.attack == Enemy.Attack.NONE and mate.attack == Enemy.Attack.NONE and mate.stun <= 0.0
 	match step:
 		0:
 			_rushes = 2 if _fury() else 1

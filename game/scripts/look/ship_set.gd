@@ -272,6 +272,9 @@ func _fill() -> void:
 	_fill_goals()
 	_fill_works()
 	_flush(_contents)
+	for node: Node3D in [_star, _globe]:
+		if is_instance_valid(node):
+			carry(node)
 
 
 ## 복도: 처음에는 어두운 유도등만, 단계가 오르면 깃발과 별 바닥, 천장 빛줄

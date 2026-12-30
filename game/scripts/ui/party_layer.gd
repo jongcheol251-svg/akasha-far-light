@@ -111,6 +111,10 @@ func _draw_run() -> void:
 		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 %s 보는 중" % [", ".join(watching), "이야기를" if shared.waiting.values().any(func(v: Dictionary) -> bool: return v["tale"]) else "장면을"], 16, Chart.SOFT)
 	elif not late.is_empty() and not shared.run.owes(shared.game.me):
 		_plate(Vector2(_canvas.size.x * 0.5, 112), "%s 님이 아직 보상을 줍지 않았습니다" % ", ".join(late), 16, Chart.SOFT)
+	# 보상을 고르며 합류를 기다리는 사람
+	var coming: Array = app.link.party.members.filter(func(m: Dictionary) -> bool: return online.number(m["id"]) < 0).map(func(m: Dictionary) -> String: return m["name"])
+	if not coming.is_empty():
+		_canvas.draw_string(Chart.body(), Vector2(_canvas.size.x - 432, _canvas.size.y - 34), "%s 님이 합류를 준비하는 중" % ", ".join(coming), HORIZONTAL_ALIGNMENT_RIGHT, 332, 14, Chart.SOFT)
 	if not shared.homes.is_empty():
 		var agreed: Array = shared.run.people().filter(func(who: Seat) -> bool: return shared.homes.has(who.index))
 		var count := "(%d/%d)" % [agreed.size(), shared.run.people().size()]

@@ -142,10 +142,10 @@ func tick(delta: float) -> void:
 		_support()
 	# 탐사의 큰 알림은 허수아비를 오래 가리므로 한 줄로만 알린다
 	if not state.mods.fresh.is_empty():
-		var lit := {"resonance": 0, "awaken": 0}
+		var lit := {}
 		for item: Array in state.mods.fresh:
-			lit[item[0]] += 1
-		say("켜진 공명 %d개, 각성 %d개" % [lit["resonance"], lit["awaken"]])
+			lit[item[0]] = int(lit.get(item[0], 0)) + 1
+		say("새로 켜진 것: " + ", ".join(Links.SOURCES.filter(func(source: String) -> bool: return lit.has(source)).map(func(source: String) -> String: return "%s %d개" % [Links.kind_of(source), lit[source]])))
 	state.mods.fresh.clear()
 
 

@@ -44,6 +44,9 @@ func _arm(id: String, others: Array = [], rarity: int = 0) -> void:
 	for item: String in [id] + others:
 		var source := "upgrade" if Upgrades.ALL.has(item) else "relic"
 		run.change_mods(func() -> void: game.mods.attach(source, item, {"rarity": rarity}))
+	# 유물 하나의 값만 잰다. 모은 수로 켜지는 각성의 단계는 따로 시험한다
+	for entry in game.mods.of_source("step"):
+		game.mods.detach("step", entry["id"])
 
 
 func _foe(z: float, x: float = 0.0, kind: String = "robot") -> Enemy:

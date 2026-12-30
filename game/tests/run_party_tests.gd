@@ -32,8 +32,10 @@ func _go() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
-	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_shared_rewards, _t_sealed, _t_tales, _t_doors, _t_save, _t_pact, _t_parts, _t_veil, _t_home]:
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_harm, _t_eyes, _t_mates, _t_rewards, _t_shared_rewards, _t_sealed, _t_tales, _t_doors, _t_save, _t_pact, _t_parts, _t_veil, _t_home]:
 		section = test.get_method().trim_prefix("_t_")
+		if not OS.get_cmdline_user_args().is_empty() and not section in OS.get_cmdline_user_args():
+			continue
 		await test.call()
 		await _drop()
 		print("[%s] 끝" % section)
@@ -358,6 +360,171 @@ func _t_down() -> void:
 	_check(game.phase != Game.Phase.FIGHT, "모두 쓰러지면 끝")
 	_step(60 * 6)
 	_check(ended[0] == 1 and run.state.kits.all(func(k: Kit) -> bool: return k.save.data["stats"]["runs"] == 1), "사람마다 자기 기록에 남음")
+
+
+## 쓰러진 까닭의 장부: 누구의 어느 공격이 얼마나
+func _t_harm() -> void:
+	await _start(["lisha", "robin"])
+	var hero := _hero(1)
+	var harm := game.seats[1].harm
+	var most := hero.max_hp()
+	_place([Vector3.ZERO, Vector3(8, 0, 0)])
+	var robot := game.spawn_enemy("robot", Vector3(12, 0, 8))
+	var foe := game.spawn_enemy("katana", Vector3(-12, 0, 8)) as Foe
+	robot.stun = 999.0
+	foe.stun = 999.0
+	foe.current = foe.attacks[0]
+	run.state.kits[1].revives = 0
+	run.state.kits[1].mods.entries.clear()
+	hero.hp = most
+	harm.sync(hero.hp, most)
+	var hit := func(from: Object, amount: float, tags: Array[String], cause: Variant = []) -> void:
+		hero.invuln = 0.0
+		hero._enter(Hero.State.FREE)
+		game.cause = cause
+		game.combat.apply(hero, amount, "hurt", hero.position + Vector3.RIGHT, from, tags)
+		game.cause = []
+	hit.call(robot, 10.0, ["melee"] as Array[String])
+	var first := most - hero.hp
+	_check(first > 0.0 and is_equal_approx(harm.parts.get("로봇\n내려치기", 0.0), first), "맞은 만큼 때린 적의 몫 %s" % [harm.parts])
+	hero.hp += first * 0.5
+	hit.call(foe, 10.0, ["melee"] as Array[String], foe)
+	_check(harm.parts.has("카타나 조직원\n" + Harm.way_of(foe)) and Harm.way_of(foe) != "" and is_equal_approx(harm.parts["로봇\n내려치기"], first * 0.5), "회복하면 앞의 몫이 줄고 공격의 이름이 남음 %s" % [harm.parts])
+	hero.hp -= 5.0
+	hit.call(null, 4.0, ["status", "trap", "fall"] as Array[String])
+	_check(is_equal_approx(harm.parts.get(Harm.OWN + "\n", 0.0), 5.0) and harm.parts.has("추락\n"), "스스로 쓴 체력과 추락 %s" % [harm.parts])
+	_check(absf(harm.total() - (most - hero.hp)) < 0.2, "몫의 합은 비어 있는 체력 (%.1f, %.1f)" % [harm.total(), most - hero.hp])
+	# 막으면서 회복한 것은 되살아난 것이 아니다
+	var sum := harm.total()
+	hero.hp += 3.0
+	_check(not harm.struck(hero, ["로봇", ""], hero.hp - 3.0) and harm.ended.is_empty() and is_equal_approx(harm.total(), sum - 3.0), "맞으며 회복한 것 (%.1f, %.1f)" % [harm.total(), sum])
+	# 상태 이상은 건 적의 것이다
+	game.take(game.seats[1])
+	game.cause = foe
+	Status.add(game, hero, "venom", 6.0)
+	game.cause = []
+	game.take(game.me)
+	hero.invuln = 99.0
+	_step(70)
+	hero.invuln = 0.0
+	_check(harm.parts.has("카타나 조직원\n독"), "독은 건 적의 몫 %s" % [harm.parts])
+	hero.statuses.clear()
+	hit.call(foe, 9999.0, ["melee"] as Array[String], foe)
+	var shares := 0.0
+	for item: Array in harm.ended.get("parts", []):
+		shares += item[2]
+	_check(hero.dead and harm.ended["cause"][0] == "카타나 조직원" and absf(shares - most) < 0.5 and absf(harm.ended["all"] - most) < 0.5, "쓰러지면 마지막 공격과 몫을 남김 %s" % [harm.ended])
+	_check(harm.top(3).size() <= 3 and harm.top(3)[-1][0] in ["그 밖", "로봇", "추락", "카타나 조직원"], "넘치면 그 밖으로 모음")
+	_check(harm.ended["parts"].all(func(item: Array) -> bool: return Harm.words(item).begins_with(item[0])), "몫마다 적을 말이 있음")
+	# 탄과 장판은 쏜 적이 사라져도 이름을 지닌다
+	game.cause = foe
+	var zone := game.add_zone(Vector3.ZERO, {"radius": 1.0, "damage": 1.0, "delay": 9.0, "lisha": true, "tags": ["melee"], "attacker": foe})
+	var ring := game.add_ring(Vector3.ZERO)
+	game.cause = []
+	_check(zone.cause[0] == "카타나 조직원" and ring.cause == zone.cause, "장판과 고리가 이름을 이어받음 %s" % [zone.cause])
+	# 화면에 적을 이름이 모두 있다
+	var bare: Array[String] = []
+	for book: Dictionary in [Foes.ALL, Bosses.ALL]:
+		for kind: String in book:
+			if not BodenLines.NAMES.has(kind) and not book[kind].has("name"):
+				bare.append(kind)
+			for spec: Dictionary in book[kind].get("attacks", []):
+				if not Harm.WAYS.has(spec["type"]) and not spec["type"] in ["blink", "rally", "shelter", "summon"]:
+					bare.append("%s:%s" % [kind, spec["type"]])
+	_check(bare.is_empty(), "이름 없는 적이나 공격이 없음 %s" % [bare])
+	# 되살아난 때에도 무엇에 쓰러졌는지 알린다
+	hero.stand_up(30.0)
+	hero.invuln = 0.0
+	run.state.kits[1].revives = 1
+	hit.call(robot, 9999.0, ["melee"] as Array[String])
+	_check(not hero.dead and harm.ended["cause"][0] == "로봇" and absf(harm.total() - (most - hero.hp)) < 0.5, "되살아나도 장부가 맞음 %s" % [harm.parts])
+
+
+## 쓰러진 동안 다른 사람의 화면 보기
+## 동료가 공명이나 각성을 얻으면 그 사람의 초상화와 이름, 얻은 것의 내용이 함께 뜬다
+func _t_mates() -> void:
+	await _start(["lisha", "robin", "louis"])
+	run.state.kits[1].name = "파수꾼"
+	run.state.kits[2].name = ""
+	game.spawn_enemy("robot", Vector3(12, 0, 8)).stun = 999.0
+	var pair: Array = Links.RESONANCE["storm_bond"]["needs"].map(func(group: Array) -> String: return group[0])
+	var arm := func(i: int, ids: Array) -> void:
+		for id: String in ids:
+			game.seats[i].mods.attach("relic", id)
+	arm.call(1, pair)
+	_step(3)
+	_check(not game.hud.has_node("MateCard"), "화면이 없으면 뜨지 않음")
+	_check(not game.seats[1].mods.of_source("resonance").is_empty(), "동료의 공명이 켜짐")
+	LinkBanner.forced = true
+	run.notice = ""
+	arm.call(2, pair)
+	_step(3)
+	arm.call(1, Relics.ALL.keys().filter(func(r: String) -> bool: return Relics.ALL[r]["line"] == "frost" and not Relics.ALL[r].has("line2")).slice(0, Links.need_of("frost")))
+	_step(3)
+	var card := game.hud.get_node_or_null("MateCard") as MateCard
+	_check(card != null and card.queue.size() >= 2, "알림판이 차례를 기다림")
+	if card != null:
+		var first: Dictionary = card.queue[0]
+		_check(first["hero"] == "louis" and first["label"] == "루이" and first["kind"] == "공명" and first["name"] == Links.RESONANCE["storm_bond"]["name"], "이름을 정하지 않은 사람: %s" % [first])
+		_check(card.queue.any(func(q: Dictionary) -> bool: return q["label"] == "로빈·파수꾼" and q["kind"] == "각성" and q["name"] == Links.AWAKEN["frost"]["name"]), "캐릭터와 사람의 이름, 각성: %s" % [card.queue.map(func(q: Dictionary) -> Array: return [q["label"], q["kind"], q["name"]])])
+		_check(not run.notice.contains(first["name"]), "글로 겹쳐 알리지 않음")
+	var mine := game.hud.get_node_or_null("LinkBanner")
+	_check(mine == null, "남의 것은 내 연출로 뜨지 않음")
+	arm.call(0, pair)
+	_step(3)
+	_check(game.hud.has_node("LinkBanner") and card != null and card.waiting(), "내 연출이 먼저, 동료의 알림판은 그 뒤에")
+	LinkBanner.forced = false
+	# 어느 것이든, 누구의 기술 이름으로 풀든 세 줄 안에 든다
+	var before := Words.hero
+	for table: Array in [["resonance", Links.RESONANCE], ["awaken", Links.AWAKEN], ["zenith", Steps.ZENITH]]:
+		for id: String in table[1]:
+			var most := 0
+			for i in 3:
+				var item := MateCard.item_of(game.seats[i], table[0], id)
+				_check(item["text"] != "" and not item["text"].contains("{"), "내용: %s %s" % [id, item["text"]])
+				most = maxi(most, MateCard.lines_of(item["text"], MateCard.WIDE - MateCard.FACE - 76.0, 11))
+			_check(most <= 3, "%s의 내용이 세 줄을 넘음 %d" % [id, most])
+	_check(Words.hero == before, "내 기술 이름은 그대로")
+
+
+func _t_eyes() -> void:
+	await _start(["lisha", "robin", "louis"])
+	game.spawn_enemy("robot", Vector3(12, 0, 8)).stun = 999.0
+	_place([Vector3(-10, 0, 0), Vector3(10, 0, 0), Vector3(0, 0, 6)])
+	var key := func(code: Key) -> bool:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = true
+		return game._look_over(event)
+	_check(not key.call(KEY_1) and game.eye() == game.me, "서 있으면 내 화면만")
+	game.me.hero.hp = 0.0
+	game.me.hero.dead = true
+	_step(30)
+	var before := game.camera_rig.focus
+	_check(key.call(KEY_1) and game.eye() == game.seats[1], "1번이 첫 동료")
+	_step(90)
+	_check(Shapes.flat_distance(game.camera_rig.focus, _hero(1).position) < 1.0 and Shapes.flat_distance(before, _hero(0).position) < 1.0, "카메라가 그 사람을 비춤 %s" % game.camera_rig.focus)
+	_check(game.seat == game.me and game.hero == _hero(0), "차례는 그대로 나")
+	_check(key.call(KEY_2) and game.eye() == game.seats[2], "2번이 다음 동료")
+	_check(not key.call(KEY_3), "없는 번호는 넘긴다")
+	_check(key.call(KEY_2) and game.eye() == game.me, "같은 번호를 다시 누르면 내 자리")
+	var pad := InputEventJoypadButton.new()
+	pad.pressed = true
+	pad.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	var seen: Array = []
+	for i in 3:
+		game._look_over(pad)
+		seen.append(game.eye().index)
+	_check(seen == [1, 2, 0], "게임패드는 차례로 돈다 %s" % [seen])
+	key.call(KEY_1)
+	game.seats[1].away = true
+	_step()
+	_check(game.eye() == game.me and game.eyes == null, "떠난 사람의 화면에서는 돌아옴")
+	game.seats[1].away = false
+	key.call(KEY_2)
+	game.me.hero.stand_up(40.0)
+	_step(40)
+	_check(game.eyes == null and Shapes.flat_distance(game.camera_rig.focus, _hero(0).position) < 1.0, "일어서면 내 화면")
 
 
 func _t_rewards() -> void:

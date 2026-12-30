@@ -31,9 +31,14 @@ static func table(source: String) -> Dictionary:
 			return Links.RESONANCE
 		"awaken":
 			return Links.AWAKEN
+		"zenith":
+			return Steps.ZENITH
 	return {}
 
 
 static func find(source: String, id: String) -> Dictionary:
 	# 계약은 얻는 것과 대가의 짝이라 표가 아니라 그때그때 만든다
+	# 조력 단계의 이름은 사람과 차례로 만든다
+	if source == "step":
+		return Steps.find(id)
 	return Pacts.find(id) if source == "pact" else table(source).get(id, {})

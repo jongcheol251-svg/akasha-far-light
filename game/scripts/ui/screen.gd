@@ -213,6 +213,9 @@ class Ring extends Control:
 ## 연출 화면의 '꾹 눌러 건너뛰기'. 함께하는 중이면 사람 수만큼 표가 모여야 넘어간다
 func add_hold(skip: Callable) -> HoldSkip:
 	var people := app.link.party.members.size() if app.link != null and app.link.together() else 1
+	# 탐사 중에는 함께 싸우는 사람만 센다. 합류를 기다리는 사람은 장면을 보지 않는다
+	if app.online != null and app.online.shared != null and is_instance_valid(app.online.shared.game):
+		people = app.online.shared.run.people().size()
 	var out := HoldSkip.new(people, app.link.me if people > 1 else 0)
 	out.agreed.connect(skip)
 	add_child(out)

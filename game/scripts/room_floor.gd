@@ -14,6 +14,8 @@ var holes: Array[PackedVector2Array] = []
 var shallows: Array[PackedVector2Array] = []
 ## 갈라진 틈. 몸은 넘어갈 수 있지만(떨어진다) 적이 걷는 길과 물건 자리는 피한다
 var rifts: Array[PackedVector2Array] = []
+## 싸우다가 차례로 무너지는 곳. 오른쪽 위부터 시계 방향이고, 무너지면 rifts가 된다
+var crumbles: Array[PackedVector2Array] = []
 ## 감싸는 직사각형의 절반
 var half: Vector2 = Vector2.ZERO
 var area: float = 0.0
@@ -38,6 +40,9 @@ static func make(shape: Dictionary, mirror: bool = false) -> RoomFloor:
 		out.shallows.append(_loop(shallow, mirror))
 	for rift: Array in shape.get("rifts", []):
 		out.rifts.append(_loop(rift, mirror))
+	for piece: Array in shape.get("crumbles", []):
+		out.crumbles.append(_loop(piece, mirror))
+	out.crumbles.sort_custom(func(a: PackedVector2Array, b: PackedVector2Array) -> bool: return _clock(a) < _clock(b))
 	for p in out.outer:
 		out.half = Vector2(maxf(out.half.x, absf(p.x)), maxf(out.half.y, absf(p.y)))
 	out.temple = shape.get("temple", false)
@@ -77,6 +82,47 @@ static func _size(loop: PackedVector2Array) -> float:
 	for i in loop.size():
 		sum += loop[i].cross(loop[(i + 1) % loop.size()])
 	return absf(sum) * 0.5
+
+
+## 위에서부터 시계 방향으로 잰 각도
+static func _clock(loop: PackedVector2Array) -> float:
+	var middle := Vector2.ZERO
+	for p in loop:
+		middle += p / loop.size()
+	return fposmod(atan2(middle.x, -middle.y), TAU)
+
+
+## 무너질 곳에 붙은 틈의 번호. 없으면 -1
+func rift_in(piece: PackedVector2Array) -> int:
+	for i in rifts.size():
+		if not Geometry2D.intersect_polygons(rifts[i], piece).is_empty():
+			return i
+	return -1
+
+
+## 무너진 뒤의 틈: 틈과 무너질 곳을 합친 모양
+func fallen(piece: PackedVector2Array) -> PackedVector2Array:
+	var i := rift_in(piece)
+	var best := piece
+	for loop in Geometry2D.merge_polygons(rifts[i], piece) if i >= 0 else [piece]:
+		if _size(loop) >= _size(best) and not Geometry2D.is_polygon_clockwise(loop):
+			best = loop
+	return best
+
+
+## 한 곳이 무너진다. 바뀐 틈의 번호를 돌려준다
+func crumble(piece: PackedVector2Array) -> int:
+	var i := rift_in(piece)
+	var hole := fallen(piece)
+	if i < 0:
+		rifts.append(hole)
+		i = rifts.size() - 1
+	else:
+		rifts[i] = hole
+	_insets.clear()
+	_navs.clear()
+	_grid.clear()
+	return i
 
 
 # --- 안과 밖 ---

@@ -75,6 +75,7 @@ func setup(tier: int = 0) -> void:
 	_glow.light_energy = 0.0
 	_glow.position = Vector3(-7.5, 0.2, 0)
 	add_child(_glow)
+	StageSet.carry(self)
 
 
 func _process(delta: float) -> void:

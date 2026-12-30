@@ -734,6 +734,7 @@ func _t_outer() -> void:
 				_check(not run.state.tunnels["found"], "처음 고른 통로에는 좌표가 없음")
 				first = false
 		_check(run.state.tunnels["found"], "좌표를 찾음")
+		_check(not run.state.tunnels.has("fresh"), "길이 열리는 장면의 표시는 신전에 닿으면 지워짐")
 		var last: Prop = run.doors[-1]
 		_check(last.data["room"]["kind"] == "boss" and absf(last.position.x) < 0.1 and last.position.z < -3.0 and last.position.z > -9.0, "빛의 근원으로 가는 문이 상점 위쪽에 생김")
 		_check(_props("spent").size() == run.state.tunnels["done"].size() and run.doors.size() == 6 - run.state.tunnels["done"].size(), "지나온 통로는 닫힌 문으로 남음")
@@ -756,6 +757,35 @@ func _t_special() -> void:
 	_check(run.state.room["kind"] == "link" and run.doors.map(func(d: Prop) -> String: return d.label) == labels, "연결 지대의 문은 원래 갈림길과 같음")
 	_props("far")[0].use()
 	_check(run.state.mods.of_source("relic").any(func(e: Dictionary) -> bool: return e["data"]["line"] == "far"), "먼 빛 유물")
+	# 유물 분해기: 분해하면 꺼지는 공명과 각성을 카드에 적는다
+	await _start(4)
+	ui.hold = true
+	run.state.mods.detach_source("relic")
+	var needs: Array = Links.RESONANCE["storm_bond"]["needs"]
+	var pair := [needs[0][0], needs[1][0]]
+	run.extras = {"purge": true}
+	await _finish_fight()
+	for id: String in pair + ["tide_q"]:
+		run.state.mods.attach("relic", id)
+	_props("purge")[0].use()
+	var cards: Array = ui.asked[-1]["options"]
+	var bond: String = Links.RESONANCE["storm_bond"]["name"]
+	_check(cards.size() == 3 and cards.slice(0, 2).all(func(c: Dictionary) -> bool: return c["links"].any(func(l: Array) -> bool: return String(l[0]).begins_with("공명 '%s'" % bond) and String(l[0]).length() > bond.length() + 20)), "분해기: 꺼질 공명의 이름과 효과 %s" % str(cards.map(func(c: Dictionary) -> Array: return c["links"])))
+	_check(cards[2]["links"].size() == 1 and String(cards[2]["links"][0][0]).begins_with("꺼지는 공명이나 각성이 없습니다"), "분해기: 꺼질 것이 없으면 없다고 적음")
+	ui.asked[-1]["on_pick"].call(0)
+	_check(run.state.mods.find("resonance", "storm_bond").is_empty(), "분해기: 적힌 대로 공명이 꺼짐")
+	# 각성: 적힌 것과 실제로 꺼지는 것이 같다
+	var storm: Array = Relics.ALL.keys().filter(func(r: String) -> bool: return Relics.ALL[r]["line"] == "storm" and not Relics.ALL[r].has("line2"))
+	for count: int in [2, 6, 11]:
+		run.state.mods.detach_source("relic")
+		for id: String in storm.slice(0, count):
+			run.state.mods.attach("relic", id)
+		var had := run.state.mods.entries.filter(func(e: Dictionary) -> bool: return e["source"] in Links.SOURCES).map(func(e: Dictionary) -> Array: return [e["source"], e["id"]])
+		var told := Links.without(run.state.mods, storm[0])
+		run.state.mods.detach("relic", storm[0])
+		var left := run.state.mods.entries.filter(func(e: Dictionary) -> bool: return e["source"] in Links.SOURCES).map(func(e: Dictionary) -> Array: return [e["source"], e["id"]])
+		_check(not told["off"].is_empty() and had.filter(func(x: Array) -> bool: return not x in left) == told["off"], "유물 %d개에서 하나를 빼면 꺼질 단계 %s" % [count, told["off"]])
+	ui.hold = false
 	# 봉쇄 구역: 다치면 회복 1
 	for hurt: bool in [false, true]:
 		await _start(4)

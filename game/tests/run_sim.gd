@@ -97,7 +97,7 @@ func _go() -> void:
 		elif pair[0] == "bond":
 			# bond=1 브린이 언제나 첫 동료를 계약자로 삼는다
 			bond = pair[1] == "1"
-		elif pair[0] in ["pact", "loan"]:
+		elif pair[0] in ["pact", "loan", "focus"]:
 			choices[pair[0]] = pair[1]
 		else:
 			tune[pair[0]] = float(pair[1])

@@ -10,6 +10,8 @@ const PURPLE := Color(0.65, 0.2, 1.0)
 var game: Game
 var spec: Dictionary = {}
 var clock: float = 0.0
+## 이 장치에 다쳤을 때 적을 이름 [이름, 공격]
+var cause: Array = []
 
 
 static func make(owner: Game, new_spec: Dictionary) -> Gimmick:

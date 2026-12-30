@@ -28,6 +28,8 @@ func run(delta: float, on: bool) -> void:
 		if shell["left"] <= 0.0 or not on:
 			node.queue_free()
 			_shells.erase(shell)
+			if on:
+				_boom(shell["at"])
 	if not on:
 		return
 	var t := fposmod(clock, PERIOD) - QUIET
@@ -39,6 +41,24 @@ func run(delta: float, on: bool) -> void:
 	while _dropped < COUNT and t >= _dropped * GAP:
 		_dropped += 1
 		_drop(_dropped % 3 == 0)
+
+
+## 떨어진 자리가 터진다: 불덩이, 퍼지는 고리, 튀는 파편, 뒤따라 오르는 연기. 보이고 들리는 것뿐이다
+func _boom(at: Vector3) -> void:
+	var fire := tone(Color(1.0, 0.5, 0.16))
+	var smoke := tone(Color(0.24, 0.22, 0.24))
+	game.feedback.plainly(func() -> void:
+		game.feedback.burst(at + Vector3(0, 0.3, 0), RADIUS * 0.6, fire)
+		game.feedback.bloom("storm", at, RADIUS, fire, [], 0.4)
+		for i in 3:
+			var way := TAU * i / 3.0 + at.x
+			game.feedback.puff(at + Vector3(sin(way) * 0.8, 0.5 + i * 0.35, cos(way) * 0.8), 1.4, smoke))
+	Plume.scatter(game, at + Vector3(0, 0.3, 0), 18, RADIUS * 0.3, fire, 5.5, 0.2)
+	Plume.scatter(game, at + Vector3(0, 0.2, 0), 10, RADIUS * 0.3, smoke, 4.0, 0.18)
+	var gap := Shapes.flat_distance(at, game.eye().hero.position)
+	game.feedback.shake(0.26 * clampf(1.0 - gap / 12.0, 0.0, 1.0), 0.22)
+	if game.sfx != null:
+		game.sfx.play("shock")
 
 
 func _drop(near: bool) -> void:

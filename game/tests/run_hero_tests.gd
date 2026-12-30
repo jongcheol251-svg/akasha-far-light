@@ -352,7 +352,11 @@ func _counter(hero: Hero) -> void:
 		_hold(&"guard", false)
 		foe.dead = true
 		_step(60)
-	_hold(&"guard")
+	if hero is Louis:
+		# 길게 누르면 영창으로 이어지는 사람은 짧게 눌러야 헛친 것이다
+		_tap(&"guard")
+	else:
+		_hold(&"guard")
 	_step(int(hero.counter_window() * 60) + 3)
 	_check(hero.state == Hero.State.GUARD_RECOVER and hero.guard_cooldown > 0.7, "헛치면 빈틈과 대기: %.1f" % hero.guard_cooldown)
 	var before := hero.hp
@@ -798,6 +802,61 @@ func _own(id: String) -> void:
 				_step(30)
 				_check(Shapes.flat_distance(hero.position, spot) < 0.6, "커서를 올린 검으로 날아감: %s" % hero.position)
 			_check(baekha.stuck.is_empty() and hero.q_cooldown > 0.0, "세 번을 다 쓰면 쉼")
+			# 날아가는 검에 Q를 미리 눌러 두면 꽂히자마자 날아간다
+			for early: bool in [true, false]:
+				_step(60 * 6)
+				baekha.held = 3
+				hero.position = Vector3(0, 0, 4)
+				hero.q_cooldown = 0.0
+				var far := Vector3(0, 0, -4)
+				game.input.cursor_override = far
+				_tap(&"attack")
+				for i in 30:
+					if not baekha._air.is_empty():
+						break
+					_step(1)
+				_check(baekha._air.size() == 1 and baekha.stuck.is_empty(), "검이 날아가는 중")
+				if not early:
+					# 꽂히기 바로 앞에서 누르면 착검으로 쳐 준다
+					for i in 30:
+						if float(baekha._air[0].spec["range"]) - baekha._air[0].travelled < 34.0 * 0.05:
+							break
+						_step(1)
+				var from := hero.position
+				_tap(&"skill_q")
+				_step(1)
+				_check(baekha._booked != null and hero.state != Hero.State.LEAP and Shapes.flat_distance(hero.position, from) < 0.4, "아직 날아가지 않고 기다림")
+				var waited := 0
+				while hero.state != Hero.State.LEAP and waited < 40:
+					_step(1)
+					waited += 1
+				_check(hero.state == Hero.State.LEAP and waited <= 16 and baekha._air.is_empty(), "꽂히자마자 날아감: %d틱" % waited)
+				_check(baekha._good == not early, "착검은 꽂히는 순간에 가까이 눌렀을 때만: %s" % baekha._good)
+				_step(30)
+				_check(Shapes.flat_distance(hero.position, far) < 0.7 and baekha.stuck.is_empty() and baekha._booked == null and baekha._sure.is_empty(), "그 검의 자리로: %s" % hero.position)
+			# 쉬는 동안에는 걸리지 않고, 거두면 풀린다
+			_step(60 * 2)
+			baekha.held = 3
+			hero.q_cooldown = 3.0
+			baekha.leaps = 0
+			game.input.cursor_override = hero.position + Vector3(0, 0, 8)
+			_tap(&"attack")
+			_step(5)
+			_tap(&"skill_q")
+			_step(1)
+			_check(baekha._booked == null, "재사용 대기 중에는 미리 걸리지 않음")
+			_step(60)
+			hero.q_cooldown = 0.0
+			_check(baekha.stuck.size() == 1, "그 검은 그대로 꽂힘")
+			# 꽂힌 검에 커서를 옮기면 날아가는 검이 있어도 꽂힌 검으로 간다
+			var planted: Vector3 = baekha.stuck[0]["at"]
+			game.input.cursor_override = hero.position + Vector3(0, 0, -8)
+			_tap(&"attack")
+			_step(5)
+			game.input.cursor_override = planted
+			_tap(&"skill_q")
+			_step(40)
+			_check(Shapes.flat_distance(hero.position, planted) < 0.7, "커서를 올린 꽂힌 검이 먼저: %s" % hero.position)
 			# 네 번째 검이 꽂히면 가장 먼저 꽂힌 검이 사라진다
 			_step(60 * 5)
 			for i in 4:
@@ -891,7 +950,7 @@ func _own(id: String) -> void:
 			_step(20)
 			_tap(&"skill_q")
 			_step(40)
-			_check(louis.volt_out and louis.gadgets.size() == 1, "볼트가 장치를 놓음")
+			_check(louis.volt_out and louis.gadgets.size() == 1, "볼트가 마법진을 새김")
 			var goal := louis.away_point()
 			_tap(&"skill_q")
 			_step(30)
@@ -899,9 +958,53 @@ func _own(id: String) -> void:
 			var hp := foe.hp
 			louis.charge = 100.0
 			hero.position = Vector3(0, 0, -1)
+			game.input.cursor_override = foe.position
 			_tap(&"skill_e")
+			_step(20)
+			_check(louis.storms.size() == 1 and louis.charge < 5.0, "모든 톱니 뒤에 벼락이 다가옴")
+			var linked := hp - foe.hp
+			_step(40)
+			_check(louis.storms.is_empty() and hp - foe.hp > linked + 100.0, "겨눈 곳에 큰 벼락: %.0f, %.0f" % [linked, hp - foe.hp])
+			# 번개의 창: 짧게 누르면 반격 자세, 길게 누르면 세 겹까지
+			var last := 0.0
+			for hold: Array in [[36, 1], [66, 2], [100, 3]]:
+				for item in louis.gadgets:
+					item["node"].queue_free()
+				louis.gadgets.clear()
+				hero.position = Vector3(0, 0, 3)
+				louis.charge = 100.0
+				hero.guard_cooldown = 0.0
+				_step(30)
+				foe.hp = foe.max_hp
+				_hold(&"guard")
+				_step(hold[0])
+				_check(louis.layers() == hold[1] and hero.state == Hero.State.GUARD_WINDUP, "술식 %d겹: %d" % [hold[1], louis.layers()])
+				_hold(&"guard", false)
+				_step(30)
+				var dealt := foe.max_hp - foe.hp
+				_check(dealt > last * 1.5 + 10.0 and is_equal_approx(louis.charge, 100.0 - 12.0 * hold[1]), "%d겹의 창: %.0f, 전하 %.0f" % [hold[1], dealt, louis.charge])
+				last = dealt
+			_step(60)
+			louis.charge = 0.0
+			_hold(&"guard")
+			_step(110)
+			_check(louis.layers() == 1, "전하가 없으면 한 겹까지")
+			var blow := Combat.Hit.new()
+			blow.amount = 5.0
+			blow.source = Vector3(0, 0, -2)
+			hero.invuln = 0.0
+			hero.receive(blow)
+			_check(hero.state == Hero.State.GUARD_WINDUP and louis.chant > 1.0, "맞아도 영창이 끊기지 않음")
+			_hold(&"guard", false)
+			_step(70)
+			louis._place(Vector3(0, 0, 0.5))
+			foe.hp = foe.max_hp
+			louis.charge = 0.0
+			_hold(&"guard")
+			_step(36)
+			_hold(&"guard", false)
 			_step(30)
-			_check(hp - foe.hp > 60.0 and louis.charge < 5.0, "모든 톱니: %.0f" % (hp - foe.hp))
+			_check(foe.max_hp - foe.hp > 44.0 * 0.82 * 1.2, "마법진을 지나면 더 강한 창: %.0f" % (foe.max_hp - foe.hp))
 		"robin":
 			var robin := hero as Robin
 			var foe := _dummy(Vector3(0, 0, -5))

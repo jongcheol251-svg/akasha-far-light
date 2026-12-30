@@ -41,6 +41,8 @@ const DEFS := {
 	# 용암 위에 서면 걸린다
 	"mire": {"name": "쇳물에 발이 묶임", "mode": "none", "time": 0.7, "max": 1, "stats": {"speed": -0.35}},
 	"venom": {"name": "독", "mode": "tick", "time": 5.0, "interval": 1.0, "max": 1},
+	# 보든의 초월(effects/timeslip.gd)
+	"late": {"name": "느려진 시간", "mode": "none", "time": 2.5, "max": 1, "stats": {"speed": -0.6, "pace": -0.55}},
 }
 
 
@@ -55,6 +57,7 @@ static func add(game: Game, target: Actor, id: String, power: float, stacks: int
 		stacks += 1
 	var mods := game.mods
 	power = mods.stat(id + "_power", float(def.get("base", power)))
+	var asked := power
 	var fresh := not target.statuses.has(id)
 	var item: Dictionary = target.statuses.get_or_add(id, {"stacks": 0, "time": 0.0, "beat": mods.stat(id + "_interval", def.get("interval", 0.0)), "power": 0.0})
 	item["stacks"] = mini(item["stacks"] + stacks, int(mods.stat(id + "_max", def.get("max", 1))))
@@ -65,6 +68,9 @@ static func add(game: Game, target: Actor, id: String, power: float, stacks: int
 	else:
 		if not fresh:
 			power = maxf(item["power"], power) + mods.stat(id + "_repeat", 0.0)
+			# 시리우스의 초월: 채무가 터지지 않고 그대로 쌓인다
+			if id == "debt" and mods.has_flag("debt_hold"):
+				power += minf(item["power"], asked)
 		if fresh or power > item["power"]:
 			item["called"] = called
 		item["power"] = maxf(item["power"], power)
@@ -72,6 +78,8 @@ static func add(game: Game, target: Actor, id: String, power: float, stacks: int
 	if fresh or bite(item) > had:
 		item["by"] = game.seat
 		item["credit"] = game.credit
+		if target is Hero:
+			item["cause"] = Harm.label(game.cause)
 	# 늦게 터지는 피해는 다시 걸어도 터지는 때가 미뤄지지 않는다
 	if fresh or def["mode"] != "burst":
 		item["time"] = mods.stat(id + "_time", def["time"])
@@ -143,7 +151,10 @@ static func sink(game: Game, target: Actor, delta: float, hurts: bool = true) ->
 		item["beat"] += SINK_STEP
 		return
 	item["beat"] += DROWN_BEAT
+	var was: Variant = game.cause
+	game.cause = ["깊은 물", ""]
 	_hurt(game, target, DROWN)
+	game.cause = was
 
 
 static func factor(target: Actor, stat: String) -> float:
@@ -166,8 +177,11 @@ static func tick(target: Actor, delta: float, game: Game) -> void:
 		if item.is_empty():
 			continue
 		game.take(item.get("by", was))
+		if target is Hero:
+			game.cause = Harm.ailment(target, id)
 		var def: Dictionary = DEFS[id]
-		item["time"] -= delta
+		if id != "debt" or not game.mods.has_flag("debt_hold"):
+			item["time"] -= delta
 		if item.has("surge_time"):
 			item["surge_time"] -= delta
 		match def["mode"]:
@@ -205,6 +219,8 @@ static func tick(target: Actor, delta: float, game: Game) -> void:
 				_hurt(game, target, item["power"], item.get("credit", ""), _by_call(item))
 				if target is Enemy:
 					game.event("burst", {"target": target, "status": id, "power": item["power"], "pos": target.position})
+	if target is Hero:
+		game.cause = []
 	game.take(was)
 
 

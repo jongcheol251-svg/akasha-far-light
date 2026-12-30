@@ -27,6 +27,8 @@ var ease: float = 1.0
 ## 인터넷이 느린 만큼 맞는 순간을 미뤄 주는 시간(초)과 미뤄 둔 타격(Combat.tick_late)
 var slack: float = 0.0
 var late: Array[Dictionary] = []
+## 잃은 체력이 누구 때문인지 적은 장부. 화면에만 쓴다
+var harm := Harm.new()
 
 
 func is_down() -> bool:

@@ -1,13 +1,29 @@
 class_name PartyScreen
 extends Screen
-## 파티 모집소: 방을 열거나 초대 코드로 들어가 일행을 모은다. 연결은 net/link.gd가 맡고, 이 화면을 닫아도 이어진다
+## 파티 모집소: 방을 열거나, 열려 있는 방을 찾거나, 초대 코드로 바로 들어가 일행을 모은다. 연결은 net/link.gd가 맡고, 이 화면을 닫아도 이어진다
 
-const CARD := Vector2(224, 246)
+const CARD := Vector2(224, 230)
+const ABOUT := "친구와 바로 잇기 위해, 함께하는 사람끼리는 지금 쓰는 인터넷 주소를 서로 알게 됩니다.\n주소를 알아내려고 Google과 Cloudflare의 주소 확인 서버에 물어보고, 주소는 암호로 잠가 무료 쪽지 서버(ntfy.sh)를 거쳐 전합니다.\n방 목록도 이 쪽지 서버를 거칩니다. 목록에는 방 제목과 닉네임, 모험가만 보이고 서버에는 남지 않습니다.\n방을 여는 동안 집의 공유기에 이 게임이 쓸 길 하나를 열어 달라고 부탁하고, 끝나면 닫습니다."
 ## 화면이 없는 시험에서 쓰는 클립보드
 static var board: String = ""
 
 var link: Link
+## 방에 들기 전의 쪽: ""(처음), "make"(방 만들기), "find"(방 찾기), "code"(방 바로 입장). 방 안에서는 "make"가 방 설정이다
+var _page: String = ""
 var _title: LineEdit = null
+## 방 만들기: 제목, 비밀번호, 인원, 목록에 올리기
+var _name_edit: LineEdit = null
+var _word_edit: LineEdit = null
+var _room_title: String = ""
+var _room_word: String = ""
+var _room_most: int = Party.MOST
+var _room_listed: bool = true
+## 방 찾기: 들어갈 수 있는 방만 보기, 비밀번호를 적는 중인 방
+var _only_open: bool = false
+var _knock: String = ""
+var _knock_word: String = ""
+var _list: ScrollContainer = null
+var _fields: Array[LineEdit] = []
 ## 초대 코드를 넣는 칸과, 화면을 다시 그려도 남는 글
 var _entry: LineEdit = null
 var _typed: String = ""
@@ -27,19 +43,43 @@ func build() -> void:
 	_pings.clear()
 	_title = null
 	_entry = null
+	_name_edit = null
+	_word_edit = null
+	_list = null
+	_fields.clear()
 	_hand_shown = link.by_hand()
+	link.lobby.look(link.mode == Link.Mode.OFF and _page == "find")
+	if link.lobby.changed.is_connected(_again) != link.lobby.looking():
+		if link.lobby.looking():
+			link.lobby.changed.connect(_again)
+		else:
+			link.lobby.changed.disconnect(_again)
 	var aboard := app.game != null and app.game.host is Ship
-	add_title("함께 탐사 떠나기" if aboard and link.together() else "파티 모집소")
+	var titles := {"make": "방 만들기", "find": "방 찾기", "code": "방 바로 입장"}
+	if link.mode == Link.Mode.OFF and _page != "":
+		add_title(titles[_page])
+	elif link.together() and link.party.title != "":
+		add_title(link.party.title if _page != "make" else "방 설정")
+	else:
+		add_title("함께 탐사 떠나기" if aboard and link.together() else "파티 모집소")
 	match link.mode:
 		Link.Mode.OFF:
-			_build_start()
+			match _page:
+				"make": _build_make()
+				"find": _build_find()
+				"code": _build_code()
+				_: _build_start()
 		Link.Mode.ASKING:
 			add_label("연결할 길을 찾고 있습니다…", 20)
 			add_button("그만두기", _leave, _line())
 		Link.Mode.CALLING:
 			_build_reply()
 		_:
-			_build_room()
+			if _page == "make" and link.hosting:
+				_build_make()
+			else:
+				_page = ""
+				_build_room()
 
 
 ## 연결의 상태가 바뀌면 다시 그린다. 고르던 단추를 그대로 가리킨다
@@ -50,12 +90,42 @@ func _again() -> void:
 	for i in buttons.size():
 		if buttons[i].has_focus():
 			at = i
+	var field := -1
+	var caret := 0
+	for i in _fields.size():
+		if _fields[i].has_focus():
+			field = i
+			caret = _fields[i].caret_column
+	var rolled := _list.scroll_vertical if _list != null else 0
 	clear()
 	build()
-	if at >= 0 and at < buttons.size() and not buttons[at].disabled:
+	if _list != null:
+		hold_scroll(_list, rolled)
+	if field >= 0 and field < _fields.size():
+		_fields[field].grab_focus()
+		_fields[field].edit()
+		_fields[field].caret_column = caret
+	elif at >= 0 and at < buttons.size() and not buttons[at].disabled:
 		buttons[at].grab_focus()
 	else:
 		focus_first()
+
+
+func _turn(page: String) -> void:
+	_page = page
+	_said = ""
+	_knock = ""
+	link.problem = ""
+	link.lobby.give_up()
+	if page == "make" and link.mode == Link.Mode.OFF:
+		var settings: Dictionary = app.save.data["settings"]
+		_room_title = str(settings["room_title"])
+		_room_most = clampi(int(settings["room_most"]), Party.LEAST, Party.MOST)
+		_room_listed = settings["room_listed"] == true
+		_room_word = ""
+	clear()
+	build()
+	focus_first()
 
 
 func _line() -> HBoxContainer:
@@ -79,12 +149,29 @@ func _say(quiet: String = "") -> void:
 # --- 처음 ---
 
 func _build_start() -> void:
-	add_label("친구와 초대 코드를 주고받아 함께 탐사를 떠납니다. (%d명까지)\n서로 다른 집에 있어도 됩니다. 저마다 자기 성장 기록으로 싸우고, 얻은 것도 각자 가져갑니다." % Party.MOST, 18, Chart.SOFT)
+	add_label("친구와 함께 탐사를 떠납니다. (%d명까지) 서로 다른 집에 있어도 됩니다.\n저마다 자기 성장 기록으로 싸우고, 얻은 것도 각자 가져갑니다." % Party.MOST, 18, Chart.SOFT)
 	var line := _line()
 	add_label("닉네임", 20, Chart.TITLE, line)
 	_title = _field(app.save.data["settings"]["name"], "원하는 닉네임을 적어 주세요", 320, line)
 	_title.max_length = Party.NAME_LENGTH
-	add_button("방 만들기", _open, line)
+	var ways := _line()
+	for way: Array in [["방 만들기", "make", "방을 열고 친구를 기다립니다"], ["방 찾기", "find", "열려 있는 방 가운데 고릅니다"], ["방 바로 입장", "code", "친구에게 받은 초대 코드로 들어갑니다"]]:
+		var column := VBoxContainer.new()
+		column.custom_minimum_size.x = 270
+		column.add_theme_constant_override("separation", 4)
+		ways.add_child(column)
+		add_button(way[0], func() -> void:
+			_keep_name()
+			_turn(way[1]), column).custom_minimum_size.y = 58
+		add_label(way[2], 14, Chart.DIM, column)
+	_say("")
+	add_label(ABOUT, 14, Chart.DIM)
+	add_button("닫기", close, _line())
+
+
+## 방 바로 입장: 초대 코드
+func _build_code() -> void:
+	add_label("친구가 보낸 초대 코드를 붙여 넣고 [입장]을 누르면 그 방으로 바로 들어갑니다.\n목록에 없는 방이나 비밀번호가 걸린 방에도 들어갈 수 있습니다.", 18, Chart.SOFT)
 	var enter := _line()
 	add_label("초대 코드", 20, Chart.TITLE, enter)
 	_entry = _field(_typed, "친구에게 받은 초대 코드를 넣어 주세요", 460, enter)
@@ -93,9 +180,186 @@ func _build_start() -> void:
 	_entry.text_submitted.connect(func(_text: String) -> void: _join())
 	add_button("붙여넣기", _fill, enter)
 	add_button("입장", _join, enter)
-	_say("방을 만드는 사람은 초대 코드를 친구에게 보내고, 친구는 받은 코드를 넣고 [입장]을 누르면 됩니다.")
-	add_label("초대 코드에는 지금 쓰는 인터넷 주소가 들어 있습니다. 함께할 친구에게만 보내 주세요.\n주소를 알아내려고 Google과 Cloudflare의 주소 확인 서버에 물어보고, 들어가는 사람의 주소는 암호로 잠가\n무료 쪽지 서버(ntfy.sh)를 거쳐 방장에게 전합니다. 닉네임이나 게임 기록은 보내지 않습니다.\n방을 여는 동안 집의 공유기에 이 게임이 쓸 길 하나를 열어 달라고 부탁하고, 끝나면 닫습니다.", 14, Chart.DIM)
-	add_button("닫기", close, _line())
+	_say("")
+	add_button("뒤로", _turn.bind(""), _line())
+
+
+# --- 방 만들기와 방 설정 ---
+
+func _build_make() -> void:
+	var inside := link.together()
+	var name_line := _line()
+	add_label("방 제목", 20, Chart.TITLE, name_line)
+	_name_edit = _field(_room_title, _usual_title(), 460, name_line)
+	_name_edit.max_length = Lobby.TITLE_LENGTH
+	_name_edit.text_changed.connect(func(text: String) -> void: _room_title = text)
+	var many := _line()
+	add_label("인원", 20, Chart.TITLE, many)
+	for count in range(Party.LEAST, Party.MOST + 1):
+		var button := add_button(("◆ " if count == _room_most else "") + "%d명" % count, func() -> void:
+			_room_most = count
+			_again(), many)
+		button.disabled = inside and count < link.party.members.size()
+	var open := _line()
+	add_label("방 목록", 20, Chart.TITLE, open)
+	for item: Array in [["목록에 보이기", true], ["숨기기", false]]:
+		add_button(("◆ " if item[1] == _room_listed else "") + item[0], func() -> void:
+			_room_listed = item[1]
+			_again(), open)
+	if _room_listed:
+		var lock := _line()
+		add_label("비밀번호", 20, Chart.TITLE, lock)
+		_word_edit = _field(_room_word, "비워 두면 누구나 들어옵니다", 320, lock)
+		_word_edit.max_length = Lobby.WORD_LENGTH
+		_word_edit.text_changed.connect(func(text: String) -> void: _room_word = text)
+		_say("[방 찾기]의 목록에 방 제목과 닉네임, 모인 모험가가 보입니다. 비밀번호가 없으면 이 게임을 가진 누구나 들어올 수 있습니다.")
+	else:
+		_say("목록에 보이지 않습니다. 초대 코드를 받은 친구만 들어올 수 있습니다.")
+	var doing := _line()
+	if inside:
+		add_button("바꾸기", _change, doing)
+	else:
+		add_button("방 열기", _open, doing)
+	add_button("뒤로", _turn.bind(""), doing)
+
+
+func _usual_title() -> String:
+	var called: String = app.save.data["settings"]["name"]
+	return "%s의 방" % (called if called != "" else "모험가")
+
+
+## 지금 적은 대로의 방. 제목, 인원, 공개 여부는 다음에도 쓰고, 비밀번호는 남기지 않는다
+func _setup() -> Dictionary:
+	var settings: Dictionary = app.save.data["settings"]
+	settings["room_title"] = _room_title.strip_edges() if _room_title.strip_edges() != _usual_title() else ""
+	settings["room_most"] = _room_most
+	settings["room_listed"] = _room_listed
+	app.save.write()
+	return {"title": _room_title if Lobby.clean(_room_title) != "" else _usual_title(), "most": _room_most, "listed": _room_listed, "word": _room_word if _room_listed else ""}
+
+
+func _change() -> void:
+	link.set_room(_setup())
+	_turn("")
+	_said = "방 설정을 바꾸었습니다."
+	_again()
+
+
+# --- 방 찾기 ---
+
+func _build_find() -> void:
+	var lobby := link.lobby
+	var found: Array = lobby.rooms.values()
+	if _only_open:
+		found = found.filter(func(room: Dictionary) -> bool: return _shut(room) == "")
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var left := [int(_shut(a) != ""), int(a["run"]), int(a["lock"]), a["title"], a["id"]]
+		var right := [int(_shut(b) != ""), int(b["run"]), int(b["lock"]), b["title"], b["id"]]
+		return left < right)
+	var top := _line()
+	add_button("새로 고침", func() -> void:
+		_said = ""
+		link.problem = ""
+		lobby.refresh(), top)
+	add_button("빠른 입장", _quick.bind(found), top).disabled = lobby.asking != "" or found.all(func(room: Dictionary) -> bool: return _shut(room) != "" or room["lock"])
+	add_button("모든 방 보기" if _only_open else "들어갈 수 있는 방만 보기", func() -> void:
+		_only_open = not _only_open
+		_again(), top)
+	_list = ScrollContainer.new()
+	_list.custom_minimum_size = Vector2(980, 360)
+	_list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_list.follow_focus = true
+	box.add_child(_list)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 8)
+	_list.add_child(rows)
+	for room: Dictionary in found:
+		_room_row(room, rows)
+	if found.is_empty():
+		var word := "열려 있는 방이 없습니다. 방을 만들어 친구를 기다려 보세요."
+		match lobby.state():
+			-1: word = "방 목록을 가져오지 못했습니다. 인터넷 연결을 확인한 뒤 [새로 고침]을 눌러 주세요.\n초대 코드로는 그대로 들어갈 수 있습니다."
+			0: word = "방 목록을 가져오고 있습니다…"
+		add_label("\n\n\n\n" + word, 19, Chart.SOFT, rows)
+	if lobby.asking != "":
+		_say("방장에게 알리고 있습니다…")
+	else:
+		_say("방을 고르면 방장에게 내 닉네임과 모험가가 보입니다.")
+	add_button("뒤로", _turn.bind(""), _line())
+
+
+## 들어갈 수 없는 까닭. 들어갈 수 있으면 빈 글
+func _shut(room: Dictionary) -> String:
+	if room["build"] != Link.build():
+		return "다른 버전"
+	return "자리 없음" if room["count"] >= room["most"] else ""
+
+
+func _room_row(room: Dictionary, rows: Container) -> void:
+	var shut := _shut(room)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", ChartBox.plate(Color(0.4, 0.46, 0.66) if shut != "" else (Color(0.95, 0.65, 0.4) if room["run"] else Color(0.45, 0.8, 1.0)), 6, shut == ""))
+	rows.add_child(frame)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	var edge := MarginContainer.new()
+	edge.add_theme_constant_override("margin_left", 12)
+	edge.add_theme_constant_override("margin_right", 6)
+	edge.add_theme_constant_override("margin_top", 3)
+	edge.add_theme_constant_override("margin_bottom", 3)
+	edge.add_child(line)
+	frame.add_child(edge)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 0)
+	line.add_child(words)
+	var head := add_label(room["title"] if room["title"] != "" else "%s의 방" % room["host"], 20, Chart.TITLE if shut == "" else Chart.DIM, words)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var state := "모이는 중"
+	if room["run"]:
+		state = "탐사 중 (%s %d구역)" % [Regions.ALL[room["region"]]["name"], room["spot"]]
+	var under := add_label("방장 %s   %s%s%s" % [room["host"], state, "   위험도 %d" % room["heat"] if room["heat"] > 0 else "", "   비밀번호 있음" if room["lock"] else ""], 15, Chart.SOFT if shut == "" else Chart.DIM, words)
+	under.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for id: String in room["heroes"]:
+		var face := TextureRect.new()
+		face.texture = Portraits.small(id)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.custom_minimum_size = Vector2(46, 46)
+		face.tooltip_text = Heroes.ALL[id]["name"]
+		line.add_child(face)
+	add_label("%d / %d" % [room["count"], room["most"]], 20, Chart.TEXT if shut == "" else Chart.DIM, line).custom_minimum_size.x = 62
+	if _knock == room["id"] and shut == "":
+		_word_edit = _field(_knock_word, "비밀번호", 190, line)
+		_word_edit.max_length = Lobby.WORD_LENGTH
+		_word_edit.text_changed.connect(func(text: String) -> void: _knock_word = text)
+		_word_edit.text_submitted.connect(func(_text: String) -> void: _enter(room["id"], _knock_word))
+	var go := add_button(shut if shut != "" else ("들어가는 중" if link.lobby.asking == room["id"] else ("중간에 합류" if room["run"] else "입장")), func() -> void:
+		if room["lock"] and _knock != room["id"]:
+			_knock = room["id"]
+			_knock_word = ""
+			_again()
+			if _word_edit != null:
+				_word_edit.grab_focus()
+				_word_edit.edit()
+		else:
+			_enter(room["id"], _knock_word if room["lock"] else ""), line)
+	go.disabled = shut != "" or link.lobby.asking != ""
+	go.custom_minimum_size.x = 130
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _enter(id: String, word: String) -> void:
+	_said = ""
+	link.enter(id, word, _called(), app.save.data["hero"])
+
+
+func _quick(found: Array) -> void:
+	for room: Dictionary in found:
+		if _shut(room) == "" and not room["lock"]:
+			_enter(room["id"], "")
+			return
 
 
 ## 글을 적는 칸
@@ -112,6 +376,7 @@ func _field(text: String, hint: String, wide: float, parent: Container) -> LineE
 	edge.set_content_margin_all(8)
 	out.add_theme_stylebox_override("normal", edge)
 	parent.add_child(out)
+	_fields.append(out)
 	return out
 
 
@@ -120,21 +385,26 @@ func _fill() -> void:
 	_entry.text = _typed
 
 
-func _keep_name() -> String:
-	var text := _title.text.strip_edges()
-	app.save.data["settings"]["name"] = text
-	app.save.write()
+func _keep_name() -> void:
+	if _title != null and app.save.data["settings"]["name"] != _title.text.strip_edges():
+		app.save.data["settings"]["name"] = _title.text.strip_edges()
+		app.save.write()
+
+
+func _called() -> String:
+	var text: String = app.save.data["settings"]["name"]
 	return text if text != "" else "모험가"
 
 
 func _open() -> void:
 	_said = ""
-	link.open_room(_keep_name(), app.save.data["hero"])
+	_page = ""
+	link.open_room(_called(), app.save.data["hero"], _setup())
 
 
 func _join() -> void:
 	_said = ""
-	if link.join_room(_typed, _keep_name(), app.save.data["hero"]):
+	if link.join_room(_typed, _called(), app.save.data["hero"]):
 		_typed = ""
 
 
@@ -166,32 +436,38 @@ func _show_code() -> void:
 # --- 모인 방 ---
 
 func _build_room() -> void:
+	add_label("%d / %d명   %s" % [link.party.members.size(), link.party.most, ("방 목록에 보임, 비밀번호 있음" if link.party.locked else "방 목록에 보임") if link.party.listed else "초대 코드로만 들어올 수 있음"], 15, Chart.DIM)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
-	for i in Party.MOST:
+	for i in link.party.most:
 		row.add_child(_slot(i))
 	_faces()
-	add_label("함께할 때는 아직 합류하지 않은 모험가도 고를 수 있습니다. 한 모험가는 한 사람만 맡습니다.\n탐사선 함교의 출발 장치에서도 준비하고 함께 떠날 수 있습니다.", 15, Chart.SOFT)
+	add_label("아직 합류하지 않은 모험가도 고를 수 있습니다. 한 모험가는 한 사람만 맡으며, 탐사선 함교의 출발 장치에서도 함께 떠날 수 있습니다.", 15, Chart.SOFT)
 	var heat := Contracts.heat_of(link.party.contracts)
 	var signed := link.party.contracts.keys().filter(func(id: String) -> bool: return int(link.party.contracts[id]) > 0).map(func(id: String) -> String: return "%s %d" % [Contracts.ALL[id]["name"], link.party.contracts[id]])
 	fold(add_label("위험도 %d%s" % [heat, "   " + ", ".join(signed) if heat > 0 else "   맺은 계약이 없습니다"], 16, Color(1.0, 0.65, 0.58) if heat > 0 else Chart.DIM))
 	var vow := app.helper_pinned()
 	if vow != "":
 		add_label("고정한 조력자  %s" % Texts.NAMES[vow], 16, Portraits.color(vow).lightened(0.45))
-	if app.online.active():
+	var running := not link.hosting and link.party.running and not app.online.active()
+	if running:
+		add_label("일행이 지금 탐사하고 있습니다. 모험가를 고르고 [합류하기]를 누르면, 일행이 지금까지 얻은 보상을 한꺼번에 고른 뒤\n다음 구역에서 합류합니다. 원두나 부품처럼 탐사 밖에서 쓰는 재화는 받지 못합니다.", 17, Chart.GOLD)
+		_say("")
+	elif app.online.active():
 		_say("함께 떠날 준비를 하고 있습니다…")
-	elif link.hosting and link.party.members.size() < Party.MOST:
-		_say("초대 코드를 친구에게 보내 주세요. 친구가 코드를 넣고 입장하면 저절로 들어옵니다.")
+	elif link.hosting and link.party.members.size() < link.party.most:
+		_say("친구를 기다립니다. 초대 코드를 보내 주면 바로 들어올 수 있고, 먼저 떠나도 친구가 탐사 도중에 합류할 수 있습니다.")
 	elif link.moved:
 		_say("고른 모험가가 먼저 온 사람과 겹쳐 '%s' 자리로 들어왔습니다. 얼굴을 눌러 바꿀 수 있습니다." % Heroes.ALL[link.hero()]["name"])
 	else:
 		_say("")
 	if link.hosting:
 		var codes := _line()
-		var full := link.party.members.size() >= Party.MOST
+		var full := link.party.members.size() >= link.party.most
 		add_button("초대 코드 복사", _copy, codes).disabled = full
+		add_button("방 설정", _open_setup, codes)
 		if _hand or _hand_shown:
 			add_button("복사한 답장 코드 넣기", _let_in, codes).disabled = full
 		elif not full:
@@ -201,14 +477,18 @@ func _build_room() -> void:
 				_again(), codes)
 	var doing := _line()
 	var ready: bool = link.party.find(link.me).get("ready", false)
-	if link.hosting and link.party.members.size() >= Party.LEAST:
+	if running:
+		add_button("합류하기", app.online.join_late, doing)
+	elif link.hosting and link.party.members.size() == 1:
+		add_button("혼자 먼저 출발", _go, doing).disabled = app.online.active()
+	elif link.hosting:
 		# 방장은 따로 준비하지 않아도 된다. 모두 준비하면 단추가 켜진다
 		var others := link.party.members.filter(func(m: Dictionary) -> bool: return not m["ready"] and m["id"] != link.me)
 		var go := add_button("함께 출발" if others.is_empty() else "함께 출발 (%d명 준비 중)" % others.size(), _go, doing)
 		go.disabled = not others.is_empty() or app.online.active()
 	elif not link.hosting and ready:
 		add_label("방장이 출발하기를 기다립니다", 16, Chart.SOFT, doing)
-	if not link.hosting:
+	if not link.hosting and not running:
 		add_button("준비 풀기" if ready else "준비", func() -> void: link.set_ready(not ready), doing)
 	add_button("위험 항로 계약", func() -> void: app.open_station("contracts"), doing)
 	add_button("방 닫기" if link.hosting else "방에서 나가기", _leave, doing)
@@ -264,7 +544,7 @@ func _slot(index: int) -> Control:
 	face.texture = Portraits.small(member["hero"])
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	face.custom_minimum_size = Vector2(150, 150)
+	face.custom_minimum_size = Vector2(134, 134)
 	inner.add_child(face)
 	var mine: bool = member["id"] == link.me
 	add_label(member["name"] + (" (나)" if mine else ""), 20, Chart.TITLE if mine else Chart.TEXT, inner)
@@ -279,6 +559,20 @@ func _slot(index: int) -> Control:
 		add_label("방장", 14, Chart.GOLD, line)
 	else:
 		_pings[member["id"]] = add_label("…", 14, Chart.DIM, line)
+		if link.hosting and not app.online.active():
+			# 카드의 오른쪽 위에 겹쳐 놓아 카드가 길어지지 않게 한다
+			var out := add_button("내보내기", func() -> void: link.kick(member["id"]), frame)
+			out.add_theme_font_size_override("font_size", 12)
+			for look: String in ["normal", "hover", "focus", "pressed"]:
+				var plate := out.get_theme_stylebox(look).duplicate() as StyleBox
+				plate.content_margin_left = 8.0 if look == "normal" else 24.0
+				plate.content_margin_right = 8.0
+				plate.content_margin_top = 2.0
+				plate.content_margin_bottom = 2.0
+				out.add_theme_stylebox_override(look, plate)
+			out.custom_minimum_size = Vector2(84, 26)
+			out.size_flags_horizontal = Control.SIZE_SHRINK_END
+			out.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	return frame
 
 
@@ -313,17 +607,36 @@ func _go() -> void:
 	app.online.begin()
 
 
+func _open_setup() -> void:
+	_room_title = link.party.title
+	_room_most = link.party.most
+	_room_listed = link.party.listed
+	_room_word = link.word
+	_turn("make")
+
+
 func _leave() -> void:
+	_page = ""
 	_said = ""
 	link.stop()
 	if is_inside_tree() and link.mode == Link.Mode.OFF:
 		_again()
 
 
+## 안쪽 쪽에서 닫으면 한 걸음 뒤로 간다
 func close() -> void:
-	if _title != null:
-		_keep_name()
+	_keep_name()
+	if _page != "":
+		_turn("")
+		return
+	link.lobby.look(false)
+	link.lobby.give_up()
 	super.close()
+
+
+func _exit_tree() -> void:
+	if link != null:
+		link.lobby.look(false)
 
 
 func _process(delta: float) -> void:

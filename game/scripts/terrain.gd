@@ -103,6 +103,8 @@ func build(list: Array, new_seed: int = 0, devices: Array = []) -> void:
 
 func add_gimmick(spec: Dictionary) -> Gimmick:
 	var out := Gimmick.make(game, spec)
+	# 적이 던진 별은 그 적의 공격이다
+	out.cause = Harm.label(game.cause) if game.cause is Enemy else [Harm.PLACES.get(spec["type"], "함정"), ""]
 	add_child(out)
 	out.build()
 	gimmicks.append(out)
@@ -143,6 +145,19 @@ static func _sheet(loop: PackedVector2Array) -> ArrayMesh:
 	return floor.mesh()
 
 
+## 바닥의 한 곳이 무너져 틈이 된다
+func crumble(piece: PackedVector2Array) -> void:
+	var was: PackedVector2Array = Arena.floor.rifts[Arena.floor.rift_in(piece)] if Arena.floor.rift_in(piece) >= 0 else PackedVector2Array()
+	var now := Arena.floor.rifts[Arena.floor.crumble(piece)]
+	for enemy: Enemy in game.enemies:
+		enemy.forget_route()
+	for patch in patches:
+		if patch["type"] == "gap" and patch.has("poly") and patch["poly"] == was:
+			patch["poly"] = now
+			(patch["node"] as MeshInstance3D).mesh = _sheet(now)
+			return
+
+
 func active() -> bool:
 	return game.phase == Game.Phase.FIGHT
 
@@ -175,6 +190,14 @@ func hit_pillar(index: int) -> void:
 	for enemy: Enemy in game.enemies.duplicate():
 		if enemy.targetable and Shapes.flat_distance(at, enemy.position) <= reach + enemy.radius:
 			game.combat.apply(enemy, COLLAPSE_DAMAGE, "effect", at, null, tags)
+
+
+## 금이 갈 틈도 없이 한 번에 무너진다(도끼잡이의 돌진과 망치)
+func break_pillar(index: int) -> void:
+	if index < 0 or index >= _pillars.size():
+		return
+	_pillars[index]["hits"] = PILLAR_HITS - 1
+	hit_pillar(index)
 
 
 # --- 조각의 모양 ---
@@ -315,10 +338,12 @@ func tick(delta: float) -> void:
 	for item: Gimmick in gimmicks.duplicate():
 		# 적이 던진 별은 적이 남아 있는 동안 움직인다
 		var live: bool = on or (item.spec.get("once", false) and not game.enemies.is_empty())
+		game.cause = item.cause
 		item.tick(delta, live)
 		if item.spec.get("once", false) and (item.get("gone") or not live):
 			gimmicks.erase(item)
 			item.queue_free()
+	game.cause = []
 	if patches.is_empty() and not gimmicks.any(func(g: Gimmick) -> bool: return g.spec["type"] == "flood"):
 		return
 	if on:

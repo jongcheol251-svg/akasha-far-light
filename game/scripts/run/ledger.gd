@@ -19,7 +19,7 @@ static func of(record: Dictionary) -> Dictionary:
 
 ## 유물, 공명, 각성, 개조처럼 이번 판에 모은 것인가
 static func is_own(key: String) -> bool:
-	return key.get_slice(":", 0) in ["relic", "resonance", "awaken", "upgrade"]
+	return key.get_slice(":", 0) in ["relic", "resonance", "step", "awaken", "zenith", "upgrade"]
 
 
 ## 열쇠의 이름과 색, 그림: {name, line, icon}
@@ -38,7 +38,9 @@ static func about(key: String, hero: String) -> Dictionary:
 static func links(kit: Kit) -> Array[Dictionary]:
 	var book := of(kit.record)
 	var out: Array[Dictionary] = []
-	for key: String in kit.record.get("links", []):
+	# 조력 단계는 피해를 준 것만 적는다
+	var keys: Array = kit.record.get("links", []) + book["dealt"].keys().filter(func(key: String) -> bool: return key.begins_with("step:") and book["dealt"][key] >= 1.0)
+	for key: String in keys:
 		var data := Links.find(key.get_slice(":", 0), key.get_slice(":", 1))
 		if not data.is_empty():
 			out.append({"source": key.get_slice(":", 0), "id": key.get_slice(":", 1), "data": data, "dealt": float(book["dealt"].get(key, 0.0)), "mend": float(book["mend"].get(key, 0.0)), "uses": int(book["uses"].get(key, 0))})

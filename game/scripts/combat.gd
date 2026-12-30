@@ -13,6 +13,8 @@ class Hit:
 	var crit: bool = false
 	## 이 피해를 키운 것 → 배율의 로그(결산의 장부)
 	var lifts: Dictionary = {}
+	## 모험가를 다치게 한 것 [이름, 공격]
+	var cause: Array = []
 
 
 ## 피해가 속한 칸. tags에 들어 있는 이름으로 찾는다
@@ -39,6 +41,7 @@ func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker
 	hit.tags = tags
 	if target is Hero:
 		var who := game.seat_of(target as Hero)
+		hit.cause = Harm.label(game.cause, attacker, tags)
 		if who.slack > 0.0 and not tags.has("status") and not _answered(who.hero):
 			who.late.append({"hit": hit, "left": who.slack, "after": after})
 			return "late"
@@ -50,10 +53,13 @@ func _land(who: Seat, hit: Hit, after: Callable) -> String:
 	var was := game.seat
 	game.take(who)
 	var painter := game.feedback.by
+	var from: Variant = game.cause
+	game.cause = hit.cause
 	game.feedback.by = game.seat
 	var result := _apply_to_hero(hit)
 	if after.is_valid():
 		after.call(result)
+	game.cause = from
 	game.feedback.by = painter
 	game.take(was)
 	return result
@@ -193,7 +199,12 @@ func _apply_to_hero(hit: Hit) -> String:
 			hit.amount *= WET_FIRE
 		hit.amount = game.mods.stat("damage_taken", game.world_stat("enemy_damage", hit.amount, ctx) * game.crowd("hurt"), ctx)
 	var guarding := lisha.is_blocking()
+	var before := lisha.hp
+	var harm := game.seat.harm
+	harm.sync(before, lisha.max_hp())
 	var outcome := lisha.receive(hit)
+	if harm.struck(lisha, hit.cause, before) and not lisha.dead and game.host != null:
+		game.host.saved(harm.ended["cause"])
 	var result: String = outcome["result"]
 	if watched and result == "hit" and guarding and hit.tags.has("unblockable"):
 		game.event("unguarded", ctx)

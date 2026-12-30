@@ -4,7 +4,8 @@ extends Node
 ## 방장은 1초에 60번 모두의 입력을 모아 묶음을 만들어 나눠 준다. 모든 컴퓨터가 같은 묶음을 같은 차례로 계산(SharedRun)하므로 같은 판이 된다.
 ## 묶음은 받은 사람이 받았다고 할 때까지 되풀이해 보내서, 조금 잃어버려도 멈추지 않는다. 상점에서 산 것 같은 '일'은 묶음에 담겨 온다
 
-enum Step { IDLE, PACKING, LOADING, RUNNING, ENDING }
+## WAITING: 탐사 중인 방에 늦게 들어와 보상을 고르며 기다린다(net/catch_up.gd)
+enum Step { IDLE, PACKING, LOADING, RUNNING, ENDING, WAITING }
 
 ## 아래의 시간은 모두 틱(1/60초)이다
 const PACK_TIME := 60 * 12
@@ -25,6 +26,8 @@ const CALM_MAX := 60 * 30
 const CALM_BACK := 60 * 20
 ## 방장이 손님의 입력이 쌓였는지 지켜보는 틱
 const QUEUE_WATCH := 20
+## 한 탐사의 명단에 오를 수 있는 수. 나간 사람의 자리 번호는 다시 쓰지 않는다
+const ROSTER_MAX := 24
 
 var app: App
 var link: Link
@@ -43,6 +46,11 @@ var _skips: Dictionary = {}
 ## 내 화면에 보여 준 질문의 번호와 그 화면
 var _shown: int = 0
 var _screen: Screen = null
+
+## 늦게 온 사람들: 방장이 맡는 일, 모두가 받아 둔 짐, 내가 늦게 왔을 때의 화면
+var late: LateHost
+var arrivals: Dictionary = {}
+var catching: CatchUp = null
 
 # 방장
 var _saves: Dictionary = {}
@@ -82,6 +90,7 @@ static var stop_at: int = -1
 func _init(owner_app: App) -> void:
 	app = owner_app
 	link = app.link
+	late = LateHost.new(self)
 	link.heard.connect(_hear)
 	link.streamed.connect(_stream)
 	link.dropped.connect(_dropped)
@@ -115,6 +124,8 @@ func begin() -> void:
 	link.playing = true
 	_saves[link.me] = outgoing(app.save)
 	link.send("start", 0)
+	# 혼자 먼저 떠나면 기다릴 답이 없다
+	_pack_ready()
 
 
 func _reset() -> void:
@@ -138,7 +149,8 @@ func _reset() -> void:
 	_dry_ago = 0
 	_calm_need = CALM
 	_room = {}
-	for table: Dictionary in [_skips, _saves, _loaded, _guests, _marks, _inbox]:
+	catching = null
+	for table: Dictionary in [arrivals, late.people, _skips, _saves, _loaded, _guests, _marks, _inbox]:
 		table.clear()
 	for list: Array in [_orders, _sent, _truths]:
 		list.clear()
@@ -183,8 +195,8 @@ func _pack_ready() -> void:
 	_set_off(plan)
 
 
-static func _sound(plan: Variant) -> bool:
-	if not plan is Dictionary or not plan.get("seed") is int or not plan.get("roster") is Array or plan["roster"].size() > Party.MOST:
+static func _sound(plan: Variant, most: int = Party.MOST) -> bool:
+	if not plan is Dictionary or not plan.get("seed") is int or not plan.get("roster") is Array or plan["roster"].size() > most:
 		return false
 	return plan["roster"].all(func(item: Variant) -> bool:
 		return item is Dictionary and item.get("id") is int and item.get("name") is String and item.get("hero") is String and Heroes.ALL.has(item["hero"]) and item.get("save") is Dictionary)
@@ -198,10 +210,14 @@ func _set_off(plan: Dictionary) -> void:
 	_time = 0
 	for item: Dictionary in roster:
 		if item["id"] != link.me:
-			_guests[item["id"]] = {"ack": 0, "got": 0, "queue": [], "last": PackedByteArray(), "silent": 0, "lag": 0.0, "sent": 0, "bulk": 0, "apart": false, "away": false, "seq": 0, "least": 99, "trim": false}
+			_guests[item["id"]] = blank_guest()
 	link.here("", Vector3.ZERO, 0.0)
 	app.screens.close()
 	app.depart()
+
+
+static func blank_guest() -> Dictionary:
+	return {"ack": 0, "got": 0, "queue": [], "last": PackedByteArray(), "silent": 0, "lag": 0.0, "sent": 0, "bulk": 0, "apart": false, "away": false, "seq": 0, "least": 99, "trim": false}
 
 
 func open() -> void:
@@ -241,6 +257,8 @@ func _take_over(state: RunState, from: Dictionary) -> void:
 	shared.wanted.connect(_order)
 	shared.moving.connect(_moving)
 	shared.arrived.connect(_arrived)
+	shared.arrivals = arrivals
+	shared.joining.connect(_seat_late)
 	shared.skipped.connect(func(index: int) -> void: _vote(_hold_key, roster[index]["id"]))
 	app.open_shared(director)
 
@@ -251,6 +269,7 @@ func leave() -> void:
 		return
 	step = Step.IDLE
 	notice = ""
+	catching = null
 	_part()
 	link.stop()
 
@@ -266,6 +285,7 @@ func _call_off(why: String) -> void:
 	var was := step
 	step = Step.IDLE
 	notice = ""
+	catching = null
 	link.told.emit(why)
 	if link.hosting:
 		link.send("stop", 0)
@@ -273,6 +293,62 @@ func _call_off(why: String) -> void:
 	if was != Step.PACKING:
 		_part()
 		app.go_ship()
+
+
+# --- 중도 참여 ---
+
+## 탐사 중인 방에 들어와 [합류하기]를 눌렀다
+func join_late() -> void:
+	if step != Step.IDLE or link.hosting or not link.together() or not link.party.running or app.game == null or not app.game.host is Home:
+		return
+	_reset()
+	step = Step.WAITING
+	link.playing = true
+	notice = "일행의 소식을 기다리는 중"
+	link.send("late", outgoing(app.save))
+
+
+## 늦게 온 사람의 짐을 받아 둔다. 모두 같은 저장의 사본을 쓴다
+func meet(item: Dictionary) -> void:
+	var known := item.duplicate(true)
+	known["book"] = incoming(item["save"])
+	known["seat"] = number(item["id"])
+	arrivals[[item["id"], item["count"]]] = known
+
+
+## 모든 컴퓨터에서 같은 틱에 명단에 오르므로 자리 번호도 같다
+func _seat_late(item: Dictionary) -> void:
+	if number(item["id"]) < 0:
+		roster.append({"id": item["id"], "name": item["name"], "hero": item["hero"], "save": item["save"]})
+	item["seat"] = number(item["id"])
+
+
+static func _sound_item(item: Variant) -> bool:
+	return item is Dictionary and item.get("id") is int and item.get("name") is String and Heroes.ALL.has(item.get("hero")) and item.get("save") is Dictionary and item.get("kit") is Dictionary and item.get("count") is int
+
+
+## 늦게 온 나에게 새 구역의 처음이 왔다. 거기서부터 함께 계산한다
+func _board(value: Variant) -> void:
+	if step != Step.WAITING or not value is Dictionary or not _sound(value, ROSTER_MAX) or not value.get("room") is Dictionary or not value["room"].get("tick") is int:
+		return
+	roster = value["roster"]
+	_seed = value["seed"]
+	var from: Dictionary = value["room"]
+	var state := RunState.from_dict(from["state"])
+	for i in state.kits.size():
+		var item: Dictionary = roster[from["numbers"][i]]
+		state.kits[i].save = app.save if item["id"] == link.me else incoming(item["save"])
+		state.kits[i].name = item["name"]
+	_top = from["tick"]
+	_mark = [0, 0]
+	_shown = 0
+	catching = null
+	notice = ""
+	step = Step.RUNNING
+	link.here("", Vector3.ZERO, 0.0)
+	_take_over(state, from)
+	# 카페에서 준비한 것은 이 탐사에 썼다
+	app.save.data["cafe"] = {"brew": "", "kit": ""}
 
 
 # --- 장면 건너뛰기 ---
@@ -300,6 +376,9 @@ func _vote(key: String, id: int) -> void:
 # --- 듣기 ---
 
 func _hear(id: int, what: String, value: Variant) -> void:
+	if link.hosting and what in ["late", "kit", "knows"]:
+		late.hear(id, what, value)
+		return
 	if what == "skip" and value is Array and value.size() == 2 and value[0] is String and value[1] is int:
 		if link.hosting:
 			value[1] = id
@@ -344,6 +423,25 @@ func _hear(id: int, what: String, value: Variant) -> void:
 		"stop":
 			if step in [Step.PACKING, Step.LOADING]:
 				_call_off("방장이 출발을 멈췄습니다.")
+		"catch":
+			if step == Step.WAITING and catching == null and CatchUp.sound(value):
+				notice = ""
+				catching = CatchUp.new(self)
+				catching.start(value)
+		"more":
+			if catching != null and value is Dictionary:
+				catching.more(value)
+		"board":
+			_board(value)
+		"late_off":
+			if step == Step.WAITING:
+				_finish()
+				app.go_ship()
+				link.told.emit("탐사가 끝났습니다. 다음 탐사에 함께 떠날 수 있습니다.")
+		"newcomer":
+			if step == Step.RUNNING and _sound_item(value):
+				meet(value)
+				link.send("knows", [value["id"], value["count"]])
 		"truth":
 			if value is Dictionary and value.get("tick") is int:
 				_truths.append(value)
@@ -388,6 +486,7 @@ func _dropped(id: int) -> void:
 	elif step == Step.PACKING:
 		_call_off("함께 떠나려던 사람이 나가서 출발을 멈췄습니다.")
 	elif link.party.find(id).is_empty():
+		late.people.erase(id)
 		_gone(id)
 
 
@@ -419,12 +518,15 @@ func _cut() -> void:
 	else:
 		var was := step
 		_finish()
-		if was == Step.LOADING:
+		if was in [Step.LOADING, Step.WAITING]:
 			app.go_ship()
 
 
 func _finish() -> void:
+	if link.hosting:
+		late.finish()
 	step = Step.IDLE
+	catching = null
 	notice = ""
 	_part()
 	link.rest()
@@ -440,7 +542,14 @@ func _physics_process(_delta: float) -> void:
 		return
 	link.pump()
 	_time += 1
+	if link.hosting:
+		link.open_late = late.open()
+		if shared != null:
+			link.stage = [shared.run.state.region, shared.run.state.number]
 	match step:
+		Step.WAITING:
+			if catching != null:
+				catching.tick()
 		Step.PACKING:
 			if _time > PACK_TIME:
 				_call_off("답이 없는 사람이 있어 출발하지 못했습니다.")
@@ -491,6 +600,7 @@ func _host_tick() -> void:
 		_feed_all()
 		if not bytes.is_empty():
 			_step_run(bytes)
+		late.tick()
 		_present()
 		if shared.over or shared.run.over:
 			step = Step.ENDING
@@ -537,8 +647,10 @@ func _make() -> PackedByteArray:
 	var seqs := PackedByteArray()
 	for i in roster.size():
 		var id: int = roster[i]["id"]
-		inputs.append(_my_input() if id == link.me else _next_input(_guests[id]))
-		seqs.append(0 if id == link.me else int(_guests[id]["seq"]) & 255)
+		# 명단에는 올랐지만 아직 들어서지 않은 사람은 가만히 있는 것으로 친다
+		var guest: Dictionary = _guests.get(id, {})
+		inputs.append(_my_input() if id == link.me else (_next_input(guest) if not guest.is_empty() else _still_input()))
+		seqs.append(0 if id == link.me else int(guest.get("seq", 0)) & 255)
 	if _frames.size() % SLACK_EVERY == 0:
 		for id: int in _guests:
 			var guest: Dictionary = _guests[id]
@@ -550,6 +662,12 @@ func _make() -> PackedByteArray:
 	_orders.clear()
 	_frames.append(bytes)
 	return bytes
+
+
+static func _still_input() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(PlayerInput.PACKED)
+	return out
 
 
 ## 손님의 다음 입력. 아직 안 왔으면 누르고 있던 대로 두고, 밀렸으면 둘을 하나로 합친다
@@ -827,6 +945,7 @@ func _arrived() -> void:
 			guest["apart"] = false
 			guest["fixed"] = shared.count + 1
 			link.send("room", shared.snapshot, id)
+	late.boarded()
 
 
 ## 손님: 그 구역의 처음부터 다시 계산한다

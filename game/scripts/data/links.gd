@@ -2,14 +2,18 @@ class_name Links
 extends RefCounted
 ## 공명과 각성.
 ## 공명: 두 사람의 유물이 하나씩 갖춰지면(needs의 두 묶음마다 하나 이상) 저절로 켜지는 이름 붙은 조합. 고르는 유물이 아니다
-## 각성: 한 사람의 유물을 COUNT개(보든은 COUNT_SWIFT개) 모으면 그 사람의 힘이 몸을 두르고, 규칙 하나가 바뀐다. 한 탐사에 두 사람까지만
+## 조력 단계: 한 사람의 유물을 모을수록 단계가 차례로 열린다(steps.gd). 그 가운데 한 단계가 각성이고, 맨 끝에 초월이 있다
+## 각성: 그 사람의 힘이 몸을 두르고, 규칙 하나가 바뀐다. 한 탐사에 두 사람까지만. 그 뒤의 단계와 초월은 각성한 사람만 열린다
 ## 붙이고 떼는 일은 Mods._settle이 유물이 바뀔 때마다 한다. 효과의 형식은 relics.gd와 같다(game/README.md)
 ## tie: 두 사람이 어떻게 이어지는지 한 줄(도감). 근거는 studio/design/resonance.md
 
-const COUNT := 6
-const COUNT_SWIFT := 5
+## 각성하는 유물의 수. steps.gd의 AT 가운데 하나다
+const WAKE := {"storm": 6, "tide": 6, "bond": 6, "mirage": 6, "debt": 4, "edge": 6, "venom": 6, "frost": 6, "cards": 5, "soul": 5, "swift": 3}
 ## 한 탐사에서 각성할 수 있는 사람의 수. 먼저 채운 두 사람까지
 const MOST_AWAKE := 2
+
+## 저절로 켜지고 꺼지는 것들의 출처(Mods._settle)
+const SOURCES: Array[String] = ["resonance", "step", "awaken", "zenith"]
 
 const RESONANCE := {
 	# ── 리샤 ──
@@ -238,9 +242,9 @@ const AWAKEN := {
 		"show": {"d": 2.0},
 		"stats": [{"stat": "damage", "add": 0.25, "when": {"boss": true, "status": "weak"}}, {"stat": "effect_damage", "add": 0.25, "when": {"boss": true, "status": "weak"}}],
 		"on": [{"event": "kill", "when": {"status": "weak"}, "cooldown": 1.5, "do": "stun", "time": "d", "radius": 4.0, "at": "target"}]},
-	"debt": {"line": "debt", "name": "거두는 자", "desc": "채무가 터지면 그 피해의 {d}만큼이 가까운 적 3명에게 새 채무로 옮겨 갑니다.",
-		"show": {"d": {"base": 0.55, "percent": true}},
-		"on": [{"event": "burst", "when": {"applied": "debt"}, "do": "pass_on", "ratio": "d", "count": 3}]},
+	"debt": {"line": "debt", "name": "거두는 자", "desc": "채무가 터지면 그 피해의 {d}만큼이 가까운 적 2명에게 새 채무로 옮겨 갑니다.",
+		"show": {"d": {"base": 0.45, "percent": true}},
+		"on": [{"event": "burst", "when": {"applied": "debt"}, "do": "pass_on", "ratio": "d", "count": 2}]},
 	"edge": {"line": "edge", "name": "뽑아 든 청명", "desc": "치명타를 낼 때마다 검 한 자루가 뒤따라 {d}의 피해를 줍니다. 0.4초에 한 번만 날아갑니다.",
 		"show": {"d": {"base": 80, "flat": true}},
 		"on": [{"event": "crit", "cooldown": 0.4, "do": "arrows", "count": 1, "hit": "d", "crit": 0.25}]},
@@ -251,22 +255,45 @@ const AWAKEN := {
 		"show": {"d": {"base": 160, "flat": true}},
 		"stats": [{"stat": "chill_peak", "flat": -4.0}],
 		"on": [{"event": "peak", "when": {"applied": "chill"}, "do": "area", "at": "target", "radius": 2.6, "hit": "d"}]},
-	"cards": {"line": "cards", "name": "끝나지 않는 무대", "desc": "{Q기술}(이)나 {E}을(를) 쓸 때마다 카드 5장이 날아가 한 장마다 {d}의 피해를 주고, 다른 쪽 기술의 재사용 대기시간이 {n}초 줄어듭니다.",
-		"show": {"d": {"base": 65, "flat": true}, "n": 2.5},
-		"on": [{"event": "throw", "cooldown": 0.5, "do": "arrows", "count": 5, "hit": "d"}, {"event": "throw", "cooldown": 0.5, "do": "refund", "slot": "e", "amount": "n"},
-			{"event": "e_end", "cooldown": 0.5, "do": "arrows", "count": 5, "hit": "d"}, {"event": "e_end", "cooldown": 0.5, "do": "refund", "slot": "q", "amount": "n"}]},
-	"soul": {"line": "soul", "name": "떠나지 않는 사랑", "desc": "적이 쓰러지면 그 영혼이 가까운 적 2명에게 달려들어 {d}의 피해를 줍니다. 체력이 절반 아래면 받는 피해가 25% 줄어듭니다.",
-		"show": {"d": {"base": 140, "flat": true}},
-		"stats": [{"stat": "damage_taken", "add": -0.25, "when": {"hp_below": 0.5}}],
+	"cards": {"line": "cards", "name": "끝나지 않는 무대", "desc": "{Q기술}(이)나 {E}을(를) 쓸 때마다 카드 4장이 날아가 한 장마다 {d}의 피해를 주고, 다른 쪽 기술의 재사용 대기시간이 {n}초 줄어듭니다.",
+		"show": {"d": {"base": 60, "flat": true}, "n": 2.0},
+		"on": [{"event": "throw", "cooldown": 0.5, "do": "arrows", "count": 4, "hit": "d"}, {"event": "throw", "cooldown": 0.5, "do": "refund", "slot": "e", "amount": "n"},
+			{"event": "e_end", "cooldown": 0.5, "do": "arrows", "count": 4, "hit": "d"}, {"event": "e_end", "cooldown": 0.5, "do": "refund", "slot": "q", "amount": "n"}]},
+	"soul": {"line": "soul", "name": "떠나지 않는 사랑", "desc": "적이 쓰러지면 그 영혼이 가까운 적 2명에게 달려들어 {d}의 피해를 줍니다. 체력이 절반 아래면 받는 피해가 20% 줄어듭니다.",
+		"show": {"d": {"base": 115, "flat": true}},
+		"stats": [{"stat": "damage_taken", "add": -0.2, "when": {"hp_below": 0.5}}],
 		"on": [{"event": "kill", "cooldown": 0.3, "do": "arrows", "count": 2, "other": true, "hit": "d"}]},
 	"swift": {"line": "swift", "name": "실시간 특종", "desc": "대쉬를 마치거나 공격을 피하면 2초 동안 모든 피해와 공격 속도가 {d} 늘어납니다.",
-		"show": {"d": {"base": 0.25, "percent": true}},
+		"show": {"d": {"base": 0.18, "percent": true}},
 		"on": [{"event": "dash_end", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "damage", "add": "d"}, {"stat": "attack_speed", "add": "d"}]}}, {"event": "evade", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "damage", "add": "d"}, {"stat": "attack_speed", "add": "d"}]}}]},
 }
 
 
 static func need_of(line: String) -> int:
-	return COUNT_SWIFT if line == "swift" else COUNT
+	return WAKE[line]
+
+
+## 이 사람의 모든 단계: [[유물의 수, 출처, 이름], …]. 끝은 초월
+static func ladder(line: String) -> Array:
+	var out: Array = []
+	for at: int in Steps.AT[line]:
+		out.append([at, "awaken", line] if at == need_of(line) else [at, "step", "%s_%d" % [line, at]])
+	out.append([Steps.TOP[line], "zenith", line])
+	return out
+
+
+## 다음에 열릴 단계. 없으면 빈 배열. 이미 두 사람이 각성했으면 각성부터는 열리지 않는다
+static func next_of(ids: Array, line: String) -> Array:
+	var count := count_of(ids, line)
+	for step: Array in ladder(line):
+		if step[0] > count:
+			return [] if step[0] >= need_of(line) and not line in awake(ids) and awake(ids).size() >= MOST_AWAKE else step
+	return []
+
+
+## 단계나 공명을 부르는 말
+static func kind_of(source: String) -> String:
+	return {"awaken": "각성", "zenith": "초월", "step": "조력"}.get(source, "공명")
 
 
 ## 각성에 세는 유물의 수. 융합 유물은 두 사람 모두에게 센다
@@ -280,8 +307,12 @@ static func active(ids: Array) -> Array:
 	for id: String in RESONANCE:
 		if RESONANCE[id]["needs"].all(func(group: Array) -> bool: return group.any(func(one: String) -> bool: return one in ids)):
 			out.append(["resonance", id])
-	for line in awake(ids):
-		out.append(["awaken", line])
+	var woken := awake(ids)
+	for line: String in AWAKEN:
+		var count := count_of(ids, line)
+		for step: Array in ladder(line):
+			if count >= step[0] and (step[0] < need_of(line) or line in woken):
+				out.append([step[1], step[2]])
 	return out
 
 
@@ -320,12 +351,31 @@ static func change(mods: Mods, id: String, replace: String = "") -> Dictionary:
 	return {"on": after.filter(func(item: Array) -> bool: return not item in before), "off": before.filter(func(item: Array) -> bool: return not item in after)}
 
 
+## 유물 하나가 없어지면 켜질 것과 꺼질 것. 각성은 두 사람까지라서, 하나가 꺼지면 기다리던 다른 각성이 켜질 수 있다
+static func without(mods: Mods, id: String) -> Dictionary:
+	var ids: Array = mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
+	var before := active(ids)
+	ids.erase(id)
+	var after := active(ids)
+	return {"on": after.filter(func(item: Array) -> bool: return not item in before), "off": before.filter(func(item: Array) -> bool: return not item in after)}
+
+
 static func find(source: String, id: String) -> Dictionary:
-	return RESONANCE.get(id, {}) if source == "resonance" else AWAKEN.get(id, {})
+	match source:
+		"resonance":
+			return RESONANCE.get(id, {})
+		"step":
+			return Steps.find(id)
+		"zenith":
+			return Steps.ZENITH.get(id, {})
+	return AWAKEN.get(id, {})
 
 
 ## 상징 그림의 자리. 그림이 없으면 빈 글
 static func art(source: String, id: String) -> String:
+	# 단계와 초월은 따로 그린 상징이 없으면 각성의 상징을 함께 쓴다
+	if source in ["step", "zenith"] and not ResourceLoader.exists("res://assets/icons/link/%s_%s.png" % [source, id]):
+		return art("awaken", id.get_slice("_", 0))
 	var path := "res://assets/icons/link/%s_%s.png" % [source, id]
 	return path if ResourceLoader.exists(path) else ""
 

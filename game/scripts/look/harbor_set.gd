@@ -49,6 +49,10 @@ func build() -> void:
 	_fountain()
 	_beasts_far()
 	_flush()
+	for beast in _beasts:
+		carry(beast["node"])
+	for flag in _banner:
+		carry(flag)
 	for item: Array in CROWD:
 		var dot := DotActor.still(item[0])
 		add_child(dot)

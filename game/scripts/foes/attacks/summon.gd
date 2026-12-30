@@ -1,5 +1,5 @@
 extends FoeAttack
-## 다른 적을 부른다. kinds{이름: 수}, alive_max(부른 적이 이보다 많으면 쓰지 않음)
+## 다른 적을 부른다. kinds{이름: 수}, alive_max(부른 적이 이보다 많으면 쓰지 않음), aside(좌우로 떨어뜨리는 거리), cry(외침)
 
 
 func build() -> void:
@@ -20,4 +20,6 @@ func usable() -> bool:
 
 func fire() -> void:
 	stop()
-	foe.call_in(spec["kinds"])
+	foe.call_in(spec["kinds"], spec.get("aside", 0.0))
+	if spec.has("cry"):
+		HazardCry.shout(foe.game, spec["cry"][0], Color(1.0, 0.55, 0.2), spec["cry"][1], 2.8)

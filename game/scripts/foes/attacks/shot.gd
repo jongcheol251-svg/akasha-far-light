@@ -1,5 +1,5 @@
 extends FoeAttack
-## 탄. count(한 번에), spread(도), volley(잇달아 쏘는 횟수, active 동안 나눠 쏨), speed, size, homing(초당 도), range, pierce, twist(잇달아 쏠 때마다 도는 각도), back(이만큼 날아간 뒤 되돌아온다)
+## 탄. count(한 번에), spread(도), volley(잇달아 쏘는 횟수, active 동안 나눠 쏨), speed, size, homing(초당 도), range, pierce, twist(잇달아 쏠 때마다 도는 각도), speeds(잇달아 쏠 때마다 번갈아 쓰는 빠르기), back(이만큼 날아간 뒤 되돌아온다)
 
 var _fired: int = 0
 ## 부채로 쏘는 탄이 이보다 많으면 가운데 한 줄만 보여 준다
@@ -53,9 +53,13 @@ func during(_delta: float) -> void:
 func _volley() -> void:
 	_fired += 1
 	var count: int = spec.get("count", 1)
+	var what := spec
+	if spec.has("speeds"):
+		var ways: Array = spec["speeds"]
+		what = spec.merged({"speed": ways[(_fired - 1) % ways.size()]}, true)
 	for i in count:
 		var shot := FoeShot.new()
-		shot.spec = spec
+		shot.spec = what
 		shot.owner_attack = self
 		foe.game.add_child(shot)
 		shot.setup(foe.game, foe.position, foe.attack_dir.rotated(Vector3.UP, _turn(i) + deg_to_rad(spec.get("twist", 0.0)) * (_fired - 1)))

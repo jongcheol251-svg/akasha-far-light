@@ -57,6 +57,10 @@ var _mood: String = "neutral"
 var _said: String = ""
 var _quiet: float = 0.0
 var _turn: int = 0
+## 재화 바꾸기: 내는 것, 받는 것, 몇 번째 단계
+var _pay: String = "part"
+var _get: String = "beans"
+var _step: int = 1
 
 
 func title_text() -> String:
@@ -64,7 +68,7 @@ func title_text() -> String:
 
 
 func money_ids() -> Array:
-	return ["beans", "fine_beans", "part", "floatstone", "shard", "antimatter"]
+	return ["shard", "part", "card", "beans", "floatstone", "fine_beans", "antimatter"]
 
 
 func built() -> bool:
@@ -154,13 +158,81 @@ func fill() -> void:
 	heading("보급품 꾸리기")
 	_menu("kit")
 	heading("재화 바꾸기")
-	for i in Cafe.TRADES.size():
-		var pay: Dictionary = Cafe.TRADES[i][0]
-		row("%s  →  %s" % [cost_text(pay), cost_text(Cafe.TRADES[i][1])], "", [["바꾸기", Cafe.can_pay(save, pay), func() -> void:
-			Cafe.trade(save, i)
-			_say(TRADED)
-			changed()]])
+	_exchange()
 	add_label("커피와 보급품은 다음 탐사 한 번에만 듣습니다. 준비한 것은 바꿀 수 없습니다.", 14, DIM, list)
+
+
+## 낼 재화와 받을 재화를 고르고 수를 정한다
+func _exchange() -> void:
+	var note := add_label("어떤 재화든 가치가 같은 만큼 다른 재화로 바꿀 수 있습니다. 바꿀 때마다 가치의 %d%%가 줄어듭니다." % roundi((1.0 - Cafe.KEEP) * 100.0), 14, DIM, list)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_pick_money("내는 재화", _pay, func(id: String) -> void:
+		if id == _get:
+			_get = _pay
+		_pay = id)
+	_pick_money("받는 재화", _get, func(id: String) -> void:
+		if id == _pay:
+			_pay = _get
+		_get = id)
+	var most := Cafe.deals(save, _pay, _get)
+	_step = clampi(_step, 1, maxi(most, 1))
+	var item := Cafe.deal(_pay, _get, _step)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 6)
+	list.add_child(line)
+	for each: Array in [["−10", -10], ["−1", -1], ["+1", 1], ["+10", 10], ["최대", 1 << 30]]:
+		var button := _small(each[0], func() -> void:
+			_step = clampi(_step + int(each[1]), 1, maxi(Cafe.deals(save, _pay, _get), 1))
+			rebuild(), line, 58)
+		button.disabled = most == 0 or (_step <= 1 if each[1] < 0 else _step >= most)
+	line = HBoxContainer.new()
+	line.add_theme_constant_override("separation", 14)
+	list.add_child(line)
+	var text := add_label("%s %d  →  %s %d" % [Save.CURRENCIES[_pay], item[0], Save.CURRENCIES[_get], item[1]], 18, Color.WHITE if most > 0 else Color(1.0, 0.6, 0.55), line)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var go := _small("바꾸기", func() -> void:
+		if Cafe.trade(save, _pay, _get, _step):
+			_say(TRADED)
+			_step = 1
+			changed(), line, 160)
+	go.disabled = most == 0
+	go.focus_entered.connect(_hear.bind(POOR if most == 0 else TRADED))
+
+
+func _pick_money(title: String, now: String, pick: Callable) -> void:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 5)
+	list.add_child(line)
+	var name_of := add_label(title, 15, HEAD, line)
+	name_of.custom_minimum_size.x = 78
+	name_of.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_of.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	name_of.custom_minimum_size.y = 36
+	name_of.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# 재화가 많아 한 줄에 다 놓이지 않으면 다음 줄로 넘어간다
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 5)
+	flow.add_theme_constant_override("v_separation", 4)
+	line.add_child(flow)
+	for id: String in money_ids():
+		var button := _small(Save.CURRENCIES[id], func() -> void:
+			pick.call(id)
+			_step = 1
+			rebuild(), flow, 0)
+		button.tooltip_text = "%s 1개의 가치는 %d입니다." % [Save.CURRENCIES[id], Cafe.WORTH[id]]
+		if id == now:
+			button.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+			button.add_theme_color_override("font_focus_color", Color(1.0, 0.85, 0.45))
+			button.text = "◆ " + button.text
+
+
+func _small(text: String, action: Callable, line: Container, wide: float) -> Button:
+	var button := add_button(text, action, line)
+	button.add_theme_font_size_override("font_size", 15)
+	button.custom_minimum_size = Vector2(wide, 0)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return button
 
 
 func _menu(kind: String) -> void:

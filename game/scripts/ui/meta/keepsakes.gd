@@ -18,12 +18,12 @@ func fill() -> void:
 		var giver: String = Texts.NAMES[data["giver"]]
 		if not save.data["keepsakes"].has(id):
 			# 잠긴 단추를 두어 키보드로도 끝까지 내려 볼 수 있게 한다
-			row("???", "%s에게 원두를 선물하면 받을 수 있습니다." % giver, [["잠김", false, func() -> void: pass]], DIM)
+			row("???", "%s에게 원두를 선물하면 받을 수 있습니다." % giver, [["잠김", false, func() -> void: pass]], DIM, KeepsakeIcon.make(id, 52.0, true))
 			continue
 		var item: Dictionary = save.data["keepsakes"][id]
 		var level := int(item.get("level", 1))
 		row("%s  %d등급 (%s)  · %s" % [data["name"], level, MetaRules.rank_text(item), giver], Mods.describe(data, {"level": level}),
-			[["지니는 중" if held == id else "이번 탐사에서 놓음" if _gone(id) else "지니기", held != id and not _gone(id), _take.bind(id)]], Chart.TITLE if held == id else Color.WHITE)
+			[["지니는 중" if held == id else "이번 탐사에서 놓음" if _gone(id) else "지니기", held != id and not _gone(id), _take.bind(id)]], Chart.TITLE if held == id else Color.WHITE, KeepsakeIcon.make(id))
 
 
 func _gone(id: String) -> bool:

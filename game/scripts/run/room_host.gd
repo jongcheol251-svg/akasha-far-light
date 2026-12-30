@@ -42,6 +42,10 @@ func pop_crit(_target: Enemy, _dealt: float) -> void:
 
 
 ## 쓰러질 때 다시 일어날 체력. 0이면 쓰러진다
+func saved(_cause: Array) -> void:
+	pass
+
+
 func try_revive() -> float:
 	return 0.0
 

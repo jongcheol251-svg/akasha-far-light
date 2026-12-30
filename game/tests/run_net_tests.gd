@@ -19,7 +19,7 @@ func _go() -> void:
 	Invite.allow_self = true
 	Link.spray_ports = [NetStreet.FROM, NetStreet.TO]
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_n_codes, _n_stun, _n_lock, _n_mail, _n_punch, _n_home, _n_refuse, _n_four, _n_slow, _n_break, _n_junk, _n_spray, _n_router, _n_app]:
+	for test: Callable in [_n_codes, _n_stun, _n_lock, _n_mail, _n_rooms, _n_ads, _n_punch, _n_home, _n_refuse, _n_four, _n_slow, _n_break, _n_junk, _n_spray, _n_router, _n_app]:
 		var title := test.get_method().trim_prefix("_n_")
 		if not only.is_empty() and not title in only:
 			continue
@@ -165,6 +165,110 @@ func _n_mail() -> void:
 	_check(poor.let_in(_outside(last.code)) and await _until(6.0, func() -> bool: return last.mode == Link.Mode.IN), "손으로 주고받아도 이어짐")
 	board.close()
 	board = null
+
+
+# --- 방 찾기 ---
+
+func _look(link: Link) -> void:
+	link.lobby.look(true)
+
+
+func _n_rooms() -> void:
+	board = NetBoard.new()
+	var host := _link()
+	host.open_room("방장", "lisha", {"title": "별 보러 갈 사람", "most": 3, "listed": true})
+	var secret := _link()
+	secret.open_room("숨은 이", "robin", {"title": "비밀", "listed": false})
+	var guarded := _link()
+	guarded.open_room("문지기", "sirius", {"title": "아는 사람만", "listed": true, "word": "별사탕"})
+	await _until(6.0, func() -> bool: return host.mode == Link.Mode.OPEN and secret.mode == Link.Mode.OPEN and guarded.mode == Link.Mode.OPEN)
+	var guest := _link()
+	_look(guest)
+	_check(await _until(8.0, func() -> bool: return guest.lobby.rooms.size() == 2), "올린 방만 목록에 보임: %d" % guest.lobby.rooms.size())
+	var find := func(from: Link, title: String) -> Dictionary:
+		for room: Dictionary in from.lobby.rooms.values():
+			if room["title"] == title:
+				return room
+		return {}
+	var open: Dictionary = find.call(guest, "별 보러 갈 사람")
+	_check(open.get("host") == "방장" and open.get("count") == 1 and open.get("most") == 3 and open.get("heroes") == ["lisha"] and not open.get("lock") and not open.get("run"), "방의 소개: %s" % open)
+	_check(find.call(guest, "아는 사람만").get("lock") == true, "비밀번호가 있는 방")
+	var seen := board.letters.map(func(text: String) -> String: return Mailbox.unlock(Lobby.key(), text))
+	_check(seen.any(func(text: String) -> bool: return text.contains("별 보러")) and seen.all(func(text: String) -> bool: return not text.contains(Invite.HEAD) and not text.contains("127.0") and not text.contains("별사탕")), "소개에는 주소도 비밀번호도 없음")
+	guest.enter(open["id"], "", "손님", "bryn")
+	_check(guest.lobby.asking == open["id"], "방장에게 알리는 중")
+	_check(await _until(10.0, func() -> bool: return guest.mode == Link.Mode.IN), "목록에서 골라 들어감: %s" % guest.problem)
+	_check(guest.party.title == "별 보러 갈 사람" and guest.party.most == 3 and guest.party.listed, "들어온 사람도 방의 제목을 앎")
+	# 비밀번호
+	var second := _link()
+	_look(second)
+	await _until(8.0, func() -> bool: return second.lobby.rooms.size() == 2)
+	_check(find.call(second, "별 보러 갈 사람").get("count") == 2, "사람 수가 따라 바뀜")
+	var shut: Dictionary = find.call(second, "아는 사람만")
+	second.enter(shut["id"], "모름", "둘째", "robin")
+	_check(await _until(8.0, func() -> bool: return second.problem != "") and second.problem == Link.REASONS["word"] and second.mode == Link.Mode.OFF, "비밀번호가 틀리면 못 들어감: %s" % second.problem)
+	second.enter(shut["id"], "별사탕", "둘째", "robin")
+	_check(await _until(10.0, func() -> bool: return second.mode == Link.Mode.IN), "맞으면 들어감")
+	# 방장이 고치고, 내보낸다
+	guarded.set_room({"title": "이제 아무나", "most": 2, "listed": true, "word": ""})
+	_check(await _until(2.0, func() -> bool: return second.party.title == "이제 아무나") and second.party.most == 2 and not second.party.locked, "고친 것이 손님에게")
+	var third := _link()
+	_look(third)
+	_check(await _until(8.0, func() -> bool: return not find.call(third, "이제 아무나").is_empty()), "고친 제목이 목록에")
+	_check(find.call(third, "이제 아무나").get("count") == 2, "가득 찬 방")
+	third.enter(find.call(third, "이제 아무나")["id"], "", "셋째", "robin")
+	_check(await _until(8.0, func() -> bool: return third.problem != "") and third.problem == Link.REASONS["full"], "가득 찬 방에는 못 들어감: %s" % third.problem)
+	var code := guarded.code
+	guarded.kick(second.me)
+	_check(await _until(4.0, func() -> bool: return second.mode == Link.Mode.OFF) and second.problem == Link.REASONS["kick"] and guarded.party.members.size() == 1, "내보냄: %s" % second.problem)
+	second.join_room(code, "둘째", "robin")
+	_check(await _until(10.0, func() -> bool: return second.mode == Link.Mode.OFF) and second.problem == Link.REASONS["kick"] and guarded.party.members.size() == 1, "내보낸 사람은 다시 못 들어옴: %s" % second.problem)
+	# 닫으면 목록에서 사라진다
+	host.stop()
+	_check(await _until(4.0, func() -> bool: return find.call(third, "별 보러 갈 사람").is_empty()), "닫은 방은 목록에서 사라짐")
+	var calm := board.letters.size()
+	for who: Link in [guest, second, third]:
+		who.lobby.look(false)
+	await _until(4.0)
+	_check(board.letters.size() <= calm + 1, "가만히 있으면 쪽지를 보내지 않음: %s" % [board.letters.slice(calm).map(func(text: String) -> String: return Mailbox.unlock(Lobby.key(), text))])
+	guarded.stop()
+	third.enter("0123456789ab", "", "셋째", "robin")
+	third.lobby._ask_left = 1.0
+	_check(await _until(4.0, func() -> bool: return third.problem == Link.REASONS["quiet"]), "답이 없으면 그만둠")
+	board.broken = true
+	var lost := _link()
+	_look(lost)
+	_check(await _until(8.0, func() -> bool: return lost.lobby.state() == -1), "목록을 못 가져오면 그것을 앎")
+	board.close()
+	board = null
+
+
+## 아무나 쓸 수 있는 목록이라 이상한 소개는 받지 않는다
+func _n_ads() -> void:
+	var good := {"v": 1, "id": "0123456789ab", "title": "  긴 제목".rpad(60, "가"), "host": "나", "heroes": ["lisha", "없는 사람", 3], "count": 1.0, "most": 4.0, "lock": false, "run": false, "region": 99.0, "spot": 3.0, "build": 5.0}
+	var room := Lobby.sound(good)
+	_check(room["title"].length() == Lobby.TITLE_LENGTH and room["heroes"] == ["lisha"] and room["region"] == Regions.ALL.size() - 1 and room["count"] is int, "소개를 다듬음: %s" % room)
+	for bad: Array in [["id", "zz"], ["id", 3.0], ["title", null], ["host", []], ["heroes", "lisha"], ["count", 0.0], ["count", 5.0], ["most", 9.0], ["most", "4"], ["lock", 1.0], ["run", null]]:
+		var said := good.duplicate()
+		said[bad[0]] = bad[1]
+		_check(Lobby.sound(said).is_empty(), "받지 않음: %s" % [bad])
+	var lobby := Lobby.new()
+	lobby._look = true
+	for junk: Variant in [null, 3, "글", [], {}, {"v": 1.0}, {"v": 2.0, "who": true}, {"v": 1.0, "gone": 4.0}, {"v": 1.0, "ask": "x"}, {"v": 1.0, "ask": "0123456789ab", "back": "zz", "proof": ""}]:
+		lobby._hear(junk)
+	_check(lobby.rooms.is_empty() and lobby._posts.is_empty(), "이상한 쪽지")
+	for i in 80:
+		var said := good.duplicate()
+		said["id"] = "%012x" % i
+		lobby._hear(said)
+	_check(lobby.rooms.size() == Lobby.ROOMS_MAX, "목록의 길이에는 끝이 있음")
+	lobby._hear({"v": 1.0, "gone": "아무 말"})
+	_check(lobby.rooms.size() == Lobby.ROOMS_MAX, "남의 방을 지우지 못함")
+	lobby.show({"title": "가", "count": 1, "most": 2}, "", "코드")
+	for i in 30:
+		lobby._hear({"v": 1.0, "ask": lobby._mine["id"], "back": "%012x" % i, "proof": ""})
+	_check(lobby._posts.size() <= 12, "한꺼번에 보내는 답에는 끝이 있음")
+	lobby.close()
 
 
 # --- 연결 ---
@@ -348,11 +452,15 @@ func _n_app() -> void:
 	app.open_station("party")
 	var screen := app.screens.current as PartyScreen
 	_check(screen != null and screen._title != null, "처음 화면에는 이름 쓰는 자리")
+	_press(app, "방 바로 입장")
 	PartyScreen.board = "아무 말"
 	_press(app, "붙여넣기")
 	_check(screen._entry.text == "아무 말", "초대 코드 칸에 붙여 넣음")
 	_press(app, "입장")
 	_check(app.link.problem != "" and screen._note.text == app.link.problem, "코드가 없으면 까닭을 알림")
+	screen._typed = ""
+	screen.close()
+	_check(app.screens.current == screen and screen._title != null and app.link.problem == "", "안쪽 쪽에서는 한 걸음 뒤로")
 	# 닉네임을 치는 동안 숫자나 이동 키가 단추를 누르거나 창을 닫지 않는다
 	screen._title.text = ""
 	screen._title.grab_focus()
@@ -366,11 +474,21 @@ func _n_app() -> void:
 			key.pressed = down
 			root.push_input(key)
 	_check(screen._title.text == "2wf" and app.screens.current == screen and app.link.mode == Link.Mode.OFF, "닉네임 칸에 글자가 들어감: %s" % screen._title.text)
-	screen._entry.text = ""
 	screen._title.text = "별지기"
 	_press(app, "방 만들기")
+	_check(screen._name_edit != null and screen._word_edit != null and screen._name_edit.placeholder_text == "별지기의 방", "방 만들기 쪽")
+	_press(app, "숨기기")
+	_check(screen._word_edit == null, "숨긴 방에는 비밀번호 칸이 없음")
+	_press(app, "3명")
+	_press(app, "방 열기")
 	_check(await _until(4.0, func() -> bool: return app.link.mode == Link.Mode.OPEN), "방이 열림")
 	_check(app.save.data["settings"]["name"] == "별지기" and app.link.party.members[0]["name"] == "별지기", "이름을 기억함")
+	_check(app.link.party.title == "별지기의 방" and app.link.party.most == 3 and not app.link.party.listed, "정한 대로 열림")
+	_press(app, "방 설정")
+	screen._name_edit.text_changed.emit("밤하늘 산책")
+	_press(app, "4명")
+	_press(app, "바꾸기")
+	_check(app.link.party.title == "밤하늘 산책" and app.link.party.most == 4 and app.save.data["settings"]["room_most"] == 4, "연 뒤에도 바꿈")
 	_press(app, "초대 코드 복사")
 	_check(Invite.read(PartyScreen.board).get("kind") == Invite.Kind.ROOM, "초대 코드가 복사됨")
 	var guest := _link()

@@ -12,6 +12,8 @@ signal moving
 signal arrived
 ## 장면을 건너뛰자는 한 표(자리 번호)
 signal skipped(index: int)
+## 늦게 온 사람이 다음 구역에서 합류한다(그 사람의 짐)
+signal joining(item: Dictionary)
 
 const DELTA := 1.0 / 60.0
 ## 장면이 끝나기를 기다려 주는 시간, 꼭 골라야 하는 것을 기다려 주는 시간, 한 사람이 갈 곳을 고른 뒤 기다려 주는 시간
@@ -22,6 +24,8 @@ const TALE_TIME := 150.0
 const TALE_REST := 90.0
 const PICK_TIME := 90.0
 const DOOR_TIME := 45.0
+## 늦게 온 사람이 이만큼까지는 덜 고른 채로 합류하고, 나머지는 들어와서 고른다. 일행의 걸음이 빨라도 엇갈리지 않는다
+const OWED_MOST := 2
 
 var run: RunDirector
 var game: Game:
@@ -49,6 +53,12 @@ var homes: Dictionary = {}
 var leaving: bool = false
 ## 아직 장면을 보는 사람의 자리 번호 → {tale: 이야기인가, left: 더 기다려 줄 시간}
 var waiting: Dictionary = {}
+## 늦게 온 사람들의 짐([번호, 고른 수] → {id, name, kit, book, count, seat}). Online이 채운다
+## 새 짐이 닿는 때는 컴퓨터마다 다르므로, 합류할 때는 묶음에 적힌 것만 쓴다
+var arrivals: Dictionary = {}
+## 다음 구역에서 합류할 사람의 짐(번호 →), 이번에 합류한 번호
+var joins: Dictionary = {}
+var admitted: Array[int] = []
 var _asked: int = 0
 ## 이 틱을 마치고 옮겨 갈 구역
 var next_room: Dictionary = {}
@@ -108,6 +118,7 @@ func advance(frame: Dictionary) -> void:
 		_tick_wait()
 	else:
 		game._tick(DELTA)
+	_tick_owed()
 	_tick_asks()
 	_tick_doors()
 	_tick_homes()
@@ -116,10 +127,25 @@ func advance(frame: Dictionary) -> void:
 	if not next_room.is_empty() and not over:
 		var room := next_room
 		next_room = {}
+		_admit()
 		run.enter(room)
 		entered()
 	# 화면은 언제나 내 것을 보여 준다
 	game.take(game.me)
+
+
+## 그사이에 일행이 보상을 많이 얻었으면 합류를 다음으로 미룬다
+func _admit() -> void:
+	for id: int in joins:
+		var item: Dictionary = joins[id]
+		var gains := run.state.gains
+		if gains.size() - int(item["count"]) > OWED_MOST or run.people().size() >= Party.MOST:
+			continue
+		var kit := Kit.from_dict(item["kit"])
+		kit.owed = gains.slice(item["count"]).duplicate(true)
+		run.admit(kit, item["seat"], item["book"])
+		admitted.append(id)
+	joins.clear()
 
 
 ## 싸움을 멈추고 기다리는 중인가: 장면을 보는 사람이 있거나, 싸움을 앞두고 꼭 골라야 할 것이 남았다
@@ -138,6 +164,12 @@ func _tick_wait() -> void:
 # --- 시킨 일 ---
 
 func _obey(what: Array) -> void:
+	if what[1] == "join":
+		var item: Dictionary = arrivals.get([what[2], what[3]], {})
+		if not item.is_empty():
+			joins[what[2]] = item
+			joining.emit(item)
+		return
 	var who := seat_at(what[0])
 	if who == null or who.away:
 		return
@@ -225,6 +257,13 @@ func _settle(who: Seat) -> void:
 			at += 1
 		asks.erase(who.index)
 		run.as_seat(who, (request["on_pick"] as Callable).bind(at))
+
+
+func _tick_owed() -> void:
+	for who in run.people():
+		if not who.kit.owed.is_empty() and not asks.has(who.index):
+			var gain: Dictionary = who.kit.owed.pop_front()
+			run.as_seat(who, func() -> void: run.give(gain, Callable()))
 
 
 func _tick_asks() -> void:

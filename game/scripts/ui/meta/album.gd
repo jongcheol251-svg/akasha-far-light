@@ -220,7 +220,7 @@ func _fill_person(who: String) -> void:
 	_section("기술에 붙는 유물", ids.filter(func(id: String) -> bool: return Relics.ALL[id].get("slot", "") != ""), true, tone)
 	_section("몸에 지니는 유물", ids.filter(func(id: String) -> bool: return Relics.ALL[id].get("slot", "") == "" and Relics.ALL[id].get("tier", 1) < 3), true, tone)
 	_section("전설과 융합", ids.filter(func(id: String) -> bool: return Relics.ALL[id].get("tier", 1) >= 3), true, tone)
-	_heading("각성과 공명", tone)
+	_heading("조력과 공명", tone)
 	_chips([["awaken", line]] + Links.RESONANCE.keys().filter(func(id: String) -> bool: return line in [Links.RESONANCE[id]["line"], Links.RESONANCE[id]["line2"]]).map(func(id: String) -> Array: return ["resonance", id]))
 
 
@@ -247,7 +247,7 @@ func _section(title: String, ids: Array, wide: bool, tone: Color) -> void:
 
 
 func _fill_links() -> void:
-	talk.nobody("정해진 두 모험가의 유물을 함께 가지면 공명이, 한 모험가의 유물을 많이 모으면 각성이 발동합니다. 조건을 채우면 바로 효과를 얻습니다.", "공명과 각성")
+	talk.nobody("정해진 두 모험가의 유물을 함께 가지면 공명이 발동합니다. 한 모험가의 유물을 모을수록 조력 단계가 오르고, 그러다 각성합니다. 끝까지 모으면 초월합니다.", "공명과 각성")
 	ring = LinkRing.new(save)
 	board.add_child(ring)
 	_heading("각성  %d / %d" % [_lit("awaken"), Links.AWAKEN.size()], Chart.GOLD)
@@ -354,8 +354,8 @@ func _show_relic() -> void:
 			mates[one] = true
 	if data["line"] != "far":
 		var lines: Array = [data["line"]] + ([data["line2"]] if data.has("line2") else [])
-		sheet.head("각성")
-		sheet.say(" · ".join(lines.map(func(line: String) -> String: return "%s의 '%s' (유물 %d개)" % [Relics.short(line), Links.AWAKEN[line]["name"], Links.need_of(line)])), 14, Chart.SOFT)
+		sheet.head("조력")
+		sheet.say("\n".join(lines.map(func(line: String) -> String: return "%s의 유물 %s개마다 단계가 오릅니다." % [Relics.short(line), ", ".join(Links.ladder(line).map(func(step: Array) -> String: return str(step[0])))])), 14, Chart.SOFT)
 	if mine:
 		sheet.say("지금까지 %d번 골랐습니다." % int(save.data["album"]["relics"][picked]), 13, Chart.DIM)
 	for cell in cells:

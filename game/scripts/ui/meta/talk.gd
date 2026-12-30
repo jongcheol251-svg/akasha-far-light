@@ -2,6 +2,8 @@ extends Screen
 ## 탐사선의 인물: 지난 판에 맞는 임시 대사와 선물. get_meta("info")의 who
 
 var received: String = ""
+## 방금 받은 소지품
+var gift: String = ""
 ## 방금 조력자로 고정했다
 var promised: bool = false
 
@@ -19,7 +21,11 @@ func build() -> void:
 		mood = Texts.PINNED_MOODS.get(who, "happy")
 	speak(who, mood, Texts.NAMES[who], line)
 	if received != "":
-		add_label("받은 선물: %s" % received, 18, Color(1.0, 0.85, 0.45))
+		var got := HBoxContainer.new()
+		got.add_theme_constant_override("separation", 12)
+		box.add_child(got)
+		got.add_child(KeepsakeIcon.make(gift, 64.0))
+		add_label("받은 선물: %s" % received, 18, Color(1.0, 0.85, 0.45), got).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	add_label("원두 %d   특급 원두 %d" % [save.data["money"]["beans"], save.data["money"]["fine_beans"]],
 		17, MetaScreen.DIM)
 	if Companions.AIDS.has(who):
@@ -66,7 +72,7 @@ func _pin_button(who: String) -> void:
 	elif now != "":
 		text += " (지금은 %s)" % Texts.NAMES[now]
 	if now == who:
-		add_label("다음 탐사의 조력자로 고정했습니다. 풀거나 다른 사람으로 바꿀 때까지 반드시 나옵니다.", 16, Color(1.0, 0.85, 0.45))
+		add_label("다음 탐사의 조력자로 고정했습니다. 풀거나 다른 사람으로 바꿀 때까지 반드시 나오고, 유물도 더 자주 보입니다.", 16, Color(1.0, 0.85, 0.45))
 	if app.link != null and app.link.together() and not app.link.hosting:
 		var host := app.helper_pinned()
 		add_label("함께할 때는 방장이 고정한 조력자와 갑니다. " + ("지금은 %s입니다." % Texts.NAMES[host] if host != "" else "지금은 방장이 고정한 사람이 없습니다."), 15, MetaScreen.DIM)
@@ -157,6 +163,7 @@ func _gift(who: String, fine: bool = false) -> void:
 	save.write()
 	promised = false
 	received = Keepsakes.ALL[item]["name"] if item != "" else ""
+	gift = item
 	clear()
 	build()
 	focus_first()

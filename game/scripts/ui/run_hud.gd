@@ -64,7 +64,7 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 			tails += 1
 			continue
 		var rect := Rect2(size.x * 0.5 - 260, 50 + row * 50, 520, 11)
-		hud._bar(rect, boss.hp / boss.max_hp, Color(0.45, 0.45, 0.55) if boss.is_warded() else Color(0.9, 0.24, 0.32))
+		hud._bar(rect, boss.hp / boss.max_hp, Color(0.45, 0.45, 0.55) if boss.is_warded() else Color(1.0, 0.8, 0.35) if boss.bars[boss.bar].has("drain") else Color(0.9, 0.24, 0.32))
 		hud._canvas.draw_rect(rect.grow(3.0), Color(Chart.GOLD, 0.85), false, 1.2)
 		for x: float in [rect.position.x - 3, rect.end.x + 3]:
 			Chart.star(hud._canvas, Vector2(x, rect.get_center().y), 9.0)

@@ -48,6 +48,8 @@ func build() -> void:
 	for i in 7:
 		var car := _car([PINK, TEAL, AMBER][i % 3])
 		_cars.append({"node": car, "speed": _rng.randf_range(5.0, 9.0) * (1 if i % 2 == 0 else -1), "z": -_floor.half.y - 9.0 - i * 3.0, "y": _rng.randf_range(-7.0, 1.5), "at": _rng.randf_range(-40, 40)})
+	for node: Node3D in _blades + _cars.map(func(c: Dictionary) -> Node3D: return c["node"]):
+		carry(node)
 
 
 func _process(delta: float) -> void:

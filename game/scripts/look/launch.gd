@@ -272,8 +272,8 @@ func _draw_words() -> void:
 	if clock >= AWAY:
 		show = smoothstep(AWAY + 0.4, AWAY + 0.8, clock) * (1.0 - smoothstep(TOTAL - 0.6, TOTAL - 0.2, clock))
 	var title := "탐사선, 출항합니다" if clock < AWAY else "먼 빛을 향해"
-	_words.draw_rect(Rect2(0, 0, area.x, area.y * 0.085), Color(0, 0, 0, 0.9))
-	_words.draw_rect(Rect2(0, area.y * 0.915, area.x, area.y * 0.085), Color(0, 0, 0, 0.9))
+	_words.draw_rect(Rect2(0, 0, area.x, area.y * 0.085), Color.BLACK)
+	_words.draw_rect(Rect2(0, area.y * 0.915, area.x, area.y * 0.085), Color.BLACK)
 	_words.draw_string_outline(Chart.serif(), Vector2(0, area.y * 0.87), title, HORIZONTAL_ALIGNMENT_CENTER, area.x, 30, 8, Color(0, 0, 0, 0.6 * show))
 	_words.draw_string(Chart.serif(), Vector2(0, area.y * 0.87), title, HORIZONTAL_ALIGNMENT_CENTER, area.x, 30, Color(1.0, 0.93, 0.78, show))
 	_words.draw_string(Chart.body(), Vector2(0, area.y * 0.965), "아무 키나 누르면 넘어갑니다", HORIZONTAL_ALIGNMENT_CENTER, area.x, 15, Color(1, 1, 1, 0.5))

@@ -142,7 +142,7 @@ func _draw_losses() -> void:
 
 ## 모험가의 머리 위로 떠오르는 짧은 말(반격!, 저스트 가드!)
 func _draw_said() -> void:
-	var hero := game.me.hero
+	var hero := game.eye().hero
 	var row := 0
 	for item: Dictionary in hero.said.duplicate():
 		item["left"] -= get_process_delta_time()
@@ -169,7 +169,7 @@ func _text(pos: Vector2, text: String, size: int = 20, color: Color = Color.WHIT
 
 ## 닳은 방패 게이지는 인물 곁에도 보인다. 가득하면 사라진다
 func _draw_shield() -> void:
-	var hero := game.me.hero
+	var hero := game.eye().hero
 	if hero.dead or hero.counters() or hero.guard_gauge >= Balance.GUARD_FULL - 0.5 or game.host is Home:
 		return
 	var at := _screen_pos(hero.position + Vector3(0, -0.1, 0)) + Vector2(-34, 16)
@@ -192,7 +192,14 @@ func _draw_hud() -> void:
 	_spots.clear()
 	if quiet:
 		return
-	var size := _canvas.size
+	# 쓰러진 동안 다른 사람의 화면을 보면 아래의 체력과 기술도 그 사람의 것이다
+	var was := game.seat
+	game.take(game.eye())
+	_draw_screen(_canvas.size)
+	game.take(was)
+
+
+func _draw_screen(size: Vector2) -> void:
 	_draw_world_labels(size)
 	game.numbers.draw(self)
 	_draw_losses()
@@ -204,6 +211,8 @@ func _draw_hud() -> void:
 	_draw_body(size)
 	_draw_slots(size)
 	game.hero.draw_extra(self, size)
+	if game.me.hero.dead and game.host is RunDirector:
+		FallCard.reasons(self, _canvas, game.me.harm)
 	if game.host != null:
 		game.host.draw(self, size)
 		return
@@ -433,7 +442,7 @@ func _draw_gear(at: Vector2, item: Dictionary) -> void:
 
 
 func _draw_near() -> void:
-	var hero := game.me.hero
+	var hero := game.eye().hero
 	if hero.dead or game.host is Home:
 		return
 	var at := _screen_pos(hero.position) + Vector2(0, 30)
@@ -544,7 +553,7 @@ func _draw_party(size: Vector2) -> void:
 	for who in game.seats:
 		var hero := who.hero
 		var tone := Portraits.color(hero.id)
-		if who != game.me:
+		if who != game.eye():
 			var at := _screen_pos(hero.position + Vector3(0, 2.1, 0))
 			_text(at - Vector2(0, 9), who.name if who.name != "" else String(Texts.NAMES[hero.id]), 14, tone.lightened(0.35))
 			_bar(Rect2(at - Vector2(28, 4), Vector2(56, 6)), hero.hp / hero.max_hp(), Color(0.4, 0.85, 0.5))
@@ -555,8 +564,7 @@ func _draw_party(size: Vector2) -> void:
 		_canvas.draw_arc(spot, 34.0, 0.0, TAU, 48, Color(0.01, 0.015, 0.06, 0.8), 7.0, true)
 		_canvas.draw_arc(spot, 34.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(who.raised / RunRules.RAISE_TIME, 0.0, 1.0), 48, Color(0.6, 1.0, 0.75), 5.0, true)
 		if who == game.me:
-			_text(Vector2(size.x * 0.5, size.y * 0.3), "쓰러졌습니다", 34, Chart.TITLE, Chart.serif())
-			_text(Vector2(size.x * 0.5, size.y * 0.3 + 34), "동료가 곁에서 일으켜 주면 다시 싸울 수 있습니다.", 18, Chart.SOFT)
+			FallCard.watching(self, _canvas, game)
 		elif not game.me.is_down() and Shapes.flat_distance(hero.position, game.me.hero.position) <= RunRules.RAISE_REACH:
 			_text(spot + Vector2(0, 62), "F  누르고 있으면 내 체력을 %d 나눠 일으킵니다" % roundi(RunDirector.raise_gift(game.me, who)), 17, Color(1.0, 0.9, 0.4))
 

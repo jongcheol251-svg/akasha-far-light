@@ -236,8 +236,11 @@ static func links_of(state: RunState, offer: Dictionary) -> Array:
 	for item: Array in change["on"]:
 		var data := Links.find(item[0], item[1])
 		var seen := Album.lit(known, "%s:%s" % item) > 0
-		if item[0] == "awaken":
-			out.append(["각성 '%s': %s" % [data["name"], Mods.describe(data, {"data": data})], Links.color(data)])
+		if item[0] == "step":
+			out.append(["%s: %s" % [data["name"], Mods.describe(data, {"data": data})], Links.color(data)])
+			continue
+		if item[0] in ["awaken", "zenith"]:
+			out.append(["%s '%s': %s" % [Links.kind_of(item[0]), data["name"], Mods.describe(data, {"data": data})], Links.color(data)])
 			continue
 		var mates: Array = []
 		for group: Array in data["needs"]:
@@ -246,16 +249,32 @@ static func links_of(state: RunState, offer: Dictionary) -> Array:
 					mates.append(entry["data"]["name"])
 		out.append(["공명 '%s'이(가) 켜집니다. 가진 '%s'과(와) 맞물립니다." % [data["name"], mates[0]] if seen else "공명: 가진 '%s'과(와) 반응합니다." % mates[0], Links.color(data)])
 	for item: Array in change["off"]:
-		out.append(["%s '%s'이(가) 꺼집니다." % ["각성" if item[0] == "awaken" else "공명", Links.find(item[0], item[1])["name"]], Color(1.0, 0.62, 0.55)])
-	# 각성에 가까워지면 몇 개가 모였는지 알려 준다
+		out.append(["%s '%s'이(가) 꺼집니다." % [Links.kind_of(item[0]), Links.find(item[0], item[1])["name"]], Color(1.0, 0.62, 0.55)])
+	# 다음 단계까지 몇 개가 모였는지 알려 준다
 	var ids: Array = state.mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
 	ids.erase(offer["replace"])
 	if not offer["id"] in ids:
 		ids.append(offer["id"])
 	for line: String in Links.AWAKEN:
 		var count := Links.count_of(ids, line)
-		if Links.count_of([offer["id"]], line) > 0 and count >= Links.need_of(line) - 2 and count < Links.need_of(line) and Links.awake(ids).size() < Links.MOST_AWAKE:
-			out.append(["%s의 각성까지 유물 %d / %d" % [Relics.short(line), count, Links.need_of(line)], Relics.LINES[line]["color"]])
+		var next := Links.next_of(ids, line)
+		if Links.count_of([offer["id"]], line) > 0 and not next.is_empty() and not change["on"].any(func(item: Array) -> bool: return item[0] != "resonance" and String(item[1]).get_slice("_", 0) == line):
+			out.append(["%s의 %s까지 유물 %d / %d" % [Relics.short(line), Links.kind_of(next[1]) if next[1] != "step" else "다음 단계", count, next[0]], Relics.LINES[line]["color"]])
+	return out
+
+
+## 이 유물이 없어지면 꺼지는 공명과 각성, 그 효과: [[글, 색], …]. 분해기와 통관 절차가 쓴다
+static func losses(state: RunState, id: String) -> Array:
+	var out: Array = []
+	var change := Links.without(state.mods, id)
+	for item: Array in change["off"]:
+		var data := Links.find(item[0], item[1])
+		var title: String = data["name"] if item[0] == "step" else "%s '%s'" % [Links.kind_of(item[0]), data["name"]]
+		out.append(["%s이(가) 꺼집니다: %s" % [title, Mods.describe(data, {"data": data})], Color(1.0, 0.62, 0.55)])
+	for item: Array in change["on"]:
+		out.append(["그 대신 %s '%s'이(가) 켜집니다." % [Links.kind_of(item[0]), Links.find(item[0], item[1])["name"]], Links.color(Links.find(item[0], item[1]))])
+	if out.is_empty():
+		out.append(["꺼지는 공명이나 각성이 없습니다.", Color(0.5, 0.6, 0.62)])
 	return out
 
 

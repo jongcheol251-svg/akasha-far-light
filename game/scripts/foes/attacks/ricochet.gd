@@ -1,6 +1,6 @@
 extends FoeAttack
 ## 튕기는 도끼: 던진 도끼가 벽과 기둥에 부딪히며 정해진 길을 난다. 길은 던지기 전에 바닥에 모두 보인다. 막을 수 있다.
-## legs(꺾이는 구간의 수), speed, width(반폭), reach(날아가는 거리)
+## legs(꺾이는 구간의 수), speed, width(반폭), reach(날아가는 거리), breaks(튕긴 기둥을 부순다)
 
 const STEP := 0.2
 
@@ -103,6 +103,8 @@ func during(_delta: float) -> void:
 		if _leg > 1:
 			foe.game.sfx.play("block")
 			foe.game.feedback.spark(_turns[_leg - 1] + Vector3(0, 0.9, 0), Color(1.0, 0.8, 0.5))
+			if spec.get("breaks", false):
+				foe.game.terrain.break_pillar(Arena.touching(_turns[_leg - 1], 0.35 + STEP * 1.5))
 	show_mark(1.0)
 	for i in int(spec["legs"]):
 		marks[i * 2 + 1].visible = false

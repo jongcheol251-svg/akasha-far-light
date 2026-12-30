@@ -161,6 +161,12 @@ func _extra(hero: Hero, target: Enemy, distance: float, use: bool) -> void:
 					full = boden._reload_time() * 0.66 + rng.randfn(0.0, profile["react"] * 0.3)
 				guard_at = target.position
 				guard_until = clock + maxf(full, 0.2)
+		"louis":
+			# 거리가 있으면 술식을 둘러 창을 던진다. 솜씨가 좋을수록 끝까지 겹친다
+			var me := hero as Louis
+			if use and me.charge >= 24.0 and hero.guard_ready() and hero.state == Hero.State.FREE and clock >= guard_until and distance > 3.4 and distance < 11.0 and Arena.cover(hero.position, target.position) < 0:
+				guard_at = target.position
+				guard_until = clock + (Louis.LAYERS[2] if me.charge >= 36.0 and rng.randf() < 0.3 + profile["skill"] else Louis.LAYERS[1]) + 0.05
 		"cheshire":
 			# 문양이 없거나 카드가 얼마 남지 않았으면 섞는다
 			var me := hero as Cheshire

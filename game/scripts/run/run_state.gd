@@ -4,7 +4,7 @@ extends RefCounted
 
 const FIELDS: Array[String] = ["hero", "seed_value", "heat", "region", "number", "index", "hp", "over", "e_cooldown", "credits", "revives",
 	"revives_max", "dice", "pick_dice", "call", "visited", "last_link", "blue_streak", "bag_gold", "bag_blue", "map", "node", "trail", "goal", "tunnels",
-	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds", "locked", "helpers", "pinned"]
+	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds", "locked", "helpers", "pinned", "gains"]
 ## 한 탐사를 돕는 사람의 수
 const HELPERS := 6
 
@@ -39,6 +39,8 @@ var promises: Array = []
 var helpers: Array = []
 ## 그 가운데 탐사선에서 미리 고정해 둔 사람의 계열. 없으면 빈 글자
 var pinned: String = ""
+## 일행이 지금까지 얻은 보상(Rewards.KEPT)의 차례. 중도 참여한 사람이 이대로 고른다
+var gains: Array = []
 ## 지금(또는 이어할) 구역
 var room: Dictionary = {}
 ## 이 지역에서 흐른 시간(계약 '빠듯한 기한')

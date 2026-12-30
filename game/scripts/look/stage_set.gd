@@ -449,6 +449,42 @@ static func _tiles(base: Color, seam: Color, cells: int, seed_value: int, stagge
 	return m
 
 
+## 움직이는 것의 무늬를 그 물건에 붙인다. 바닥과 벽의 재질은 이웃한 판의 무늬가 이어지도록 세계 좌표에 그려지는데,
+## 움직이는 물건에 그대로 쓰면 무늬는 제자리에 남고 물건만 미끄러진다. 움직이는 것은 만든 뒤 반드시 이것을 부른다
+static func carry(node: Node) -> void:
+	if node is MeshInstance3D:
+		var piece := node as MeshInstance3D
+		if piece.material_override != null:
+			piece.material_override = _bound(piece.material_override, piece.scale)
+		elif piece.mesh != null:
+			for i in piece.mesh.get_surface_count():
+				var now := piece.get_active_material(i)
+				if now != _bound(now, piece.scale):
+					piece.set_surface_override_material(i, _bound(now, piece.scale))
+	elif node is MultiMeshInstance3D and (node as MultiMeshInstance3D).multimesh != null:
+		# 한꺼번에 그리는 조각들은 재질이 하나다
+		var many := node as MultiMeshInstance3D
+		var worn := many.material_override if many.material_override != null else many.multimesh.mesh.surface_get_material(0)
+		if worn != null and _bound(worn, Vector3.ONE) != worn:
+			many.material_override = _bound(worn, Vector3.ONE)
+	for child in node.get_children():
+		carry(child)
+
+
+## 같은 재질에서 무늬만 물건을 따라가게 한 것. 늘여 놓은 물건도 무늬의 크기는 그대로다
+static func _bound(from: Material, size: Vector3) -> Material:
+	var m := from as StandardMaterial3D
+	if m == null or not m.uv1_world_triplanar:
+		return from
+	var key := "bound%d%s" % [m.get_instance_id(), size.snappedf(0.01)]
+	if not _mats.has(key):
+		var out := m.duplicate() as StandardMaterial3D
+		out.uv1_world_triplanar = false
+		out.uv1_scale = m.uv1_scale * size
+		_mats[key] = out
+	return _mats[key]
+
+
 ## 칠한 철판: 이음새가 옅고 도트의 얼룩이 있다
 static func painted(color: Color, seed_value: int) -> StandardMaterial3D:
 	var key := "paint%s" % color

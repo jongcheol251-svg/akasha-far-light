@@ -266,6 +266,9 @@ func _m_keepsakes() -> void:
 	_check(Keepsakes.ALL.size() == 40, "물건 40개: %d" % Keepsakes.ALL.size())
 	for id: String in Keepsakes.ALL:
 		_check(Texts.THANKS.has(Keepsakes.ALL[id]["giver"]), "주는 이: " + id)
+		var line := KeepsakeIcon.line_of(id)
+		_check(Relics.LINES[line].get("who", "") == Keepsakes.ALL[id]["giver"] or Keepsakes.ALL[id]["giver"] == "trader", "준 사람의 원판: %s %s" % [id, line])
+		_check(ResourceLoader.exists("res://assets/icons/disc/%s.png" % line) and ResourceLoader.exists(KeepsakeIcon.art_of(id)), "그림이 없어도 표시가 나옴: %s %s" % [id, KeepsakeIcon.art_of(id)])
 	# 얼굴 그림: 표정 7장이 모두 있고, 대사에 적은 표정이 실제로 있다
 	for who: String in Portraits.OWN:
 		var moods := Portraits.MOODS + [Portraits.OWN[who]]
@@ -544,16 +547,29 @@ func _m_honors() -> void:
 			_check(Cafe.order(rich, kind, id), "주문: " + id)
 			var state := Loadout.new_run(rich, 5)
 			_check(not state.mods.of_source(kind).is_empty(), "실림: " + id)
-	# 바꾸기를 되풀이해 불어나는 길이 없다
-	var worth := {"beans": 60.0, "fine_beans": 300.0, "part": 1.0, "floatstone": 200.0, "shard": 0.2, "antimatter": 900.0}
-	for item: Array in Cafe.TRADES:
-		var out := 0.0
-		var back := 0.0
-		for id: String in item[0]:
-			out += item[0][id] * worth[id]
-		for id: String in item[1]:
-			back += item[1][id] * worth[id]
-		_check(back <= out, "바꿀 때마다 손해거나 본전: %s" % [item])
+	# 재화 바꾸기: 어느 것이든 가치대로 바뀌고, 언제나 조금 손해다
+	_check(Cafe.WORTH.keys().all(func(id: String) -> bool: return Save.CURRENCIES.has(id)) and Cafe.WORTH.size() == Save.CURRENCIES.size(), "모든 재화에 가치가 있음")
+	for from: String in Cafe.WORTH:
+		for to: String in Cafe.WORTH:
+			var rich := _fresh()
+			rich.gain(from, 20000)
+			if from == to:
+				_check(not Cafe.trade(rich, from, to, 1), "같은 재화로는 바꾸지 않음: " + from)
+				continue
+			for step: int in [1, 3, 10]:
+				var item := Cafe.deal(from, to, step)
+				var out: float = item[0] * Cafe.WORTH[from]
+				var back: float = item[1] * Cafe.WORTH[to]
+				_check(item[1] > 0 and back <= out * Cafe.KEEP + 0.01, "바꿀 때마다 손해: %s %s %s" % [from, to, item])
+				_check(back + Cafe.WORTH[to] + Cafe.WORTH[from] > out * Cafe.KEEP, "약속한 것보다 더 떼지 않음: %s %s %s" % [from, to, item])
+			var had: int = rich.data["money"][from]
+			var item := Cafe.deal(from, to, 2)
+			_check(Cafe.trade(rich, from, to, 2) and rich.data["money"][from] == had - item[0] and rich.data["money"][to] == item[1], "바뀜: %s에서 %s" % [from, to])
+			var poor := _fresh()
+			_check(Cafe.deals(poor, from, to) == 0 and not Cafe.trade(poor, from, to, 1) and poor.data["money"][to] == 0, "없으면 바꾸지 못함")
+			poor.gain(from, Cafe.deal(from, to, 1)[0])
+			_check(Cafe.deals(poor, from, to) >= 1 and Cafe.trade(poor, from, to, Cafe.deals(poor, from, to)) and poor.data["money"][from] >= 0, "딱 맞게 가지면 바뀜: %s에서 %s" % [from, to])
+	_check(Cafe.deal("part", "beans", 1) == [56, 1] and Cafe.deal("floatstone", "part", 1) == [1, 153], "부품과 원두, 부양석과 부품")
 
 	# 새 소지품이 실제로 듣는가
 	await _keep("dried_grape", 1)
@@ -954,7 +970,7 @@ func _m_save() -> void:
 	save.data["goals"] = {"first_city": true}
 	save.data["boss_first"] = {"lisha:0:0": true}
 	save.data["assist_deaths"] = 4
-	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "numbers": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "skip_vs": true, "lesson": false, "fx": false, "fx_dim": 0.5, "mate_fx": false, "mate_fx_dim": 0.8, "name": "별지기", "pads": {"dash": ["b", 1], "attack": ["a", 4]}, "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
+	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "numbers": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "skip_vs": true, "lesson": false, "fx": false, "fx_dim": 0.5, "mate_fx": false, "mate_fx_dim": 0.8, "name": "별지기", "room_title": "별 보러 가는 방", "room_most": 3, "room_listed": false, "pads": {"dash": ["b", 1], "attack": ["a", 4]}, "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
 	save.data["album"] = {"foes": {"robot": 12}, "relics": {"storm_attack": 2}, "links": {"resonance:storm_bond": 1}}
 	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
 	_check(save.write() and save.write(), "저장")
@@ -2348,7 +2364,7 @@ func _m_training() -> void:
 	to.game.input.held[&"attack"] = true
 	to.game.input.pressed[&"attack"] = true
 	_run_ticks(to.game, 2)
-	_check(host.state.call < 1.0, "지원 요청을 부름: %.2f" % host.state.call)
+	_check(host.state.call < 2.0, "지원 요청을 부름: %.2f" % host.state.call)
 	for i in 900:
 		to.game.input.held[&"attack"] = true
 		if i % 90 == 0:

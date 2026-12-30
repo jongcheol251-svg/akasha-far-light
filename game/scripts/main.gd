@@ -57,6 +57,10 @@ var mods: Mods:
 var zones: Array[Zone] = []
 ## 지금 일하는 효과("relic:storm_attack"). 장판과 상태 이상도 이것을 이어받아, 결산에서 누가 낸 피해인지 안다
 var credit: String = ""
+## 지금 다치게 할 수 있는 것: 움직이는 적 하나 또는 [이름, 공격]. 탄과 장판과 고리는 태어날 때 이것을 이어받아, 쓰러졌을 때 누구의 공격이었는지 안다(run/harm.gd)
+var cause: Variant = []
+## 쓰러진 동안 대신 보고 있는 사람. 내 화면에만 있고 규칙에는 쓰지 않는다
+var eyes: Seat = null
 var props: Array[Prop] = []
 ## 준 피해의 숫자
 var numbers: DamagePops
@@ -105,15 +109,7 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	add_child(sfx)
 	for who in seats:
-		take(who)
-		who.hero = Heroes.make(host.hero_id() if host != null else "lisha")
-		add_child(hero)
-		who.shield = Shield.new()
-		add_child(shield)
-		hero.setup(self)
-		shield.setup(self)
-		# 방패는 리샤만 쓴다
-		shield.visible = hero is Lisha
+		seat_person(who)
 	take(me)
 	Words.hero = hero.id
 	hud = Hud.new()
@@ -124,6 +120,22 @@ func _ready() -> void:
 		add_child(stage)
 		stage.setup(self)
 	restart()
+
+
+## 자리에 모험가를 세운다
+func seat_person(who: Seat) -> void:
+	var was := seat
+	take(who)
+	who.hero = Heroes.make(host.hero_id() if host != null else "lisha")
+	add_child(hero)
+	who.shield = Shield.new()
+	add_child(shield)
+	hero.setup(self)
+	shield.setup(self)
+	# 방패는 리샤만 쓴다
+	shield.visible = hero is Lisha
+	if was.hero != null:
+		take(was)
 
 
 func _build_room(layout: Dictionary) -> void:
@@ -236,7 +248,9 @@ func load_room(layout: Dictionary) -> void:
 		shield.reset()
 		seat.focus = hero.position
 		seat.raised = 0.0
+		seat.harm.next_room(hero.hp, hero.max_hp())
 	take(seats[0])
+	eyes = null
 	if stage != null:
 		stage.open_room()
 	camera_rig.reset(me.hero.position)
@@ -305,6 +319,39 @@ func each(work: Callable) -> void:
 		take(who)
 		work.call()
 	take(was)
+
+
+## 화면에 비출 사람: 쓰러진 동안 고른 사람, 아니면 나
+func eye() -> Seat:
+	return eyes if eyes != null and me.is_down() and eyes in others() else me
+
+
+## 화면을 볼 수 있는 다른 사람들. 자리의 차례가 곧 누를 번호다
+func others() -> Array[Seat]:
+	return seats.filter(func(s: Seat) -> bool: return s != me and not s.away and s.hero != null)
+
+
+## 쓰러진 동안 숫자 키(게임패드는 LB와 RB)로 다른 사람의 화면을 본다
+func _look_over(event: InputEvent) -> bool:
+	if seats.size() < 2 or not me.is_down() or phase == Phase.ENDING or phase == Phase.RESULT or not event.is_pressed() or event.is_echo():
+		return false
+	var list := others()
+	if event is InputEventKey:
+		var code := (event as InputEventKey).physical_keycode
+		var at := code - KEY_1 if code >= KEY_1 and code <= KEY_9 else code - KEY_KP_1
+		if at < 0 or at >= list.size():
+			return false
+		eyes = list[at] if eye() != list[at] else null
+		return true
+	if event is InputEventJoypadButton:
+		var way := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}.get((event as InputEventJoypadButton).button_index, 0) as int
+		if way == 0 or list.is_empty():
+			return false
+		# 내 자리도 차례에 넣어 돈다
+		var next := posmod(list.find(eye()) + 1 + way, list.size() + 1)
+		eyes = null if next == 0 else list[next - 1]
+		return true
+	return false
 
 
 ## 모두 쓰러졌는가
@@ -470,6 +517,8 @@ func _unhandled_input(input_event: InputEvent) -> void:
 			set_paused(not paused)
 	elif paused and input_event is InputEventJoypadButton and input_event.is_action_pressed(&"ui_cancel"):
 		set_paused(false)
+	elif not paused and _look_over(input_event):
+		get_viewport().set_input_as_handled()
 	elif not paused and phase != Phase.RESULT:
 		(net.keys if net != null else input).handle(input_event)
 
@@ -552,9 +601,13 @@ func _tick(delta: float) -> void:
 	var real := _hide()
 	for enemy: Enemy in enemies.duplicate():
 		face(enemy)
+		cause = enemy
 		enemy.tick(delta)
 		if enemy.affix != null and not enemy.dead:
+			if enemy.affix.id in Harm.SPILLS:
+				cause = [Harm.name_of(enemy), Affixes.ALL[enemy.affix.id]["name"]]
 			enemy.affix.tick(delta)
+	cause = []
 	for who: Seat in real:
 		who.hero.position = real[who]
 		who.hero.out_of_sight = false
@@ -562,11 +615,13 @@ func _tick(delta: float) -> void:
 	_separate_enemies()
 	turns.tick(delta)
 	for shot: Projectile in projectiles.duplicate():
+		cause = shot.cause
 		shot.tick(delta)
 		if shot.done:
 			projectiles.erase(shot)
 			shot.queue_free()
 	for ring: ShockRing in rings.duplicate():
+		cause = ring.cause
 		ring.tick(delta)
 		if ring.done:
 			rings.erase(ring)
@@ -575,11 +630,13 @@ func _tick(delta: float) -> void:
 		take(zone.by)
 		feedback.by = null if zone.spec.get("lisha", false) else zone.by
 		credit = zone.credit
+		cause = zone.cause
 		zone.tick(delta)
 		credit = ""
 		if zone.done:
 			zones.erase(zone)
 			zone.queue_free()
+	cause = []
 	feedback.by = null
 	take(seats[0])
 	terrain.tick(delta)
@@ -595,7 +652,9 @@ func _tick(delta: float) -> void:
 	take(me)
 	feedback.tick(delta)
 	numbers.tick(delta)
-	camera_rig.tick(delta, hero.position + lead)
+	if eyes != null and eye() == me:
+		eyes = null
+	camera_rig.tick(delta, hero.position + lead if eyes == null else eyes.hero.position)
 	for who in seats:
 		who.focus = who.focus.lerp(who.hero.position, 1.0 - exp(-delta / Balance.CAMERA_LAG))
 
@@ -750,7 +809,9 @@ func _prune() -> void:
 		if enemy.dead:
 			enemies.erase(enemy)
 			if enemy.affix != null:
+				cause = [Harm.name_of(enemy), Affixes.ALL[enemy.affix.id]["name"]]
 				enemy.affix.fall()
+				cause = []
 			for who in seats:
 				if not who.hero.dead:
 					who.hero.foe_fell(enemy)

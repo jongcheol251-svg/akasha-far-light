@@ -195,6 +195,9 @@ func _open_from_pause(what: String) -> void:
 
 ## 탐사 도중에 탐사선으로 귀환하기. 함께할 때는 모두가 동의해야 돌아간다
 func _ask_home(back: Callable) -> void:
+	if online.catching != null:
+		screens.ask({"title": "합류 그만두기", "body": "합류하지 않고 탐사선으로 돌아갑니다. 방에서도 나갑니다.", "options": [{"title": "돌아가기"}], "cancel": "계속 기다리기", "on_cancel": back, "on_pick": func(_i: int) -> void: game.on_quit.call()})
+		return
 	if run == null or not run.can_go_home():
 		screens.ask({"title": "탐사선으로 귀환", "body": "지금은 귀환할 수 없습니다. 장면이 끝난 뒤에 다시 시도해 주세요.", "options": [], "cancel": "닫기", "on_cancel": back})
 		return
@@ -391,6 +394,18 @@ func open_shared(director: RunDirector) -> void:
 	game.hud.name_quit("탐사 그만두기")
 	run = director
 	director.run_over.connect(_show_result)
+	director.begin()
+
+
+## 늦게 온 사람이 밀린 보상을 고르며 기다리는 작은 구역(net/catch_up.gd)
+func open_waiting(director: RunDirector) -> void:
+	Loading.cover(Regions.ALL[director.state.region]["name"], false)
+	_open_game(director)
+	game.hud.name_quit("합류 그만두기")
+	game.on_quit = func() -> void:
+		online.leave()
+		go_ship()
+	run = director
 	director.begin()
 
 

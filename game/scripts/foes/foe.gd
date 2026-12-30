@@ -238,13 +238,15 @@ func update_telegraph() -> void:
 		current.stop()
 
 
-## 곁에 다른 적을 부른다
-func call_in(kinds: Dictionary) -> Array[Enemy]:
+## 곁에 다른 적을 부른다. aside를 주면 보는 방향의 좌우로 그만큼 떨어뜨린다
+func call_in(kinds: Dictionary, aside: float = 0.0) -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	Reinforce.call_out(game)
 	for title: String in kinds:
 		for i in int(kinds[title]):
 			var side := Vector3(sin(TAU * out.size() / 5.0), 0, cos(TAU * out.size() / 5.0)) * (radius + 2.0)
+			if aside > 0.0:
+				side = attack_dir.rotated(Vector3.UP, PI * (0.42 if out.size() % 2 == 0 else -0.42)) * aside
 			var foe := game.spawn_enemy(title, Shapes.clamp_room(position + side, 0.8))
 			foe.caller = self
 			foe.cooldown = 1.0

@@ -90,7 +90,10 @@ func _draw_side(kit: Kit) -> void:
 	var place := "%s · %d번 구역" % [Regions.ALL[run.state.region]["name"], run.state.number]
 	add_label(place, 16, Chart.SOFT, column)
 	var foe: String = kit.record.get("foe", "")
-	if not won and foe != "" and not run.returning:
+	var harm := _harm(kit)
+	if harm != null:
+		add_label("쓰러뜨린 공격  %s" % Harm.words(harm.ended["cause"]), 15, Color(1.0, 0.7, 0.66), column).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	elif not won and foe != "" and not run.returning:
 		add_label("마지막으로 맞선 적  %s" % foe, 15, Color(1.0, 0.7, 0.66), column)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -150,6 +153,7 @@ func _draw_main(kit: Kit) -> void:
 	var most := 1.0
 	for key: String in book["dealt"]:
 		most = maxf(most, book["dealt"][key])
+	_draw_fall(rows, _harm(kit))
 	_draw_peak(rows, kit)
 	var links := Ledger.links(kit)
 	if not links.is_empty():
@@ -157,7 +161,7 @@ func _draw_main(kit: Kit) -> void:
 	for i in links.size():
 		var item := links[i]
 		var tone := Links.color(item["data"])
-		var note: PackedStringArray = ["각성" if item["source"] == "awaken" else "%s + %s" % [Relics.short(item["data"]["line"]), Relics.short(item["data"]["line2"])]]
+		var note: PackedStringArray = [Links.kind_of(item["source"]) if item["source"] != "resonance" else "%s + %s" % [Relics.short(item["data"]["line"]), Relics.short(item["data"]["line2"])]]
 		if item["uses"] > 0:
 			note.append("%s번 발동" % comma(item["uses"]))
 		var row := Row.new(item["data"]["name"], " · ".join(note), item["dealt"], most, all, tone, i)
@@ -196,6 +200,37 @@ func _draw_main(kit: Kit) -> void:
 	for i in skills.size():
 		var row := Row.new(skills[i][0], "", skills[i][1], most, all, MINE if skills[i][2] != "" else EXTRA, list.size() + i)
 		row.art = skill_art(kit.hero, skills[i][2])
+		rows.add_child(row)
+
+
+## 쓰러진 채로 끝났으면 그 장부. 이겼거나 스스로 귀환했으면 없다
+func _harm(kit: Kit) -> Harm:
+	if won or run.returning:
+		return null
+	for who in run.game.seats:
+		if who.kit == kit and who.hero != null and who.hero.dead and not who.harm.ended.is_empty():
+			return who.harm
+	return null
+
+
+## 쓰러진 까닭: 쓰러지기까지 잃은 체력을 누가 얼마나 가져갔는가
+func _draw_fall(rows: Container, harm: Harm) -> void:
+	if harm == null:
+		return
+	_head(rows, "쓰러진 까닭", "쓰러지기까지 잃은 체력의 몫")
+	var list := harm.top(6)
+	var longest := 1.0
+	for item: Array in list:
+		longest = maxf(longest, item[2])
+	for i in list.size():
+		var item: Array = list[i]
+		var last: bool = item[0] == harm.ended["cause"][0] and item[1] == harm.ended["cause"][1]
+		var note: PackedStringArray = [item[1]] if item[1] != "" else []
+		if last:
+			note.append("마지막 공격")
+		var row := Row.new(item[0], " · ".join(note), item[2], longest, harm.ended["all"], FallCard.HOT if last else Color(0.72, 0.6, 0.78), i)
+		row.art = "res://assets/icons/glyph/mark_foe.png"
+		row.idle = "거의 잃지 않음"
 		rows.add_child(row)
 
 

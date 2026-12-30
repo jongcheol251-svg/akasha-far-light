@@ -1,6 +1,6 @@
 class_name Cafe
 extends RefCounted
-## 모험가 카페: 다 키운 뒤에도 원두와 부품이 계속 쓰이는 곳. 다음 탐사 한 번에만 듣는 커피(BREWS)와 보급품(KITS)을 하나씩, 그리고 재화 맞바꾸기(TRADES)
+## 모험가 카페: 다 키운 뒤에도 원두와 부품이 계속 쓰이는 곳. 다음 탐사 한 번에만 듣는 커피(BREWS)와 보급품(KITS)을 하나씩, 그리고 재화 맞바꾸기(WORTH)
 ## 한 잔의 힘은 유물 한 개보다 약하다. 탐사 한 번에 들어오는 원두(1~3개)로 거의 매번 마실 수 있는 값이다
 
 const BREWS := {
@@ -19,9 +19,10 @@ const KITS := {
 	"soles": {"name": "부양석 깔창", "desc": "이동 속도가 6% 빨라지고, 함정에서 받는 피해가 절반이 됩니다.", "cost": {"floatstone": 1},
 		"stats": [{"stat": "move_speed", "add": 0.06}, {"stat": "damage_taken", "add": -0.5, "when": {"tag": "trap"}}]},
 }
-## [내는 것, 받는 것]. 되돌려 바꾸면 언제나 손해라 끝없이 불릴 수 없다
-const TRADES := [[{"part": 60}, {"beans": 1}], [{"beans": 2}, {"part": 40}], [{"beans": 5}, {"fine_beans": 1}], [{"fine_beans": 1}, {"beans": 3}],
-	[{"part": 200}, {"floatstone": 1}], [{"floatstone": 1}, {"part": 80}], [{"shard": 200}, {"part": 40}], [{"fine_beans": 3}, {"antimatter": 1}]]
+## 재화 하나의 가치. 어느 재화든 같은 가치의 다른 재화로 바꾸며, 바꿀 때마다 KEEP만큼만 남는다.
+## 되돌려 바꾸면 언제나 손해라 끝없이 불릴 수 없다. 기준은 부품 5 = 기록 조각 5개
+const WORTH := {"shard": 1, "part": 5, "card": 170, "beans": 250, "floatstone": 850, "fine_beans": 1250, "antimatter": 3800}
+const KEEP := 0.9
 
 
 static func table(kind: String) -> Dictionary:
@@ -48,11 +49,37 @@ static func order(save: Save, kind: String, id: String) -> bool:
 	return true
 
 
-static func trade(save: Save, index: int) -> bool:
-	if not pay(save, TRADES[index][0]):
+## pay를 amount개 냈을 때 받는 get의 수
+static func traded(pay_id: String, amount: int, get_id: String) -> int:
+	return int(floorf(amount * WORTH[pay_id] * KEEP / WORTH[get_id] + 0.0001))
+
+
+## get을 amount개 받으려면 내야 하는 pay의 수
+static func asked(pay_id: String, get_id: String, amount: int) -> int:
+	return ceili(amount * WORTH[get_id] / (WORTH[pay_id] * KEEP) - 0.0001)
+
+
+## step번째 단계의 [내는 수, 받는 수]. 비싼 쪽을 한 개씩 늘려 가며 고르므로 버려지는 것이 가장 적다
+static func deal(pay_id: String, get_id: String, step: int) -> Array[int]:
+	if WORTH[pay_id] * KEEP >= WORTH[get_id]:
+		return [step, traded(pay_id, step, get_id)]
+	return [asked(pay_id, get_id, step), step]
+
+
+## 가진 것으로 고를 수 있는 가장 큰 단계. 0이면 바꿀 수 없다
+static func deals(save: Save, pay_id: String, get_id: String) -> int:
+	var have := int(save.data["money"][pay_id])
+	return have if WORTH[pay_id] * KEEP >= WORTH[get_id] else traded(pay_id, have, get_id)
+
+
+## 바꾼 재화는 '모은 양'에 넣지 않는다
+static func trade(save: Save, pay_id: String, get_id: String, step: int) -> bool:
+	if pay_id == get_id or not WORTH.has(pay_id) or not WORTH.has(get_id) or step < 1 or step > deals(save, pay_id, get_id):
 		return false
-	for id: String in TRADES[index][1]:
-		save.data["money"][id] += int(TRADES[index][1][id])
+	var item := deal(pay_id, get_id, step)
+	if not save.spend(pay_id, item[0]):
+		return false
+	save.data["money"][get_id] += item[1]
 	return true
 
 

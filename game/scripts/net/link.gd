@@ -41,7 +41,8 @@ const CHANNELS := 3
 ## 끊을 때 함께 보내는 까닭
 const CLOSED := 1
 const REFUSED := 2
-const REASONS := {"key": "다른 방의 코드입니다. 방장에게 새 초대 코드를 받아 주세요.", "build": "방장과 게임 파일이 다릅니다. 같은 파일(AKASHA.pck)로 맞춰 주세요.", "full": "방에 자리가 없습니다.", "away": "방장이 이미 탐사를 떠났습니다. 돌아온 뒤에 다시 들어가 주세요."}
+const REASONS := {"key": "다른 방의 코드입니다. 방장에게 새 초대 코드를 받아 주세요.", "build": "방장과 게임 파일이 다릅니다. 같은 파일(AKASHA.pck)로 맞춰 주세요.", "full": "방에 자리가 없습니다.", "away": "방장이 지금 막 출발했거나 마지막 싸움을 하고 있습니다. 잠시 뒤에 다시 들어가 주세요.",
+	"kick": "방장이 이 방에서 내보냈습니다.", "word": "비밀번호가 맞지 않습니다.", "quiet": "방장이 답하지 않습니다. 방이 이미 닫혔을 수 있으니 목록을 새로 고쳐 주세요."}
 
 ## 주소를 묻는 공개 서버. 시험에서 바꾼다
 static var servers: Array = [["stun.cloudflare.com", 3478], ["stun.l.google.com", 19302], ["stun1.l.google.com", 19302]]
@@ -56,7 +57,13 @@ var mode: Mode = Mode.OFF
 var hosting: bool = false
 ## 탐사 중. 연결이 끊긴 사람의 자리를 지우지 않고 다시 이어지기를 기다린다
 var playing: bool = false
+## 탐사 중에도 새 사람을 받는가(Online이 정한다)
+var open_late: bool = false
 var party := Party.new()
+## 열려 있는 방의 목록과, 내가 연 방의 비밀번호, 탐사 중인 곳 [지역, 구역]
+var lobby := Lobby.new()
+var word: String = ""
+var stage: Array = [0, 0]
 ## 일행 안의 내 번호. 방장은 1
 var me: int = 0
 ## 친구에게 보낼 코드. 방장은 초대 코드, 손님은 답장 코드
@@ -74,6 +81,9 @@ var _hero: String = "lisha"
 ## 고른 모험가가 먼저 온 사람과 겹쳐 다른 모험가를 받았는가. 직접 고르면 풀린다
 var moved: bool = false
 var _token: int = 0
+## 방장이 내보낸 사람들의 표
+var _banned: Array = []
+var _setup: Dictionary = {}
 var _key: PackedByteArray
 var _target: Dictionary = {}
 var _wire: ENetConnection = null
@@ -114,10 +124,17 @@ var _late: Array = []
 static var _build: int = -1
 
 
+func _init() -> void:
+	lobby.answered.connect(_answered)
+
+
 # --- 바깥에서 쓰는 것 ---
 
-func open_room(title: String, hero: String) -> void:
+## setup: {title, most, listed, word}. 비워 두면 목록에 올리지 않는 네 명 방이다
+func open_room(title: String, hero: String, setup: Dictionary = {}) -> void:
 	stop()
+	_setup = setup
+	_banned.clear()
 	hosting = true
 	_key = Crypto.new().generate_random_bytes(Invite.KEY_SIZE)
 	_begin(title, hero)
@@ -138,9 +155,71 @@ func join_room(text: String, title: String, hero: String) -> bool:
 	hosting = false
 	_key = found["key"]
 	_target = found
-	_token = randi()
+	if _token == 0:
+		_token = randi_range(1, 1 << 30)
 	_begin(title, hero)
 	return true
+
+
+## 목록에서 고른 방에 들어간다. 방장이 초대 코드를 보내 주면 그다음은 코드로 들어가는 것과 같다
+func enter(id: String, secret: String, title: String, hero_id: String) -> void:
+	problem = ""
+	_name = title
+	_hero = hero_id
+	lobby.ask(id, secret)
+	changed.emit()
+
+
+func _answered(sent: String, why: String) -> void:
+	if mode != Mode.OFF:
+		return
+	if sent == "":
+		problem = REASONS.get(why, REASONS["quiet"])
+		changed.emit()
+	else:
+		join_room(sent, _name, _hero)
+
+
+## 방장이 방의 제목, 인원, 공개 여부, 비밀번호를 정한다
+func set_room(setup: Dictionary) -> void:
+	if not hosting or party.members.is_empty():
+		return
+	_setup = setup
+	_furnish()
+	_share()
+
+
+func _furnish() -> void:
+	party.title = Lobby.clean(_setup.get("title", ""))
+	party.most = clampi(_setup.get("most", Party.MOST), maxi(Party.LEAST, party.members.size()), Party.MOST)
+	party.listed = _setup.get("listed", false)
+	word = (_setup.get("word", "") as String).strip_edges().left(Lobby.WORD_LENGTH)
+	party.locked = word != ""
+
+
+## 방장이 한 사람을 내보낸다. 이 방에는 다시 들어오지 못한다
+func kick(id: int) -> void:
+	if not hosting or playing or not _guests.has(id):
+		return
+	_banned.append(_tokens.get(id, 0))
+	var peer: ENetPacketPeer = _guests[id]
+	_say(peer, ["no", "kick"])
+	peer.peer_disconnect_later(REFUSED)
+	_forget(id, "내보냈습니다.")
+
+
+## 목록에 올릴 소개. 인터넷 주소는 넣지 않는다
+func _about() -> Dictionary:
+	return {"title": party.title, "host": party.members[0]["name"], "heroes": party.members.map(func(m: Dictionary) -> String: return m["hero"]), "count": party.members.size(), "most": party.most,
+		"lock": party.locked, "run": playing, "region": stage[0] if playing else 0, "spot": stage[1] if playing else 0, "heat": Contracts.heat_of(party.contracts), "build": build()}
+
+
+func _tick_lobby(delta: float) -> void:
+	if hosting and mode == Mode.OPEN and party.listed and not party.members.is_empty():
+		lobby.show(_about(), word, code)
+	else:
+		lobby.hide()
+	lobby.tick(delta)
 
 
 ## 방장이 손님의 답장 코드를 넣는다. 그 주소로 길을 연다
@@ -280,6 +359,8 @@ func stop() -> void:
 	for table: Dictionary in [_guests, _new, _tokens, mates, delays]:
 		table.clear()
 	party = Party.new()
+	word = ""
+	stage = [0, 0]
 	_next = 2
 	_port = 0
 	me = 0
@@ -289,12 +370,14 @@ func stop() -> void:
 	var was := mode
 	mode = Mode.OFF
 	playing = false
+	open_late = false
 	if was != Mode.OFF:
 		changed.emit()
 
 
 func _exit_tree() -> void:
 	stop()
+	lobby.close()
 	for router in _closing:
 		router.finish()
 	_closing.clear()
@@ -396,6 +479,7 @@ func _asked() -> void:
 		_mail = Mailbox.new(_key)
 		me = 1
 		party.join(me, _name, _hero)
+		_furnish()
 	else:
 		mode = Mode.CALLING
 		_mail = Mailbox.new(_key, code)
@@ -488,6 +572,7 @@ func _process(delta: float) -> void:
 		if router.done():
 			router.finish()
 			_closing.erase(router)
+	_tick_lobby(delta)
 	if mode == Mode.OFF:
 		return
 	if mode == Mode.ASKING:
@@ -690,6 +775,7 @@ func _lost(peer: ENetPacketPeer, data: int) -> void:
 ## 탐사가 끝났다. 끝내 돌아오지 않은 사람의 자리를 치우고 다시 준비부터 한다
 func rest() -> void:
 	playing = false
+	open_late = false
 	if not hosting:
 		return
 	for member: Dictionary in party.members.duplicate():
@@ -713,7 +799,7 @@ func _forget(id: int, why: String) -> void:
 	_tokens.erase(id)
 	mates.erase(id)
 	party.leave(id)
-	told.emit("%s 님이 %s" % [title, why] if why == "나갔습니다." else "%s 님의 %s" % [title, why])
+	told.emit(("%s 님이 %s" if why == "나갔습니다." else ("%s 님을 %s" if why == "내보냈습니다." else "%s 님의 %s")) % [title, why])
 	_share()
 
 
@@ -747,9 +833,11 @@ func _welcome(peer: ENetPacketPeer, value: Variant) -> void:
 	var no := "key" if value["key"] != _key else ("build" if value["build"] != build() else "")
 	# 끊긴 줄 모르고 남아 있던 같은 사람은 새 연결로 바꾼다
 	var id: int = _tokens.find_key(value["token"]) if value["token"] in _tokens.values() else 0
-	if no == "" and id == 0 and party.members.size() >= Party.MOST:
+	if no == "" and id == 0 and party.members.size() >= party.most:
 		no = "full"
-	if no == "" and id == 0 and playing:
+	if value["token"] in _banned:
+		no = "kick"
+	if no == "" and id == 0 and playing and not open_late:
 		no = "away"
 	if no != "":
 		_say(peer, ["no", no])
@@ -788,6 +876,7 @@ func _unused(title: String) -> String:
 
 
 func _share() -> void:
+	party.running = playing
 	_say_all(["party", party.to_dict()])
 	changed.emit()
 

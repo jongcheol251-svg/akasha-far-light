@@ -82,6 +82,8 @@ func build() -> void:
 	_backdrop()
 	_belts()
 	_far()
+	for item in _gears + _loads:
+		carry(item["node"])
 	Clutter.fill(self, "akitsu")
 	_sparks(HOT, 2.4, 70, Vector3(0, DEPTH + 1.0, -4.0), Vector3(_floor.half.x + 12.0, 0.2, _floor.half.y + 10.0), 2.2)
 

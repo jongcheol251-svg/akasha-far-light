@@ -123,14 +123,7 @@ func attach_to(owner_game: Game) -> void:
 	game = owner_game
 	game.seats.clear()
 	for i in state.kits.size():
-		var who := Seat.new()
-		who.index = i if net == null or net.from.is_empty() else net.from["numbers"][i]
-		who.kit = state.kits[i]
-		who.name = who.kit.name
-		who.mods = who.kit.mods
-		if who.kit.save != null and who.kit.save.data["settings"]["easy_timing"]:
-			who.ease = 1.5
-		game.seats.append(who)
+		game.seats.append(_seat_for(state.kits[i], i if net == null or net.from.is_empty() else net.from["numbers"][i]))
 	game.me = game.seats[0]
 	for who in game.seats:
 		if net != null and who.index == net.mine:
@@ -138,6 +131,42 @@ func attach_to(owner_game: Game) -> void:
 	game.seat = game.seats[0]
 	game.net = net
 	state.kit = state.kits[0]
+
+
+func _seat_for(kit: Kit, index: int) -> Seat:
+	var who := Seat.new()
+	who.index = index
+	who.kit = kit
+	who.name = kit.name
+	who.mods = kit.mods
+	if kit.save != null and kit.save.data["settings"]["easy_timing"]:
+		who.ease = 1.5
+	return who
+
+
+## 중도 참여: 구역을 옮기기 직전에 자리 하나를 더한다. 모든 컴퓨터에서 같은 틱에 부른다
+func admit(kit: Kit, index: int, book: Save) -> void:
+	kit.save = book
+	state.add(kit)
+	var who := _seat_for(kit, index)
+	game.seats.append(who)
+	game.seat_person(who)
+	as_seat(who, func() -> void:
+		game.hero.reset()
+		game.shield.reset())
+	tell("%s 님이 합류했습니다!" % kit.name)
+
+
+## 일행 모두가 얻는 보상을 적어 둔다. 뒤늦게 합류한 사람이 같은 것을 받는다
+func _note_gain(reward: Dictionary) -> void:
+	if not reward.get("type", "") in Rewards.KEPT:
+		return
+	if reward.get("line", "") == "far" and state.gains.any(func(g: Dictionary) -> bool: return g["at"] == state.visited and g.get("line", "") == "far"):
+		return
+	var gain := reward.duplicate(true)
+	gain["region"] = state.region
+	gain["at"] = state.visited
+	state.gains.append(gain)
 
 
 func turn(who: Seat) -> void:
@@ -388,7 +417,9 @@ func enter(room: Dictionary) -> void:
 	_add_doors(_exits(room))
 	_mark_doors()
 	for item: Dictionary in layout["traps"]:
+		game.cause = [Harm.PLACES.get(item["type"], "함정"), ""]
 		game.add_zone(item["at"], TerrainMaker.trap(item))
+	game.cause = []
 	game.event_all("room_start", func() -> Dictionary: return {"kind": kind})
 	all_seats(func() -> void: state.call = maxf(state.call, state.mods.stat("call_start", 0.0)))
 	match kind:
@@ -439,13 +470,17 @@ func set_shown_region(region: int) -> void:
 func _announce(kind: String) -> bool:
 	var fresh := _shown_region != state.region
 	_shown_region = state.region
+	# 좌표를 찾고 처음 돌아온 신전. 표시는 모든 컴퓨터에서 같은 틱에 지운다
+	var opening: bool = kind == "hub" and state.tunnels.get("fresh", false)
+	state.tunnels.erase("fresh")
 	if net != null:
-		_announce_all(kind, kind == "boss" or (fresh and kind != "rest"))
+		_announce_all(kind, kind == "boss" or opening or (fresh and kind != "rest"), fresh, opening)
 		return false
 	if kind == "boss":
 		return false
 	var words := _entry_words(kind)
 	var scenes := _arrival_scenes() if fresh and kind != "rest" else []
+	scenes.append_array(_path_scenes(opening))
 	if not scenes.is_empty():
 		_show_all(scenes, func() -> void:
 			if not words.is_empty() and FightBanner.wanted():
@@ -458,14 +493,14 @@ func _announce(kind: String) -> bool:
 
 
 ## 함께할 때: 장면이 있는 구역은 모두가 볼 때까지 싸움이 시작되지 않는다. 장면은 저마다 제 설정대로 본다
-func _announce_all(kind: String, scene: bool) -> void:
+func _announce_all(kind: String, scene: bool, fresh: bool, opening: bool) -> void:
 	var words := _entry_words(kind)
 	if scene:
 		net.wait_for_all()
 	as_seat(game.me, func() -> void:
 		var scenes: Array = []
 		if scene and kind != "boss":
-			scenes = _arrival_scenes()
+			scenes = (_arrival_scenes() if fresh else []) + _path_scenes(opening)
 		elif scene and FightBanner.wanted() and not save.data["settings"]["skip_vs"]:
 			scenes = [BossIntro.meet(save, state.hero, Regions.ALL[state.region]["bosses"][int(state.map.get("boss", 0))])]
 		var after := func() -> void:
@@ -496,6 +531,17 @@ func _arrival_scenes() -> Array:
 	if key != "":
 		out.append(TaleScreen.meet(state.hero, key))
 	return out
+
+
+func _shows_path() -> bool:
+	return PathScene.wanted() and not game.me.kit.save.data["settings"]["skip_vs"]
+
+
+## 신전에서 빛의 근원으로 가는 길이 열리는 장면
+func _path_scenes(opening: bool) -> Array:
+	if not opening or not _shows_path():
+		return []
+	return [PathScene.meet(_gate_place({"tunnel": state.tunnels["holder"]})[0], doors[-1])]
 
 
 ## 장면을 차례로 띄우고 모두 끝나면 after. 이야기는 끝까지 가거나 넘겨야 본 것이 된다
@@ -576,7 +622,7 @@ func _pay_toll() -> void:
 		state.toll = false
 		return
 	ui.ask({"title": "통관 절차", "body": "다음 지역으로 가려면 유물 하나를 내놓아야 합니다.", "options": owned.map(func(e: Dictionary) -> Dictionary:
-			return {"title": e["data"]["name"], "note": "내놓기", "text": Mods.describe(e["data"], e)}),
+			return {"title": e["data"]["name"], "note": "내놓기", "text": Mods.describe(e["data"], e), "links": Offers.losses(state, e["id"])}),
 		"on_pick": func(i: int) -> void:
 			state.toll = false
 			change_mods(func() -> void: state.mods.detach("relic", owned[i]["id"]))})
@@ -592,7 +638,9 @@ func _tick_deadline(delta: float) -> void:
 	if state.region_time > limit and floorf(state.region_time) > floorf(before):
 		game.each(func() -> void:
 			var tags: Array[String] = ["status"]
-			game.combat.apply(game.hero, 5.0, "hurt", game.hero.position, null, tags))
+			game.cause = ["지역의 제한 시간 초과", ""]
+			game.combat.apply(game.hero, 5.0, "hurt", game.hero.position, null, tags)
+			game.cause = [])
 
 
 func _scale(room: Dictionary) -> float:
@@ -820,6 +868,11 @@ func _light(who: Seat) -> void:
 		if who.mods.find(item[0], item[1]).is_empty():
 			who.mods.lit.erase("%s:%s" % item)
 			continue
+		# 작은 단계는 한 줄로만 알린다. 큰 알림은 공명과 각성과 초월의 것이다
+		if item[0] == "step":
+			if who == game.me:
+				tell("%s가 열렸습니다" % Links.find(item[0], item[1])["name"])
+			continue
 		var links: Array = who.kit.record.get_or_add("links", [])
 		if not "%s:%s" % item in links:
 			links.append("%s:%s" % item)
@@ -827,7 +880,7 @@ func _light(who: Seat) -> void:
 		if who == game.me:
 			shown.append(LinkBanner.item_of(who.mods, who.kit.hero, item[0], item[1]))
 		else:
-			tell("%s의 %s: %s" % [Heroes.ALL[who.kit.hero]["name"], "각성" if item[0] == "awaken" else "공명", Links.find(item[0], item[1])["name"]])
+			MateCard.show_in(game, who, item[0], item[1])
 	if not shown.is_empty():
 		LinkBanner.show_in(game, shown)
 
@@ -956,6 +1009,11 @@ func _support() -> void:
 	if line.has("who"):
 		CallCut.play(game.hud, line["who"], data["name"], line["color"], charge >= 4)
 	game.event("call", {"charge": charge, "pos": game.hero.position})
+
+
+## 쓰러졌다가 그 자리에서 되살아났다
+func saved(cause: Array) -> void:
+	say("쓰러뜨린 공격: %s" % Harm.words(cause))
 
 
 func try_revive() -> float:
@@ -1099,6 +1157,7 @@ func _center() -> Vector3:
 
 func _lay_reward(reward: Dictionary, first: Callable = Callable(), all: Callable = Callable()) -> void:
 	pending_reward = reward
+	_note_gain(reward)
 	_claims.clear()
 	_picking.clear()
 	_on_first = first
@@ -1352,6 +1411,11 @@ func _check_tunnel() -> void:
 	state.tunnels["done"].append(room["tunnel"])
 	if room["tunnel"] == state.tunnels["holder"]:
 		state.tunnels["found"] = true
+		# 신전으로 돌아가면 길이 열리는 장면이 한 번 나온다
+		state.tunnels["fresh"] = true
+		if LightRoad.wanted() and not doors.is_empty():
+			LightRoad.make(game, game.me.hero.position, doors[0].position)
+			game.sfx.play("spirit")
 		tell("항로 좌표를 찾았습니다! 중앙 구역에서 빛의 근원으로 갈 수 있습니다.")
 
 
@@ -1396,7 +1460,9 @@ func _add_doors(specs: Array) -> void:
 		door.rotation.y = turn
 		if Arena.floor != null and Arena.floor.temple and not specs[i].has("tunnel"):
 			door.scale = Vector3.ONE * 1.25
-			game.feedback.plainly(game.feedback.shockwave.bind(at, 5.0, Color(1.0, 0.85, 0.5)))
+			# 길이 열리는 장면이 나올 때는 장면이 이 일을 한다
+			if not state.tunnels.get("fresh", false) or not _shows_path():
+				game.feedback.plainly(game.feedback.shockwave.bind(at, 5.0, Color(1.0, 0.85, 0.5)))
 		doors.append(door)
 		_dress(door, specs[i])
 
@@ -1562,6 +1628,7 @@ func _furnish(kind: String) -> void:
 			game.add_prop(Vector3.ZERO, {"label": "먼 빛", "sub": "저주를 견디면 축복이 되는 유물", "shape": "orb", "color": Relics.LINES["far"]["color"], "data": {"role": "far"},
 				"action": func() -> void:
 					_remove("far")
+					_note_gain({"type": "relic", "line": "far"})
 					give({"type": "relic", "line": "far"}, Callable())})
 
 
@@ -1629,7 +1696,10 @@ func _tell(story: Dictionary) -> void:
 		save.data["choices"][story["who"]] = i
 		if before != i:
 			Companions.count(save, "rubelia", 1)
-		give_all(choice["give"] if choice["give"] is Array else [choice["give"]])})
+		var gifts: Array = choice["give"] if choice["give"] is Array else [choice["give"]]
+		if game.seat == game.seats[0]:
+			gifts.map(_note_gain)
+		give_all(gifts)})
 
 
 func _add_fountain(at: Vector3) -> void:
@@ -1801,8 +1871,8 @@ func _purge() -> void:
 	var owned := state.mods.of_source("relic").filter(func(e: Dictionary) -> bool: return e["data"].get("pickable", true) and e["left"] < 0)
 	var options: Array = []
 	for entry: Dictionary in owned:
-		options.append({"title": entry["data"]["name"], "note": "+%d 크레딧" % RunRules.SELL[entry["data"].get("tier", 1) - 1], "text": Mods.describe(entry["data"], entry)})
-	ui.ask({"title": "유물 분해기", "body": "유물 하나를 크레딧으로 바꿀 수 있습니다.", "options": options, "cancel": "그만두기", "on_pick": func(i: int) -> void:
+		options.append({"title": entry["data"]["name"], "note": "+%d 크레딧" % RunRules.SELL[entry["data"].get("tier", 1) - 1], "text": Mods.describe(entry["data"], entry), "links": Offers.losses(state, entry["id"])})
+	ui.ask({"title": "유물 분해기", "body": "유물 하나를 크레딧으로 바꿀 수 있습니다. 분해하면 꺼지는 공명과 각성이 카드에 적혀 있습니다.", "options": options, "cancel": "그만두기", "on_pick": func(i: int) -> void:
 		state.credits += RunRules.SELL[owned[i]["data"].get("tier", 1) - 1]
 		state.mods.detach("relic", owned[i]["id"])
 		_remove("purge")})
@@ -1906,20 +1976,26 @@ func give(reward: Dictionary, done: Callable) -> void:
 				_pick_level(amount, done)
 				return
 			var owned := Offers.levelable(state)
+			var held := deck()
+			var risen: Array = []
 			for i in mini(amount, owned.size()):
 				var entry: Dictionary = owned.pop_at(state.rng.randi_range(0, owned.size() - 1))
 				entry["level"] += 1
-				say("'%s'의 레벨 %d → %d" % [entry["data"]["name"], entry["level"] - 1, entry["level"]])
+				risen.append([entry, "level", entry["level"] - 1, entry["level"]])
+			show_rise(held, risen)
 			if owned.is_empty() and amount > 0 and Offers.levelable(state).is_empty():
 				say("레벨을 올릴 유물이 없습니다.")
 		"rarity_up":
 			var owned := Offers.raisable(state)
 			if owned.is_empty():
 				say("등급을 올릴 유물이 없습니다.")
+			var held := deck()
+			var risen: Array = []
 			for i in mini(amount, owned.size()):
 				var entry: Dictionary = owned.pop_at(state.rng.randi_range(0, owned.size() - 1))
 				entry["rarity"] += 1
-				say("'%s'의 등급 %s → %s" % [entry["data"]["name"], Offers.RARITY_NAMES[entry["rarity"] - 1], Offers.RARITY_NAMES[entry["rarity"]]])
+				risen.append([entry, "rarity", entry["rarity"] - 1, entry["rarity"]])
+			show_rise(held, risen)
 		"life":
 			for i in amount:
 				change_mods(func() -> void: state.mods.attach("item", "life"))
@@ -2089,6 +2165,22 @@ func _reforge(done: Callable) -> void:
 		"options": [{"title": "확인"}], "on_pick": func(_i: int) -> void:
 			if done.is_valid():
 				done.call()})
+
+
+## 지금 가진 유물의 모습. 오르기 전의 레벨을 붙들어 둔다
+func deck() -> Array:
+	return state.mods.of_source("relic").map(func(e: Dictionary) -> Dictionary: return {"id": e["id"], "data": e["data"], "level": e["level"], "rarity": e["rarity"]})
+
+
+## 무작위로 오른 유물을 카드로 보여 준다. 화면이 없으면 글로 알린다
+func show_rise(held: Array, risen: Array) -> void:
+	if game != null and game.seat != game.me:
+		return
+	if game != null and RiseCards.play(game, state.hero, held, risen) != null:
+		return
+	for item: Array in risen:
+		var names: Array = [item[2], item[3]] if item[1] == "level" else [Offers.RARITY_NAMES[item[2]], Offers.RARITY_NAMES[item[3]]]
+		say("'%s'의 %s %s → %s" % [item[0]["data"]["name"], "레벨" if item[1] == "level" else "등급", names[0], names[1]])
 
 
 func _pick_level(amount: int, done: Callable) -> void:

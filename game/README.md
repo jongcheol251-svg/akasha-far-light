@@ -4,6 +4,8 @@
 - `scenes/boot.tscn`이 시작 장면. 불러오는 화면(`scripts/ui/loading.gd`)부터 띄우고 `scenes/app.tscn`(App)을 뒤에서 읽어 연다. 타이틀 → 탐사선(`Ship`) → 한 판(`RunDirector`) → 결과 → 탐사선. 훈련장은 `Training`(meta/training.gd). 진행자(host) 없이 `main.tscn`만 여는 예전의 훈련실은 재미 기준을 재는 시험에만 쓴다.
 - `Game`(main.gd)은 전투 한 칸. `host`가 흐름을 정하고 `mods`가 수치를 바꾼다. **host가 없고 mods가 비면 재미 기준과 글자까지 같아야 한다.**
 - `scripts/run/`: RunState(저장되는 상태), RunDirector(구역, 문, 보상), EncounterBuilder(편성), Rewards(가방), RunRules(확률과 수량), RunMap(지역의 갈림길 지도. 문은 `RunState.map`의 선에서 나온다).
+- `scripts/run/harm.gd`: 잃은 체력의 장부(쓰러진 까닭). `Game.cause`에 지금 다치게 할 수 있는 것(적 또는 [이름, 공격])을 두면 탄과 장판이 이어받는다. 화면은 `ui/fall_card.gd`와 결산 창. 쓰러진 동안 남의 화면을 보는 것은 `Game.eyes`와 `eye()`
+- `scripts/ui/rise_cards.gd`(유물이 오르는 연출), `mate_card.gd`(동료의 공명·각성), `keepsake_icon.gd`(소지품 그림): 보여 주기만 하고 규칙과 난수를 건드리지 않는다.
 - 지도와 보상은 `state.rng`, 전투 안은 `game.fight_rng`와 `mods.rng`만 쓴다. `randf()`를 쓰면 같은 시드의 판이 달라진다.
 - 저장은 구역에 들어갈 때 한 번. 이어하면 그 구역의 처음부터다. RunState에 필드를 더하면 `FIELDS`에도 적는다.
 
@@ -47,6 +49,8 @@
 **상태 이상**: `Status.DEFS`에 한 줄. `burst`(늦게 터짐), `tick`(지속 피해), `none`. `stats`의 `dealt, taken, speed, pace`는 겹침마다 더해진다.
 
 **유물**: `Relics.ALL`에 `line`, `slot`, `tier`, `needs`(선행 묶음들), `pickable`, `levels`. 선택지 규칙은 `mods/offers.gd`. 유물이 한 개라도 있는 계열만 문에 나온다. 계열의 주인은 `Relics.LINES`의 `who`, 호감도로 열리는 것은 `Relics.LOCKS`, 건네는 말은 `data/aid_lines.gd`, 영구 지원은 `Companions.AIDS`.
+
+**조력 단계와 초월**: `data/steps.gd`. 단계의 수는 `AT`, 각성하는 수는 `Links.WAKE`, 초월은 `TOP`과 `ZENITH`. 초월에만 쓰는 효과는 `mods/effects/`의 `stride, surge, deflect, turncoat, audit, blades, feast, familiar, joker, wisps, timeslip`.
 
 **공명과 각성**: `data/links.gd`에 한 줄. 붙이고 떼는 일은 유물이 바뀔 때 `Mods`가 저절로 한다(source `resonance`, `awaken`). 새 유물을 더하면 공명의 `needs`에 넣을지 보고, 도감의 말 `data/codex_lines.gd`와 그림 내용 `studio/art/codex/relic-icons.md`도 더한다. 정점은 `run/peak.gd`.
 

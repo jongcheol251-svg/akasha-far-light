@@ -135,13 +135,13 @@ func _row(who: Seat, at: Vector2) -> void:
 		_relic(who, rest[i], Vector2(x + (i % 11) * 34.0, at.y + 15.0 + (i / 11) * 33.0), 14.0)
 	# 켜진 공명과 각성
 	var words := at + Vector2(88, 74)
-	for source: String in ["awaken", "resonance"]:
+	for source: String in ["zenith", "awaken", "resonance"]:
 		for entry in who.mods.of_source(source):
 			var ink := Links.color(entry["data"]).lightened(0.4)
 			var wide := Chart.strong().get_string_size(entry["data"]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			if words.x + wide + 20.0 > at.x + WIDE - 24.0:
 				return
-			Chart.star(_canvas, words + Vector2(6, -4), 6.0 if source == "awaken" else 4.0, ink)
+			Chart.star(_canvas, words + Vector2(6, -4), 4.0 if source == "resonance" else 6.0, ink)
 			_canvas.draw_string(Chart.strong(), words + Vector2(14, 0), entry["data"]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
 			words.x += wide + 26.0
 

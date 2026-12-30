@@ -222,6 +222,16 @@ func counter_window() -> float:
 	return timing(_m("counter_window", COUNTER_TIME))
 
 
+## 반격 자세가 끝나도 우클릭을 누르고 있으면 다른 일을 이어 하는 사람인가(루이의 영창). 그동안의 상태는 GUARD_WINDUP이다
+func _may_channel() -> bool:
+	return false
+
+
+func _channel(_input: PlayerInput) -> void:
+	_leave()
+	_enter(State.GUARD_RECOVER)
+
+
 ## 반격에 성공했다: 되받아치는 내용은 저마다의 _blocked가 하고, 여기서는 모두에게 같은 것만 한다
 func _countered() -> void:
 	counter_safe = COUNTER_SAFE
@@ -915,13 +925,18 @@ func _tick_state(delta: float, input: PlayerInput) -> void:
 	match state:
 		State.ATTACK:
 			_end_attack(input)
+		State.GUARD_WINDUP when counters():
+			_channel(input)
 		State.GUARD_WINDUP:
 			if _done(Balance.GUARD_WINDUP):
 				_enter(State.GUARD_HOLD)
 		State.GUARD_HOLD when counters():
 			if _done(counter_window()):
-				_leave()
-				_enter(State.GUARD_RECOVER)
+				if input.is_held(&"guard") and _may_channel():
+					_enter(State.GUARD_WINDUP)
+				else:
+					_leave()
+					_enter(State.GUARD_RECOVER)
 		State.GUARD_HOLD:
 			if not input.is_held(&"guard") and _done(_guard_least()):
 				_leave()
@@ -1346,6 +1361,7 @@ func _check_death() -> void:
 		return
 	var back := game.host.try_revive() if game.host != null else 0.0
 	if back > 0.0:
+		game.seat.harm.risen = true
 		hp = minf(back, max_hp())
 		invuln = 2.0
 	else:

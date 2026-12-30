@@ -5,6 +5,7 @@ extends Control
 
 const LONG := 3.4
 const LONG_BIG := 4.2
+const LONG_TOP := 6.0
 
 ## 시험용: 화면이 없어도 띄운다
 static var forced: bool = false
@@ -48,6 +49,10 @@ static func item_of(mods: Mods, hero: String, source: String, id: String) -> Dic
 	return {"source": source, "id": id, "pair": pair}
 
 
+static func _long(item: Dictionary) -> float:
+	return {"resonance": LONG, "zenith": LONG_TOP}.get(item["source"], LONG_BIG)
+
+
 func _process(delta: float) -> void:
 	if queue.is_empty():
 		queue_free()
@@ -56,12 +61,12 @@ func _process(delta: float) -> void:
 		visible = false
 		return
 	visible = not Peek.shown
-	var big: bool = queue[0]["source"] == "awaken"
+	var big: bool = queue[0]["source"] != "resonance"
 	if not _said:
 		_said = true
 		game.sfx.play("awaken" if big else "resonate")
 	clock += minf(delta / maxf(Engine.time_scale, 0.01), 0.05)
-	if clock >= (LONG_BIG if big else LONG):
+	if clock >= _long(queue[0]):
 		queue.pop_front()
 		clock = 0.0
 		_said = false
@@ -72,9 +77,9 @@ func _draw() -> void:
 	if queue.is_empty():
 		return
 	var item: Dictionary = queue[0]
-	var big: bool = item["source"] == "awaken"
+	var big: bool = item["source"] != "resonance"
 	var data := Links.find(item["source"], item["id"])
-	var total := LONG_BIG if big else LONG
+	var total := _long(item)
 	var come := 1.0 - pow(1.0 - clampf(clock / 0.35, 0.0, 1.0), 3.0)
 	var leave := clampf((clock - total + 0.4) / 0.4, 0.0, 1.0)
 	var alpha := come * (1.0 - leave)
@@ -135,7 +140,7 @@ func _draw() -> void:
 			var wide := font.get_string_size(pair[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			var left := i == 0
 			draw_string(font, Vector2(points[i].x - 36 - wide if left else points[i].x + 36, y + 5), pair[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Chart.SOFT, alpha))
-	ink.call("각성" if big else "공명", y + 48, Chart.strong(), 15, tone.lightened(0.35))
+	ink.call(Links.kind_of(item["source"]), y + 48, Chart.strong(), 15, tone.lightened(0.35))
 	ink.call(data["name"], y + 86, Chart.serif(), 38 if big else 34, tone.lerp(Color.WHITE, 0.6))
 	var text := Words.whole(Mods.describe(data, {"data": data}))
 	var lines := _fold(text, 620.0)

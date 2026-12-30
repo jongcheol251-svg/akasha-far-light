@@ -13,6 +13,9 @@ const LAMP_EVERY := 9.0
 var _drift: Array[Dictionary] = []
 var _bridges: Array[MeshInstance3D] = []
 var _clock: float = 0.0
+## 무너질 모서리마다 그 위의 것을 모은 노드와, 무너진 뒤에 드러날 가장자리
+var _flakes: Array[Node3D] = []
+var _cliffs: Array[Node3D] = []
 
 
 func region() -> String:
@@ -52,8 +55,11 @@ static func rock() -> StandardMaterial3D:
 
 func build() -> void:
 	super()
+	for i in _floor.crumbles.size():
+		_flakes.append(Node3D.new())
+		add_child(_flakes[i])
 	var deck := MeshInstance3D.new()
-	deck.mesh = _floor.mesh(true)
+	deck.mesh = _deck()
 	deck.material_override = AltarFloor.material()
 	add_child(deck)
 	_sky()
@@ -71,6 +77,9 @@ func build() -> void:
 	_flush()
 	if not _floor.temple:
 		Clutter.fill(self, "outer")
+	_split()
+	for item in _drift:
+		carry(item["node"])
 	_sparks(STAR, 1.6, 60, Vector3(0, -5.0, -3.0), Vector3(_floor.half.x + 9.0, 5.0, _floor.half.y + 8.0), 0.35)
 
 
@@ -97,6 +106,115 @@ func _sky() -> void:
 	var node := Shapes.instance(plane, m, Vector3(0, DEPTH, -30))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+# --- 무너지는 모서리 ---
+
+## 무너질 곳은 따로 떼어 만들고, 나머지 바닥만 돌려준다
+func _deck() -> ArrayMesh:
+	if _floor.crumbles.is_empty():
+		return _floor.mesh(true)
+	var was := _floor.rifts
+	var after: Array[PackedVector2Array] = []
+	for i in _floor.crumbles.size():
+		var piece := _floor.crumbles[i]
+		after.append(_floor.fallen(piece))
+		var k := _floor.rift_in(piece)
+		for part in Geometry2D.intersect_polygons(piece, _floor.outer):
+			for chunk in Geometry2D.clip_polygons(part, was[k]) if k >= 0 else [part]:
+				_flakes[i].add_child(Shapes.instance(Terrain._sheet(chunk), AltarFloor.material()))
+	_floor.rifts = after
+	var out := _floor.mesh(true)
+	_floor.rifts = was
+	return out
+
+
+func _shard_at(at: Vector3) -> int:
+	if at.y < -5.0:
+		return -1
+	for i in _floor.crumbles.size():
+		if RoomFloor.holds(Vector2(at.x, at.z), _floor.crumbles[i]):
+			return i
+	return -1
+
+
+## 모아 그리는 것도 모서리마다 나눈다
+func _flush(parent: Node3D = null, woods: bool = false) -> void:
+	if parent == null and not _flakes.is_empty():
+		var rest := {}
+		for i in _flakes.size():
+			for key: Array in _piles:
+				var mine: Array[Transform3D] = []
+				var others: Array[Transform3D] = []
+				for place: Transform3D in _piles[key]:
+					if _shard_at(place.origin) == i:
+						mine.append(place)
+					else:
+						others.append(place)
+				_piles[key] = others
+				if not mine.is_empty():
+					_flakes[i].add_child(_crowd(mine, key[0], key[1], key[2]))
+		for key: Array in _piles:
+			if not (_piles[key] as Array).is_empty():
+				rest[key] = _piles[key]
+		_piles = rest
+	super(parent, woods)
+
+
+## 낱개로 놓은 것을 모서리에 옮겨 달고, 무너진 뒤의 가장자리를 숨겨 만든다
+func _split() -> void:
+	if _flakes.is_empty():
+		return
+	for node in get_children():
+		if node is Node3D and not node in _flakes and _shard_at((node as Node3D).position) >= 0:
+			var at := _shard_at((node as Node3D).position)
+			remove_child(node)
+			_flakes[at].add_child(node)
+	var was := _floor.rifts
+	for piece in _floor.crumbles:
+		var scar := Node3D.new()
+		scar.visible = false
+		add_child(scar)
+		_cliffs.append(scar)
+		var from := get_child_count()
+		_floor.rifts = [_floor.fallen(piece)] as Array[PackedVector2Array]
+		for line: PackedVector2Array in _rift_lines(_floor.rifts[0]):
+			for i in line.size() - 1:
+				var a := line[i]
+				var b := line[i + 1]
+				if a.distance_to(b) < 0.05:
+					continue
+				_box(Vector3(a.distance_to(b) + 0.08, 0.1, 0.12), Vector3((a.x + b.x) * 0.5, 0.0, (a.y + b.y) * 0.5), light(RUNE, 1.5), -(b - a).angle())
+				# 끊어진 자리의 바위
+				var count := maxi(roundi(a.distance_to(b) / 1.3), 1)
+				for k in count:
+					var p := a.lerp(b, (k + 0.5) / count)
+					var into := -Vector2(p.x, p.y).normalized() * 0.55
+					_box(Vector3(1.5, 1.6 + 0.8 * (k % 3), 1.1), Vector3(p.x + into.x, -0.95 - 0.4 * (k % 3), p.y + into.y), rock(), -(b - a).angle())
+		for node in get_children().slice(from):
+			remove_child(node)
+			scar.add_child(node)
+	_floor.rifts = was
+
+
+## 그 모서리가 흔들리다가 아래로 떨어진다
+func drop(piece: PackedVector2Array) -> void:
+	var i := _floor.crumbles.find(piece)
+	if i < 0 or i >= _flakes.size():
+		return
+	_cliffs[i].visible = true
+	var shard := _flakes[i]
+	var middle := Vector3.ZERO
+	for p in piece:
+		middle += Vector3(p.x, 0, p.y) / piece.size()
+	for k in 5:
+		Plume.scatter(game, Vector3(piece[k * 2].x, 0.2, piece[k * 2].y).lerp(middle, 0.35), 16, 1.2, Color(0.5, 0.48, 0.66), 4.0, 0.26)
+	var out := middle.normalized()
+	carry(shard)
+	var move := shard.create_tween().set_parallel(true)
+	move.tween_property(shard, "position", out * 3.0 + Vector3(0, -32.0, 0), 2.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	move.tween_property(shard, "rotation", Vector3(out.z, 0, -out.x) * 0.22, 2.2).set_ease(Tween.EASE_IN)
+	move.chain().tween_callback(shard.hide)
 
 
 # --- 섬의 옆면 ---
@@ -241,6 +359,7 @@ func _crystal(p: Vector2) -> void:
 		var half := Shapes.instance(cone, light(STAR, 1.5), Vector3(0, 0.2 * up, 0))
 		half.rotation.x = 0.0 if up > 0.0 else PI
 		node.add_child(half)
+	carry(node)
 	_drift.append({"node": node, "y": 0.9, "shift": _rng.randf() * TAU, "axis": Vector3.UP, "speed": 0.8})
 	_box(Vector3(0.6, 0.5, 0.6), Vector3(p.x, -0.3, p.y), blocks())
 	_lamp(Vector3(p.x, 1.3, p.y), Color(0.66, 0.74, 1.0), 1.6, 5.5)

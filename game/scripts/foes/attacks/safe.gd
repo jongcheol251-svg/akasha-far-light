@@ -80,7 +80,7 @@ func begin() -> void:
 			var far := size + 1.6 + (0.0 if i == 0 else 3.5) + 0.12 * n
 			var at := Arena.clamp_walls(Vector3(from.x + sin(way) * far, 0, from.z + cos(way) * far), size * 0.7)
 			at.y = 0.0
-			if Shapes.flat_distance(at, from) < size + 0.7 or Arena.touching(at, size * 0.6) >= 0 \
+			if Shapes.flat_distance(at, from) < size + 0.7 or Arena.touching(at, size * 0.6) >= 0 or Arena.floor != null and not Arena.floor.contains(at, size * 0.4) \
 					or _spots.any(func(p: Vector3) -> bool: return p.distance_to(at) < size * 2.0):
 				continue
 			best = at

@@ -850,6 +850,38 @@ func _solid_arrow(tone: Color) -> void:
 			_dot(Vector3(0, side, -6 - k) * U, U, tone.darkened(0.15))
 
 
+## 루이의 번개의 창: 하얀 심과 지그재그로 두른 번개, 넓은 촉
+func _solid_spear(tone: Color) -> void:
+	const U := 0.1
+	for i in range(-14, 10):
+		_dot(Vector3(0, 0, i) * U, U * 1.25, Color.WHITE)
+		var side := [1, 2, 1, 0, -1, -2, -1, 0][posmod(i, 8)] as int
+		_dot(Vector3(side, 0, i) * U, U, tone.lightened(0.35))
+		_dot(Vector3(0, -side, i) * U, U, tone)
+	for k in 7:
+		var wide := 4 - absi(k - 2)
+		for x in range(-wide, wide + 1):
+			_dot(Vector3(x, 0, 9 + k) * U, U * 1.1, Color.WHITE if absi(x) < wide - 1 else tone)
+
+
+## 바닥에 새긴 마법진: 두 겹의 테, 눈금, 여섯 갈래 별
+func _solid_circle(radius: float, tone: Color) -> void:
+	const U := 0.075
+	for ring: Array in [[1.0, tone], [0.86, tone.darkened(0.2)], [0.36, tone.lightened(0.4)]]:
+		var count := int(TAU * radius * ring[0] / (U * 1.15))
+		for i in count:
+			_dot(_way(TAU * i / count) * radius * ring[0], U, ring[1])
+	for i in 12:
+		for k in 2:
+			_dot(_way(TAU * i / 12.0) * radius * (0.91 + 0.045 * k), U, tone.lightened(0.5))
+	for i in 6:
+		var from := _way(TAU * i / 6.0) * radius * 0.86
+		var to := _way(TAU * (i + 2) / 6.0) * radius * 0.86
+		var many := int(from.distance_to(to) / (U * 1.3))
+		for k in many:
+			_dot(from.lerp(to, float(k) / many), U * 0.85, tone.lightened(0.15))
+
+
 func _solid_blade(tone: Color) -> void:
 	const U := 0.085
 	for i in 13:

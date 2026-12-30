@@ -377,8 +377,112 @@ func _banners() -> void:
 	app.screens.current._pick(0)
 	app.screens.close()
 	_check(not app.run.state.toll and not app.game.frozen, "내놓으면 이어서 진행")
+	await _path()
+	await _rise_cards()
 	FightBanner.forced = false
 	await _shut()
+
+
+## 외우주: 좌표를 찾고 신전으로 돌아오면 길이 열리는 장면이 한 번 나온다
+func _path() -> void:
+	var run := app.run
+	run._open_region(Regions.LAST)
+	run._shown_region = Regions.LAST
+	run.state.tunnels.merge({"done": [2], "holder": 2, "found": true, "fresh": true}, true)
+	for skipped: bool in [false, true]:
+		run.state.tunnels["fresh"] = true
+		run.enter(run._spec("hub", 1))
+		var scene := app.screens.current as PathScene
+		var gate := run.doors[-1]
+		_check(scene != null and app.game.frozen and not gate.visible, "길이 열리는 장면: 문은 아직 보이지 않음")
+		if scene == null:
+			return
+		_check(scene.from.distance_to(run._gate_place({"tunnel": 2})[0]) < 0.1, "빛무리는 좌표를 찾은 통로에서 나옴")
+		if skipped:
+			for i in 20:
+				await process_frame
+			_check(is_instance_valid(scene) and not scene.opened, "넘기기 전에는 아직 길이 놓이는 중")
+			scene.hold.vote(scene.hold.me)
+		var frames := 0
+		while app.screens.current != null and frames < 900:
+			frames += 1
+			await process_frame
+		_check(app.screens.current == null and not app.game.frozen, "%s 게임으로 돌아옴 (%d)" % ["넘기면" if skipped else "끝나면", frames])
+		await process_frame
+		_check(gate.visible and gate.scale.is_equal_approx(Vector3.ONE * 1.25) and gate.enabled, "문은 온전한 모습으로 열려 있음 %s" % gate.scale)
+	run.enter(run._spec("hub", 1))
+	_check(app.screens.current == null and run.doors[-1].visible, "다시 돌아오면 장면이 나오지 않음")
+	run.state.tunnels["fresh"] = true
+	app.save.data["settings"]["skip_vs"] = true
+	run.enter(run._spec("hub", 1))
+	_check(app.screens.current == null and run.doors[-1].visible and not run.state.tunnels.has("fresh"), "등장 연출을 끄면 문만 서 있음")
+	app.save.data["settings"]["skip_vs"] = false
+
+
+## 무작위로 오른 유물은 카드가 지나가며 보여 준다. 글로는 알리지 않는다
+func _rise_cards() -> void:
+	var run := app.run
+	run.state.mods.entries.assign(run.state.mods.entries.filter(func(e: Dictionary) -> bool: return e["source"] != "relic"))
+	var levels := func() -> Dictionary:
+		var out := {}
+		for e in run.state.mods.of_source("relic"):
+			out[e["data"]["name"]] = [e["level"], e["rarity"]]
+		return out
+	run.give({"type": "resonance", "amount": 1, "random": true}, Callable())
+	_check(not app.game.has_node("RiseCards"), "유물이 없으면 카드도 없음")
+	run.change_mods(func() -> void:
+		for id: String in ["storm_attack", "tide_q", "edge_magic", "venom_e", "bond_q"]:
+			run.state.mods.attach("relic", id))
+	for kind: Array in [["resonance", 1, "level", 0], ["resonance", 3, "level", 0], ["rarity_up", 2, "rarity", 1]]:
+		run.notice = ""
+		var before: Dictionary = levels.call()
+		run.give({"type": kind[0], "amount": kind[1], "random": true}, Callable())
+		var after: Dictionary = levels.call()
+		var up: Array = before.keys().filter(func(n: String) -> bool: return after[n][kind[3]] > before[n][kind[3]])
+		var on := app.game.get_node_or_null("RiseCards/Cards") as RiseCards
+		_check(on != null and not app.game.frozen and up.size() == kind[1], "%s: 카드가 지나가고 게임은 멈추지 않음 %s" % [kind, up])
+		if on == null:
+			continue
+		_check(not run.notice.contains("→"), "글로 겹쳐 알리지 않음: " + run.notice)
+		var marked := on.cards.filter(func(c: Dictionary) -> bool: return c.has("now"))
+		var names: Array = marked.map(func(c: Dictionary) -> String: return c["name"])
+		names.sort()
+		up.sort()
+		_check(names == up and on.stops.size() == up.size(), "멈추는 카드가 오른 유물과 같음 %s" % [names])
+		for card: Dictionary in marked:
+			var now: int = after[card["name"]][kind[3]]
+			_check(card["now"] == ("레벨 %d" % now if kind[2] == "level" else Offers.RARITY_NAMES[now]) and card["was"] != card["now"], "전과 후: %s → %s" % [card["was"], card["now"]])
+		for stop: Array in on.stops:
+			on.clock = (stop[1] + stop[2]) * 0.5
+			_check(is_equal_approx(on.place(), stop[0]) and on.cards[stop[0]].has("now"), "오를 카드에서 멈춤")
+		var long := on.total()
+		if kind[1] == 1:
+			# 지나가는 중에 또 오르면 뒤에 이어 붙는다
+			run.give({"type": "resonance", "amount": 1, "random": true}, Callable())
+			_check(on.stops.size() == 2 and on.total() > long and app.game.get_children().filter(func(c: Node) -> bool: return c.name.begins_with("RiseCards")).size() == 1, "이어 붙은 카드")
+		on.clock = 0.0
+		_check(on.total() < 4.0, "길어야 4초: %.2f" % on.total())
+		for i in 500:
+			if not app.game.has_node("RiseCards"):
+				break
+			await process_frame
+		_check(not app.game.has_node("RiseCards"), "스스로 사라짐")
+
+
+	# 로빈의 '정령의 보은'도 세 번째 전투마다 무작위로 등급을 올린다
+	run.state.mods.entries.assign(run.state.mods.entries.filter(func(e: Dictionary) -> bool: return e["source"] != "relic"))
+	run.change_mods(func() -> void:
+		for id: String in ["frost_crop", "storm_attack", "tide_q"]:
+			run.state.mods.attach("relic", id))
+	for i in 3:
+		_check(not app.game.has_node("RiseCards"), "%d번째 전투까지는 뜨지 않음" % i)
+		app.game.event("room_end", {"kind": "fight", "hurt": false})
+	var crop := app.game.get_node_or_null("RiseCards/Cards") as RiseCards
+	_check(crop != null and crop.stops.size() == 1 and crop.cards[crop.stops[0][0]].get("now", "") == "희귀", "정령의 보은: 등급이 오르는 카드")
+	if crop != null:
+		crop.clock = 99.0
+		await process_frame
+		await process_frame
 
 
 # --- 기술 칸의 설명창 ---

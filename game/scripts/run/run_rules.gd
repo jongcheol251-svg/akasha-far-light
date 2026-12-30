@@ -11,6 +11,11 @@ const SPAWN_REACH := 11.0
 static var scale := {"enemy_hp": 1.9, "boss_hp": 1.4, "enemy_damage": 1.24}
 
 # 보상 가방 [자체]
+## 가진 유물 하나마다 그 사람의 유물이 문에 나올 몫이 이만큼 늘어난다. DRAWN_MOST개까지
+const DRAWN := 0.1
+const DRAWN_MOST := 8
+## 고정한 조력자의 몫에 더한다. 한 사람을 정하고 떠나야 초월에 닿을 만하다
+const DRAWN_PIN := 3.0
 const GOLD_BAG := {"relic": 6, "swift": 1, "resonance": 2, "life": 1, "credits": 2, "upgrade": 1}
 ## 탐사 한 번의 최저 원두: 첫 지역의 BEAN_ROOMS번째 구역을 지나면 BEANS_LEAST, 보스를 쓰러뜨릴 때마다 하나 더. 모자란 만큼만 끝에 채워 준다
 const BEAN_ROOMS := 4

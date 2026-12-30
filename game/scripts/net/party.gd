@@ -27,6 +27,13 @@ var members: Array[Dictionary] = []
 var contracts: Dictionary = {}
 ## 방장이 고정한 조력자. 없으면 빈 글자
 var pinned: String = ""
+## 방의 제목과 받을 인원, 목록에 올렸는가, 비밀번호가 있는가. 방장이 정한다
+var title: String = ""
+var most: int = MOST
+var listed: bool = false
+var locked: bool = false
+## 탐사 중인 방인가
+var running: bool = false
 
 
 func find(id: int) -> Dictionary:
@@ -41,10 +48,10 @@ func is_host(id: int) -> bool:
 
 
 ## 빈자리가 없거나 이미 있으면 false. 고른 모험가가 겹치면 남은 사람 가운데 하나를 준다
-func join(id: int, title: String, hero: String) -> bool:
-	if members.size() >= MOST or not find(id).is_empty():
+func join(id: int, called: String, hero: String) -> bool:
+	if members.size() >= most or not find(id).is_empty():
 		return false
-	members.append({"id": id, "name": title.strip_edges().left(NAME_LENGTH).strip_edges(), "hero": hero if is_free(hero) else free_heroes()[0], "ready": false})
+	members.append({"id": id, "name": called.strip_edges().left(NAME_LENGTH).strip_edges(), "hero": hero if is_free(hero) else free_heroes()[0], "ready": false})
 	return true
 
 
@@ -76,8 +83,9 @@ func set_ready(id: int, value: bool) -> void:
 		member["ready"] = value
 
 
+## 방장 혼자서도 먼저 떠날 수 있다. 친구는 탐사 도중에 합류한다
 func can_start() -> bool:
-	return members.size() >= LEAST and members.size() <= MOST and members.all(func(member: Dictionary) -> bool: return member["ready"])
+	return not members.is_empty() and members.size() <= MOST and members.all(func(member: Dictionary) -> bool: return member["ready"])
 
 
 func scale() -> Dictionary:
@@ -85,7 +93,7 @@ func scale() -> Dictionary:
 
 
 func to_dict() -> Dictionary:
-	return {"members": members.duplicate(true), "contracts": contracts.duplicate(), "pinned": pinned}
+	return {"members": members.duplicate(true), "contracts": contracts.duplicate(), "pinned": pinned, "title": title, "most": most, "listed": listed, "locked": locked, "running": running}
 
 
 ## 남이 보낸 자료이므로 모양이 다르면 받지 않는다
@@ -95,6 +103,11 @@ static func from_dict(data: Variant) -> Party:
 	var out := Party.new()
 	out.contracts = Contracts.sound(data.get("contracts"))
 	out.pinned = Companions.sound_pin(data.get("pinned"))
+	out.title = Lobby.clean(data["title"]) if data.get("title") is String else ""
+	out.most = clampi(data["most"], LEAST, MOST) if data.get("most") is int else MOST
+	out.listed = data.get("listed") == true
+	out.locked = data.get("locked") == true
+	out.running = data.get("running") == true
 	for item: Variant in data["members"]:
 		if not item is Dictionary or not item.get("id") is int or not item.get("name") is String or not item.get("hero") is String or not item.get("ready") is bool:
 			return null

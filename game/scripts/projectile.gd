@@ -2,7 +2,12 @@ class_name Projectile
 extends Node3D
 ## 드론의 직선탄
 
-var game: Game
+var game: Game:
+	set(value):
+		game = value
+		cause = Harm.label(value.cause)
+## 누구의 어느 공격인가 [이름, 공격]
+var cause: Array = []
 var direction: Vector3 = Vector3.FORWARD
 var travelled: float = 0.0
 var done: bool = false

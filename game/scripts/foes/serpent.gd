@@ -2,7 +2,7 @@ extends Boss
 ## 신비술사. 부른 머리는 방 둘레에 고르게 솟는다
 
 
-func call_in(kinds: Dictionary) -> Array[Enemy]:
+func call_in(kinds: Dictionary, _aside: float = 0.0) -> Array[Enemy]:
 	var names: Array[String] = []
 	for title: String in kinds:
 		for i in int(kinds[title]):

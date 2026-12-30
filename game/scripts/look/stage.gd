@@ -111,6 +111,12 @@ func apply() -> void:
 			Look.tint(patch["node"], _set.water() if active else Terrain.COLORS["water"])
 
 
+## 바닥의 한 곳이 무너져 내린다
+func drop(piece: PackedVector2Array) -> void:
+	if _set is OuterSet:
+		(_set as OuterSet).drop(piece)
+
+
 func _process(delta: float) -> void:
 	Veil.dress(game)
 	if not active:

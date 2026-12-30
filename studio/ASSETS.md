@@ -20,6 +20,7 @@
 | 타이밍 효과음 16개 (`perfect_*` 9개, `tick_*` 7개), 대결 장면 2개(`versus*`), 출항 2개(`launch_*`), 돌입·전투 종료·지역 도착 3개(`dive`, `cleared`, `arrive`) | 소리, WAV | 직접 제작. `studio/tools/make-sounds.py`가 계산으로 만든다(외부 음원 없음) | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/sounds/`. 사람이 들어 보지 않았다 |
 | 배경 음악 32개 | 소리, QOA(`.res`) | 직접 제작. `studio/tools/music/`의 합성기와 악보가 계산으로 만든다(외부 음원 없음) | 자체 제작 | 아니요 | 코드와 가락을 AI가 작성 | `game/assets/music/`. 2026-12-30에 새로 만듦. 사람이 들어 보고 판단할 차례 |
 | 기술 아이콘 42개, 유물 계열 표시 10개, 개조 부품 표시 1개 | 그림, 32×32칸 도트 PNG | 직접 제작. `studio/tools/make-icons.py`가 밑그림(`studio/art/icons/`)을 그리고, `game/tools/bake_icons.gd`가 둥근 도트로 굽는다 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/icons/` |
+| 소지품 아이콘 40장 | 그림, 48×48 투명 PNG | Codex가 명세(`studio/art/codex/keepsakes.md`)대로 코드로 그림(2026-12-31). 외부 그림 없음 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/icons/keepsakes/` |
 | 여덟 모험가와 세 정령의 임시 도트 | 그림, 투명 PNG | 직접 제작. `game/tools/doll.gd`의 도형 인형을 `bake_dots.gd`로 변환 | 자체 제작 | 아니요 | 코드를 AI가 작성 | `game/assets/dots/`의 `hero_*`, `spirit_*`. 최종 도트로 바꿀 때까지 쓴다 |
 | 함렛 (Hahmlet) | 글꼴, TTF | Hypertype. [Google Fonts](https://fonts.google.com/specimen/Hahmlet) | SIL Open Font License 1.1 | 사용권 글을 함께 넣어야 함(넣었음) | 아니요 | `game/assets/fonts/Hahmlet.ttf`, `Hahmlet-OFL.txt` |
 | 프리텐다드 (Pretendard) Medium, Bold | 글꼴, TTF | 길형진(orioncactus). [GitHub](https://github.com/orioncactus/pretendard) | SIL Open Font License 1.1 | 사용권 글을 함께 넣어야 함(넣었음) | 아니요 | `game/assets/fonts/Pretendard-*.ttf`, `Pretendard-LICENSE.txt` |

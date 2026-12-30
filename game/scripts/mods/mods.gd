@@ -70,7 +70,7 @@ func detach_source(source: String) -> void:
 ## 가진 유물에 맞춰 공명과 각성을 켜고 끈다(Links)
 func _settle() -> void:
 	var want := Links.active(of_source("relic").map(func(e: Dictionary) -> String: return e["id"]))
-	entries = entries.filter(func(e: Dictionary) -> bool: return not e["source"] in ["resonance", "awaken"] or [e["source"], e["id"]] in want)
+	entries = entries.filter(func(e: Dictionary) -> bool: return not e["source"] in Links.SOURCES or [e["source"], e["id"]] in want)
 	for item: Array in want:
 		if not find(item[0], item[1]).is_empty():
 			continue
