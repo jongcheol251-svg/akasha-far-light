@@ -32,7 +32,7 @@ func _go() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
-	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_shared_rewards, _t_doors, _t_save, _t_pact, _t_veil, _t_home]:
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_rewards, _t_shared_rewards, _t_doors, _t_save, _t_pact, _t_parts, _t_veil, _t_home]:
 		section = test.get_method().trim_prefix("_t_")
 		await test.call()
 		await _drop()
@@ -495,6 +495,28 @@ func _t_pact() -> void:
 		bryn.picked = "might"
 		bryn._eat())
 	_check(game.seats[1].mods.stat("damage", 10.0) > before + 1.0 and is_equal_approx(game.seats[0].mods.stat("damage", 10.0), mine), "열매의 힘은 계약자에게만")
+	# 우대 조건은 동료의 낙인을 1.3배로, 중개 수수료는 그 절반을 브린에게. 무르익은 열매는 자신과 맺은 계약에만 듣는다
+	var gift := func(parts: Array) -> Array:
+		var got: Array = []
+		_as(0, func() -> void:
+			for id: String in parts:
+				game.mods.attach("upgrade", id)
+			bryn._apply_brands()
+			got.append_array([game.seats[0].mods.stat("damage", 10.0) - mine, game.seats[1].mods.stat("damage", 10.0) - before])
+			bryn.pact = -1
+			bryn._apply_brands()
+			got.append(game.seats[0].mods.stat("damage", 10.0) - mine)
+			bryn.pact = 1
+			for id: String in parts:
+				game.mods.detach("upgrade", id)
+			bryn._apply_brands())
+		return got
+	# 모험가마다 기본 피해의 배율이 달라 저마다의 낙인 하나로 견준다
+	var plain: Array = gift.call([])
+	var one := [plain[2], plain[1], plain[2]]
+	for item: Array in [[[], 0.0, 1.0, 1.0], [["bryn_favor"], 0.0, 1.3, 1.0], [["bryn_fee"], 0.5, 1.0, 1.0], [["bryn_favor", "bryn_fee"], 0.65, 1.3, 1.0], [["bryn_ripe"], 0.0, 1.0, 1.3]]:
+		var got: Array = gift.call(item[0])
+		_check(range(3).all(func(i: int) -> bool: return absf(got[i] / one[i] - item[i + 1]) < 0.01), "낙인의 힘(브린, 동료, 자신과 맺을 때) %s: %s" % [item[0], range(3).map(func(i: int) -> String: return "%.2f" % (got[i] / one[i]))])
 	var foe := game.spawn_enemy("robot", Vector3(7, 0, 0))
 	foe.targetable = true
 	foe.stun = 99.0
@@ -504,6 +526,25 @@ func _t_pact() -> void:
 	# 때린 순간의 멈춤이 지나야 다시 움직인다
 	_step(20)
 	_check(bryn.contractor() == bryn and game.seats[0].mods.stat("damage", 10.0) > mine + 1.0, "동료가 쓰러지면 낙인이 브린에게 돌아옴")
+
+
+## 함께할 때만 나오는 개조 부품은 혼자 하는 탐사에 나오지 않는다
+func _t_parts() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var extra := Upgrades.ALL.keys().filter(func(id: String) -> bool: return Upgrades.ALL[id].get("party", false))
+	_check(extra == ["bryn_favor", "bryn_fee"], "함께할 때만 나오는 부품: %s" % [extra])
+	for heroes: Array in [["bryn"], ["bryn", "robin"], ["robin", "bryn"]]:
+		var state := _party(heroes)
+		state.kit = state.kits[heroes.find("bryn")]
+		var seen := {}
+		for i in 200:
+			for id in Offers.upgrades(state, rng):
+				seen[id] = true
+		_check(seen.size() == (12 if heroes.size() == 1 else 14) and extra.all(func(id: String) -> bool: return seen.has(id) == (heroes.size() > 1)), "%s에게 나온 부품 %d가지" % [heroes, seen.size()])
+		_check(Rewards._upgrades_left(state).size() == seen.size(), "남은 부품의 수도 같음")
+	var other := _party(["robin", "bryn"])
+	_check(Offers.upgrades(other, rng).all(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == "robin"), "다른 모험가에게는 나오지 않음")
 
 
 ## 함께할 때의 귀환: 모두가 동의해야 하고, 거둘 수 있고, 나간 사람은 기다리지 않는다

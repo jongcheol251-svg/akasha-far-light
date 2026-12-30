@@ -826,7 +826,7 @@ func _solid_vine_link(variety: int) -> void:
 			_dot(Vector3([-1, 1, 0][i], -1.4 - (1.2 if i == 2 else 0.0), 0) * U, U * 1.6, Color(0.5, 0.24, 0.72) if i < 2 else Color(0.68, 0.4, 0.9))
 
 
-## 사슬 낫의 날: 크게 굽은 갈고리. +Z로 나아가며 안쪽 날이 핏빛으로 빛난다
+## 사슬 낫의 날: 크게 굽은 갈고리. +Z로 나아가며 날끝은 손에 든 낫처럼 희고 그 뒤가 핏빛이다
 func _solid_hook(tone: Color) -> void:
 	const U := 0.075
 	for i in 15:
@@ -835,7 +835,7 @@ func _solid_hook(tone: Color) -> void:
 		var inward := Vector3(-cos(a), 0, -sin(a))
 		var thick := lerpf(3.4, 0.6, i / 14.0)
 		for k in ceili(thick):
-			_dot(middle + inward * k * U * 0.9, U * 1.1, Color(1.0, 0.62, 0.66) if k == ceili(thick) - 1 else (tone if k == ceili(thick) - 2 else Color(0.2, 0.17, 0.26)))
+			_dot(middle + inward * k * U * 0.9, U * 1.1, Color(0.95, 0.9, 1.0) if k == ceili(thick) - 1 else (tone if k == ceili(thick) - 2 else Color(0.2, 0.17, 0.26)))
 		if i % 4 == 1:
 			_dot(middle - inward * U * 1.3, U * 0.9, Color(0.13, 0.1, 0.16))
 	for i in 4:

@@ -1,6 +1,6 @@
 extends SceneTree
 ## 한 판 전체를 자동으로 여러 번 돌려 판마다 JSON 한 줄을 적는다. sim.gd(훈련실)의 한 판 버전.
-## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1]
+## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1] [parts=개조 부품,…] [bond=1: 브린이 동료와 계약]
 
 const DELTA := 1.0 / 60.0
 const LIMIT := 5400.0
@@ -14,6 +14,8 @@ var progress: String = "none"
 var who: String = "lisha"
 var mates: PackedStringArray = []
 var choices: Dictionary = {}
+var parts: PackedStringArray = []
+var bond: bool = false
 var taken: Dictionary = {}
 var last_hit: String = ""
 ## 지역과 보스방 여부로 나눈 받은 피해
@@ -81,6 +83,12 @@ func _go() -> void:
 			# crowd4=hp:2.1,group:2.5 네 명일 때의 값을 바꿔 잰다
 			for item in pair[1].split(","):
 				Party.scales[int(pair[0].trim_prefix("crowd"))][item.get_slice(":", 0)] = float(item.get_slice(":", 1))
+		elif pair[0] == "parts":
+			# parts=bryn_favor,bryn_fee 그 모험가에게 처음부터 붙인다
+			parts = pair[1].split(",", false)
+		elif pair[0] == "bond":
+			# bond=1 브린이 언제나 첫 동료를 계약자로 삼는다
+			bond = pair[1] == "1"
 		elif pair[0] in ["pact", "loan"]:
 			choices[pair[0]] = pair[1]
 		else:
@@ -122,6 +130,10 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 		var mate := _new_save("", id)
 		mate.data["stats"]["runs"] = 25 + seed_value
 		state.add(Loadout.new_run(mate, seed_value).kit)
+	for kit in state.kits:
+		for id in parts:
+			if Upgrades.ALL[id]["hero"] == kit.hero:
+				kit.mods.attach("upgrade", id)
 	var ui := AutoUi.new()
 	var run := RunDirector.new(state, save, ui)
 	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
@@ -174,6 +186,8 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 		if game.phase == Game.Phase.FIGHT:
 			for i in bots.size():
 				game.take(game.seats[i])
+				if bond and game.seats[i].hero is Bryn:
+					(game.seats[i].hero as Bryn).pact = 1 if i == 0 else 0
 				bots[i].tick(DELTA)
 			game.take(game.me)
 			room_time += DELTA

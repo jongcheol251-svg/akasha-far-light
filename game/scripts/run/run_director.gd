@@ -2045,7 +2045,7 @@ func _pick_upgrade(done: Callable) -> void:
 		give({"type": "credits"}, done)
 		return
 	ui.ask({"title": "개조 부품", "guard": PICK_GUARD, "options": ids.map(func(id: String) -> Dictionary:
-			return {"title": Upgrades.ALL[id]["name"], "note": "개조", "line": Portraits.color("louis"), "kind": "part", "text": Mods.describe(Upgrades.ALL[id])}),
+			return {"title": Upgrades.ALL[id]["name"], "note": "개조 · 함께할 때만" if Upgrades.ALL[id].get("party", false) else "개조", "line": Portraits.color("louis"), "kind": "part", "text": Mods.describe(Upgrades.ALL[id])}),
 		"on_pick": func(i: int) -> void:
 			Companions.count(save, "louis", 1)
 			change_mods(func() -> void: state.mods.attach("upgrade", ids[i]))

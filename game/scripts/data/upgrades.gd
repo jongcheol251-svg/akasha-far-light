@@ -1,6 +1,6 @@
 class_name Upgrades
 extends RefCounted
-## 개조 부품. 한 판 최대 2개(외우주에서 3개). excludes: 함께 가질 수 없는 것.
+## 개조 부품. 한 판 최대 2개(외우주에서 3개). excludes: 함께 가질 수 없는 것. party: 둘 이상이 함께할 때만 나온다.
 ## wide_sweep을 뺀 11개의 효과와 수치는 자료의 방패 강화 역할을 우리 기술에 맞춰 정했다  # 자체
 
 const ALL := {
@@ -82,7 +82,9 @@ const ALL := {
 		"stats": [{"stat": "thorn_reflect", "mul": 2.0}]},
 	"bryn_sweep": {"hero": "bryn", "name": "긴 자루", "desc": "덩굴 낫이 20% 멀리 닿고, 피해도 10% 늘어납니다.",
 		"stats": [{"stat": "attack_range", "add": 0.2}, {"stat": "attack_damage", "add": 0.1}]},
-	"bryn_ripe": {"hero": "bryn", "name": "무르익은 열매", "desc": "계약자가 동료면 낙인의 힘 절반이 브린에게도 남습니다. 브린 자신이 계약자면 낙인이 30% 강해집니다.", "flags": ["bryn_ripe"]},
+	"bryn_ripe": {"hero": "bryn", "name": "무르익은 열매", "desc": "브린 자신이 계약자면 낙인이 30% 강해집니다.", "flags": ["bryn_ripe"]},
+	"bryn_favor": {"hero": "bryn", "party": true, "name": "우대 조건", "desc": "동료가 계약자면 낙인이 30% 강해집니다.", "flags": ["bryn_favor"]},
+	"bryn_fee": {"hero": "bryn", "party": true, "name": "중개 수수료", "desc": "동료에게 새긴 낙인의 힘 절반이 브린에게도 붙습니다.", "flags": ["bryn_fee"]},
 	"baekha_second": {"hero": "baekha", "name": "이어지는 검진", "desc": "청명검의 마지막 타격에, 가진 검과 꽂힌 검이 저마다 가까운 적에게 검기를 날립니다.", "flags": ["baekha_second"]},
 	"baekha_pierce": {"hero": "baekha", "name": "돌아오는 칼날", "desc": "우클릭으로 거두는 검의 피해가 두 배가 됩니다.",
 		"stats": [{"stat": "recall_damage", "mul": 2.0}]},
@@ -220,3 +222,9 @@ const ALL := {
 	"iskazena_string": {"hero": "iskazena", "name": "도끼에 맨 끈", "desc": "도끼가 30% 멀리 날아가고, 떨어진 도끼를 훨씬 멀리서 줍습니다. {Q}의 피해도 10% 늘어납니다.",
 		"stats": [{"stat": "throw_range", "add": 0.3}, {"stat": "pick_reach", "flat": 3.0}, {"stat": "q_damage", "add": 0.1}]},
 }
+
+
+## 이 판에서 나올 수 있는 부품인가. 이미 붙인 것은 빼고 센다
+static func fits(id: String, state: RunState) -> bool:
+	var data: Dictionary = ALL[id]
+	return data["hero"] == state.hero and state.mods.find("upgrade", id).is_empty() and (state.kits.size() > 1 or not data.get("party", false))

@@ -42,17 +42,20 @@ func frame(action:String,n:int,count:int) -> Dictionary:
 	match action:
 		"slash_a","slash_b":
 			var d := 1 if action=="slash_a" else -1
-			p = _lunge({},[-.5,1.19,.87,.43][n]*d)
-			p.body = Vector3([3,15,17,5][n],[-51,29,58,21][n]*d,0)
-			p.head = Vector3(-21-p.body.x,-.85*p.body.y,0)
-			p.arm_r = Vector3([-127,-99,-83,-39][n],[-58,-43,-4,3][n]*d,-22)
-			p.fore_r = [-51,-4,-11,-39][n]
-			p.wrist = Vector3(0,16,-18*d)
-			p.arm_l = Vector3(31,0,54)
-			p.fore_l = -19
-			p.flare = 15
+			# 절도: 왼손으로 겨누며 감았다가, 깊게 디디며 곧게 뻗고(왼손은 허리로), 그 자세로 멈춘 뒤, 팔을 접어 다시 겨눈다
+			p = _lunge({},[-.7,1.5,1.5,.6][n]*d)
+			p.body = Vector3([6,20,16,7][n],[-64,16,50,10][n]*d,0)
+			p.head = Vector3(-20-p.body.x,-.85*p.body.y,0)
+			p.arm_r = Vector3([-98,-90,-90,-60][n],[-46,-16,12,-20][n]*d,0)
+			p.fore_r = [-92,0,0,-96][n]
+			p.wrist = Vector3([0,0,0,-30][n],0,0)
+			p.arm_l = [Vector3(-82,24*d,0),Vector3(42,0,30),Vector3(46,0,30),Vector3(-52,10*d,10)][n]
+			p.fore_l = [-6,-98,-98,-50][n]
+			p.flare = [6,26,20,8][n]
+			p.thrown = n in [1,2]
 		"smash":
 			p.double = true
+			p.thrown = n in [2,3]
 			p.grip = [Vector3(0,.54,.27),Vector3(0,.711,.281),Vector3(0,.414,.324),Vector3(0,.199,.289),Vector3(0,.164,.257)][n]
 			p.blade = [Vector3(-.61,.8,.31),Vector3(0,1,-.55),Vector3(-.38,-.37,1),Vector3(0,-.73,.68),Vector3(-.85,-.31,.41)][n]
 		"guard":
@@ -171,6 +174,11 @@ func _weapon() -> void:
 	if pose.get("double",false):
 		_two_hands(pose.grip,pose.blade)
 		hand.rotate_object_local(Vector3.UP,-1.11)
+	# 날이 사슬에 매달려 날아가는 동안 손에는 짧은 손잡이만 남는다(look/vine_chain.gd)
+	if pose.get("thrown",false):
+		strand(hand,"hide",[Vector3(0,.2,0),Vector3(0,-.3,0)],[.04,.05])
+		orb(hand,"accent",Vector3(0,-.3,0),Vector3(.066,.06,.066))
+		return
 	strand(hand,"hide",[Vector3(0,.251,0),Vector3(.031,-.227,0),Vector3(0,-.61,0)],[.036,.044,.052])
 	strand(hand,"metal",[Vector3(0,-.606,0),Vector3(-.212,-.68,0),Vector3(-.42,-.627,0),Vector3(-.59,-.445,0),Vector3(-.667,-.201,0)],[.094,.099,.074,.043,.002],.52)
 	strand(hand,"hide",[Vector3(.124,-.472,0),Vector3(-.036,-.648,0),Vector3(-.294,-.722,0),Vector3(-.47,-.596,0)],[.003,.093,.058,.003])

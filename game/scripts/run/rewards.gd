@@ -76,8 +76,7 @@ static func _fitting(state: RunState, bag: Array, taken: Array) -> Array[int]:
 
 
 static func _upgrades_left(state: RunState) -> Array:
-	return Upgrades.ALL.keys().filter(func(id: String) -> bool:
-		return Upgrades.ALL[id]["hero"] == state.hero and state.mods.find("upgrade", id).is_empty())
+	return Upgrades.ALL.keys().filter(func(id: String) -> bool: return Upgrades.fits(id, state))
 
 
 ## 표에 정해진 수량. amount가 이미 있으면 그대로

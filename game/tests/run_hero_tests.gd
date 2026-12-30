@@ -107,7 +107,8 @@ func _data(id: String) -> void:
 	_check(DotSheets.ALL.has("hero_" + id), "도트 그림")
 	_check(Portraits.face(id) != null, "초상화")
 	var own := Upgrades.ALL.values().filter(func(u: Dictionary) -> bool: return u["hero"] == id)
-	_check(own.size() == 12, "개조 12개: %d" % own.size())
+	var alone := own.filter(func(u: Dictionary) -> bool: return not u.get("party", false))
+	_check(alone.size() == 12, "혼자서도 나오는 개조 12개: %d" % alone.size())
 	for item: Dictionary in own + data["forms"].map(func(f: String) -> Dictionary: return Heroes.FORMS[f]):
 		_check(not item["desc"].is_empty() and item["desc"].ends_with("."), "설명: " + item["name"])
 	_check(Companions.REQUESTS.has(id) and Texts.SELF.has(id), "의뢰서와 돌아온 뒤의 말")
@@ -178,7 +179,8 @@ func _fight_all(id: String) -> void:
 	for key: StringName in [&"attack", &"guard", &"skill_q", &"skill_e"]:
 		_check(plain["actions"].get(key, 0) > 0, "쓴 적이 있음: " + key)
 	for up: String in Upgrades.ALL:
-		if Upgrades.ALL[up]["hero"] == id:
+		# 함께할 때만 나오는 부품은 run_party_tests.gd의 pact가 본다
+		if Upgrades.ALL[up]["hero"] == id and not Upgrades.ALL[up].get("party", false):
 			var changed := false
 			for way in 7:
 				if not plains.has(way):

@@ -321,7 +321,7 @@ static func upgrades(state: RunState, rng: RandomNumberGenerator, without: Strin
 	var pool: Array[String] = []
 	for id: String in Upgrades.ALL:
 		var data: Dictionary = Upgrades.ALL[id]
-		if data["hero"] != state.hero or not state.mods.find("upgrade", id).is_empty():
+		if not Upgrades.fits(id, state):
 			continue
 		if data.get("excludes", []).any(func(other: String) -> bool: return not state.mods.find("upgrade", other).is_empty()):
 			continue

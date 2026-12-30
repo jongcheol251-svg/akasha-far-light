@@ -28,6 +28,9 @@ const RIPOSTE := 14.0
 const RIPOSTE_REACH := 2.8
 const COST := 0.12
 const BRAND_TIME := 18.0
+## 부품이 낙인을 키우는 배율과, 동료에게 준 힘에서 자신에게 붙는 몫
+const BETTER := 1.3
+const FEE := 0.5
 const BRANDS := ["might", "bark", "vigor"]
 const NAMES := {"might": "힘", "bark": "견딤", "vigor": "활력"}
 const GAINS := {"might": "피해 +18%", "bark": "받는 피해 -14%", "vigor": "공격 속도 +18%, 이동 속도 +14%"}
@@ -297,13 +300,14 @@ func _vines(power: float) -> void:
 
 
 func _show_swing(data: Dictionary) -> void:
-	super(data)
-	# 사슬 낫: 가시덩굴 사슬에 매달린 날이 둘레를 쓸고 돌아온다
+	var pace := _swing_pace()
+	game.feedback.slash(position, facing, attack_step, _m("attack_range", data["range"]), _m("attack_angle", data["angle"]), tone(), (0.2 if attack_step < 3 else 0.27) / pace)
+	# 사슬 낫: 팽팽한 사슬에 매달린 날이 판정 구간 동안 둘레를 베고, 딱 멈췄다가 손으로 돌아온다
 	if Voxel.ready():
 		if _sickle == null:
 			_sickle = VineChain.new()
 			add_child(_sickle)
-		_sickle.swing(position, facing, _m("attack_range", data["range"]), _m("attack_angle", data["angle"]), attack_step)
+		_sickle.swing(self, _m("attack_range", data["range"]), _m("attack_angle", data["angle"]), attack_step, data["active"] / pace)
 	if attack_step == 3:
 		game.feedback.bloom("thorns", position + facing * 2.4, 1.5, INK, [], 0.55)
 
@@ -391,7 +395,8 @@ func _spend_e(reach: float) -> void:
 	e_cooldown *= 0.3
 
 
-## 낙인을 지금의 계약자에게 옮겨 붙인다. '무르익은 열매'면 동료에게 준 힘의 절반이 자신에게도 남는다
+## 낙인을 지금의 계약자에게 옮겨 붙인다. '무르익은 열매'는 자신에게, '우대 조건'은 동료에게 준 힘을 키우고
+## '중개 수수료'는 동료에게 준 힘(키운 것까지)의 절반을 자신에게도 붙인다
 func _apply_brands() -> void:
 	var title := "bryn_brands%d" % game.seat_of(self).index
 	for who: Seat in game.seats:
@@ -399,10 +404,10 @@ func _apply_brands() -> void:
 	_bound = contractor()
 	if brands.is_empty():
 		return
-	var ripe := has("bryn_ripe")
-	_brand(_bound, title, 1.3 if ripe and _bound == self else 1.0)
-	if ripe and _bound != self:
-		_brand(self, title, 0.5)
+	var power := BETTER if has("bryn_ripe" if _bound == self else "bryn_favor") else 1.0
+	_brand(_bound, title, power)
+	if _bound != self and has("bryn_fee"):
+		_brand(self, title, power * FEE)
 
 
 func _brand(who: Hero, title: String, power: float) -> void:

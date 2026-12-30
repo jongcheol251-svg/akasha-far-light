@@ -105,9 +105,9 @@ func flare(at: Vector3, color: Color, reach: float, energy: float) -> void:
 	_add(lamp, at, 0.3, 1.0)
 
 
-func slash(at: Vector3, facing: Vector3, step: int, reach: float, angle: float, tone: Color = Color(1.0, 0.85, 0.4)) -> void:
+func slash(at: Vector3, facing: Vector3, step: int, reach: float, angle: float, tone: Color = Color(1.0, 0.85, 0.4), time: float = 0.0) -> void:
 	if Voxel.ready():
-		voxel("slash", [snappedf(reach, 0.1), snappedf(angle, 5.0), step], tone, at, Shapes.yaw(facing), 0.3 if step < 3 else 0.36)
+		voxel("slash", [snappedf(reach, 0.1), snappedf(angle, 5.0), step], tone, at, Shapes.yaw(facing), time if time > 0.0 else 0.3 if step < 3 else 0.36)
 		return
 	var color := Color(1, 1, 1, 0.6) if step == 1 else Color(1.0, 0.85, 0.4, 0.65)
 	var node := Shapes.sector(reach, angle, color, 0.8)
