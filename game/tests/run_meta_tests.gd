@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_jump, _m_faces, _m_home, _m_party, _m_versus]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_jump, _m_faces, _m_home, _m_party, _m_versus, _m_training, _m_pinned, _m_numbers]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -935,7 +935,7 @@ func _m_save() -> void:
 	save.data["goals"] = {"first_city": true}
 	save.data["boss_first"] = {"lisha:0:0": true}
 	save.data["assist_deaths"] = 4
-	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "skip_vs": true, "lesson": false, "fx": false, "fx_dim": 0.5, "mate_fx": false, "mate_fx_dim": 0.8, "name": "별지기", "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
+	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "numbers": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "skip_vs": true, "lesson": false, "fx": false, "fx_dim": 0.5, "mate_fx": false, "mate_fx_dim": 0.8, "name": "별지기", "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
 	save.data["album"] = {"foes": {"robot": 12}, "relics": {"storm_attack": 2}, "links": {"resonance:storm_bond": 1}}
 	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
 	_check(save.write() and save.write(), "저장")
@@ -1740,7 +1740,7 @@ func _m_screens() -> void:
 	_check(Look.on and Look.pitch == 45.0 and not Look.can_draw(), "2.5D 설정 적용")
 	app.start_training()
 	_check(app.game.stage == null and app.game.camera_rig.pitch == Balance.CAMERA_PITCH, "화면 없는 시험은 예전 그대로")
-	_check(app.game.sfx.get_child(0).bus == &"SFX" and app.game.mods.entries.is_empty(), "효과음은 SFX 버스, 훈련실에는 보정 없음")
+	_check(app.game.sfx.get_child(0).bus == &"SFX" and app.game.mods.of_source("relic").is_empty(), "효과음은 SFX 버스, 처음에는 담은 유물 없음")
 	app.game.sfx.stop_all()
 	app.queue_free()
 	Feedback.shake_scale = 1.0
@@ -1828,7 +1828,8 @@ func _m_home() -> void:
 	# 훈련장은 항구로 돌아온다
 	app.open_station("training", {})
 	await process_frame
-	_check(app.game.host == null, "항구의 훈련장")
+	_check(app.game.host is Training, "항구의 훈련장")
+	app.screens.close()
 	app.game.quit_game()
 	await process_frame
 	_check(app.game != null and app.game.host is Harbor, "훈련장에서 나가면 항구로")
@@ -1976,4 +1977,310 @@ func _m_versus() -> void:
 	app.run.over = true
 	root.remove_child(app)
 	app.queue_free()
+	await process_frame
+
+
+# --- 훈련장 ---
+
+func _drill_open(who: String) -> App:
+	var to: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	to.save_path = folder + "drill_%s.json" % who
+	root.add_child(to)
+	await process_frame
+	to.drill = Drill.new()
+	to.drill.hero = who
+	to.drill.greeted = true
+	to.start_training()
+	await process_frame
+	to.game.set_physics_process(false)
+	return to
+
+
+func _run_ticks(of: Game, count: int) -> void:
+	for i in count:
+		of._physics_process(1.0 / 60.0)
+
+
+func _m_training() -> void:
+	# 모험가마다 열리고, 허수아비 셋이 맞고 버틴다
+	for who: String in Heroes.ALL:
+		var one := await _drill_open(who)
+		var yard := one.game.host as Training
+		_check(one.game.hero.id == who and one.game.enemies.size() == 3 and one.game.mods.of_source("form").size() == 1, who + ": 훈련장에 섬")
+		var foe := one.game.enemies[1]
+		one.game.hero.position = foe.position + Vector3(0, 0, 2.0)
+		one.game.input.cursor_override = foe.position
+		one.game.input.pressed[&"attack"] = true
+		one.game.input.held[&"attack"] = true
+		_run_ticks(one.game, 180)
+		_check(yard.total > 5.0 and yard.best > 0.0 and yard.pace() > 0.0 and foe.position.distance_to(Training.SPOTS[1]) < 0.01, "%s: 3초 동안 %.0f, 가장 큰 한 방 %.0f" % [who, yard.total, yard.best])
+		_check(is_equal_approx(one.game.mods.scale["damage"] if one.game.mods.scale.has("damage") else 1.0, Heroes.scaled(who, RunRules.scale).get("damage", 1.0)), who + ": 탐사와 같은 배율")
+		_check(one.game.hero.hp == one.game.hero.max_hp(), who + ": 꺼 두면 공격하지 않음")
+		one.queue_free()
+		await process_frame
+
+	var to := await _drill_open("lisha")
+	var host := to.game.host as Training
+	var drill := to.drill
+	# 버티는 허수아비: 체력을 다 깎아도 쓰러지지 않고, 준 피해가 그대로 적힌다
+	var foe := to.game.enemies[0] as Dummy
+	to.game.combat.apply(foe, 1400.0, "slash", to.game.hero.position, to.game.hero, ["attack"])
+	to.game.combat.apply(foe, 99999.0, "slash", to.game.hero.position, to.game.hero, ["attack"])
+	_check(not foe.dead and foe.hp == 1.0 and is_equal_approx(host.total, Training.STURDY - 1.0), "버팀: %.0f" % host.total)
+	_run_ticks(to.game, 2)
+	_check(foe.hp == foe.max_hp and to.game.enemies.size() == 3, "곧바로 다시 참")
+	# 쉬었다가 때리면 새로 잰다
+	_run_ticks(to.game, 260)
+	to.game.combat.apply(foe, 10.0, "slash", to.game.hero.position, to.game.hero, ["attack"])
+	_check(host.total < 100.0, "쉬었다가 다시 때리면 새로 잼: %.0f" % host.total)
+	# 쓰러지는 허수아비
+	drill.falls = true
+	host.equip()
+	to.game.combat.apply(foe, 99999.0, "slash", to.game.hero.position, to.game.hero, ["attack"])
+	_check(foe.dead, "쓰러짐")
+	_run_ticks(to.game, 30)
+	_check(to.game.enemies.size() == 2, "빈자리")
+	_run_ticks(to.game, 90)
+	_check(to.game.enemies.size() == 3 and to.game.enemies.all(func(e: Enemy) -> bool: return e.max_hp == Training.FRAIL), "잠시 뒤에 다시 일어섬")
+	drill.falls = false
+	host.equip()
+
+	# 공격 켜고 끄기: 꺼져 있으면 아무 일도 없고, 켜면 하나씩 때린다. 막으면 막히고, 맞아도 쓰러지지 않는다
+	var hero := to.game.hero
+	for near: bool in [true, false]:
+		drill.strikes = true
+		drill.mend = false
+		host.refresh()
+		hero.position = Training.SPOTS[1] + Vector3(0, 0, 2.2 if near else 8.0)
+		hero.hp = hero.max_hp()
+		var most := 0
+		for i in 420:
+			_run_ticks(to.game, 1)
+			most = maxi(most, to.game.enemies.filter(func(e: Enemy) -> bool: return e.is_attacking()).size())
+		_check(hero.hp < hero.max_hp() and most == 1, "%s 한 번에 하나씩 때림: 남은 체력 %.0f" % ["가까이서" if near else "멀리서", hero.hp])
+	hero.position = Training.SPOTS[1] + Vector3(0, 0, 2.2)
+	hero.facing = Vector3(0, 0, -1)
+	to.game.input.cursor_override = Training.SPOTS[1]
+	hero.hp = hero.max_hp()
+	var blocked: float = to.game.stats["blocked"]
+	to.game.input.pressed[&"guard"] = true
+	to.game.input.held[&"guard"] = true
+	_run_ticks(to.game, 240)
+	to.game.input.release_all()
+	_check(float(to.game.stats["blocked"]) > blocked, "허수아비의 공격은 막을 수 있음: %.0f" % (float(to.game.stats["blocked"]) - blocked))
+	hero.invuln = 0.0
+	to.game.combat.apply(hero, 9999.0, "hurt", Vector3.ZERO)
+	_check(not hero.dead and hero.hp == hero.max_hp() and host.falls == 1, "쓰러지지 않고 다시 시작")
+	drill.mend = true
+	hero.hp = 5.0
+	_run_ticks(to.game, 200 if not drill.strikes else 1)
+	var strike: Prop = to.game.props.filter(func(p: Prop) -> bool: return p.data.get("id", "") == "strike")[0]
+	strike.use()
+	_check(not drill.strikes, "장치 앞에서 F로 끔")
+	_run_ticks(to.game, 420)
+	hero.hp = 20.0
+	_run_ticks(to.game, 2)
+	_check(hero.hp == hero.max_hp() and to.game.enemies.all(func(e: Enemy) -> bool: return not e.is_attacking()), "끄면 공격이 멎고, 체력이 저절로 참")
+
+	# 고르는 화면: 찾은 유물만, 원하는 만큼
+	var ids: Array = Relics.ALL.keys().filter(func(id: String) -> bool: return Offers.fits("lisha", Relics.ALL[id]))
+	to.open_drill()
+	await process_frame
+	var screen := to.screens.current as DrillScreen
+	_check(to.game.frozen, "고르는 동안 멈춤")
+	screen.turn("relic")
+	screen._open_line("lisha")
+	var first: String = screen.cells[0].id
+	screen._press(first)
+	_check(drill.relics.is_empty() and screen.cells[0].unseen, "도감에서 찾지 못한 유물은 담을 수 없음")
+	for id: String in ids:
+		to.save.data["album"]["relics"][id] = 1
+	screen._open_line("lisha")
+	screen._press(first)
+	_check(drill.relics.has(first) and screen.cells[0].taken, "찾은 유물은 담김")
+	screen._tune("level", 4)
+	screen._tune("rarity", 3)
+	_check(drill.relics[first] == {"rarity": 3, "level": 4}, "등급과 레벨을 정함")
+	screen._press(first)
+	_check(drill.relics.is_empty(), "다시 누르면 빠짐")
+	screen._tune("level", 1)
+	screen._tune("rarity", 0)
+	for line: String in _pages_of():
+		screen._open_line(line)
+		_check(screen.cells.size() >= 10, line + "의 유물 %d칸" % screen.cells.size())
+		for cell in screen.cells:
+			screen._press(cell.id) if not drill.relics.has(cell.id) else screen._point(cell.id)
+	_check(drill.held().size() == ids.size(), "맞는 유물 %d개를 모두 담음(칸의 제한 없음)" % ids.size())
+	screen._open_line("held")
+	_check(screen.cells.size() == ids.size(), "담은 유물을 모아 봄")
+	# 부품: 원하는 만큼, 함께 쓸 수 없는 것끼리는 바꿔 끼움
+	screen.turn("part")
+	for card in screen.cards.duplicate():
+		if not card.id in drill.worn():
+			card.pressed.emit()
+	var worn := drill.worn()
+	_check(worn.size() > 5 and worn.all(func(id: String) -> bool: return not Upgrades.ALL[id].get("excludes", []).any(func(o: String) -> bool: return o in worn)), "부품 %d개" % worn.size())
+	# 형태: 열지 않은 것은 여기서만
+	screen.turn("hero")
+	screen.choose("lisha")
+	var forms: Array = Heroes.ALL["lisha"]["forms"]
+	screen._wear(forms[2])
+	_check(drill.form(to.save) == forms[2] and MetaRules.form_of(to.save, "lisha") == forms[0], "열지 않은 형태는 훈련장에서만")
+	to.save.data["forms"][forms[1]] = 2
+	screen._wear(forms[1])
+	_check(drill.form(to.save) == forms[1] and MetaRules.form_of(to.save, "lisha") == forms[1], "연 형태는 탐사에도")
+	screen.close()
+	await process_frame
+	_check(to.game.mods.of_source("relic").size() == ids.size() and to.game.mods.of_source("upgrade").size() == worn.size() and to.game.mods.find("form", forms[1])["level"] == 2, "닫으면 모두 붙음")
+	_check(to.game.mods.of_source("resonance").size() > 20 and to.game.mods.of_source("awaken").size() == Links.MOST_AWAKE, "공명과 각성이 켜짐")
+	# 모든 유물을 지닌 채 싸워도 멈추지 않고, 지원 요청이 듣는다
+	to.game.set_physics_process(false)
+	hero = to.game.hero
+	hero.position = Training.SPOTS[1] + Vector3(0, 0, 2.0)
+	to.game.input.cursor_override = Training.SPOTS[1]
+	drill.strikes = true
+	host.refresh()
+	_check(host.can_call() and host.state.call == 4.0, "지원 게이지는 가득 찬 채로 시작")
+	to.game.input.pressed[&"support"] = true
+	to.game.input.held[&"attack"] = true
+	to.game.input.pressed[&"attack"] = true
+	_run_ticks(to.game, 2)
+	_check(host.state.call < 1.0, "지원 요청을 부름: %.2f" % host.state.call)
+	for i in 900:
+		to.game.input.held[&"attack"] = true
+		if i % 90 == 0:
+			for key: StringName in [&"skill_q", &"skill_e", &"dash"]:
+				to.game.input.pressed[key] = true
+		_run_ticks(to.game, 1)
+	_check(host.total > 1000.0 and to.game.enemies.size() == 3 and not hero.dead, "모든 유물로 15초: %.0f" % host.total)
+	# 다른 사람으로 바꾸면 새로 열리고, 맞지 않는 유물은 빠졌다가 돌아오면 다시 붙는다
+	to.open_drill()
+	await process_frame
+	(to.screens.current as DrillScreen).turn("hero")
+	(to.screens.current as DrillScreen).choose("bryn")
+	to.screens.current.close()
+	await process_frame
+	_check(to.game.hero.id == "bryn" and to.save.data["hero"] == "lisha" and to.game.mods.of_source("upgrade").is_empty(), "모험가를 바꿈. 탐사에 나갈 사람은 그대로")
+	_check(to.game.mods.of_source("relic").size() == ids.filter(func(id: String) -> bool: return Offers.fits("bryn", Relics.ALL[id])).size(), "맞는 유물만 붙음")
+	# 단축키
+	for action: String in ["relic_list", "stats"]:
+		var press := InputEventAction.new()
+		press.action = action
+		press.pressed = true
+		to._unhandled_input(press)
+		await process_frame
+		_check(to.screens.current is DrillScreen if action == "relic_list" else to.screens.current is StatScreen, action + ": 화면이 열림")
+		to.screens.close()
+	_check(to.save.data["album"]["relics"][first] == 1 and to.save.data["stats"]["runs"] == 0 and Album.met(to.save, "straw") == 0, "훈련장은 기록을 바꾸지 않음")
+	to.queue_free()
+	await process_frame
+
+
+func _pages_of() -> Array:
+	return Heroes.ALL.keys() + ["far"]
+
+
+# --- 조력자 고정 ---
+
+func _m_pinned() -> void:
+	for who: String in Companions.AIDS:
+		_check(Texts.PINNED.has(who) and Texts.PINNED_MOODS.get(who, "happy") in ["neutral", Portraits.OWN[who]] + Portraits.MOODS, "고정했을 때의 대답: " + who)
+	_check(Companions.PIN_LEVEL == ceili(Companions.MAX_LEVEL * 0.75), "호감도의 75%")
+	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
+	app.save_path = folder + "pin.json"
+	root.add_child(app)
+	await process_frame
+	var save := app.save
+	save.data["stats"]["runs"] = 1
+	save.data["crew"] = {"louis": true, "bryn": true}
+	for item: Array in [["louis", 8], ["bryn", 7], ["sirius", 10]]:
+		save.data["bonds"][item[0]] = Companions.STEPS[item[1] - 1]
+	app.go_ship()
+	await process_frame
+	var pick := func() -> Button:
+		var found: Array = app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text.contains("조력자"))
+		return found[0] if not found.is_empty() else null
+	app.open_station("talk", {"who": "bryn"})
+	_check((pick.call() as Button).disabled and (pick.call() as Button).text.contains("호감도 8부터"), "호감도가 모자라면 고정할 수 없음")
+	app.open_station("talk", {"who": "sirius"})
+	_check(pick.call() == null and not Companions.pin(save, "sirius"), "합류하지 않은 사람은 고정할 수 없음")
+	app.open_station("talk", {"who": "louis"})
+	(pick.call() as Button).pressed.emit()
+	await process_frame
+	_check(Companions.pinned(save) == "louis" and (pick.call() as Button).text == "조력자 고정 풀기", "루이를 고정")
+	var again := Save.new(app.save_path)
+	again.read()
+	_check(Companions.pinned(again) == "louis", "저장됨")
+	for i in 20:
+		var state := Loadout.new_run(save, 40 + i)
+		_check(state.pinned == Companions.line_of("louis") and state.pinned in Offers.lines(state) and state.helpers.size() == 6, "탐사마다 루이가 나옴 %d" % i)
+	save.data["bonds"]["bryn"] = Companions.STEPS[9]
+	app.open_station("talk", {"who": "bryn"})
+	_check((pick.call() as Button).text.contains("지금은 루이"), "바꾸기 전에 지금 고정한 사람을 알려 줌")
+	(pick.call() as Button).pressed.emit()
+	await process_frame
+	_check(Companions.pinned(save) == "bryn", "한 명만: 브린으로 바뀜")
+	app.open_station("depart")
+	await process_frame
+	_check(app.screens.current.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == "고정한 조력자  브린"), "출발 장치에 보임")
+	app.open_station("talk", {"who": "bryn"})
+	(pick.call() as Button).pressed.emit()
+	await process_frame
+	_check(Companions.pinned(save) == "" and Loadout.new_run(save, 4).pinned == "", "다시 누르면 풀림")
+	# 남의 자료: 모르는 이름은 받지 않는다. 자격이 없으면 보내지 않는다
+	_check(Companions.sound_pin("zzz") == "" and Companions.sound_pin(3) == "" and Companions.sound_pin("robin") == "robin", "남이 보낸 값")
+	save.data["pinned"] = "robin"
+	_check(Online.outgoing(save)["pinned"] == "", "자격이 없는 값은 보내지 않음")
+	app.queue_free()
+	await process_frame
+
+
+# --- 준 피해의 숫자 ---
+
+func _m_numbers() -> void:
+	DamagePops.forced = true
+	var to := await _drill_open("lisha")
+	var from := to.game
+	var foe := from.enemies[0]
+	var sum := func(kind: String) -> float:
+		var out := 0.0
+		for item in from.numbers.items:
+			out += item["dealt"] if item["kind"] == kind else 0.0
+		return out
+	var strike := func(amount: float, tags: Array[String]) -> float:
+		var before := foe.hp
+		from.combat.apply(foe, amount, "slash", from.hero.position, from.hero, tags)
+		return before - foe.hp
+	var dealt: float = strike.call(40.0, ["attack"] as Array[String])
+	_check(from.numbers.items.size() == 1 and is_equal_approx(sum.call("hit"), dealt) and dealt > 0.0, "때린 만큼 보임: %.1f" % dealt)
+	dealt += strike.call(10.0, ["attack"] as Array[String])
+	_check(from.numbers.items.size() == 1 and is_equal_approx(sum.call("hit"), dealt), "한꺼번에 맞은 것은 더해서 하나로")
+	strike.call(10.0, ["effect"] as Array[String])
+	strike.call(3.0, ["status", "effect"] as Array[String])
+	_check(from.numbers.items.size() == 3, "직접 때린 것, 유물, 상태이상은 따로")
+	_run_ticks(from, 12)
+	strike.call(10.0, ["attack"] as Array[String])
+	_check(from.numbers.items.size() == 4 and from.numbers.items[3]["lane"] != from.numbers.items[0]["lane"], "조금 뒤의 타격은 옆에 새로")
+	from.numbers.mark(foe)
+	_check(from.numbers.items[3]["crit"], "치명타 표시")
+	for i in 200:
+		from.combat.apply(from.enemies[i % 3], 5.0, "slash", from.hero.position, from.hero, ["attack"])
+		_run_ticks(from, 1)
+	_check(from.numbers.items.size() <= DamagePops.MOST, "숫자가 끝없이 쌓이지 않음")
+	_run_ticks(from, 90)
+	_check(from.numbers.items.is_empty(), "잠시 뒤에 사라짐")
+	# 설정에서 끄면 아무것도 뜨지 않는다. 피해는 그대로다
+	strike.call(5.0, ["attack"] as Array[String])
+	to.save.data["settings"]["numbers"] = false
+	to.apply_settings()
+	_check(from.numbers.items.is_empty(), "끄면 떠 있던 것도 사라짐")
+	dealt = strike.call(10.0, ["attack"] as Array[String])
+	_check(dealt > 0.0 and from.numbers.items.is_empty(), "꺼 두면 보이지 않음")
+	to.open_settings(Callable())
+	await process_frame
+	_check(to.screens.current.find_children("*", "CheckButton", true, false).any(func(b: CheckButton) -> bool: return b.text.contains("준 피해") and not b.button_pressed), "설정 화면에 단추가 있음")
+	to.save.data["settings"]["numbers"] = true
+	to.apply_settings()
+	DamagePops.forced = false
+	to.queue_free()
 	await process_frame

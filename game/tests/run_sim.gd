@@ -1,6 +1,6 @@
 extends SceneTree
 ## 한 판 전체를 자동으로 여러 번 돌려 판마다 JSON 한 줄을 적는다. sim.gd(훈련실)의 한 판 버전.
-## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1] [parts=개조 부품,…] [bond=1: 브린이 동료와 계약]
+## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1] [parts=개조 부품,…] [bond=1: 브린이 동료와 계약] [form=장비 형태] [pin=고정한 조력자]
 
 const DELTA := 1.0 / 60.0
 const LIMIT := 5400.0
@@ -16,6 +16,8 @@ var mates: PackedStringArray = []
 var choices: Dictionary = {}
 var parts: PackedStringArray = []
 var bond: bool = false
+var form: String = ""
+var pin: String = ""
 var taken: Dictionary = {}
 var last_hit: String = ""
 ## 지역과 보스방 여부로 나눈 받은 피해
@@ -86,6 +88,12 @@ func _go() -> void:
 		elif pair[0] == "parts":
 			# parts=bryn_favor,bryn_fee 그 모험가에게 처음부터 붙인다
 			parts = pair[1].split(",", false)
+		elif pair[0] == "form":
+			# form=cheshire_phantom 그 장비 형태를 3번 강화해서 떠난다
+			form = pair[1]
+		elif pair[0] == "pin":
+			# pin=louis 그 사람이 반드시 조력자로 나온다
+			pin = pair[1]
 		elif pair[0] == "bond":
 			# bond=1 브린이 언제나 첫 동료를 계약자로 삼는다
 			bond = pair[1] == "1"
@@ -106,7 +114,11 @@ func _go() -> void:
 
 func _new_save(path: String, id: String = who) -> Save:
 	if progress == "standard":
-		return MetaRules.standard_progress(path, id)
+		var made := MetaRules.standard_progress(path, id)
+		if form != "" and Heroes.FORMS[form]["hero"] == id:
+			made.data["form"] = form
+			made.data["forms"][form] = int(Heroes.FORMS[form]["base"]) + 3
+		return made
 	var save := Save.new(path)
 	save.wipe()
 	return save
@@ -120,7 +132,7 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	var save := _new_save(path)
 	# 지역 사건은 탐사 횟수에 따라 돌아 나오므로 판마다 다르게 둔다
 	save.data["stats"]["runs"] = 25 + seed_value
-	var state := Loadout.new_run(save, seed_value)
+	var state := Loadout.new_run(save, seed_value, "", null, pin)
 	var stats: Array = []
 	for title: String in tune:
 		stats.append({"stat": title, "mul": tune[title]})

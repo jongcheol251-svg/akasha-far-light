@@ -192,7 +192,7 @@ const ALL := {
 		"stats": [{"stat": "last_cards", "flat": 12.0}, {"stat": "all_in_power", "add": 0.15}]},
 	"cheshire_deck": {"hero": "cheshire", "name": "두툼한 덱", "desc": "덱이 72장이 됩니다. 기본 공격의 피해도 10% 늘어납니다.",
 		"stats": [{"stat": "deck", "flat": 18.0}, {"stat": "attack_damage", "add": 0.1}]},
-	"cheshire_busy": {"hero": "cheshire", "name": "손이 바쁜 분신", "desc": "분신이 카드를 50% 빨리 던집니다.",
+	"cheshire_busy": {"hero": "cheshire", "name": "손이 바쁜 분신", "desc": "분신이 카드를 50% 빨리 던집니다. 체셔를 따라 공격하는 분신은 빨라지는 대신 50% 강해집니다.",
 		"stats": [{"stat": "twin_speed", "add": 0.5}]},
 	"cheshire_box": {"hero": "cheshire", "name": "깜짝 상자", "desc": "분신의 폭발이 30% 넓어지고, 분신의 피해가 35% 늘어납니다.",
 		"stats": [{"stat": "twin_radius", "add": 0.3}, {"stat": "twin_power", "add": 0.35}]},

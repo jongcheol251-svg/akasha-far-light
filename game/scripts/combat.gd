@@ -108,6 +108,7 @@ func _apply_to_enemy(hit: Hit) -> String:
 	game.feedback.shake(data["shake"], data["shake_time"])
 	var dealt := maxf(before - enemy.hp - enemy.armor - enemy.barrier, 0.0)
 	game.hero.landed_hit(hit, enemy, dealt)
+	game.numbers.add(enemy, dealt, hit, ledger_key(hit), game.seat == game.me)
 	if watched:
 		if game.host != null and dealt > 0.0:
 			game.host.share(ledger_key(hit), dealt, hit.lifts)

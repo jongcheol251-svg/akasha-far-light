@@ -15,6 +15,8 @@ var tone: Color = Chart.GOLD
 var level: int = 1
 ## 아직 찾지 못한 유물
 var unseen: bool = false
+## 훈련장에서 골라 담은 유물
+var taken: bool = false
 ## 지금 고른 것과 맞물리는 유물, 고른 것과 상관없는 유물
 var near: bool = false
 var faded: bool = false
@@ -104,6 +106,11 @@ func _draw() -> void:
 		draw_circle(at, 9.5, Color(Chart.NIGHT, 0.95))
 		draw_arc(at, 9.5, 0.0, TAU, 24, tone, 1.2, true)
 		draw_string(Chart.strong(), at + Vector2(-10, 5), str(level), HORIZONTAL_ALIGNMENT_CENTER, 20, 13, Color.WHITE)
+	if taken:
+		var at := center + Vector2(r * 0.8, r * 0.74)
+		draw_circle(at, 10.5, Color(Chart.NIGHT, 0.95))
+		draw_circle(at, 9.0, Color(0.35, 0.8, 0.5))
+		draw_polyline(PackedVector2Array([at + Vector2(-4.5, 0), at + Vector2(-1.2, 3.8), at + Vector2(5.0, -3.8)]), Color.WHITE, 2.4, true)
 	if key != "":
 		var wide := Chart.strong().get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 8.0
 		draw_rect(Rect2(center.x - r - 8.0, center.y + r - 17.0, wide, 15), Color(Chart.NIGHT, 0.94))

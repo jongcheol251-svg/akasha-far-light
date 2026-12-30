@@ -1526,11 +1526,14 @@ func _t_app() -> void:
 	_check(app.screens.current is ChoiceScreen and app.screens.current.buttons.size() == 6, "타이틀의 단추 6개")
 	_check(app.screens.current.buttons[1].disabled, "저장이 없으면 이어하기를 누를 수 없음")
 	await _click(app.screens.current.buttons[2])
-	_check(app.game != null and app.game.host == null and app.game.mods.entries.is_empty() and app.game.phase == Game.Phase.READY, "훈련실: 진행자와 보정 없음")
-	_check(Arena.cut == 0.0 and app.game.room_root.get_children().all(func(n: Node3D) -> bool: return n.rotation.y == 0.0), "훈련실은 앞 방의 모양을 물려받지 않음")
+	_check(app.game != null and app.game.host is Training and app.screens.current is DrillScreen, "훈련장: 처음에는 고르는 화면부터")
+	app.screens.current.close()
+	await process_frame
+	_check(app.screens.current == null and not app.game.frozen and not app.save.exists(), "닫으면 훈련 시작. 저장 파일은 만들지 않음")
+	_check(Arena.cut == 0.0, "훈련장은 앞 방의 모양을 물려받지 않음")
 	app.game.quit_game()
 	await process_frame
-	_check(app.game == null and app.screens.current != null, "훈련실에서 타이틀로")
+	_check(app.game == null and app.screens.current != null, "훈련장에서 타이틀로")
 	_key(KEY_ENTER)
 	await process_frame
 	_check(app.game != null and app.game.host is Harbor, "Enter로 새로 시작 → 본부의 항구")

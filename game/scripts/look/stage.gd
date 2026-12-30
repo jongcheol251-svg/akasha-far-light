@@ -6,7 +6,8 @@ extends Node3D
 const SETS := {"starfall": preload("res://scripts/look/starfall_set.gd"), "ohsone": preload("res://scripts/look/ohsone_set.gd"),
 	"mutulus": preload("res://scripts/look/mutulus_set.gd"),
 	"akitsu": preload("res://scripts/look/akitsu_set.gd"), "outer": preload("res://scripts/look/outer_set.gd"),
-	"ship": preload("res://scripts/look/ship_set.gd"), "harbor": preload("res://scripts/look/harbor_set.gd"), "cosmos": preload("res://scripts/look/cosmos_set.gd")}
+	"ship": preload("res://scripts/look/ship_set.gd"), "harbor": preload("res://scripts/look/harbor_set.gd"), "cosmos": preload("res://scripts/look/cosmos_set.gd"),
+	"training": preload("res://scripts/look/training_set.gd")}
 const GRID := 16.0
 const MAX_BURSTS := 20
 var game: Game
@@ -48,6 +49,8 @@ func open_room() -> void:
 			theme = "cosmos"
 	elif game.host is Home:
 		theme = (game.host as Home).side()
+	elif game.host is Training:
+		theme = "training"
 	apply()
 	if active:
 		Warmup.play(game, theme)

@@ -213,11 +213,12 @@ func pick(hero: String) -> void:
 		_say(_host_peer, ["pick", hero])
 
 
-## 방장의 위험 항로 계약을 일행에게 알린다. 바뀌면 준비는 풀린다
-func pledge(contracts: Dictionary) -> void:
-	if not hosting or party.contracts == contracts:
+## 방장의 위험 항로 계약과 고정한 조력자를 일행에게 알린다. 바뀌면 준비는 풀린다
+func pledge(contracts: Dictionary, pinned: String = "") -> void:
+	if not hosting or party.contracts == contracts and party.pinned == pinned:
 		return
 	party.contracts = contracts.duplicate()
+	party.pinned = pinned
 	if not playing:
 		for member in party.members:
 			member["ready"] = false

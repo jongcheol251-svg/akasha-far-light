@@ -20,6 +20,9 @@ func build() -> void:
 	immovable = data.get("immovable", false)
 	var color: Color = data.get("color", Color.GRAY)
 	var tall: float = data.get("height", maxf(radius * 2.0, 0.9))
+	if data.get("shape", "") == "none":
+		_build_attacks()
+		return
 	match data.get("shape", "capsule"):
 		"box":
 			body.add_child(paint(Shapes.box(Vector3(radius * 1.7, tall, radius * 1.7), color, Vector3(0, tall * 0.5, 0))))
@@ -37,6 +40,10 @@ func build() -> void:
 		var ring := Shapes.sector(radius + 0.4, 360.0, Color(1.0, 0.85, 0.3, 0.8), radius + 0.25)
 		ring.position.y = 0.04
 		add_child(ring)
+	_build_attacks()
+
+
+func _build_attacks() -> void:
 	for spec: Dictionary in data.get("attacks", []):
 		attacks.append(FoeAttack.make(self, spec))
 

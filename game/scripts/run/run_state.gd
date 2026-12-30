@@ -4,7 +4,7 @@ extends RefCounted
 
 const FIELDS: Array[String] = ["hero", "seed_value", "heat", "region", "number", "index", "hp", "over", "e_cooldown", "credits", "revives",
 	"revives_max", "dice", "pick_dice", "call", "visited", "last_link", "blue_streak", "bag_gold", "bag_blue", "map", "node", "trail", "goal", "tunnels",
-	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds", "locked", "helpers"]
+	"promises", "room", "record", "used", "toll", "region_time", "debt", "debt_due", "deeds", "locked", "helpers", "pinned"]
 ## 한 탐사를 돕는 사람의 수
 const HELPERS := 6
 
@@ -37,6 +37,8 @@ var tunnels: Dictionary = {}
 var promises: Array = []
 ## 이번 탐사를 돕는 사람들의 유물 계열. 이 사람들의 유물만 나온다. 비어 있으면(예전 기록) 모두
 var helpers: Array = []
+## 그 가운데 탐사선에서 미리 고정해 둔 사람의 계열. 없으면 빈 글자
+var pinned: String = ""
 ## 지금(또는 이어할) 구역
 var room: Dictionary = {}
 ## 이 지역에서 흐른 시간(계약 '빠듯한 기한')
@@ -139,7 +141,8 @@ var mods: Mods:
 		kit.mods = value
 
 
-func start(new_seed: int) -> void:
+## vow: 반드시 함께 갈 사람(Companions.pinned). 여섯 명에 없으면 마지막 사람 대신 들어가고, 맨 앞에 선다
+func start(new_seed: int, vow: String = "") -> void:
 	seed_value = new_seed
 	rng.seed = new_seed
 	# 지도와 보상의 난수를 건드리지 않게 따로 뽑는다. 함께할 때도 씨앗이 같으므로 모두 같은 여섯 명이다
@@ -149,6 +152,12 @@ func start(new_seed: int) -> void:
 	helpers.clear()
 	while helpers.size() < HELPERS and not pool.is_empty():
 		helpers.append(pool.pop_at(draw.randi_range(0, pool.size() - 1)))
+	pinned = Companions.line_of(vow) if vow != "" else ""
+	if pinned != "":
+		if not pinned in helpers:
+			helpers.pop_back()
+		helpers.erase(pinned)
+		helpers.push_front(pinned)
 
 
 func fight_seed() -> int:

@@ -235,10 +235,19 @@ const ALL := {
 }
 
 
+## 훈련장의 허수아비(scripts/foes/dummy.gd). 탐사에는 나오지 않으므로 ALL에 넣지 않는다. 공격은 모두 막을 수 있는 것이다
+const STRAW := {"name": "허수아비", "script": "res://scripts/foes/dummy.gd", "hp": 1500.0, "speed": 0.0, "radius": 0.5, "height": 2.0, "shape": "none", "color": Color(0.82, 0.66, 0.36),
+	"tags": ["straw"], "immovable": true, "steady": true, "rest": 0.6,
+	"attacks": [{"type": "fan", "start": 3.0, "windup": 0.8, "active": 0.12, "recovery": 0.7, "interval": 1.6, "range": 2.9, "angle": 120.0, "damage": 10.0}, # 자체
+		{"type": "shot", "start": 16.0, "min": 3.0, "windup": 0.8, "active": 0.1, "recovery": 0.6, "interval": 1.6, "speed": 9.0, "damage": 8.0}]} # 자체
+
+
 ## 적이나 보스의 데이터. 아직 없는 이름이면 예시로 대신한다. mid면 중간 보스로 강화한다
 static func find(kind: String, mid: bool = false) -> Dictionary:
 	var data: Dictionary
-	if ALL.has(kind):
+	if kind == "straw":
+		data = STRAW
+	elif ALL.has(kind):
 		data = ALL[kind]
 	else:
 		data = Bosses.find(kind)

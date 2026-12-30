@@ -43,6 +43,12 @@ func build() -> void:
 	_info.offset_right = -EDGE
 	var head := _column(self, Control.PRESET_TOP_LEFT, Rect2(EDGE, 18, 400, 34), 0)
 	add_label("누구와 떠날까요?", 26, Chart.TITLE, head).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var vow := app.helper_pinned()
+	if vow != "":
+		var label := add_label("고정한 조력자  %s" % Texts.NAMES[vow], 16, Portraits.color(vow).lightened(0.45), head)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		label.add_theme_color_override("font_outline_color", Color(0.015, 0.02, 0.07, 0.9))
+		label.add_theme_constant_override("outline_size", 8)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)

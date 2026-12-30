@@ -771,17 +771,10 @@ func share(base: String, dealt: float, lifts: Dictionary) -> void:
 	Ledger.split(Ledger.of(state.record), base, dealt, lifts)
 
 
-## 내 치명타만 띄운다. 같은 적에게 잇달아 터지면 더해서 한 줄로 보인다
-func pop_crit(target: Enemy, dealt: float) -> void:
-	if game.seat != game.me or dealt < 0.5:
-		return
-	for pop in pops:
-		if pop["who"] == target.get_instance_id() and pop["left"] > CRIT_POP - 0.12:
-			pop["dealt"] += dealt
-			return
-	pops.append({"who": target.get_instance_id(), "at": target.position + Vector3(0, 1.9, 0), "dealt": dealt, "left": CRIT_POP})
-	if pops.size() > 8:
-		pops.pop_front()
+## 내 치명타의 숫자를 금빛으로 바꾼다
+func pop_crit(target: Enemy, _dealt: float) -> void:
+	if game.seat == game.me:
+		game.numbers.mark(target)
 
 
 ## 한 방, 5초, 이은 타격의 기록을 재고, 내 기록이 크게 바뀌면 숫자를 불태운다
@@ -800,6 +793,7 @@ func _peak(ctx: Dictionary) -> void:
 		if kind == "hit" and ctx.get("target") is Enemy:
 			var foe: Enemy = ctx["target"]
 			pops = pops.filter(func(pop: Dictionary) -> bool: return pop["who"] != foe.get_instance_id())
+			game.numbers.leave(foe)
 			pops.append({"who": foe.get_instance_id(), "at": foe.position + Vector3(0, 2.1, 0), "dealt": ctx["dealt"], "left": CRIT_POP * 1.9, "hot": true})
 		elif kind != "hit":
 			blaze = {"kind": kind, "value": Peak.of(state.record)[kind], "left": BLAZE}

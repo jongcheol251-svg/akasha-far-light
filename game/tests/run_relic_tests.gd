@@ -1787,6 +1787,19 @@ func _t_offers() -> void:
 			met[line] = true
 	_check(met.size() == 11, "누구든 도우미가 될 수 있음: %d" % met.size())
 	_check(RunState.from_dict(state.to_dict()).helpers == state.helpers, "도우미가 저장됨")
+	# 고정한 조력자는 언제나 맨 앞에 있고, 나머지는 고정하지 않았을 때와 같다
+	for who: String in Companions.AIDS:
+		var line := Companions.line_of(who)
+		for i in 12:
+			var plain := RunState.new()
+			plain.start(700 + i)
+			var vowed := RunState.new()
+			vowed.start(700 + i, who)
+			var rest := plain.helpers.filter(func(l: String) -> bool: return l != line).slice(0, 5)
+			_check(plain.pinned == "" and vowed.pinned == line and vowed.helpers == [line] + rest and vowed.rng.state == plain.rng.state, "%s 고정, 씨앗 %d" % [who, 700 + i])
+	var kept := RunState.new()
+	kept.start(5, "louis")
+	_check(RunState.from_dict(kept.to_dict()).pinned == kept.pinned, "고정한 사람이 저장됨")
 	# 소지품이 부르는 사람은 여섯 명에 없어도 나온다
 	var absent: String = ["storm", "tide", "bond", "debt", "mirage", "edge", "venom"].filter(func(l: String) -> bool: return not l in state.helpers)[0]
 	for id: String in Keepsakes.ALL:

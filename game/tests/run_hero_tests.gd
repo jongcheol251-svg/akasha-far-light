@@ -463,6 +463,51 @@ func _own(id: String) -> void:
 			cat.twins[0]["left"] = 0.01
 			_step(3)
 			_check(cat.twins.is_empty() and foe.hp < left - 20.0, "분신이 터짐: %.0f" % (left - foe.hp))
+			# 장비 형태 '두 얼굴': 분신은 가만히 있다가 체셔가 던질 때마다 한 번씩 따라 던진다
+			game.mods.attach("form", "cheshire_phantom", {"level": 1})
+			hero.position = Vector3.ZERO
+			hero.q_cooldown = 0.0
+			foe.position = Vector3(0, 0, -5)
+			near.position = Vector3(9, 0, 9)
+			back.position = Vector3(-9, 0, 9)
+			_step(60)
+			_tap(&"skill_q")
+			_step(12)
+			_check(cat.twins.size() == 1, "분신이 섬")
+			left = foe.hp
+			_step(90)
+			_check(cat.twins.size() == 1 and is_equal_approx(foe.hp, left), "두 얼굴: 분신은 스스로 던지지 않음")
+			var usual := 0
+			for quick: float in [0.0, 0.5]:
+				if quick > 0.0:
+					game.mods.attach_data("test", "quick", {"stats": [{"stat": "attack_speed", "add": quick}]})
+				cat.twins[0]["left"] = 9.0
+				cat.cards = 54
+				cat.suit = "spade"
+				var ammo := cat.cards
+				var twins_before := foe.hp
+				# 체셔의 카드는 표적에 닿지 않게 멀리 서서 던진다. 다친 만큼은 모두 분신의 몫이다
+				hero.position = Vector3(-9, 0, 9)
+				back.position = Vector3(9, 0, 9)
+				game.input.cursor_override = Vector3(-12, 0, 9)
+				_hold(&"attack")
+				_step(120)
+				_hold(&"attack", false)
+				var times := (ammo - cat.cards) / 3
+				if quick == 0.0:
+					usual = times
+				_check(times > usual or quick == 0.0 and times >= 3, "두 얼굴: 2초 동안 %d번 던짐" % times)
+				var each: float = (twins_before - foe.hp) / times
+				_check(each > 0.0, "두 얼굴: 분신이 한 번마다 %.1f의 피해" % each)
+				hero.position = Vector3.ZERO
+				back.position = Vector3(-9, 0, 9)
+				game.input.cursor_override = foe.position
+				_step(60)
+			game.mods.detach("test", "quick")
+			game.mods.detach("form", "cheshire_phantom")
+			cat.twins[0]["left"] = 0.01
+			_step(60)
+			hero.q_cooldown = 0.0
 			# 순간이동: 한 틱에 가고, 있던 자리가 터진다
 			_step(60)
 			hero.position = Vector3.ZERO

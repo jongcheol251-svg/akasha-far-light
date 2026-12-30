@@ -74,12 +74,7 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		_draw_states(hud, boss, rect)
 		row += 1
 	for pop in run.pops:
-		if pop.has("hot"):
-			_draw_hot(hud, pop)
-			continue
-		var spent: float = 1.0 - pop["left"] / RunDirector.CRIT_POP
-		var spot := hud._screen_pos((pop["at"] as Vector3) + Vector3(0, spent * 0.9, 0))
-		hud._text(spot, "치명타! %d" % roundi(pop["dealt"]), roundi(lerpf(30.0, 23.0, minf(spent * 5.0, 1.0))), Color(1.0, 0.85, 0.3, minf((1.0 - spent) * 3.0, 1.0)))
+		_draw_hot(hud, pop)
 	if not run.blaze.is_empty():
 		_draw_blaze(hud, run.blaze, size)
 	if run.rival != null:

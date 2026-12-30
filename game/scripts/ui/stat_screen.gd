@@ -203,7 +203,10 @@ static func _tone(title: String, sum: Dictionary) -> Color:
 
 
 func _open_mods() -> void:
-	screens.open(ModsScreen.new())
+	if app.game.host is Training:
+		app.open_drill()
+	else:
+		screens.open(ModsScreen.new())
 
 
 func _input(event: InputEvent) -> void:

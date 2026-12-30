@@ -2,6 +2,8 @@ extends Screen
 ## 탐사선의 인물: 지난 판에 맞는 임시 대사와 선물. get_meta("info")의 who
 
 var received: String = ""
+## 방금 조력자로 고정했다
+var promised: bool = false
 
 
 func build() -> void:
@@ -12,6 +14,9 @@ func build() -> void:
 	if received != "":
 		line = Texts.THANKS[who]
 		mood = Texts.THANKS_MOODS.get(who, "neutral")
+	if promised:
+		line = Texts.PINNED[who]
+		mood = Texts.PINNED_MOODS.get(who, "happy")
 	speak(who, mood, Texts.NAMES[who], line)
 	if received != "":
 		add_label("받은 선물: %s" % received, 18, Color(1.0, 0.85, 0.45))
@@ -19,6 +24,7 @@ func build() -> void:
 		17, MetaScreen.DIM)
 	if Companions.AIDS.has(who):
 		_bond(who)
+	_pin_button(who)
 	if who in Companions.WHO:
 		_companion(who)
 	elif Companions.REQUESTS.has(who):
@@ -44,6 +50,38 @@ func _bond(who: String) -> void:
 	if level < Companions.MAX_LEVEL:
 		add_label("다음(점수 %d / %d): %s" % [Companions.points(app.save, who), Companions.STEPS[level], Companions.opened(who, level + 1)], 16, MetaScreen.DIM)
 		add_label("선물하거나, 탐사에서 %s의 유물을 고르면 호감도가 오릅니다." % Texts.NAMES[who], 15, MetaScreen.DIM)
+
+
+## 탐사선에 있는 사람 한 명을 다음 탐사의 조력자로 고정한다. 바꾸거나 풀 때까지 이어진다
+func _pin_button(who: String) -> void:
+	var save := app.save
+	if not Companions.AIDS.has(who) or who != "lisha" and not Companions.joined(save, who):
+		return
+	var now := Companions.pinned(save)
+	var text := "다음 탐사의 조력자로 고정하기"
+	if not Companions.can_pin(save, who):
+		text += " (호감도 %d부터)" % Companions.PIN_LEVEL
+	elif now == who:
+		text = "조력자 고정 풀기"
+	elif now != "":
+		text += " (지금은 %s)" % Texts.NAMES[now]
+	if now == who:
+		add_label("다음 탐사의 조력자로 고정했습니다. 풀거나 다른 사람으로 바꿀 때까지 반드시 나옵니다.", 16, Color(1.0, 0.85, 0.45))
+	if app.link != null and app.link.together() and not app.link.hosting:
+		var host := app.helper_pinned()
+		add_label("함께할 때는 방장이 고정한 조력자와 갑니다. " + ("지금은 %s입니다." % Texts.NAMES[host] if host != "" else "지금은 방장이 고정한 사람이 없습니다."), 15, MetaScreen.DIM)
+	add_button(text, _pin.bind(who)).disabled = not Companions.can_pin(save, who)
+
+
+func _pin(who: String) -> void:
+	if not Companions.pin(app.save, who):
+		return
+	app.save.write()
+	received = ""
+	promised = Companions.pinned(app.save) == who
+	clear()
+	build()
+	focus_first()
 
 
 ## 호감도에 따라 상점과 계약에서 할 수 있는 일
@@ -117,6 +155,7 @@ func _gift(who: String, fine: bool = false) -> void:
 	if not MetaRules.gift(save, who, fine):
 		return
 	save.write()
+	promised = false
 	received = Keepsakes.ALL[item]["name"] if item != "" else ""
 	clear()
 	build()

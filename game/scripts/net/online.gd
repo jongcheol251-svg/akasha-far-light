@@ -149,6 +149,7 @@ func _reset() -> void:
 static func outgoing(save: Save) -> Dictionary:
 	var out := save.data.duplicate(true)
 	out["run"] = null
+	out["pinned"] = Companions.pinned(save)
 	out["settings"] = {}
 	for key: String in ["assist", "easy_timing", "open_all"]:
 		out["settings"][key] = save.data["settings"][key]
@@ -204,25 +205,32 @@ func _set_off(plan: Dictionary) -> void:
 
 
 func open() -> void:
-	var state: RunState = null
-	# 모두 방장의 위험 항로 계약을 따른다
-	var pledged: Variant = null
-	if not roster.is_empty():
-		pledged = Contracts.sound(app.save.data["contracts"] if roster[0]["id"] == link.me else roster[0]["save"].get("contracts"))
-	for item: Dictionary in roster:
-		var save := app.save if item["id"] == link.me else incoming(item["save"])
-		var made := Loadout.new_run(save, _seed, item["hero"], pledged)
-		made.kit.name = item["name"]
-		if state == null:
-			state = made
-		else:
-			state.add(made.kit)
-	_take_over(state, {})
+	_take_over(_gather(), {})
 	if link.hosting:
 		_loaded[link.me] = true
 	else:
 		link.send("loaded", 0)
 		notice = "다른 사람을 기다리는 중"
+
+
+## 명단의 모두가 함께하는 탐사 하나. 저마다의 컴퓨터에서 똑같이 만들어진다
+func _gather() -> RunState:
+	var state: RunState = null
+	# 모두 방장의 위험 항로 계약을 따르고, 방장이 고정한 조력자와 함께 간다
+	var pledged: Variant = null
+	var vow := ""
+	if not roster.is_empty():
+		pledged = Contracts.sound(app.save.data["contracts"] if roster[0]["id"] == link.me else roster[0]["save"].get("contracts"))
+		vow = Companions.sound_pin(roster[0]["save"].get("pinned"))
+	for item: Dictionary in roster:
+		var save := app.save if item["id"] == link.me else incoming(item["save"])
+		var made := Loadout.new_run(save, _seed, item["hero"], pledged, vow)
+		made.kit.name = item["name"]
+		if state == null:
+			state = made
+		else:
+			state.add(made.kit)
+	return state
 
 
 func _take_over(state: RunState, from: Dictionary) -> void:
@@ -426,9 +434,9 @@ func _finish() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if step == Step.IDLE:
-		# 방장이 위험 항로 계약을 고치면 일행의 화면에도 곧바로 보인다
+		# 방장이 위험 항로 계약이나 고정한 조력자를 고치면 일행의 화면에도 곧바로 보인다
 		if link.hosting and Engine.get_physics_frames() % 10 == 0:
-			link.pledge(Contracts.sound(app.save.data["contracts"]))
+			link.pledge(Contracts.sound(app.save.data["contracts"]), Companions.pinned(app.save))
 		return
 	link.pump()
 	_time += 1

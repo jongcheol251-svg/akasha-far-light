@@ -15,11 +15,15 @@ func build() -> void:
 	_slider("화면 흔들림", "shake", sliders)
 	_effects("내 이펙트", "fx", "fx_dim", sliders)
 	_effects("동료 이펙트", "mate_fx", "mate_fx_dim", sliders)
-	var flash := CheckButton.new()
-	flash.text = "피해를 받을 때 화면 번쩍임"
-	flash.button_pressed = app.save.data["settings"]["flash"]
-	flash.toggled.connect(func(on: bool) -> void: _change("flash", on))
-	box.add_child(flash)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 60)
+	box.add_child(pair)
+	for item: Array in [["numbers", "적에게 준 피해를 숫자로 보이기"], ["flash", "피해를 받을 때 화면 번쩍임"]]:
+		var choice := CheckButton.new()
+		choice.text = item[1]
+		choice.button_pressed = app.save.data["settings"][item[0]]
+		choice.toggled.connect(func(on: bool) -> void: _change(item[0], on))
+		pair.add_child(choice)
 	var assist := CheckButton.new()
 	assist.text = "도움 모드: 받는 피해가 20% 줄어들고, 쓰러질 때마다 2%씩 더 줄어듭니다. (최대 80%)"
 	assist.button_pressed = app.save.data["settings"]["assist"]

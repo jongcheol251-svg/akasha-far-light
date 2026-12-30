@@ -4,12 +4,12 @@ extends RefCounted
 
 
 ## hero: 함께할 때 고른 모험가. 아직 합류하지 않은 모험가도 고를 수 있다
-## contracts: 함께할 때 모두가 따르는 방장의 계약
-static func new_run(save: Save, seed_value: int, hero: String = "", contracts: Variant = null) -> RunState:
+## contracts: 함께할 때 모두가 따르는 방장의 계약. pinned: 함께할 때 방장이 고정한 조력자
+static func new_run(save: Save, seed_value: int, hero: String = "", contracts: Variant = null, pinned: Variant = null) -> RunState:
 	var state := RunState.new()
 	state.kit.save = save
 	state.hero = hero if hero != "" else (save.data["hero"] if save.data["hero"] in MetaRules.heroes(save) else "lisha")
-	state.start(seed_value)
+	state.start(seed_value, pinned if pinned is String else Companions.pinned(save))
 	var data := save.data
 	var pledged: Dictionary = contracts if contracts is Dictionary else data["contracts"]
 	# 계약 '정기 점검'은 기록기를 아래 줄부터 끈다

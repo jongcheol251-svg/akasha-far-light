@@ -31,6 +31,8 @@ const PERKS := {
 	"bryn": ["가시 정원에서 계약 2개 가운데 하나를 고릅니다.", "가시 정원에서 계약 3개 가운데 하나를 고릅니다.", "가시 정원에서 계약을 한 번 다시 뽑을 수 있습니다.", "계약을 맺은 채 지역 보스를 2번 쓰러뜨리면, 탐사가 끝날 때 인증 카드 1장을 받습니다.",
 		"다음 탐사의 계약을 탐사선에서 미리 맺을 수 있습니다."],
 }
+## 다음 탐사의 조력자로 고정할 수 있는 호감도. 열 단계의 75%를 처음 넘는 단계다
+const PIN_LEVEL := 8
 ## 유물을 이만큼 고를 때마다 점수 1
 const HELP_EACH := 3
 ## 언제나 듣는 영구 지원. 누구로 떠나든 함께 듣는다. 호감도 2에서 붙고 4에서 두 배, 5부터는 오를 때마다 more만큼 더 커진다(10에서 멈춘다)
@@ -99,10 +101,33 @@ static func line_of(who: String) -> String:
 	return ""
 
 
+## 다음 탐사의 조력자로 고정할 수 있는가. 모험단에 합류해 탐사선에 있는 사람만 된다
+static func can_pin(save: Save, who: String) -> bool:
+	return AIDS.has(who) and (who == "lisha" or joined(save, who)) and level(save, who) >= PIN_LEVEL
+
+
+## 고정한 한 사람. 없으면 빈 글자
+static func pinned(save: Save) -> String:
+	return save.data["pinned"] if can_pin(save, save.data["pinned"]) else ""
+
+
+## 고정하거나 푼다. 고정할 수 있는 사람은 한 명뿐이라 먼저 고정한 사람은 풀린다
+static func pin(save: Save, who: String) -> bool:
+	if not can_pin(save, who):
+		return false
+	save.data["pinned"] = "" if pinned(save) == who else who
+	return true
+
+
+## 남이 보낸 값: 아는 사람이 아니면 없는 것으로 친다
+static func sound_pin(value: Variant) -> String:
+	return value if value is String and AIDS.has(value) else ""
+
+
 ## 그 호감도에서 열리는 것 한 줄
 static func opened(who: String, at: int) -> String:
 	if at == 2 or at >= 4:
-		return "영구 지원 '%s': %s" % [AIDS[who]["name"], aid_text(who, at)]
+		return "영구 지원 '%s': %s%s" % [AIDS[who]["name"], aid_text(who, at), " 다음 탐사의 조력자로 고정할 수 있습니다." if at == PIN_LEVEL else ""]
 	var fresh := Relics.LOCKS.keys().filter(func(id: String) -> bool: return Relics.LOCKS[id] == at and Relics.LINES[Relics.ALL[id]["line"]]["who"] == who)
 	return "" if fresh.is_empty() else "%s의 유물 %d개가 더 나옵니다." % [Texts.NAMES[who], fresh.size()]
 

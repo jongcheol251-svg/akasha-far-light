@@ -395,6 +395,39 @@ func _n_app() -> void:
 	_check(await _until(2.0, func() -> bool: return Contracts.heat_of(guest.party.contracts) == 3), "방장의 위험도가 손님에게: %s" % guest.party.contracts)
 	MetaRules.set_contract(app.save, "hard_labor", 1)
 	_check(await _until(2.0, func() -> bool: return Contracts.heat_of(guest.party.contracts) == 1), "고칠 때마다 따라감")
+	# 고정한 조력자도 방장의 것이 손님에게 보인다
+	app.save.data["bonds"]["lisha"] = Companions.STEPS[7]
+	Companions.pin(app.save, "lisha")
+	_check(await _until(2.0, func() -> bool: return guest.party.pinned == "lisha"), "방장이 고정한 조력자가 손님에게")
+	# 떠날 때는 방장의 컴퓨터에서나 손님의 컴퓨터에서나 방장이 고정한 사람이 나온다. 손님이 고정한 사람은 듣지 않는다
+	var other := Save.new("")
+	other.data["bonds"]["lisha"] = 40
+	other.data["bonds"]["robin"] = 40
+	other.data["crew"]["robin"] = true
+	other.data["pinned"] = "robin"
+	_check(Companions.pinned(other) == "robin", "손님도 혼자 쓰는 고정은 있음")
+	var kept: Save = app.save
+	var plan: Array = [{"id": app.link.me, "name": "가", "hero": "lisha", "save": Online.outgoing(app.save)}, {"id": 77, "name": "나", "hero": "bryn", "save": Online.outgoing(other)}]
+	app.online.roster.assign(plan)
+	app.online._seed = 31
+	var at_host := app.online._gather()
+	var me := app.link.me
+	app.link.me = 77
+	app.save = other
+	var at_guest := app.online._gather()
+	app.link.me = me
+	app.save = kept
+	app.online.roster.clear()
+	_check(at_host.pinned == Companions.line_of("lisha") and at_guest.pinned == at_host.pinned and at_guest.helpers == at_host.helpers and at_host.kits.size() == 2, "모두 같은 조력자: %s" % [at_guest.helpers])
+	guest.pledge({"hard_labor": 1}, "robin")
+	await _until(0.3)
+	_check(app.link.party.pinned == "lisha", "손님은 조력자를 고정하지 못함")
+	app.link.hosting = false
+	app.open_station("talk", {"who": "louis"})
+	_check(app.helper_pinned() == "lisha", "손님의 화면은 방장이 고정한 사람을 따름")
+	app.screens.current.close()
+	app.link.hosting = true
+	Companions.pin(app.save, "lisha")
 	guest.pledge({"hard_labor": 5})
 	await _until(0.3)
 	_check(Contracts.heat_of(app.link.party.contracts) == 1, "손님이 보낸 계약은 듣지 않음")

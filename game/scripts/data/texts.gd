@@ -139,6 +139,23 @@ const THANKS := {
 const THANKS_MOODS := {"boden": "happy", "baekha": "happy", "sirius": "surprised", "rubelia": "gentle_smile", "louis": "happy", "bryn": "surprised", "robin": "happy", "florain": "happy", "cheshire": "mischievous", "iskazena": "madlove"}
 
 
+## 다음 탐사의 조력자로 고정했을 때의 대답
+const PINNED := {
+	"lisha": "(임시) 저를요? 좋아요! 이번에도 제가 옆에서 지켜 드릴게요.",
+	"boden": "(임시) 고정 출연입니까? 여러분, 들으셨습니까! 다음 탐사는 제가 끝까지 중계합니다!",
+	"baekha": "(임시) 저를 콕 집어 불러 주시는군요. 후후, 다음에는 어떤 강자를 만날지 기대됩니다.",
+	"sirius": "(임시) 일정을 비워 두었습니다. 추가 요금은… 받지 않겠습니다 휴먼.",
+	"rubelia": "(임시) 네, 같이 가요. 물의 정령들에게도 미리 말해 둘게요.",
+	"louis": "(임시) 정말요? 그럼 장비부터 점검해 둘게요! 볼트, 우리 다음에도 나간대!",
+	"bryn": "(임시) 알겠습니다. 다음 탐사에는 제가 꼭 가겠습니다. 이건 계약서 없이도 지킵니다.",
+	"robin": "(임시) 좋아, 다음엔 나도 가지. 바람길은 내가 먼저 봐 둘게.",
+	"florain": "(임시) 뭐, 정 그렇다면 가 줄게. 도시락은 넉넉하게 쌀 테니까 남기지 마.",
+	"cheshire": "(임시) 뽑기도 전에 날 고른 거야? 좋아, 다음 판에는 내가 꼭 들어 있을게.",
+	"iskazena": "(임시) 저만요? 저 한 명만요? 꼭 갈게요. 마음 바꾸시면 안 돼요~♡",
+}
+const PINNED_MOODS := {"sirius": "neutral", "rubelia": "gentle_smile", "cheshire": "mischievous", "iskazena": "madlove"}
+
+
 ## 시리우스의 외상 설명. 둘째 쪽의 빈칸은 갚을 비율(%), 셋째 쪽의 빈칸은 갚는 지역
 const LOAN := ["(임시) 자금이 부족합니까? 시리우스 론을 이용해 보십시오 휴먼. 조건은 세 가지입니다.",
 	"(임시) 첫째, 당장 크레딧이 모자라도 상품 하나를 외상으로 가져갈 수 있습니다. 갚을 금액은 가격의 %d%%입니다.",

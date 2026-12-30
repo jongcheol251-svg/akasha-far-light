@@ -221,7 +221,7 @@ const FORMS := {
 	"cheshire_dealer": {"hero": "cheshire", "name": "딜러의 소매", "desc": "덱이 36장으로 줄지만, 승부수의 카드가 {a} 더 강해집니다.", "base": 0, "costs": [1, 2, 3, 4, 5],
 		"show": {"a": {"rank": [0.15, 0.25, 0.35, 0.45, 0.55], "percent": true}},
 		"stats": [{"stat": "deck", "flat": -18.0}, {"stat": "all_in_power", "add": {"rank": [0.15, 0.25, 0.35, 0.45, 0.55]}}]},
-	"cheshire_phantom": {"hero": "cheshire", "name": "두 얼굴", "desc": "분신이 25% 오래 서 있고, 분신의 피해가 {a} 늘어납니다.", "base": 0, "costs": [2, 2, 3, 4, 5],
+	"cheshire_phantom": {"hero": "cheshire", "name": "두 얼굴", "desc": "분신이 25% 오래 서 있고, 분신의 피해가 {a} 늘어납니다. 분신은 더 이상 스스로 공격하지 않고, 체셔가 기본 공격을 할 때마다 같은 속도로 함께 공격합니다.", "flags": ["cheshire_echo"], "base": 0, "costs": [2, 2, 3, 4, 5],
 		"show": {"a": {"rank": [0.1, 0.2, 0.3, 0.4, 0.5], "percent": true}},
 		"stats": [{"stat": "hover_time", "add": 0.25}, {"stat": "twin_power", "add": {"rank": [0.1, 0.2, 0.3, 0.4, 0.5]}}]},
 	"cheshire_lucky": {"hero": "cheshire", "name": "행운의 패", "desc": "덱을 섞은 뒤 4초 동안 카드를 25% 빨리 던집니다. 하트의 폭발과 다이아몬드의 튕긴 카드가 {a} 강해집니다.", "base": 0, "costs": [3, 3, 3, 3, 3],

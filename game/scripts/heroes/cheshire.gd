@@ -24,6 +24,8 @@ const ALL_IN_POWER := 1.4
 ## 숨는 시간, 분신이 던지는 간격, 분신이 터지는 넓이와 피해
 const HIDE := 4.0
 const TWIN_BEAT := 0.42
+## 장비 형태 '두 얼굴': 분신이 스스로 던지지 않고 체셔의 좌클릭을 따라 던진다. 던진 뒤 몸짓을 보여 주는 시간
+const ECHO_POSE := 0.2
 const TWIN_RADIUS := 3.4
 const TWIN_BLAST := 34.0
 const AMBUSH := 1.8
@@ -123,6 +125,10 @@ func _strike_began(data: Dictionary) -> void:
 		power *= _m("ambush", AMBUSH)
 	game.sfx.play("swish")
 	_throw(position, facing, data["damage"] * power, suit)
+	if has("cheshire_echo"):
+		for twin in twins:
+			_twin_throw(twin)
+			twin["pose"] = ECHO_POSE
 	cards = maxi(cards - 3, 0)
 	if cards == 0:
 		_shuffle = SLOW_SHUFFLE
@@ -245,7 +251,7 @@ func _twin(at: Vector3) -> void:
 	node.add_child(Shapes.sector(0.7, 360.0, Color(0.4, 0.6, 1.0, 0.5), 0.55))
 	add_child(node)
 	node.global_position = at
-	twins.append({"at": at, "left": _m("hover_time", HIDE), "beat": 0.25, "facing": facing, "suit": suit, "node": node})
+	twins.append({"at": at, "left": _m("hover_time", HIDE), "beat": 0.25, "pose": 0.0, "facing": facing, "suit": suit, "node": node})
 
 
 ## 숨어 있다가 던지는 첫 카드
@@ -269,16 +275,26 @@ func _tick_twins(delta: float) -> void:
 	for twin: Dictionary in twins.duplicate():
 		twin["left"] -= delta
 		twin["beat"] -= delta
+		twin["pose"] -= delta
 		var foe := nearest_foe(twin["at"], RANGE)
 		if foe != null:
 			twin["facing"] = Shapes.flat_dir(twin["at"], foe.position, twin["facing"])
-			if twin["beat"] <= 0.0:
+			if twin["beat"] <= 0.0 and not has("cheshire_echo"):
 				twin["beat"] = TWIN_BEAT / _m("twin_speed", 1.0)
-				_throw(twin["at"], twin["facing"], attacks()[0]["damage"] * 0.5 * _m("twin_power", 1.0), twin["suit"], 3, {"tags": ["q", "light"]})
+				twin["pose"] = TWIN_BEAT * 0.5
+				_twin_throw(twin)
 		if twin["left"] <= 0.0:
 			twins.erase(twin)
 			(twin["node"] as Node).queue_free()
 			_burst_twin(twin["at"])
+
+
+## 분신이 카드를 던진다. 체셔를 따라 던질 때는 박자가 체셔의 것이므로, 분신을 빠르게 하는 힘은 피해로 바뀐다
+func _twin_throw(twin: Dictionary) -> void:
+	var foe := nearest_foe(twin["at"], RANGE)
+	twin["facing"] = Shapes.flat_dir(twin["at"], foe.position if foe != null else game.input.cursor, twin["facing"])
+	var power := _m("twin_power", 1.0) * (_m("twin_speed", 1.0) if has("cheshire_echo") else 1.0)
+	_throw(twin["at"], twin["facing"], attacks()[0]["damage"] * 0.5 * power, twin["suit"], 3, {"tags": ["q", "light"]})
 
 
 func _burst_twin(at: Vector3) -> void:
@@ -392,7 +408,7 @@ func _update_visual() -> void:
 		if node.has_meta("ghost"):
 			var camera := get_viewport().get_camera_3d()
 			if camera != null:
-				(node.get_meta("ghost") as DotActor).place(twin["at"], Shapes.yaw(twin["facing"]), "slash_a" if twin["beat"] > TWIN_BEAT * 0.5 else "idle", 1 if twin["beat"] > TWIN_BEAT * 0.5 else 0, camera, 1.0)
+				(node.get_meta("ghost") as DotActor).place(twin["at"], Shapes.yaw(twin["facing"]), "slash_a" if twin["pose"] > 0.0 else "idle", 1 if twin["pose"] > 0.0 else 0, camera, 1.0)
 
 
 # --- 화면 ---

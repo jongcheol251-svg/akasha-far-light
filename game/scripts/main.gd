@@ -1,7 +1,7 @@
 class_name Game
 extends Node3D
 ## 전투 한 칸의 갱신 순서. 모든 규칙 갱신은 tick 하나에서 정해진 순서로 한다.
-## host가 없으면 훈련실(물결 3번), 있으면 host(한 판의 진행자나 탐사선)가 흐름을 정한다.
+## host가 없으면 물결 3번의 기준 전투(재미 기준을 재는 시험 전용), 있으면 host(한 판의 진행자, 탐사선, 훈련장)가 흐름을 정한다.
 
 enum Phase { READY, STARTING, FIGHT, ENDING, RESULT }
 
@@ -43,7 +43,7 @@ var enemies: Array[Enemy] = []
 var projectiles: Array[Projectile] = []
 var rings: Array[ShockRing] = []
 
-## 훈련실에서는 비어 있다
+## 기준 전투에서는 비어 있다
 var host: RoomHost = null
 ## 인터넷으로 함께하는 탐사(net/shared_run.gd). 있으면 한 틱씩 그쪽이 부르고, 멈춤과 선택 화면은 내 화면에만 있다
 var net: SharedRun = null
@@ -58,6 +58,8 @@ var zones: Array[Zone] = []
 ## 지금 일하는 효과("relic:storm_attack"). 장판과 상태 이상도 이것을 이어받아, 결산에서 누가 낸 피해인지 안다
 var credit: String = ""
 var props: Array[Prop] = []
+## 준 피해의 숫자
+var numbers: DamagePops
 var focus_prop: Prop:
 	get:
 		return seat.focus_prop
@@ -83,6 +85,7 @@ var sun: DirectionalLight3D
 
 func _ready() -> void:
 	combat = Combat.new(self)
+	numbers = DamagePops.new()
 	turns = Turns.new(self)
 	waves = Waves.new(self)
 	# 앞서 하던 판의 방 모양이 남아 있을 수 있다
@@ -218,6 +221,7 @@ func clear_hostile() -> void:
 
 ## host가 새 구역을 연다. layout: half, cut, pillars, color, start
 func load_room(layout: Dictionary) -> void:
+	numbers.clear()
 	_clear_field()
 	Arena.use(layout)
 	_build_room(layout)
@@ -515,6 +519,7 @@ func _tick(delta: float) -> void:
 		for who in seats:
 			who.hero.tick_flash(delta)
 		feedback.tick(delta)
+		numbers.tick(delta)
 		camera_rig.tick(delta, hero.position)
 		if phase_time <= Balance.EPS:
 			phase = Phase.RESULT
@@ -584,6 +589,7 @@ func _tick(delta: float) -> void:
 	_tick_phase(delta)
 	take(me)
 	feedback.tick(delta)
+	numbers.tick(delta)
 	camera_rig.tick(delta, hero.position + lead)
 	for who in seats:
 		who.focus = who.focus.lerp(who.hero.position, 1.0 - exp(-delta / Balance.CAMERA_LAG))

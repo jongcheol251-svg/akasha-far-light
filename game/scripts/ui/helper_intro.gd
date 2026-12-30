@@ -18,6 +18,8 @@ static var forced: bool = false
 
 var lines: Array = []
 var who: String = ""
+## 탐사선에서 미리 고정해 둔 사람의 계열
+var pinned: String = ""
 var clock: float = 0.0
 var hold: HoldSkip
 var _landed: int = 0
@@ -33,6 +35,7 @@ static func meet(state: RunState) -> HelperIntro:
 	var out := HelperIntro.new()
 	out.lines = state.helpers.duplicate()
 	out.who = state.hero
+	out.pinned = state.pinned
 	return out
 
 
@@ -157,6 +160,13 @@ func _panel_of(index: int, area: Rect2) -> void:
 	var landed := clock - FIRST - GAP * index - DROP
 	if landed > 0.0:
 		_words(index, one, tone, Vector2((d.x + c.x) * 0.5, c.y), area.size.x, clampf(landed / 0.18, 0.0, 1.0))
+	if landed > 0.0 and lines[index] == pinned:
+		# 고정한 사람은 머리 위에 금빛 띠를 두른다
+		var low := a.lerp(d, 0.085)
+		var show := clampf(landed / 0.18, 0.0, 1.0)
+		draw_colored_polygon(PackedVector2Array([a, b, b.lerp(c, 0.085), low]), Color(0.05, 0.04, 0.12, 0.88 * show))
+		draw_line(low, b.lerp(c, 0.085), Color(Chart.GOLD, show), 2.0, true)
+		_center(Chart.strong(), "★ 고정한 조력자", Vector2((a.x + b.x + low.x + low.x + area.size.x) * 0.25, a.y + area.size.y * 0.06), 16, Color(1.0, 0.88, 0.5, show))
 	# 모두 모이면 빛이 왼쪽에서 오른쪽으로 훑는다
 	var shine := (clock - _shine_at()) / 0.55 * (lines.size() + 1.5) - 0.75
 	var near := 1.0 - absf(shine - index - 0.5)

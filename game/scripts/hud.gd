@@ -193,6 +193,7 @@ func _draw_hud() -> void:
 		return
 	var size := _canvas.size
 	_draw_world_labels(size)
+	game.numbers.draw(self)
 	_draw_losses()
 	_draw_near()
 	_draw_said()

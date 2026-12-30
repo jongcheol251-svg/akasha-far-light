@@ -177,6 +177,9 @@ func _build_room() -> void:
 	var heat := Contracts.heat_of(link.party.contracts)
 	var signed := link.party.contracts.keys().filter(func(id: String) -> bool: return int(link.party.contracts[id]) > 0).map(func(id: String) -> String: return "%s %d" % [Contracts.ALL[id]["name"], link.party.contracts[id]])
 	fold(add_label("위험도 %d%s" % [heat, "   " + ", ".join(signed) if heat > 0 else "   맺은 계약이 없습니다"], 16, Color(1.0, 0.65, 0.58) if heat > 0 else Chart.DIM))
+	var vow := app.helper_pinned()
+	if vow != "":
+		add_label("고정한 조력자  %s" % Texts.NAMES[vow], 16, Portraits.color(vow).lightened(0.45))
 	if app.online.active():
 		_say("함께 떠날 준비를 하고 있습니다…")
 	elif link.hosting and link.party.members.size() < Party.MOST:

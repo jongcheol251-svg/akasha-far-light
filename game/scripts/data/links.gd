@@ -251,7 +251,7 @@ const AWAKEN := {
 		"show": {"d": {"base": 160, "flat": true}},
 		"stats": [{"stat": "chill_peak", "flat": -4.0}],
 		"on": [{"event": "peak", "when": {"applied": "chill"}, "do": "area", "at": "target", "radius": 2.6, "hit": "d"}]},
-	"cards": {"line": "cards", "name": "끝나지 않는 무대", "desc": "{Q기술}이나 {E}을(를) 쓸 때마다 카드 5장이 날아가 한 장마다 {d}의 피해를 주고, 다른 쪽 기술의 재사용 대기시간이 {n}초 줄어듭니다.",
+	"cards": {"line": "cards", "name": "끝나지 않는 무대", "desc": "{Q기술}(이)나 {E}을(를) 쓸 때마다 카드 5장이 날아가 한 장마다 {d}의 피해를 주고, 다른 쪽 기술의 재사용 대기시간이 {n}초 줄어듭니다.",
 		"show": {"d": {"base": 65, "flat": true}, "n": 2.5},
 		"on": [{"event": "throw", "cooldown": 0.5, "do": "arrows", "count": 5, "hit": "d"}, {"event": "throw", "cooldown": 0.5, "do": "refund", "slot": "e", "amount": "n"},
 			{"event": "e_end", "cooldown": 0.5, "do": "arrows", "count": 5, "hit": "d"}, {"event": "e_end", "cooldown": 0.5, "do": "refund", "slot": "q", "amount": "n"}]},

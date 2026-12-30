@@ -1,6 +1,6 @@
 class_name App
 extends Node
-## 앱의 시작 장면. 타이틀, 항구, 탐사선, 한 판, 훈련실을 오간다. 전투 한 칸(Game)은 갈 때마다 새로 만든다.
+## 앱의 시작 장면. 타이틀, 항구, 탐사선, 한 판, 훈련장을 오간다. 전투 한 칸(Game)은 갈 때마다 새로 만든다.
 
 const STATION_FOLDER := "res://scripts/ui/meta/"
 
@@ -16,6 +16,8 @@ var screens: Screens
 var link: Link
 ## 인터넷으로 함께하는 탐사
 var online: Online
+## 훈련장에서 고른 것. 게임을 끌 때까지 기억한다
+var drill := Drill.new()
 var _count: int = -1
 
 
@@ -66,6 +68,9 @@ func apply_settings() -> void:
 	Feedback.shake_scale = settings["shake"]
 	Actor.flash_enabled = settings["flash"]
 	Veil.apply(settings)
+	DamagePops.on = settings["numbers"]
+	if game != null and not DamagePops.on:
+		game.numbers.clear()
 	Hero.timing_scale = 1.5 if settings["easy_timing"] else 1.0
 	Boden.chat_on = settings["chat"]
 	Keys.apply(settings["keys"])
@@ -95,7 +100,7 @@ func show_title() -> void:
 	online.leave()
 	_drop_game()
 	var options := [{"title": "새로 시작", "do": _new_game}, {"title": "이어하기", "do": resume, "enabled": save.exists()},
-		{"title": "훈련실", "do": start_training}, {"title": "설정", "do": open_settings}, {"title": "만든 사람들", "do": _open_credits}, {"title": "종료", "do": get_tree().quit}]
+		{"title": "훈련장", "do": start_training}, {"title": "설정", "do": open_settings}, {"title": "만든 사람들", "do": _open_credits}, {"title": "종료", "do": get_tree().quit}]
 	var body := "먼 빛의 항로"
 	if Companions.all_joined:
 		body += "\n디버그판: 모든 모험가가 합류해 있습니다."
@@ -164,6 +169,8 @@ func _open_game(host: RoomHost) -> void:
 	game.on_menu = _open_from_pause
 	if host is RunDirector:
 		(host as RunDirector).attach_to(game)
+	elif host is Training:
+		(host as Training).attach_to(game)
 	elif host != null:
 		host.game = game
 	add_child(game)
@@ -230,15 +237,49 @@ func _uncovered() -> void:
 		game.input.sync_held()
 
 
+## 다음 탐사에 반드시 함께 갈 조력자. 함께할 때 손님에게는 방장이 고정한 사람이다
+func helper_pinned() -> String:
+	return link.party.pinned if link != null and link.together() and not link.hosting else Companions.pinned(save)
+
+
 ## from_harbor: 항구의 훈련장에서 들어왔으면 나갈 때 항구로 돌아간다
 func start_training(from_harbor: bool = false) -> void:
 	_stay_back()
-	Loading.cover("훈련실")
+	if drill.hero == "":
+		drill.hero = save.data["hero"]
+	_open_training(from_harbor)
+	if not drill.greeted:
+		drill.greeted = true
+		open_drill()
+
+
+func _open_training(from_harbor: bool, at: Variant = null) -> void:
+	Loading.cover("훈련장")
 	Supplies.leave()
-	_open_game(null)
+	var host := Training.new(self, drill)
+	_open_game(host)
+	game.set_meta("from_harbor", from_harbor)
 	if from_harbor:
 		game.on_quit = go_harbor.bind(Harbor.FROM_TRAINING)
 		game.hud.name_quit("항구로")
+	host.enter(at)
+	host.equip()
+
+
+## 훈련장에서 모험가, 장비, 유물, 부품, 허수아비를 고른다
+func open_drill() -> void:
+	var screen: Screen = load(STATION_FOLDER + "drill.gd").new()
+	screens.open(screen)
+
+
+## 고르는 화면을 닫았다. 모험가가 바뀌었으면 훈련장을 새로 연다
+func apply_drill() -> void:
+	if game == null or not game.host is Training:
+		return
+	if game.hero.id != drill.hero:
+		_open_training(game.get_meta("from_harbor", false), game.hero.position)
+	else:
+		(game.host as Training).equip()
 
 
 func go_ship(at: Variant = null) -> void:
@@ -360,7 +401,7 @@ func open_shared(director: RunDirector) -> void:
 	director.begin()
 
 
-## 혼자 떠나거나 훈련실에 들어가면 함께 떠날 준비는 풀린다
+## 혼자 떠나거나 훈련장에 들어가면 함께 떠날 준비는 풀린다
 func _stay_back() -> void:
 	if link.together():
 		link.set_ready(false)
@@ -407,7 +448,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		apply_settings()
 		save.write()
 		return
-	if run == null or screens.current != null or game.paused or run.over:
+	if screens.current != null or game == null or game.paused:
+		return
+	if game.host is Training:
+		if event.is_action_pressed(&"relic_list"):
+			get_viewport().set_input_as_handled()
+			open_drill()
+		elif event.is_action_pressed(&"stats"):
+			get_viewport().set_input_as_handled()
+			screens.open(StatScreen.new())
+		return
+	if run == null or run.over:
 		return
 	if event.is_action_pressed(&"relic_list"):
 		get_viewport().set_input_as_handled()

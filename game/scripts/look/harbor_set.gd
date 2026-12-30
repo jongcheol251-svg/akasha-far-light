@@ -91,6 +91,11 @@ static func grass() -> StandardMaterial3D:
 	return _mats["grass"]
 
 
+## 짚
+static func straw() -> StandardMaterial3D:
+	return painted(Color(0.82, 0.66, 0.36), 62)
+
+
 static func moss() -> StandardMaterial3D:
 	if not _mats.has("moss"):
 		_mats["moss"] = _soil(Color(0.42, 0.17, 0.15), Color(0.52, 0.22, 0.17), Color(0.62, 0.3, 0.2), 53)

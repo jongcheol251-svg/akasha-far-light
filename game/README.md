@@ -1,7 +1,7 @@
 # 담당자용 안내
 
 ## 구조
-- `scenes/boot.tscn`이 시작 장면. 불러오는 화면(`scripts/ui/loading.gd`)부터 띄우고 `scenes/app.tscn`(App)을 뒤에서 읽어 연다. 타이틀 → 탐사선(`Ship`) → 한 판(`RunDirector`) → 결과 → 탐사선. 훈련실은 진행자(host) 없이 `main.tscn`만 연다.
+- `scenes/boot.tscn`이 시작 장면. 불러오는 화면(`scripts/ui/loading.gd`)부터 띄우고 `scenes/app.tscn`(App)을 뒤에서 읽어 연다. 타이틀 → 탐사선(`Ship`) → 한 판(`RunDirector`) → 결과 → 탐사선. 훈련장은 `Training`(meta/training.gd). 진행자(host) 없이 `main.tscn`만 여는 예전의 훈련실은 재미 기준을 재는 시험에만 쓴다.
 - `Game`(main.gd)은 전투 한 칸. `host`가 흐름을 정하고 `mods`가 수치를 바꾼다. **host가 없고 mods가 비면 재미 기준과 글자까지 같아야 한다.**
 - `scripts/run/`: RunState(저장되는 상태), RunDirector(구역, 문, 보상), EncounterBuilder(편성), Rewards(가방), RunRules(확률과 수량), RunMap(지역의 갈림길 지도. 문은 `RunState.map`의 선에서 나온다).
 - 지도와 보상은 `state.rng`, 전투 안은 `game.fight_rng`와 `mods.rng`만 쓴다. `randf()`를 쓰면 같은 시드의 판이 달라진다.
