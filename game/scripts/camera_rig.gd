@@ -109,12 +109,12 @@ static func covers(point: Vector3, center: Vector3) -> bool:
 	return absf(local.y) <= half and absf(local.x) <= half * 16.0 / 9.0
 
 
-## 화면 좌표 아래의 바닥 위치
-func floor_point(screen: Vector2) -> Vector3:
+## 화면 좌표가 가리키는 자리. high는 바닥에서 잰 높이
+func floor_point(screen: Vector2, high: float = 0.0) -> Vector3:
 	var from := camera.project_ray_origin(screen)
 	var dir := camera.project_ray_normal(screen)
 	if absf(dir.y) < 0.001:
 		return focus
-	var point := from + dir * (-from.y / dir.y)
+	var point := from + dir * ((high - from.y) / dir.y)
 	point.y = 0.0
 	return point

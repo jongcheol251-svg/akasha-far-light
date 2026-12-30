@@ -501,6 +501,7 @@ func _physics_process(delta: float) -> void:
 
 ## 내 마우스나 게임패드가 가리키는 자리를 읽는다
 func aim(keys: PlayerInput) -> void:
+	keys.lift = Vector3.ZERO
 	if keys.cursor_override != null:
 		keys.cursor = keys.cursor_override
 	elif Keys.pad:
@@ -508,7 +509,9 @@ func aim(keys: PlayerInput) -> void:
 		keys.cursor = keys.pad_cursor(me.hero.position, me.hero.facing, enemies)
 	else:
 		keys.stick = Vector2.ZERO
-		keys.cursor = camera_rig.floor_point(get_viewport().get_mouse_position())
+		var mouse := get_viewport().get_mouse_position()
+		keys.cursor = camera_rig.floor_point(mouse)
+		keys.lift = camera_rig.floor_point(mouse, Balance.AIM_HEIGHT) - keys.cursor
 
 
 func _tick(delta: float) -> void:

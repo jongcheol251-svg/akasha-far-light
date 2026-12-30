@@ -1,5 +1,5 @@
 extends ModEffect
-## 가까운 적에게 날아가는 것(백하의 유물은 검, 루이의 유물은 벼락). count, damage/hit, crit, other(맞은 적은 제외), slot
+## 가까운 적에게 날아가는 것(백하의 유물은 검, 루이의 유물은 벼락, 체셔의 유물은 카드, 이스카제나의 유물은 영혼). count, damage/hit, crit, other(맞은 적은 제외), slot
 ## 적이 count보다 적으면 같은 적에게 나눠 보낸다(other는 제외). row면 한 번에 하지 않고 한 자루씩 차례로 보낸다
 
 const WAIT := 0.35
@@ -14,7 +14,7 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 	if spec.get("row", false):
 		var rain := SwordRain.new()
 		game.add_child(rain)
-		rain.setup(game, game.hero.position, {"count": count, "wait": WAIT, "interval": BEAT})
+		rain.setup(game, game.hero.position, {"count": count, "wait": WAIT, "interval": BEAT, "line": look_of(entry, spec)})
 		rain.shoot = func(_i: int, from: Vector3) -> void: _send(game, mods, entry, spec, from, skip, done, 1.6)
 		game.zones.append(rain)
 		return

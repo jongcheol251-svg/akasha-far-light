@@ -18,7 +18,7 @@ func setup(owner_game: Game, from: Vector3, dir: Vector3, shot_spec: Dictionary)
 	game = owner_game
 	spec = shot_spec
 	direction = dir
-	position = Vector3(from.x, 0.9, from.z)
+	position = Vector3(from.x, Balance.AIM_HEIGHT, from.z)
 	rotation.y = Shapes.yaw(dir)
 	_left = int(spec.get("pierce", 0))
 	var tone: Color = spec.get("color", Color(1.0, 0.9, 0.5))
@@ -69,7 +69,7 @@ func tick(delta: float) -> void:
 	position += direction * step
 	travelled += step
 	if spec.has("arc"):
-		position.y = 0.9 + sin(PI * clampf(travelled / reach, 0.0, 1.0)) * float(spec["arc"])
+		position.y = Balance.AIM_HEIGHT + sin(PI * clampf(travelled / reach, 0.0, 1.0)) * float(spec["arc"])
 	_damage(from)
 	if not done and (travelled >= reach - Balance.EPS or (Arena.outside(position) and not spec.has("arc"))):
 		_finish()

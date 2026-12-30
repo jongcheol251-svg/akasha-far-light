@@ -215,7 +215,7 @@ func _blocked(_hit: Combat.Hit) -> void:
 
 
 func _whirl(reach: float, damage: float) -> void:
-	game.feedback.bloom("blades", position, reach, TINTS[suit], [360.0], 0.4)
+	game.feedback.bloom("cards", position, reach, TINTS[suit], [360.0], 0.4)
 	game.feedback.bloom("swirl", position, reach * 0.6, TINTS[suit], [2.0], 0.4)
 	for enemy in blast(position, reach, damage, "slash", ["magic"]):
 		if not enemy.dead and not enemy.immovable and enemy.armor <= 0.0:
@@ -292,7 +292,7 @@ func _tick_twins(delta: float) -> void:
 ## 분신이 카드를 던진다. 체셔를 따라 던질 때는 박자가 체셔의 것이므로, 분신을 빠르게 하는 힘은 피해로 바뀐다
 func _twin_throw(twin: Dictionary) -> void:
 	var foe := nearest_foe(twin["at"], RANGE)
-	twin["facing"] = Shapes.flat_dir(twin["at"], foe.position if foe != null else game.input.cursor, twin["facing"])
+	twin["facing"] = Shapes.flat_dir(twin["at"], foe.position if foe != null else game.input.point, twin["facing"])
 	var power := _m("twin_power", 1.0) * (_m("twin_speed", 1.0) if has("cheshire_echo") else 1.0)
 	_throw(twin["at"], twin["facing"], attacks()[0]["damage"] * 0.5 * power, twin["suit"], 3, {"tags": ["q", "light"]})
 
@@ -301,7 +301,7 @@ func _burst_twin(at: Vector3) -> void:
 	var reach := _m("twin_radius", TWIN_RADIUS)
 	game.sfx.play("shock")
 	game.feedback.shockwave(at, reach, TINTS[suit])
-	game.feedback.bloom("blades", at, reach, TINTS[suit], [360.0], 0.45)
+	game.feedback.bloom("cards", at, reach, TINTS[suit], [360.0], 0.45)
 	game.feedback.bloom("petals", at, reach, Color(0.95, 0.96, 1.0), [], 0.6)
 	blast(at, reach, TWIN_BLAST * _m("twin_power", 1.0), "slash", ["q"])
 	game.event("catch", {"pos": at})
@@ -322,7 +322,7 @@ var _popping: bool = false
 ## 있던 자리에서 카드가 터져 나온다
 func _pop(at: Vector3, power: float = 1.0) -> void:
 	game.sfx.play("swish")
-	game.feedback.bloom("blades", at, DASH_BLAST, TINTS[suit], [360.0], 0.35)
+	game.feedback.bloom("cards", at, DASH_BLAST, TINTS[suit], [360.0], 0.35)
 	game.feedback.puff(at + Vector3(0, 0.7, 0), 1.2, Color(0.25, 0.35, 0.7))
 	blast(at, _m("dash_radius", DASH_BLAST), 13.0 * power * _m("dash_blast", 1.0), "slash", ["dash"])
 

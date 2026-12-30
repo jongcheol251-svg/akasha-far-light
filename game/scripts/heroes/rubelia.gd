@@ -431,7 +431,7 @@ func _tick_props(delta: float) -> void:
 	# 정령은 겨눈 적 곁에서 함께 싸운다
 	var goal := position + facing.rotated(Vector3.UP, 0.9) * 1.3
 	if game.phase == Game.Phase.FIGHT:
-		var target := nearest_foe(game.input.cursor, 4.0)
+		var target := nearest_foe(game.input.point, 4.0)
 		if target != null and Shapes.flat_distance(position, target.position) <= 5.0:
 			goal = target.position + Shapes.flat_dir(position, target.position, facing) * (target.radius + 1.1)
 	if friend.strike <= 0.0:

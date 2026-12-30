@@ -1,7 +1,7 @@
 class_name SwordRain
 extends Zone
-## 백하의 지원: 부른 사람 뒤에 검이 부채처럼 떠올랐다가 한 자루씩 차례로 날아간다. 한 자루마다 따로 때리므로 몇 자루인지 셀 수 있다.
-## spec: count(자루), wait(첫 자루까지), interval(자루 사이). shoot(자루의 차례, 떠 있던 자리)가 한 번 때린다
+## 백하와 체셔의 지원: 부른 사람 뒤에 검이나 카드가 부채처럼 떠올랐다가 한 자루씩 차례로 날아간다. 한 자루마다 따로 때리므로 몇 자루인지 셀 수 있다.
+## spec: count(자루), wait(첫 자루까지), interval(자루 사이), line(유물 계열. 떠오르는 것의 겉모습). shoot(자루의 차례, 떠 있던 자리)가 한 번 때린다
 
 var shoot: Callable
 var _thrown: int = 0
@@ -17,7 +17,7 @@ func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 	var clear := Veil.of(by, game)
 	if Voxel.ready() and clear > 0.0:
 		for i in int(spec["count"]):
-			var blade := Voxel.solid("blade", [RelicFx.EDGE])
+			var blade := RelicFx.floating(spec.get("line", ""))
 			Veil.put(blade, clear)
 			add_child(blade)
 			_blades.append(blade)

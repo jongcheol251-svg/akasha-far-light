@@ -153,6 +153,7 @@ func _start(action: StringName) -> void:
 		_claiming = true
 		if is_instance_valid(claim_from) and not claim_from.dead:
 			game.input.cursor = claim_from.position
+			game.input.lift = Vector3.ZERO
 	super(action)
 
 
@@ -327,7 +328,7 @@ func e_over() -> float:
 func quarry() -> Enemy:
 	var best: Enemy = null
 	for enemy in foes_in(position, RAID_REACH):
-		if best == null or Shapes.flat_distance(game.input.cursor, enemy.position) < Shapes.flat_distance(game.input.cursor, best.position):
+		if best == null or Shapes.flat_distance(game.input.point, enemy.position) < Shapes.flat_distance(game.input.point, best.position):
 			best = enemy
 	return best
 

@@ -22,6 +22,11 @@ class Stand extends RoomHost:
 
 	func try_revive() -> float:
 		return 60.0
+## 요리를 다 먹은 뒤 머리 위에 떠 있는 글(아래부터). 불과 익힘이 없을 때의 수치
+const TOLD := {
+	"210": ["8초 동안 주는 피해 +22%", "매콤달콤 꼬치"], "120": ["8초 동안 이동 속도 +20%, 공격 속도 +12%", "체력 10 회복", "따뜻한 스튜"], "030": ["체력 18 회복", "꿀단지 한 상"],
+	"021": ["걸려 있던 나쁜 상태가 풀림", "8초 동안 받는 피해 -20%", "개운한 허브차"], "111": ["체력 7 회복", "특선 요리 한 그릇"]}
+
 
 
 func _initialize() -> void:
@@ -371,6 +376,9 @@ func _own(id: String) -> void:
 			_check(hero.hp > 45.0 and boden.treats.is_empty(), "구슬을 밟으면 회복: %.1f" % hero.hp)
 			boden.lines.donate(["크레딧 3"])
 			_check(boden.lines.cards.size() >= 1 and BodenLines.TIPS.size() == _once(BodenLines.TIPS), "후원 알림이 뜸")
+			for above: float in [0.0, 80.0, 172.0, 293.0]:
+				for slide: float in [0.0, 60.0]:
+					_check(BodenLines.card_rect(Vector2(1280, 720), 290.0, 84.0, above, slide).position.y > above, "후원 알림은 오른쪽 위의 글(%d까지) 아래에 놓임" % int(above))
 			boden.ammo = 0.0
 			_hold(&"guard")
 			_step(4 + int(0.66 * 60))
@@ -940,14 +948,28 @@ func _own(id: String) -> void:
 				var what := {"hurt": foe.hp < hp, "food": cook.treats.size(), "zones": game.zones.size(), "wide": snappedf(game.zones[0].radius, 0.1) if game.zones.size() == 1 else 0.0, "weak": foe.statuses.has("weak"), "stun": foe.stun > 0.0}
 				_check(cook.notes.is_empty() and hero.e_cooldown > 0.0, "%s: 기록을 비우고 쉼" % Florain.DISHES[key][0])
 				# 음식은 먹어서 확인한다
+				hero.said.clear()
 				for treat in cook.treats.duplicate():
 					treat["eat"].call(hero)
+				var told := hero.said.map(func(item: Dictionary) -> String: return item["text"])
+				if TOLD.has(key):
+					_check(told == TOLD[key], "%s: 먹으면 이름과 효과가 뜸 %s" % [Florain.DISHES[key][0], str(told)])
+				else:
+					_check(told.is_empty(), "%s: 먹을 것이 없음 %s" % [Florain.DISHES[key][0], str(told)])
 				what["heal"] = hero.hp > 50.0
 				what["boon"] = ["dish_power", "dish_speed", "dish_calm", "dish_special"].filter(func(t: String) -> bool: return not game.mods.find("temp", t).is_empty())
 				var mark := str(what)
 				_check(not seen.has(mark), "%s: 다른 요리와 다름 %s" % [Florain.DISHES[key][0], mark])
 				seen[mark] = true
 			_check(cook.recipes.size() == 10, "열 가지 조합")
+			hero.said.clear()
+			hero.hp = hero.max_hp()
+			cook._serve(1, 6.0, "꿀단지 한 상", func(who: Hero, gain: float) -> Array:
+				who.heal(gain)
+				return [], 1.0, true)
+			cook.treats[-1]["eat"].call(hero)
+			_check(hero.said[0]["text"] == "체력이 이미 가득합니다" and hero.said.size() == 2, "체력이 가득할 때 먹으면 그렇다고 알림")
+			cook._clear_treats()
 			# 알맞게 익힘
 			for i in 3:
 				cook.notes.append("spicy")

@@ -230,7 +230,9 @@ func _landed(_blocker: Enemy) -> void:
 			for i in 3:
 				game.add_zone(leap_from.lerp(position, 0.15 + 0.35 * i), {"radius": _m("dish_size", 1.4), "time": _m("dish_time", 2.0), "interval": 0.5, "damage": 5.0, "foes": true, "tags": ["fire"], "color": TINTS["spicy"]})
 		"sweet":
-			_serve(1, 3.0, func(who: Hero, gain: float) -> void: who.heal(gain), 1.6)
+			_serve(1, 3.0, "꿀", func(who: Hero, gain: float) -> Array:
+				who.heal(gain)
+				return [], 1.6)
 	_note(what)
 	if has("florain_breeze"):
 		_note(what)
@@ -332,7 +334,9 @@ func _cook(key: String, strong: float, reach: float) -> void:
 				_burn(enemy.position, 1.2, 1.6, 5.0 * strong)
 			game.feedback.bloom("petals", position, reach, TINTS["spicy"], [], 0.7)
 		"210":
-			_serve(2, 0.22 * strong, func(who: Hero, gain: float) -> void: who.set_boon("dish_power", [{"stat": "damage", "add": gain}], 8.0))
+			_serve(2, 0.22 * strong, DISHES[key][0], func(who: Hero, gain: float) -> Array:
+				who.set_boon("dish_power", [{"stat": "damage", "add": gain}], 8.0)
+				return ["8초 동안 주는 피해 +%d%%" % roundi(gain * 100.0)])
 		"201":
 			var foes := foes_in(position, reach + 2.0)
 			for i in 7:
@@ -342,15 +346,19 @@ func _cook(key: String, strong: float, reach: float) -> void:
 					at = foes[game.fight_rng.randi_range(0, foes.size() - 1)].position + Vector3(game.fight_rng.randf_range(-0.8, 0.8), 0, game.fight_rng.randf_range(-0.8, 0.8))
 				game.add_zone(Shapes.clamp_room(at, 0.5), {"radius": _m("dish_size", 1.7), "delay": 0.25 + 0.13 * i, "damage": 22.0 * strong, "foes": true, "tags": ["e", "fire"], "color": TINTS["spicy"], "plume": TINTS["spicy"], "bare": true})
 		"120":
-			_serve(2, 5.0 * strong, func(who: Hero, gain: float) -> void:
+			_serve(2, 5.0 * strong, DISHES[key][0], func(who: Hero, gain: float) -> Array:
 				who.heal(gain)
-				who.set_boon("dish_speed", [{"stat": "move_speed", "add": 0.2}, {"stat": "attack_speed", "add": 0.12}], 8.0), 1.0, true)
+				who.set_boon("dish_speed", [{"stat": "move_speed", "add": 0.2}, {"stat": "attack_speed", "add": 0.12}], 8.0)
+				return ["8초 동안 이동 속도 +20%, 공격 속도 +12%"], 1.0, true)
 		"030":
-			_serve(3, 6.0 * strong, func(who: Hero, gain: float) -> void: who.heal(gain), 1.0, true)
+			_serve(3, 6.0 * strong, DISHES[key][0], func(who: Hero, gain: float) -> Array:
+				who.heal(gain)
+				return [], 1.0, true)
 		"021":
-			_serve(2, minf(0.2 * strong, 0.45), func(who: Hero, gain: float) -> void:
+			_serve(2, minf(0.2 * strong, 0.45), DISHES[key][0], func(who: Hero, gain: float) -> Array:
 				who.statuses.clear()
-				who.set_boon("dish_calm", [{"stat": "damage_taken", "add": -gain}], 8.0))
+				who.set_boon("dish_calm", [{"stat": "damage_taken", "add": -gain}], 8.0)
+				return ["8초 동안 받는 피해 -%d%%" % roundi(gain * 100.0), "걸려 있던 나쁜 상태가 풀림"])
 		"102":
 			var left := 5
 			for enemy in foes_in(position, reach + 3.0):
@@ -377,13 +385,16 @@ func _cook(key: String, strong: float, reach: float) -> void:
 			var more := strong * _m("special_power", 1.3)
 			for enemy in blast(position, reach, 38.0 * more, "shock", ["e", "fire"]):
 				_weaken(enemy, 4.0)
-			_serve(1, 5.0 * more, func(who: Hero, gain: float) -> void: who.heal(gain), 1.0, true)
+			_serve(1, 5.0 * more, "특선 요리 한 그릇", func(who: Hero, gain: float) -> Array:
+				who.heal(gain)
+				return [], 1.0, true)
 			for tint: Color in TINTS.values():
 				game.feedback.bloom("petals", position, reach, tint, [], 0.7)
 			var was := game.seat
 			for who in game.standing():
 				game.take(who)
 				who.hero.set_boon("dish_special", [{"stat": "damage", "add": 0.12 * more}, {"stat": "move_speed", "add": 0.1}], 8.0)
+				who.hero.tell(DISHES[key][0], TINTS["sweet"].lightened(0.35), ["8초 동안 주는 피해 +%d%%, 이동 속도 +10%%" % roundi(12.0 * more)])
 			game.take(was)
 
 
@@ -391,19 +402,23 @@ func _burn(at: Vector3, radius_now: float, seconds: float, damage: float) -> voi
 	game.add_zone(at, {"radius": _m("dish_size", radius_now), "time": _m("dish_time", seconds), "interval": 0.5, "damage": damage, "foes": true, "tags": ["fire"], "color": TINTS["spicy"]})
 
 
-## 음식을 둘레에 차린다. 채우는 음식의 양(fills)은 단맛의 회복을 따른다
-func _serve(count: int, gain: float, eat: Callable, far: float = 1.0, fills: bool = false) -> void:
-	if fills or far > 1.0:
+## 음식을 둘레에 차린다. 채우는 음식의 양(fills)은 단맛의 회복을 따른다. eat은 얻은 효과의 글을 돌려주고, 먹은 사람의 머리 위에 이름과 함께 뜬다
+func _serve(count: int, gain: float, title: String, eat: Callable, far: float = 1.0, fills: bool = false) -> void:
+	var heals := fills or far > 1.0
+	if heals:
 		gain = _m("sweet_heal", gain)
-	if has("florain_nibble"):
-		var plain := eat
-		eat = func(who: Hero, much: float) -> void:
-			plain.call(who, much)
+	var nibble := has("florain_nibble")
+	var tint: Color = TINTS[_most()] if not notes.is_empty() else TINTS[taste()]
+	var served := func(who: Hero) -> void:
+		var before := who.hp
+		var got: Array = eat.call(who, gain)
+		if nibble:
 			who.heal(1.5)
+		who.tell(title, tint.lightened(0.35), got, who.hp - before if heals or nibble else -1.0)
 	var turn := game.fight_rng.randf() * TAU
 	for i in count:
 		var way := Vector3.BACK.rotated(Vector3.UP, turn + TAU * i / count)
-		drop_treat(position + way * 2.2 * far, TINTS[_most()] if not notes.is_empty() else TINTS[taste()], _m("dish_time", FOOD_TIME), func(who: Hero) -> void: eat.call(who, gain))
+		drop_treat(position + way * 2.2 * far, tint, _m("dish_time", FOOD_TIME), served)
 
 
 func _spend_e(reach: float) -> void:

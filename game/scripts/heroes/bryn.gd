@@ -174,8 +174,8 @@ func contractor() -> Hero:
 func _choose() -> void:
 	var best: Seat = null
 	for who: Seat in game.standing():
-		var gap := Shapes.flat_distance(game.input.cursor, who.hero.position)
-		if gap <= PICK and (best == null or gap < Shapes.flat_distance(game.input.cursor, best.hero.position)):
+		var gap := Shapes.flat_distance(game.input.point, who.hero.position)
+		if gap <= PICK and (best == null or gap < Shapes.flat_distance(game.input.point, best.hero.position)):
 			best = who
 	if best == null:
 		return

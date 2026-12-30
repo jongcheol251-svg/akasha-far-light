@@ -79,6 +79,9 @@ var counter_safe: float = 0.0
 var _stance: MeshInstance3D
 ## 머리 위로 떠오르는 말: {text, color, left}
 var said: Array[Dictionary] = []
+const SAID_MOST := 7
+## 주워 먹은 것의 설명이 떠 있는 시간
+const TELL_TIME := 2.4
 
 ## 쏘거나 던진 것
 var shots: Array[HeroShot] = []
@@ -232,10 +235,30 @@ func _countered() -> void:
 
 
 ## 머리 위로 짧은 말을 띄운다
-func say(text: String, color: Color = Color.WHITE, size: int = 24) -> void:
-	said.append({"text": text, "color": color, "left": 1.0, "size": size})
-	if said.size() > 4:
+func say(text: String, color: Color = Color.WHITE, size: int = 24, seconds: float = 1.0) -> void:
+	said.append({"text": text, "color": color, "left": seconds, "size": size})
+	if said.size() > SAID_MOST:
 		said.pop_front()
+
+
+## 주워 먹은 것의 이름과 얻은 효과를 머리 위에 잠깐 띄운다. 같은 것을 잇달아 먹으면 쌓지 않고 바꿔 쓰며, 찬 체력은 더해서 보인다
+func tell(title: String, color: Color, notes_of: Array, healed: float = -1.0) -> void:
+	var before := 0.0
+	for item: Dictionary in said.duplicate():
+		if item.get("from", "") == title:
+			before = maxf(before, item.get("healed", 0.0))
+			said.erase(item)
+	var rows: Array = notes_of.duplicate()
+	if healed >= 0.0:
+		healed += before
+		rows.push_front("체력 %d 회복" % maxi(roundi(healed), 1) if healed > 0.05 else "체력이 이미 가득합니다")
+	# 글은 아래에서 위로 쌓이므로 이름을 마지막에 올린다
+	rows.reverse()
+	for row: String in rows:
+		say(row, Color.WHITE, 17, TELL_TIME)
+		said[-1].merge({"from": title, "healed": maxf(healed, 0.0)})
+	say(title, color, 21, TELL_TIME)
+	said[-1].merge({"from": title, "healed": maxf(healed, 0.0)})
 
 
 ## 적의 공격이 left초 뒤에 닿는다: 금빛 고리가 몸으로 조여 오고 작은 소리가 난다
@@ -1093,8 +1116,8 @@ func leap_to(target: Vector3, damage: float, speed: float = Balance.LEAP_SPEED, 
 
 
 func _face_cursor() -> void:
-	if Shapes.flat_distance(position, game.input.cursor) > Balance.AIM_DEADZONE:
-		facing = Shapes.flat_dir(position, game.input.cursor, facing)
+	if Shapes.flat_distance(position, game.input.point) > Balance.AIM_DEADZONE:
+		facing = Shapes.flat_dir(position, game.input.point, facing)
 
 
 func gain_over(amount: float) -> void:

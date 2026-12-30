@@ -465,6 +465,80 @@ func _build_blades(radius: float, angle: float) -> void:
 			_put(way * radius * (0.2 + 0.1 * k) + Vector3(0, 0.75, 0), 0.05 + 0.01 * k, 0.95, Vector3.ZERO, 0.08 + 0.04 * k, 0.4)
 
 
+## 카드 한 장의 조각들. 흰 테두리 안에 문양의 색이 있다. right와 up은 카드의 가로와 세로
+func _card(at: Vector3, right: Vector3, up: Vector3, go: Vector3, unit: float, birth: float, life: float, lift: float = 0.0) -> void:
+	for x in range(-2, 3):
+		for y in range(-3, 4):
+			var mark := absi(x) + absi(y) <= 1
+			var rim := absi(x) == 2 or absi(y) == 3
+			_put(at + right * unit * x + up * unit * y, unit, 0.8 if mark else (1.55 if rim else 2.1), go, birth, life, lift)
+
+
+## 날아가 꽂히는 카드 한 장. +Z로 length만큼
+func _build_card(length: float) -> void:
+	_card(Vector3(0, 0.9, 0), Vector3(0.9, 0.44, 0), Vector3(0, 0.25, 0.97), Vector3(0, 0, maxf(length - 0.3, 0.1)), 0.085, 0.0, 0.75)
+	var cells := maxi(int(length / 0.22), 2)
+	for i in cells:
+		var t := float(i) / cells
+		_put(Vector3(0, 0.9, t * length * 0.9), lerpf(0.04, 0.09, t), 1.0, Vector3.ZERO, 0.05 + t * t * 0.35, 0.4)
+
+
+## 가운데에서 사방으로 흩어지는 카드 여럿. 저마다 다르게 기울어 있다
+func _build_cards(radius: float, angle: float) -> void:
+	var half := deg_to_rad(angle) * 0.5
+	var many := clampi(int(radius * half * 2.0 / 0.8), 4, 18)
+	for i in many:
+		var way := _way(-half + 2.0 * half * (i + 0.5) / many)
+		var side := way.rotated(Vector3.UP, PI * 0.5)
+		var tilt := _rng.randf_range(-0.7, 0.7)
+		var spin := _rng.randf_range(-0.6, 0.6)
+		var right := side.rotated(way, tilt)
+		var up := way.rotated(side, -0.5 - 0.4 * _rng.randf()).rotated(way, tilt)
+		var far := maxf(radius - 0.8, 0.3) * (1.0 if i % 2 == 0 else 0.62)
+		_card(way * 0.35 + Vector3(0, 0.7 + 0.25 * (i % 3), 0), right.rotated(Vector3.UP, spin), up.rotated(Vector3.UP, spin), way * far, 0.09, 0.03 * (i % 3), 0.85, _rng.randf_range(0.0, 0.5))
+
+
+## 영혼 하나의 조각들. 눈이 뚫린 둥근 머리 뒤로 넓은 옷자락이 나부끼다 세 갈래로 흩어진다. way를 보고 go만큼 날아간다
+func _ghost(at: Vector3, way: Vector3, go: Vector3, unit: float, birth: float, life: float, lift: float = 0.0) -> void:
+	var side := way.rotated(Vector3.UP, PI * 0.5)
+	# 위에서 내려다보는 화면이라 얼굴이 비스듬히 위를 본다
+	var up := Vector3.UP.rotated(side, -0.5)
+	var front := way.rotated(side, -0.5)
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			if absi(x) + absi(y) > 3:
+				continue
+			var eye := absi(x) == 1 and y in [0, 1]
+			_put(at + (side * x + up * y + front) * unit, unit, 0.1 if eye else (1.6 if y > 0 else 1.4), go, birth, life, lift)
+			if not eye:
+				_put(at + (side * x + up * y) * unit, unit, 1.15, go, birth, life, lift)
+	for i in 6:
+		var sway := sin(i * 0.8) * unit * 0.7
+		for x in range(-2, 3):
+			# 끝자락은 가운데와 양쪽만 남아 갈라진다
+			if i > 3 and absi(x) == 1:
+				continue
+			if i > 4 and x == 0:
+				continue
+			_put(at - way * unit * (1.0 + i) + side * (sway + unit * x) - up * unit * (0.6 + 0.45 * i), unit * (1.0 - 0.09 * i), 1.25 - 0.13 * i, go, birth + 0.012 * i, life - 0.02 * i, lift)
+
+
+## 달려드는 영혼 하나. +Z로 length만큼
+func _build_ghost(length: float) -> void:
+	_ghost(Vector3(0, 0.95, 0), Vector3.BACK, Vector3(0, 0, maxf(length - 0.3, 0.1)), 0.1, 0.0, 0.8)
+
+
+## 터져 나와 둘레를 휩쓰는 영혼 여럿
+func _build_ghosts(radius: float, angle: float) -> void:
+	var half := deg_to_rad(angle) * 0.5
+	var many := clampi(int(radius * half * 2.0 / 1.9), 3, 11)
+	for i in many:
+		var way := _way(-half + 2.0 * half * (i + 0.5) / many)
+		# 곧게 퍼지지 않고 한쪽으로 휘감아 돈다
+		var turned := way.rotated(Vector3.UP, 0.55)
+		_ghost(way * 0.5 + Vector3(0, 0.7 + 0.3 * (i % 2), 0), turned, turned * maxf(radius - 0.9, 0.3), 0.105, 0.05 * (i % 3), 0.85, 0.35 + 0.3 * (i % 2))
+
+
 ## 둘러서서 밀고 나가는 방패들
 func _build_bulwark(radius: float, angle: float) -> void:
 	const U := 0.12

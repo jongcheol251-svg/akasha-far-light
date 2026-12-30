@@ -161,7 +161,7 @@ func _throw(data: Dictionary) -> void:
 	held -= 1
 	if refill <= 0.0:
 		refill = _m("sword_refill", REFILL)
-	var reach := clampf(Shapes.flat_distance(position, game.input.cursor) - 0.3, 1.5, _m("throw_range", _m("attack_range", RANGE)))
+	var reach := clampf(Shapes.flat_distance(position, game.input.point) - 0.3, 1.5, _m("throw_range", _m("attack_range", RANGE)))
 	game.sfx.play("throw")
 	game.feedback.muzzle(position + facing * 0.7 + Vector3(0, 0.9, 0), facing, EDGE)
 	var shot := shoot(position + facing * 0.3, facing, {"speed": 34.0 * _m("throw_speed", 1.0), "range": reach, "size": 0.38, "damage": _m("sword_damage", data["damage"]), "kind": data["kind"],

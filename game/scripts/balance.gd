@@ -31,6 +31,8 @@ const HURT_STAGGER := 0.2
 const HURT_INVULN := 0.6
 const BUFFER := 0.2
 const AIM_DEADZONE := 0.3
+## 모험가의 탄이 나는 높이. 마우스도 이 높이에서 겨눈다
+const AIM_HEIGHT := 0.9
 
 # 좌클릭 3연격. kind는 FEEDBACK의 키
 const ATTACKS: Array[Dictionary] = [

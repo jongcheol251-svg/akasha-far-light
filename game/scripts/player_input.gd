@@ -7,8 +7,14 @@ const ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"mo
 
 var held: Dictionary = {}
 var pressed: Dictionary = {}
-## 바닥 커서 위치
+## 마우스가 가리키는 바닥의 자리. 바닥에 놓거나 그 자리로 옮겨 가는 기술이 쓴다
 var cursor: Vector3 = Vector3.ZERO
+## 마우스가 가리키는 것이 바닥이 아니라 탄이 나는 높이(AIM_HEIGHT)에 있을 때의 자리와 cursor의 차이
+var lift: Vector3 = Vector3.ZERO
+## 겨눈 자리. 방향을 정하거나 사람과 적을 고를 때 쓴다. 비스듬히 내려다보는 화면이라 바닥의 자리로 겨누면 탄이 마우스보다 위로 지나간다
+var point: Vector3:
+	get:
+		return cursor + lift
 ## 시험용: Vector3를 넣으면 마우스 대신 사용
 var cursor_override: Variant = null
 ## 연출이 나오는 동안 손을 떼고 있는 것으로 친다
@@ -91,9 +97,9 @@ func sync_held() -> void:
 			held[action] = true
 
 
-# --- 함께하기: 한 틱의 입력을 주고받는 모양(10바이트). 커서는 1cm 단위로 줄인다 ---
+# --- 함께하기: 한 틱의 입력을 주고받는 모양(12바이트). 커서는 1cm, 겨눈 높이의 차이는 2cm 단위로 줄인다 ---
 
-const PACKED := 10
+const PACKED := 12
 
 
 func pack() -> PackedByteArray:
@@ -110,6 +116,8 @@ func pack() -> PackedByteArray:
 	out.encode_s8(5, roundi(clampf(stick.y, -1.0, 1.0) * 127.0))
 	out.encode_s16(6, clampi(roundi(cursor.x * 100.0), -32000, 32000))
 	out.encode_s16(8, clampi(roundi(cursor.z * 100.0), -32000, 32000))
+	out.encode_s8(10, clampi(roundi(lift.x * 50.0), -127, 127))
+	out.encode_s8(11, clampi(roundi(lift.z * 50.0), -127, 127))
 	return out
 
 
@@ -126,6 +134,7 @@ func unpack(data: PackedByteArray) -> bool:
 			pressed[ACTIONS[i]] = true
 	stick = Vector2(data.decode_s8(4), data.decode_s8(5)) / 127.0
 	cursor = Vector3(data.decode_s16(6) / 100.0, 0, data.decode_s16(8) / 100.0)
+	lift = Vector3(data.decode_s8(10), 0, data.decode_s8(11)) / 50.0
 	return true
 
 

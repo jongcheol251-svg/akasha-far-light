@@ -1897,8 +1897,9 @@ func _m_party() -> void:
 	from.pressed = {&"dash": true}
 	from.stick = Vector2(0.5, -1.0)
 	from.cursor = Vector3(3.25, 0, -7.5)
+	from.lift = Vector3(-0.3, 0, 1.04)
 	var to := PlayerInput.new()
-	_check(to.unpack(from.pack()) and to.held == from.held and to.pressed == from.pressed and to.cursor == from.cursor and to.stick.distance_to(from.stick) < 0.01, "입력을 보내고 받아도 같음")
+	_check(to.unpack(from.pack()) and to.held == from.held and to.pressed == from.pressed and to.cursor == from.cursor and to.lift.is_equal_approx(from.lift) and to.stick.distance_to(from.stick) < 0.01, "입력을 보내고 받아도 같음")
 	_check(not to.unpack(PackedByteArray([1, 2, 3])), "길이가 다른 입력은 받지 않음")
 	var wrong := from.pack()
 	wrong.encode_s16(6, -32768)
@@ -2237,7 +2238,55 @@ func _m_pinned() -> void:
 
 # --- 준 피해의 숫자 ---
 
+## 겨눈 자리로 쏜 탄이 화면에서 마우스를 지나간다. 바닥의 자리로 겨누면 위로 빗나간다
+func _aimed(of: Game) -> void:
+	var rig := of.camera_rig
+	var hero := of.hero
+	for lean: float in [55.0, 45.0]:
+		rig.set_pitch(lean)
+		var from := hero.position + Vector3(0, Balance.AIM_HEIGHT, 0)
+		var worst := 0.0
+		var floor_worst := 0.0
+		for spot: Vector2 in [Vector2(0.75, 0.5), Vector2(0.25, 0.5), Vector2(0.7, 0.3), Vector2(0.3, 0.65), Vector2(0.5, 0.2), Vector2(0.6, 0.7)]:
+			var mouse := spot * of.get_viewport().get_visible_rect().size
+			var feet := rig.floor_point(mouse)
+			var chest := rig.floor_point(mouse, Balance.AIM_HEIGHT)
+			for pair: Array in [[chest, true], [feet, false]]:
+				var way := Shapes.flat_dir(from, pair[0], Vector3.BACK)
+				var near := INF
+				for k in 400:
+					near = minf(near, rig.camera.unproject_position(from + way * 0.05 * k).distance_to(mouse))
+				if pair[1]:
+					worst = maxf(worst, near)
+				else:
+					floor_worst = maxf(floor_worst, near)
+		_check(worst < 2.5 and floor_worst > 12.0, "%d도: 탄이 마우스를 지나감 %.1f점(바닥으로 겨누면 %.1f점 빗나감)" % [int(lean), worst, floor_worst])
+	of.input.cursor = Vector3(4, 0, -0.7)
+	of.input.lift = Vector3(0, 0, 0.7)
+	hero.position = Vector3.ZERO
+	hero._face_cursor()
+	_check(hero.facing.is_equal_approx(Vector3(1, 0, 0)), "겨눈 자리를 봄: %s" % hero.facing)
+	of.input.lift = Vector3.ZERO
+
+
+## 지원 유물의 떠오르는 것과 흩어지는 것은 그 유물을 준 사람의 모습이다
+func _own_shapes() -> void:
+	var kinds := {}
+	for line: String in ["edge", "cards", "soul"]:
+		var one := RelicFx.floating(line)
+		kinds[one.multimesh] = true
+		one.free()
+	_check(kinds.size() == 3, "백하, 체셔, 이스카제나의 지원은 저마다 다른 모습")
+	for item: Array in [["cards", [3.0, 360.0]], ["ghosts", [3.0, 360.0]], ["cards", [1.4, 120.0]], ["ghosts", [1.4, 120.0]], ["card", [4.5]], ["ghost", [4.5]]]:
+		var made := Voxel.make(item[0], item[1], Color.WHITE)
+		_check(made.multimesh.instance_count > 20 and made.multimesh.instance_count < 1400, "%s%s 조각 %d개" % [item[0], item[1], made.multimesh.instance_count])
+		made.free()
+	for path: String in ["cheshire", "iskazena"]:
+		_check(not "\"blades\"" in FileAccess.get_file_as_string("res://scripts/heroes/%s.gd" % path), path + ": 백하의 칼날을 쓰지 않음")
+
+
 func _m_numbers() -> void:
+	_own_shapes()
 	DamagePops.forced = true
 	var to := await _drill_open("lisha")
 	var from := to.game
@@ -2263,6 +2312,7 @@ func _m_numbers() -> void:
 	_check(from.numbers.items.size() == 4 and from.numbers.items[3]["lane"] != from.numbers.items[0]["lane"], "조금 뒤의 타격은 옆에 새로")
 	from.numbers.mark(foe)
 	_check(from.numbers.items[3]["crit"], "치명타 표시")
+	_aimed(from)
 	for i in 200:
 		from.combat.apply(from.enemies[i % 3], 5.0, "slash", from.hero.position, from.hero, ["attack"])
 		_run_ticks(from, 1)

@@ -612,7 +612,8 @@ func guide() -> Array[String]:
 
 func draw_extra(hud: Hud, size: Vector2) -> void:
 	if not game.host is Home:
-		lines.draw(hud, size, chat_on)
+		var run := game.host as RunDirector
+		lines.draw(hud, size, chat_on, run.busy[0].end.y if run != null and not run.busy.is_empty() else 0.0)
 
 
 func pose() -> Array:

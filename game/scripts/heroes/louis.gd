@@ -173,7 +173,7 @@ func _fire_q() -> void:
 	volt_flying = true
 	game.sfx.play("zap")
 	game.event("throw", {"pos": position, "dir": facing})
-	var reach := clampf(Shapes.flat_distance(position, game.input.cursor), 2.0, _m("throw_range", VOLT_RANGE))
+	var reach := clampf(Shapes.flat_distance(position, game.input.point), 2.0, _m("throw_range", VOLT_RANGE))
 	shoot(position + facing * 0.4, facing, {"speed": 26.0 * _m("throw_speed", 1.0), "range": reach, "size": 0.5, "damage": 16.0, "kind": "slash", "tags": ["q", "throw", "lightning"],
 		"color": Color(0.5, 0.95, 1.0), "look": "orb", "pierce": 99, "end": _settle})
 

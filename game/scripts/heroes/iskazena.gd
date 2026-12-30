@@ -183,7 +183,7 @@ func _strike_began(data: Dictionary) -> void:
 	if imbued_now:
 		imbued -= 1
 		_boost(IMBUE_POWER * _m("imbue_power", 1.0), IMBUE_REACH)
-		game.feedback.bloom("blades", position, float(data["range"]) * IMBUE_REACH, BLOOD, [float(data["angle"])], 0.35, facing)
+		game.feedback.bloom("ghosts", position, float(data["range"]) * IMBUE_REACH, BLOOD, [float(data["angle"])], 0.35, facing)
 		if has("iskazena_wail"):
 			for enemy in foes_in(position, 4.0):
 				Status.add(game, enemy, "weak", 0.0)
@@ -314,7 +314,7 @@ func _landed(_blocker: Enemy) -> void:
 	var reach := _m("whirl_radius", WHIRL)
 	game.sfx.play("heavy")
 	game.feedback.slash(position, facing, 3, reach, 360.0, BLOOD)
-	game.feedback.bloom("blades", position, reach, BLOOD, [360.0], 0.4)
+	game.feedback.bloom("ghosts", position, reach, BLOOD, [360.0], 0.4)
 	blast(position, reach, WHIRL_DAMAGE, "heavy", ["q", "leap"])
 	rage = _m("rage_time", RAGE_TIME)
 	set_boon("iskazena_rage", [{"stat": "damage", "add": 0.15}, {"stat": "attack_speed", "add": 0.18}], rage)

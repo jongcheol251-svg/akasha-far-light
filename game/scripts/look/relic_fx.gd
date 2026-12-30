@@ -1,7 +1,7 @@
 class_name RelicFx
 extends RefCounted
 ## 유물 효과의 겉모습. 유물을 준 사람마다 다르다. 규칙은 건드리지 않는다.
-## 루이 번개 / 루벨리아 파도 / 리샤 방패 / 브린 검은 가시덤불과 꽃잎 / 시리우스 금화와 주먹 / 백하 검 / 플로레인 튀는 양념과 김 / 로빈 세 빛깔의 정령(불, 바람, 물) / 보든 바람 / 먼 빛 별
+## 루이 번개 / 루벨리아 파도 / 리샤 방패 / 브린 검은 가시덤불과 꽃잎 / 시리우스 금화와 주먹 / 백하 검 / 플로레인 튀는 양념과 김 / 로빈 세 빛깔의 정령(불, 바람, 물) / 보든 바람 / 체셔 카드 / 이스카제나 영혼 / 먼 빛 별
 
 const INK := Color(0.1, 0.07, 0.13)
 ## 플로레인의 솥에서 오르는 김
@@ -48,11 +48,9 @@ static func area(fb: Feedback, line: String, at: Vector3, radius: float, facing:
 			fb.voxel("splash", [wide], color, at, turn, 0.8 if big else 0.55)
 			fb.voxel("puff", [minf(wide * 0.7, 3.0)], STEAM, at + Vector3(0, 0.3, 0), turn, 0.7)
 		"cards":
-			fb.voxel("blades", [wide, span], color, at, turn, 0.45)
-			fb.voxel("petals", [wide], Color(0.96, 0.97, 1.0), at, turn, 0.8 if big else 0.6)
+			fb.voxel("cards", [wide, span], color, at, turn, 0.8 if big else 0.6)
 		"soul":
-			fb.voxel("swirl", [wide, 2.0 if big else 1.3], color, at, turn, 0.7 if big else 0.5)
-			fb.voxel("splash", [wide], color.darkened(0.25), at, turn, 0.6)
+			fb.voxel("ghosts", [wide, span], color, at, turn, 0.95 if big else 0.7)
 		"frost":
 			_spirits(fb, at, wide, turn, big)
 		"swift":
@@ -101,6 +99,9 @@ static func dart(fb: Feedback, line: String, from: Vector3, to: Vector3) -> void
 			fb.flare(to, color, 2.4, 3.0)
 		"cards":
 			card(fb, from, to, color)
+		"soul":
+			fb.voxel("ghost", [_far(from, to)], color, Vector3(from.x, 0, from.z), Shapes.yaw(Shapes.flat_dir(from, to, Vector3.BACK)), 0.5)
+			fb.flare(to, color, 1.6, 1.8)
 		"edge":
 			sword(fb, from, to)
 		_:
@@ -108,12 +109,27 @@ static func dart(fb: Feedback, line: String, from: Vector3, to: Vector3) -> void
 			fb.spark(to + Vector3(0, 0.8, 0), color)
 
 
+## 날아갈 거리. 같은 모양을 돌려쓰려고 0.5 단위로 맞춘다
+static func _far(from: Vector3, to: Vector3) -> float:
+	return snappedf(maxf(Shapes.flat_distance(from, to), 0.6), 0.5)
+
+
+## 지원을 부르면 등 뒤에 떠올랐다가 차례로 날아가는 것 하나
+static func floating(line: String) -> MultiMeshInstance3D:
+	match line:
+		"cards":
+			return Voxel.solid("card", [tone(line)])
+		"soul":
+			return Voxel.solid("wisp", [tone(line)])
+	return Voxel.solid("blade", [EDGE])
+
+
 ## 카드 한 장이 날아가 꽂히고 흩어진다
 static func card(fb: Feedback, from: Vector3, to: Vector3, tone_of: Color) -> void:
 	if not Voxel.ready():
 		fb.line(from, to, Color(tone_of, 0.7))
 		return
-	fb.along("streak", from, to, 0.35, tone_of.lightened(0.4), [], 0.3)
+	fb.voxel("card", [_far(from, to)], tone_of, Vector3(from.x, 0, from.z), Shapes.yaw(Shapes.flat_dir(from, to, Vector3.BACK)), 0.42)
 	fb.voxel("petals", [0.8], Color(0.96, 0.97, 1.0), to, fb.spin(), 0.45)
 	fb.flare(to, tone_of, 1.4, 1.6)
 

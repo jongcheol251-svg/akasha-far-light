@@ -149,7 +149,8 @@ func _draw_said() -> void:
 		if item["left"] <= 0.0:
 			hero.said.erase(item)
 			continue
-		var gone := 1.0 - float(item["left"])
+		# 오래 뜨는 글은 마지막 1초에만 떠오르며 옅어진다
+		var gone := clampf(1.0 - float(item["left"]), 0.0, 1.0)
 		_text(_screen_pos(hero.position + Vector3(0, 2.3 + gone * 0.5, 0)) - Vector2(0, row * 26), item["text"], item["size"], Color(item["color"], minf(2.0 - gone * 2.0, 1.0)), Chart.strong())
 		row += 1
 

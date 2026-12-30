@@ -167,12 +167,17 @@ func _card(who: String, text: String, gift: String) -> void:
 		cards[0]["left"] = minf(cards[0]["left"], 0.4)
 
 
-## 후원 알림: 위에서 내려와 잠깐 머문다
-func _draw_card(hud: Hud, size: Vector2) -> void:
+## 후원 알림의 자리. above는 오른쪽 위의 글(크레딧, 계약, 소생, 저주)이 끝나는 높이이고, 언제나 그 아래에 놓는다
+static func card_rect(size: Vector2, wide: float, high: float, above: float, slide: float = 0.0) -> Rect2:
+	return Rect2(size.x - wide - 24.0 + slide, maxf(96.0, above + 6.0), wide, high)
+
+
+## 후원 알림: 오른쪽에서 밀려 들어와 잠깐 머문다. 위에서 내려오면 그 위의 글을 지나며 가린다
+func _draw_card(hud: Hud, size: Vector2, above: float) -> void:
 	var card: Dictionary = cards[0]
 	var left: float = card["left"]
 	var shade := minf(left * 3.0, 1.0)
-	var drop := (1.0 - minf((3.2 - left) * 5.0, 1.0)) * 26.0
+	var slide := pow(1.0 - minf((3.2 - left) * 5.0, 1.0), 2.0) * 60.0
 	var head: String = Words.josa("%s 님이 후원했습니다!" % card["who"]) if card["who"] != "" else card["text"]
 	var strong := Chart.strong()
 	var wide := maxf(strong.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, strong.get_string_size(card["gift"], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
@@ -180,7 +185,7 @@ func _draw_card(hud: Hud, size: Vector2) -> void:
 		wide = maxf(wide, hud.font.get_string_size(card["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 	wide += 74.0
 	var high := 84.0 if card["who"] != "" else 62.0
-	var rect := Rect2(size.x - wide - 24.0, 96.0 - drop, wide, high)
+	var rect := card_rect(size, wide, high, above, slide)
 	hud._canvas.draw_rect(rect, Color(0.09, 0.07, 0.16, 0.9 * shade))
 	hud._canvas.draw_rect(Rect2(rect.position, Vector2(5, high)), Color(1.0, 0.32, 0.3, shade))
 	hud._canvas.draw_rect(rect, Color(1.0, 0.82, 0.4, 0.65 * shade), false, 1.5)
@@ -243,9 +248,10 @@ func tick(delta: float, game: Game) -> void:
 		_post("talk")
 
 
-func draw(hud: Hud, size: Vector2, chat: bool) -> void:
+## above: 오른쪽 위의 글이 끝나는 높이
+func draw(hud: Hud, size: Vector2, chat: bool, above: float = 0.0) -> void:
 	if not cards.is_empty():
-		_draw_card(hud, size)
+		_draw_card(hud, size, above)
 	if caption_time > 0.0:
 		var wide := hud.font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 60.0
 		var fade := minf(caption_time * 2.0, 1.0)
