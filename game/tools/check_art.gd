@@ -1,6 +1,8 @@
 extends SceneTree
 ## 받은 그림이 규격(studio/art/codex/README.md)에 맞는지 본다.
-## 실행: … --headless --path game --script res://tools/check_art.gd -- 유물아이콘|상징 폴더(저장소에서의 자리나 전체 경로)
+## 실행: … --headless --path game --script res://tools/check_art.gd -- 유물아이콘|상징 폴더(저장소에서의 자리나 전체 경로) [계열,계열]
+## 계열(예: cards,soul)을 적으면 그 계열에서 빠진 그림을 알려 준다. 상징은 각성만 찾고, 공명은 resonance를, 융합 유물은 duo를 더 적으면 찾는다(duo를 적으면 융합만).
+## 폴더에 look.png를 남긴다: 게임의 원판에 얹은 모습. 윗줄은 크게, 아랫줄은 유물 현황에 나오는 크기. 맨 아래는 견줄 지금의 그림
 
 const KINDS := {"유물아이콘": {"side": 48, "edge": 3, "colors": 16}, "상징": {"side": 64, "edge": 3, "colors": 20}}
 
@@ -16,7 +18,7 @@ func _initialize() -> void:
 	var bad := 0
 	var good := 0
 	for file in DirAccess.get_files_at(folder):
-		if not file.ends_with(".png") or file.begins_with("sheet"):
+		if not file.ends_with(".png") or file.begins_with("sheet") or file == "look.png":
 			continue
 		var wrong := check(Image.load_from_file(folder.path_join(file)), spec)
 		var id := file.get_basename().trim_suffix("_a").trim_suffix("_b")
@@ -29,8 +31,78 @@ func _initialize() -> void:
 		else:
 			bad += 1
 			print("%s: %s" % [file, ", ".join(wrong)])
+	if args.size() > 2:
+		for id in _missing(args[0], folder, args[2].split(",", false)):
+			bad += 1
+			print("빠진 그림: ", id)
+	_look(args[0], folder)
 	print("통과 %d장, 고칠 것 %d장%s" % [good, bad, "  모두 통과" if bad == 0 and good > 0 else ""])
 	quit(0 if bad == 0 and good > 0 else 1)
+
+
+static func _missing(kind: String, folder: String, lines: PackedStringArray) -> PackedStringArray:
+	var want: PackedStringArray = []
+	if kind == "유물아이콘":
+		for id: String in Relics.ALL:
+			var both: bool = Relics.ALL[id].has("line2")
+			if both == ("duo" in lines) and (Relics.ALL[id]["line"] in lines or Relics.ALL[id].get("line2", "") in lines):
+				want.append(id)
+	else:
+		for id: String in Links.AWAKEN:
+			if id in lines:
+				want.append("awaken_" + id)
+		for id: String in Links.RESONANCE if "resonance" in lines else {}:
+			if Links.RESONANCE[id]["line"] in lines or Links.RESONANCE[id]["line2"] in lines:
+				want.append("resonance_" + id)
+	var out: PackedStringArray = []
+	for id in want:
+		if not FileAccess.file_exists(folder.path_join(id + ".png")) and not FileAccess.file_exists(folder.path_join(id + "_a.png")):
+			out.append(id)
+	return out
+
+
+## 게임에서 보일 모습으로 모아 본다
+static func _look(kind: String, folder: String) -> void:
+	var made: Array[Image] = []
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".png") and not file.begins_with("sheet") and file != "look.png":
+			made.append(_medal(Image.load_from_file(folder.path_join(file)), file.get_basename(), kind))
+	var old: Array[Image] = []
+	var known: Array = ["storm_attack", "tide_q", "bond_magic", "mirage_dash", "debt_call", "edge_attack", "venom_q", "frost_call", "swift_haste", "far_crowd"] if kind == "유물아이콘" else ["awaken_storm", "awaken_tide", "awaken_bond", "awaken_mirage", "awaken_debt", "awaken_edge", "awaken_venom", "awaken_frost", "resonance_storm_bond", "resonance_mirage_edge"]
+	for id: String in known:
+		var path := ("res://assets/icons/relic/%s.png" if kind == "유물아이콘" else "res://assets/icons/link/%s.png") % id
+		if FileAccess.file_exists(path):
+			old.append(_medal(Image.load_from_file(ProjectSettings.globalize_path(path)), id, kind))
+	made = made.filter(func(one: Image) -> bool: return one != null)
+	if made.is_empty():
+		return
+	var rows := ceili(made.size() / 10.0)
+	var out := Image.create(1040, (rows + 1) * 164 + 12, false, Image.FORMAT_RGBA8)
+	out.fill(Color("0b1030"))
+	for i in made.size() + old.size():
+		var one := made[i] if i < made.size() else old[i - made.size()]
+		var row := i / 10 if i < made.size() else rows
+		var at := Vector2i((i if i < made.size() else i - made.size()) % 10 * 103 + 8, row * 164 + 8)
+		for side: int in [96, 51]:
+			var small := one.duplicate() as Image
+			small.resize(side, side, Image.INTERPOLATE_LANCZOS)
+			out.blend_rect(small, Rect2i(0, 0, side, side), at + (Vector2i.ZERO if side == 96 else Vector2i(22, 101)))
+	out.save_png(folder.path_join("look.png"))
+
+
+static func _medal(art: Image, id: String, kind: String) -> Image:
+	if art == null:
+		return null
+	art.convert(Image.FORMAT_RGBA8)
+	art.resize(192, 192, Image.INTERPOLATE_NEAREST)
+	var disc := "res://assets/icons/disc/%s.png" % id.trim_prefix("duo_").get_slice("_", 0)
+	if kind != "유물아이콘" or not FileAccess.file_exists(disc):
+		return art
+	var out := Image.load_from_file(ProjectSettings.globalize_path(disc))
+	out.convert(Image.FORMAT_RGBA8)
+	out.resize(192, 192, Image.INTERPOLATE_NEAREST)
+	out.blend_rect(art, Rect2i(0, 0, 192, 192), Vector2i.ZERO)
+	return out
 
 
 static func check(image: Image, spec: Dictionary) -> PackedStringArray:

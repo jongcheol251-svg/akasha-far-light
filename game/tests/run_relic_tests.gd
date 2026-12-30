@@ -171,7 +171,7 @@ func _t_relics() -> void:
 		var key := "support"
 		if data["line"] == "far":
 			key = "curse" if data.get("pickable", true) else "bless"
-		elif data["line"] == "swift":
+		elif data["line"] == "swift" and not data.has("line2"):
 			key = "swift"
 		elif data.has("line2"):
 			key = "duo"
@@ -182,7 +182,7 @@ func _t_relics() -> void:
 			key = "slot"
 		count[key] += 1
 		_check(not Mods.describe(data, {"level": 1, "data": data}).contains("{"), "설명에 빈칸: " + id)
-	_check(count == {"slot": 50, "support": 82, "legend": 10, "duo": 28, "swift": 16, "curse": 10, "bless": 12} and lines.size() == 28, "개수: %s, 이중 짝 %d" % [count, lines.size()])
+	_check(count == {"slot": 50, "support": 82, "legend": 10, "duo": 47, "swift": 16, "curse": 10, "bless": 12} and lines.size() == 47, "개수: %s, 이중 짝 %d" % [count, lines.size()])
 	var own := Upgrades.ALL.keys().filter(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == "lisha")
 	_check(own.size() == 12, "개조 12개")
 	print("  유물 %d (%s), 개조 %d" % [Relics.ALL.size(), count, Upgrades.ALL.size()])
@@ -1175,6 +1175,137 @@ func _duos() -> void:
 	_guard()
 	_secs(1.2)
 	_near(_lost(a), 45.0 + 4 * 6.75 + 1.6, "불티와 정령꼬임의 피해")
+	await _duos_cards()
+	await _duos_soul()
+
+
+## 체셔와 다른 사람의 융합 유물
+func _duos_cards() -> void:
+	await _arm("duo_storm_cards", ["cards_q"])
+	var a := _foe(4)
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_secs(0.3)
+	_has(a, "jolt", "카드에 맞은 적")
+	_near(float(a.statuses.get("jolt", {"power": 0.0})["power"]), 27.0, "감전의 세기")
+	await _arm("duo_storm_cards", ["edge_call"])
+	a = _foe(4)
+	_call()
+	_secs(1.5)
+	_check(_lost(a) > 0.0 and not a.statuses.has("jolt"), "검에 맞은 것은 카드가 아님")
+	await _arm("duo_tide_cards")
+	a = _foe(3)
+	game.event("shove", {"target": a, "pos": a.position})
+	_secs(0.3)
+	_near(_lost(a), 2 * 10.8, "밀쳐 낸 적에게 카드 둘")
+	await _arm("duo_bond_cards")
+	game.lisha.q_cooldown = 5.0
+	game.lisha.e_cooldown = 9.0
+	game.event("deflect", {"pos": Vector3.ZERO})
+	_near(game.lisha.q_cooldown, 4.3, "튕겨 내면 Q")
+	_near(game.lisha.e_cooldown, 8.3, "튕겨 내면 E")
+	await _arm("duo_mirage_cards")
+	a = _foe(3)
+	var b := _foe(9)
+	a.stun = 0.0
+	b.stun = 0.0
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_check(a.charm > 1.3 and b.charm <= 0.0, "가까운 적만 매혹: %.2f, %.2f" % [a.charm, b.charm])
+	await _arm("duo_debt_cards")
+	a = _foe(3)
+	Status.add(game, a, "debt", 10.0)
+	_secs(1.5)
+	_near(_lost(a), 10.0 + 2 * 13.5, "채무가 터지면 카드 둘")
+	await _arm("duo_edge_cards")
+	a = _foe(3)
+	a.body.rotation.y = 0.0
+	_near(game.mods.stat("crit", 0.0, {"target": a, "source": Vector3.ZERO}), 0.22, "등 뒤")
+	_near(game.mods.stat("crit", 0.0, {"target": a, "source": Vector3(0, 0, 9)}), 0.0, "앞에서는 없음")
+	await _arm("duo_venom_cards", ["cards_q"])
+	a = _foe(4)
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_secs(0.3)
+	_check(int(a.statuses.get("hangover", {}).get("stacks", 0)) == 4, "카드 네 장이면 매운맛 넷")
+	await _arm("duo_frost_cards")
+	a = _foe(3)
+	b = _foe(3, 4)
+	_hit(b, 0.0)
+	Status.add(game, a, "chill", 0.0)
+	a.hp = 0.5
+	_hit(a, 10.0)
+	_secs(0.3)
+	_near(_lost(b), 3 * 13.5, "정령이 꼬인 적이 쓰러지면 카드 셋")
+	await _arm("duo_swift_cards")
+	a = _foe(6)
+	_dash()
+	_secs(0.3)
+	_near(_lost(a), 2 * 12.6, "대쉬를 마치면 카드 둘")
+	await _arm("duo_cards_soul")
+	a = _foe(3)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(game.lisha.veil_time, 1.2, "쓰러뜨리면 숨음")
+
+
+## 이스카제나와 다른 사람의 융합 유물
+func _duos_soul() -> void:
+	await _arm("duo_storm_soul")
+	var a := _foe(3)
+	var b := _foe(3, 2)
+	_hit(a, 10.0, ["attack"])
+	_near(_lost(b), 0.0, "멀쩡하면 튀지 않음")
+	game.lisha.hp = 40.0
+	_hit(a, 10.0, ["attack"])
+	_near(_lost(b), 11.7, "절반 아래면 번개")
+	await _arm("duo_tide_soul")
+	a = _foe(3)
+	b = _foe(3, 1.8)
+	game.event("shove", {"target": a, "pos": a.position})
+	_near(_lost(a), 21.6, "밀쳐 낸 적")
+	_near(_lost(b), 21.6, "그 주변")
+	await _arm("duo_bond_soul")
+	_near(game.mods.stat("damage_taken", 1.0, {"game": game}), 1.0, "멀쩡하면 그대로")
+	game.lisha.hp = 35.0
+	_near(game.mods.stat("damage_taken", 1.0, {"game": game}), 0.8, "덜 다침")
+	_near(game.mods.stat("magic_damage", 1.0, {"game": game}), 1.5, "막기 반격")
+	await _arm("duo_mirage_soul")
+	a = _foe(3)
+	_hit(a, 10.0, ["attack"])
+	_check(not a.statuses.has("weak"), "멀쩡하면 약화시키지 않음")
+	game.lisha.hp = 40.0
+	_hit(a, 10.0, ["attack"])
+	_has(a, "weak", "절반 아래면")
+	_near(_hit(a, 10.0, ["attack"]), 12.0, "약화된 적")
+	await _arm("duo_debt_soul")
+	a = _foe(3)
+	b = _foe(3, 2)
+	Status.add(game, a, "debt", 10.0)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(_lost(b), 36.0, "채무가 남은 적이 쓰러지면")
+	await _arm("duo_edge_soul")
+	_near(game.mods.stat("crit", 0.0, {"game": game}), 0.0, "멀쩡하면 없음")
+	game.lisha.hp = 40.0
+	_near(game.mods.stat("crit", 0.0, {"game": game}), 0.12, "절반 아래")
+	game.lisha.hp = 20.0
+	_near(game.mods.stat("crit", 0.0, {"game": game}), 0.24, "25% 아래")
+	await _arm("duo_swift_soul")
+	a = _foe(2)
+	game.event("evade", {"pos": Vector3.ZERO})
+	_near(_lost(a), 27.0, "피하면 영혼이 몰려옴")
+	await _arm("duo_venom_soul")
+	game.lisha.hp = 50.0
+	a = _foe(3)
+	Status.add(game, a, "hangover", 1.0)
+	a.hp = 0.5
+	_hit(a, 10.0)
+	_near(game.lisha.hp, 51.0, "회복")
+	await _arm("duo_frost_soul")
+	a = _foe(3)
+	b = _foe(3, 2)
+	Status.add(game, a, "chill", 0.0)
+	a.hp = 0.5
+	_hit(a, 10.0)
+	_check(int(b.statuses.get("chill", {}).get("stacks", 0)) == 3, "정령이 옮아 감")
 
 
 func _swing_ticks() -> int:

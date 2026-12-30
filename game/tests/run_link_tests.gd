@@ -55,9 +55,9 @@ func _t_data() -> void:
 	for id: String in Relics.ALL:
 		_check(not names.has(Relics.ALL[id]["name"]), "유물과 이름이 겹치지 않음: " + id)
 	_check(names.size() == Links.RESONANCE.size() + Links.AWAKEN.size() and Links.AWAKEN.size() == 11, "이름이 저마다 다름")
-	# 한 사람에게 치우치지 않는다: 여덟 사람은 네다섯 개씩, 보든은 넷
+	# 체셔와 이스카제나는 다른 열 사람 모두와 이어진다(사용자 지시). 다른 사람은 여섯 개에서 일곱 개
 	print("  공명 %d, 사람마다 %s" % [Links.RESONANCE.size(), share])
-	_check(share.size() == 9 and share.values().min() >= 4 and share.values().max() <= 6, "공명이 고르게 나뉨: %s" % share)
+	_check(share.size() == 11 and share.values().min() >= 6 and share["cards"] == 10 and share["soul"] == 10, "공명이 고르게 나뉨: %s" % share)
 	# 누구로 떠나도 모든 공명과 각성을 켤 수 있다
 	for hero: String in Heroes.ALL:
 		for id: String in Links.RESONANCE:
@@ -231,8 +231,119 @@ func _t_resonance() -> void:
 	game.lisha.hp = 30.0
 	_near(game.mods.stat("move_speed", 1.0, {"game": game}), 1.12, "절반 아래면 빨라짐")
 	_near(game.mods.stat("damage_taken", 1.0, {"game": game}), 0.88, "덜 다침")
+	await _bare("resonance", "cards_soul")
+	a = _foe(3)
+	b = _foe(3, 3)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_secs(0.3)
+	_near(_lost(b), 2 * 15.3, "쓰러뜨리면 카드 둘")
+	await _bare("resonance", "cards_edge")
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_near(game.mods.stat("crit", 0.0), 0.12, "Q를 쓴 뒤 치명타 확률")
+	await _bare("resonance", "cards_venom")
+	a = _foe(3)
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_near(float(a.statuses.get("hangover", {"power": 0.0})["power"]), 2.7, "Q를 쓰면 매운맛")
+	await _bare("resonance", "cards_swift")
+	game.lisha.q_cooldown = 5.0
+	game.lisha.e_cooldown = 9.0
+	game.event("evade", {"pos": Vector3.ZERO})
+	_near(game.lisha.q_cooldown, 4.0, "피하면 Q")
+	_near(game.lisha.e_cooldown, 8.0, "피하면 E")
+	await _bare("resonance", "bond_soul")
+	game.event("guard", {"pos": Vector3.ZERO})
+	_near(game.lisha.over, 0.0, "멀쩡하면 없음")
+	game.lisha.hp = 40.0
+	game.event("guard", {"pos": Vector3.ZERO})
+	_near(game.lisha.over, 6.0, "절반 아래면 보호막")
+	await _bare("resonance", "mirage_soul")
+	a = _foe(3)
+	b = _foe(3, 2)
+	Status.add(game, a, "weak", 0.0)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(_lost(b), 20.7, "약화된 적이 쓰러지면")
+	await _bare("resonance", "frost_soul")
+	a = _foe(3)
+	_hit(a, 1.0)
+	_check(not a.statuses.has("chill"), "멀쩡하면 꼬이지 않음")
+	game.lisha.hp = 40.0
+	_hit(a, 1.0)
+	_check(int(a.statuses.get("chill", {}).get("stacks", 0)) == 2, "절반 아래면 정령 둘")
+	await _bare("resonance", "storm_cards")
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_near(game.mods.stat("attack_speed", 1.0), 1.15, "Q를 쓴 뒤 공격 속도")
+	await _bare("resonance", "tide_cards")
+	a = _foe(5)
+	a.position = game.lisha.position + Vector3(1.5, 0, 0)
+	game.event("dash_end", {"pos": game.lisha.position})
+	_near(_lost(a), 10.8, "대쉬 뒤 물결")
+	_secs(0.3)
+	_check(Shapes.flat_distance(a.position, game.lisha.position) > 1.8, "밀려남: %.2f" % Shapes.flat_distance(a.position, game.lisha.position))
+	await _bare("resonance", "bond_cards")
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_near(game.mods.stat("damage_taken", 1.0), 0.88, "Q를 쓴 뒤 덜 다침")
+	await _bare("resonance", "mirage_cards")
+	a = _foe(3)
+	a.body.rotation.y = 0.0
+	_near(_hit(a, 10.0), 10.0, "첫 타격")
+	_has(a, "weak", "등 뒤에서 맞은 적")
+	_near(_hit(a, 10.0), 10.8, "약화된 적")
+	await _bare("resonance", "debt_cards")
+	a = _foe(3)
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_near(float(a.statuses.get("debt", {"power": 0.0})["power"]), 16.2, "Q를 쓰면 채무")
+	await _bare("resonance", "frost_cards", "cards_q")
+	a = _foe(4)
+	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
+	_secs(0.3)
+	_check(int(a.statuses.get("chill", {}).get("stacks", 0)) == 4, "카드 네 장이면 정령 넷")
+	await _bare("resonance", "storm_soul")
+	a = _foe(3)
+	b = _foe(3, 2)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(_lost(b), 18.0, "쓰러진 자리에서 번개")
+	await _bare("resonance", "tide_soul")
+	game.lisha.hp = 80.0
+	game.event("room_end", {"kind": "battle", "hurt": true})
+	_near(game.lisha.hp, 80.0, "멀쩡하면 없음")
+	game.lisha.hp = 40.0
+	game.event("room_end", {"kind": "battle", "hurt": true})
+	_near(game.lisha.hp, 45.0, "절반 아래로 이기면 회복")
+	await _bare("resonance", "debt_soul")
+	a = _foe(3)
+	b = _foe(3, 2)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(float(b.statuses.get("debt", {"power": 0.0})["power"]), 16.2, "주변의 적에게 채무")
+	await _bare("resonance", "edge_soul")
+	_near(game.mods.stat("crit_damage", 3.0, {"game": game}), 3.0, "멀쩡하면 그대로")
+	game.lisha.hp = 40.0
+	_near(game.mods.stat("crit_damage", 3.0, {"game": game}), 3.4, "절반 아래면 치명타 피해")
+	await _bare("resonance", "venom_soul")
+	a = _foe(3)
+	_hurt(5.0, a)
+	_check(not a.statuses.has("hangover"), "멀쩡하면 없음")
+	game.lisha.hp = 40.0
+	_hurt(5.0, a)
+	_near(float(a.statuses.get("hangover", {"power": 0.0})["power"]), 2.7, "적힌 피해와 같음")
+	_check(int(a.statuses.get("hangover", {}).get("stacks", 0)) == 2, "때린 적이 매운맛 둘")
+	await _bare("resonance", "swift_soul")
+	a = _foe(3)
+	a.hp = 1.0
+	_hit(a, 10.0)
+	_near(game.mods.stat("attack_speed", 1.0), 1.12, "쓰러뜨린 뒤 공격 속도")
+	_near(game.mods.stat("move_speed", 1.0), 1.15, "쓰러뜨린 뒤 이동 속도")
 	for id: String in Links.RESONANCE:
 		_check(tested.has("resonance" + id), "시험이 없는 공명: " + id)
+	for who: String in ["cards", "soul"]:
+		for other: String in Links.AWAKEN:
+			if other == who:
+				continue
+			_check(Links.RESONANCE.has("%s_%s" % [who, other]) or Links.RESONANCE.has("%s_%s" % [other, who]), "공명이 있음: %s와 %s" % [who, other])
+			_check(Relics.ALL.has("duo_%s_%s" % [who, other]) or Relics.ALL.has("duo_%s_%s" % [other, who]), "융합이 있음: %s와 %s" % [who, other])
 
 
 func _t_awaken() -> void:

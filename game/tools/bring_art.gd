@@ -17,7 +17,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(PLACES[args[0]])
 	var count := 0
 	for file in DirAccess.get_files_at(folder):
-		if not file.ends_with(".png") or file.begins_with("sheet"):
+		if not file.ends_with(".png") or file.begins_with("sheet") or file == "look.png":
 			continue
 		var art := Image.load_from_file(folder.path_join(file))
 		if not Check.check(art, Check.KINDS[args[0]]).is_empty():

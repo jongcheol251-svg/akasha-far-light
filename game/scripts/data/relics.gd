@@ -49,6 +49,8 @@ const EDGE := ["edge_attack", "edge_q", "edge_magic", "edge_dash", "edge_call"]
 const VENOM := ["venom_attack", "venom_q", "venom_magic", "venom_dash", "venom_call"]
 const FROST := ["frost_attack", "frost_q", "frost_magic", "frost_dash", "frost_call"]
 const CARDS := ["cards_attack", "cards_q", "cards_magic", "cards_dash", "cards_call"]
+## 카드가 날아가는 유물(대쉬의 카드는 그 자리에서 터진다)
+const SHOTS := ["cards_attack", "cards_q", "cards_magic", "cards_call"]
 const SOUL := ["soul_attack", "soul_q", "soul_magic", "soul_dash", "soul_call"]
 
 const ALL := {
@@ -658,7 +660,7 @@ const ALL := {
 		"desc": "체력이 절반 아래면 영혼 전사가 함께 싸워, 기본 공격과 {Q}이(가) 맞을 때마다 그 주변에 {d}의 피해를 더 줍니다.",
 		"show": {"d": {"base": 34, "flat": true}},
 		"on": [{"event": "hit", "when": {"slots": ["attack", "q"], "hp_below": 0.5}, "cooldown": 0.25, "do": "area", "at": "target", "radius": 1.8, "hit": "d"}]},
-	# ── 이중 유물 28 ──
+	# ── 이중 유물 47 ──
 	"duo_storm_bond": {"line": "storm", "line2": "bond", "tier": 3, "levels": false, "name": "전도 대형", "needs": [["storm_attack", "storm_q", "storm_dash", "storm_call"], ["bond_magic"]],
 		"desc": "막을 때 나가는 공격에 맞은 적에게서 번개가 3번 튀어 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 45, "flat": true}},
@@ -771,6 +773,84 @@ const ALL := {
 		"desc": "막을 때 생긴 김에서 1초 동안 불티가 튀어 0.25초마다 {d}의 피해를 주고 정령이 꼬입니다.",
 		"show": {"d": {"base": 15, "flat": true}},
 		"on": [{"event": "mist", "do": "field", "at": "target", "kind": "frost", "radius": 2.5, "hit": "d", "time": 1.0, "status": "chill"}]},
+	# 체셔와 이스카제나의 융합 19: 다른 아홉 사람과 하나씩, 그리고 서로
+	"duo_storm_cards": {"line": "storm", "line2": "cards", "tier": 3, "levels": false, "name": "짜릿한 트럼프", "needs": [STORM, SHOTS],  # 자체
+		"desc": "카드에 맞은 적이 감전됩니다. 감전된 적은 공격하려는 순간 {d}의 피해를 받습니다.",
+		"show": {"d": {"base": 60, "flat": true}},
+		"on": [{"event": "effect_hit", "when": {"tag": "card"}, "do": "status", "status": "jolt", "power": "d"}]},
+	"duo_storm_soul": {"line": "storm", "line2": "soul", "tier": 3, "levels": false, "name": "멈춘 심장에 번개를", "needs": [STORM, SOUL],  # 자체
+		"desc": "체력이 절반 아래면 기본 공격이 맞을 때 번개가 3번 튀어 {d}의 피해를 줍니다.",
+		"show": {"d": {"base": 26, "flat": true}},
+		"on": [{"event": "hit", "when": {"slot": "attack", "hp_below": 0.5}, "cooldown": 0.4, "do": "chain", "jumps": 3, "range": 5.0, "damage": "d"}]},
+	"duo_tide_cards": {"line": "tide", "line2": "cards", "tier": 3, "levels": false, "name": "파도에 실린 패", "needs": [["tide_attack", "tide_q", "tide_magic", "tide_dash"], CARDS],  # 자체
+		"desc": "밀쳐 낸 적에게 카드 2장이 날아가 한 장마다 {d}의 피해를 줍니다.",
+		"show": {"d": {"base": 24, "flat": true}},
+		"on": [{"event": "shove", "cooldown": 0.4, "do": "arrows", "count": 2, "hit": "d", "look": "cards"}]},
+	"duo_tide_soul": {"line": "tide", "line2": "soul", "tier": 3, "levels": false, "name": "가라앉지 않는 램프", "needs": [["tide_attack", "tide_q", "tide_magic", "tide_dash"], SOUL],  # 자체
+		"desc": "밀쳐 낸 적에게 영혼들이 달려들어 주변까지 {d}의 피해를 줍니다. 0.5초에 한 번만 일어납니다.",
+		"show": {"d": {"base": 48, "flat": true}},
+		"on": [{"event": "shove", "cooldown": 0.5, "do": "area", "at": "target", "radius": 2.2, "hit": "d", "look": "soul"}]},
+	"duo_bond_cards": {"line": "bond", "line2": "cards", "tier": 3, "levels": false, "name": "되돌아온 패", "needs": [BOND, CARDS],  # 자체
+		"desc": "공격을 막거나 탄환을 튕겨 내면 {Q기술}와(과) {E}의 재사용 대기시간이 {d}초 줄어듭니다.",
+		"show": {"d": {"base": 0.7}},
+		"on": [{"event": "guard", "cooldown": 0.3, "do": "refund", "slot": "both", "amount": "d"}, {"event": "deflect", "cooldown": 0.3, "do": "refund", "slot": "both", "amount": "d"}]},
+	"duo_bond_soul": {"line": "bond", "line2": "soul", "tier": 3, "levels": false, "name": "먼저 내민 손", "needs": [BOND, SOUL],  # 자체
+		"desc": "체력이 40% 아래면 받는 피해가 {d} 줄어들고, 막을 때 나가는 공격의 피해가 50% 늘어납니다.",
+		"show": {"d": {"base": 0.2, "percent": true}},
+		"stats": [{"stat": "damage_taken", "add": -0.2, "when": {"hp_below": 0.4}}, {"stat": "magic_damage", "add": 0.5, "when": {"hp_below": 0.4}}]},
+	"duo_mirage_cards": {"line": "mirage", "line2": "cards", "tier": 3, "levels": false, "name": "꽃에 홀린 관객", "needs": [MIRAGE, CARDS],  # 자체
+		"desc": "{Q기술}을(를) 쓰면 주변의 적이 {d}초 동안 매혹됩니다. 6초에 한 번만 일어나고, 보스에게는 통하지 않습니다.",
+		"show": {"d": {"base": 1.4}},
+		"on": [{"event": "throw", "cooldown": 6.0, "do": "stun", "radius": 4.0, "time": "d"}]},
+	"duo_mirage_soul": {"line": "mirage", "line2": "soul", "tier": 3, "levels": false, "name": "시들지 않는 부케", "needs": [MIRAGE, SOUL],  # 자체
+		"desc": "체력이 절반 아래면 기본 공격이 적을 약화시키고, 약화된 적에게 주는 피해가 {d} 늘어납니다.",
+		"show": {"d": {"base": 0.2, "percent": true}},
+		"stats": [{"stat": "damage", "add": "d", "when": {"hp_below": 0.5, "status": "weak"}}],
+		"on": [{"event": "hit", "when": {"slot": "attack", "hp_below": 0.5}, "do": "status", "status": "weak"}]},
+	"duo_debt_cards": {"line": "debt", "line2": "cards", "tier": 3, "levels": false, "name": "밑장 빼기", "needs": [DEBT, CARDS],  # 자체
+		"desc": "채무가 터질 때마다 카드 2장이 가까운 적에게 날아가 한 장마다 {d}의 피해를 줍니다. 0.3초에 한 번만 날아갑니다.",
+		"show": {"d": {"base": 30, "flat": true}},
+		"on": [{"event": "burst", "when": {"applied": "debt"}, "cooldown": 0.3, "do": "arrows", "count": 2, "hit": "d", "look": "cards"}]},
+	"duo_debt_soul": {"line": "debt", "line2": "soul", "tier": 3, "levels": false, "name": "놓지 못한 미련", "needs": [DEBT, SOUL],  # 자체
+		"desc": "채무가 남은 적을 쓰러뜨리면 영혼이 터져 주변에 {d}의 피해를 줍니다.",
+		"show": {"d": {"base": 80, "flat": true}},
+		"on": [{"event": "kill", "when": {"status": "debt"}, "cooldown": 0.2, "do": "area", "at": "target", "radius": 3.0, "hit": "d", "look": "soul"}]},
+	"duo_edge_cards": {"line": "edge", "line2": "cards", "tier": 3, "levels": false, "name": "소매 속의 칼날", "needs": [EDGE, CARDS],  # 자체
+		"desc": "등 뒤에서 때리면 치명타를 낼 확률이 {d} 늘어납니다.",
+		"show": {"d": {"base": 0.22, "percent": true}},
+		"stats": [{"stat": "crit", "flat": "d", "when": {"back": true}}]},
+	"duo_edge_soul": {"line": "edge", "line2": "soul", "tier": 3, "levels": false, "name": "혼이 깃든 검", "needs": [EDGE, SOUL],  # 자체
+		"desc": "체력이 절반 아래면 치명타를 낼 확률이 {d} 늘어나고, 체력이 25% 아래면 그만큼 한 번 더 늘어납니다.",
+		"show": {"d": {"base": 0.12, "percent": true}},
+		"stats": [{"stat": "crit", "flat": "d", "when": {"hp_below": 0.5}}, {"stat": "crit", "flat": "d", "when": {"hp_below": 0.25}}]},
+	"duo_venom_cards": {"line": "venom", "line2": "cards", "tier": 3, "levels": false, "name": "벌칙은 매운맛", "needs": [VENOM, SHOTS],  # 자체
+		"desc": "카드에 맞은 적이 매운맛을 봅니다. 4초 동안 0.5초마다 {d}의 피해를 줍니다.",
+		"show": {"d": {"base": 3.5, "flat": true}},
+		"on": [{"event": "effect_hit", "when": {"tag": "card"}, "do": "status", "status": "hangover", "power": "d"}]},
+	"duo_venom_soul": {"line": "venom", "line2": "soul", "tier": 3, "levels": false, "name": "식지 않는 한 그릇", "needs": [VENOM, SOUL],  # 자체
+		"desc": "매운맛을 본 적을 쓰러뜨리면 체력을 {d} 회복합니다. 1초에 한 번만 회복합니다.",
+		"show": {"d": {"base": 1.0}},
+		"on": [{"event": "kill", "when": {"status": "hangover"}, "cooldown": 1.0, "do": "heal", "amount": "d"}]},
+	"duo_frost_cards": {"line": "frost", "line2": "cards", "tier": 3, "levels": false, "name": "실프가 물어 간 카드", "needs": [FROST, CARDS],  # 자체
+		"desc": "정령이 꼬인 적을 쓰러뜨리면 카드 3장이 가까운 적에게 날아가 한 장마다 {d}의 피해를 줍니다. 0.4초에 한 번만 날아갑니다.",
+		"show": {"d": {"base": 30, "flat": true}},
+		"on": [{"event": "kill", "when": {"status": "chill"}, "cooldown": 0.4, "do": "arrows", "count": 3, "hit": "d", "look": "cards"}]},
+	"duo_frost_soul": {"line": "frost", "line2": "soul", "tier": 3, "levels": false, "name": "영혼과 어울린 정령", "needs": [FROST, SOUL],  # 자체
+		"desc": "정령이 꼬인 적을 쓰러뜨리면 그 정령들이 주변의 적에게 {d}번씩 꼬입니다.",
+		"show": {"d": {"base": 3}},
+		"on": [{"event": "kill", "when": {"status": "chill"}, "cooldown": 0.3, "do": "area", "at": "target", "radius": 3.6, "status": "chill", "stacks": "d"}]},
+	"duo_cards_soul": {"line": "cards", "line2": "soul", "tier": 3, "levels": false, "name": "유령 조수", "needs": [CARDS, SOUL],  # 자체
+		"desc": "적을 쓰러뜨리면 {d}초 동안 적의 눈에 띄지 않습니다. 공격하면 드러납니다. 4초에 한 번만 숨습니다.",
+		"show": {"d": {"base": 1.2}},
+		"on": [{"event": "kill", "cooldown": 4.0, "do": "veil", "time": "d"}]},
+	"duo_swift_cards": {"line": "swift", "line2": "cards", "tier": 3, "levels": false, "name": "안 찍힌 카드", "needs": [["swift_strike", "swift_guard", "swift_haste", "swift_reflex", "swift_evasion", "swift_rally", "swift_hustle"], CARDS],  # 자체
+		"desc": "대쉬를 마치면 카드 2장이 가까운 적에게 날아가 한 장마다 {d}의 피해를 줍니다. 0.5초에 한 번만 날아갑니다.",
+		"show": {"d": {"base": 28, "flat": true}},
+		"on": [{"event": "dash_end", "cooldown": 0.5, "do": "arrows", "count": 2, "hit": "d", "look": "cards"}]},
+	"duo_swift_soul": {"line": "swift", "line2": "soul", "tier": 3, "levels": false, "name": "심야의 단독 인터뷰", "needs": [["swift_strike", "swift_guard", "swift_haste", "swift_reflex", "swift_evasion", "swift_rally", "swift_hustle"], SOUL],  # 자체
+		"desc": "공격을 피하면 영혼들이 몰려와 주변에 {d}의 피해를 줍니다. 0.5초에 한 번만 일어납니다.",
+		"show": {"d": {"base": 60, "flat": true}},
+		"on": [{"event": "evade", "cooldown": 0.5, "do": "area", "radius": 3.0, "hit": "d", "look": "soul"}]},
 	# ── 신속 ──
 	"swift_strike": {"line": "swift", "tier": 2, "levels": false, "name": "연속 셔터",
 		"desc": "기본 공격이 {d} 빨라집니다.",

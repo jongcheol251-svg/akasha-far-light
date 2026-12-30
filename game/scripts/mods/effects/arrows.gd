@@ -41,7 +41,8 @@ func _send(game: Game, mods: Mods, entry: Dictionary, spec: Dictionary, from: Ve
 		RelicFx.sword(game.feedback, from, target.position, high)
 	else:
 		RelicFx.dart(game.feedback, look_of(entry, spec), from, target.position)
-	strike(game, target, amount, at, spec.get("slot", ""), "arrow")
+	# 카드로 날아간 것에는 card가 붙는다(카드에 맞았을 때의 효과가 찾는다)
+	strike(game, target, amount, at, spec.get("slot", ""), "arrow card" if look_of(entry, spec) == "cards" else "arrow")
 	if crit and game.host != null:
 		game.host.pop_crit(target, amount)
 	return true
