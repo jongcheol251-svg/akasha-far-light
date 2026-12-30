@@ -21,7 +21,7 @@ const ALL: Array[Dictionary] = [
 	{"id": "mutulus", "name": "무툴루스", "first": 23, "rooms": 11, "budget": 1.62, "elite": 0.35, "elite_from": 1,
 		"widths": [3, 4], "blue": 0.36, "first_empty": true, "color": Color(0.14, 0.22, 0.14),
 		"sizes": [Vector2(12, 9), Vector2(13, 9), Vector2(12, 10)], "cuts": [0.0, 3.0, 4.0], "terrain": {"pillars": [1, 4], "sets": [["blooms", "bombing"], ["roots", "bombing"], ["blooms", "wrath"], ["blooms", "roots"], ["wrath", "water"], ["bombing", "water"]], "boss": [["blooms"], ["roots"]]},
-		"tips": ["비명꽃은 누구든 가까이 가면 비명을 지릅니다. 적을 꽃 곁으로 데려가 기절시켜 보세요.", "땅이 갈라지며 솟는 뿌리에는 적도 다칩니다. 금이 간 줄을 보고 옆으로 비켜서세요.", "나무가 흔들리면 멈추지 말고 계속 움직이세요. 가시 기둥은 서 있던 자리에서 솟습니다.", "자귀뿌리는 쓰러진 자리에서 소리낭이 터집니다. 터지기 전에 물러나면 둘레의 적만 기절합니다.", "파수목이 심은 묘목은 다 자라기 전에 베어 내세요. 다 자라면 파수목의 체력이 차오릅니다.", "심문관의 낙인은 터지기 직전에 자리가 굳습니다. 그때 옆으로 비켜서세요. 여럿이면 서로 떨어져 있는 편이 좋습니다."],
+		"tips": ["비명꽃은 누구든 가까이 가면 비명을 지릅니다. 적을 꽃 곁으로 데려가 기절시켜 보세요.", "땅이 갈라지며 솟는 뿌리에는 적도 다칩니다. 금이 간 줄을 보고 옆으로 비켜서세요.", "나무가 흔들리면 멈추지 말고 계속 움직이세요. 가시 기둥은 서 있던 자리에서 솟습니다.", "자귀뿌리는 쓰러진 자리에서 소리낭이 터집니다. 터지기 전에 물러나면 주변의 적만 기절합니다.", "파수목이 심은 묘목은 다 자라기 전에 베어 내세요. 다 자라면 파수목의 체력이 차오릅니다.", "심문관의 낙인은 터지기 직전에 자리가 굳습니다. 그때 옆으로 비켜서세요. 여럿이면 서로 떨어져 있는 편이 좋습니다."],
 		"mids": ["griffin", "cockatrice"], "bosses": [["elder_treant"], ["grand_inquisitor"]], "boss_shard": 125, "boss_part": 25, "boss_first": "floatstone"},
 	{"id": "akitsu", "name": "아키츠", "first": 34, "rooms": 11, "budget": 1.7, "elite": 0.4, "elite_from": 1,
 		"widths": [3, 4], "blue": 0.33, "first_empty": true, "color": Color(0.24, 0.17, 0.26),
@@ -32,6 +32,6 @@ const ALL: Array[Dictionary] = [
 	{"id": "outer", "name": "외우주", "first": 45, "rooms": 0, "budget": 2.0, "elite": 0.5, "elite_from": 1,
 		"widths": [1, 1], "blue": 0.0, "first_empty": false, "color": Color(0.1, 0.1, 0.2),
 		"sizes": [Vector2(11, 8), Vector2(12, 8)], "cuts": [2.0, 3.0], "terrain": {"pillars": [0, 2], "sets": [["gaps", "echo"], ["wells", "echo"], ["echo", "echo"], ["gaps", "wells"]], "boss": [[]]},
-		"tips": ["중력 우물은 둘레의 적도 끌어당깁니다. 적이 모이면 한꺼번에 공격하고, 터지기 전에 대쉬로 빠져나오세요.", "갈라진 틈은 대쉬로 건널 수 있습니다. 적을 밀어 떨어뜨릴 수도 있습니다.", "항로 좌표를 찾으면 남은 통로를 지나지 않고도 빛의 근원으로 갈 수 있습니다.", "빛의 근원은 한 번 쓰러진 뒤에도 다시 일어섭니다. 마지막까지 방심하지 마세요."],
+		"tips": ["중력 우물은 주변의 적도 끌어당깁니다. 적이 모이면 한꺼번에 공격하고, 터지기 전에 대쉬로 빠져나오세요.", "갈라진 틈은 대쉬로 건널 수 있습니다. 적을 밀어 떨어뜨릴 수도 있습니다.", "항로 좌표를 찾으면 남은 통로를 지나지 않고도 빛의 근원으로 갈 수 있습니다.", "빛의 근원은 한 번 쓰러진 뒤에도 다시 일어섭니다. 마지막까지 방심하지 마세요."],
 		"mids": ["priest", "angel"], "bosses": [["light_source"]], "boss_shard": 250, "boss_part": 50, "boss_first": "antimatter"},
 ]

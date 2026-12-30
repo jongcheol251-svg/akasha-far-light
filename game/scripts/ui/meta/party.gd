@@ -79,7 +79,7 @@ func _say(quiet: String = "") -> void:
 # --- 처음 ---
 
 func _build_start() -> void:
-	add_label("친구와 초대 코드를 주고받아 함께 탐사를 떠납니다. (%d명까지)\n서로 다른 집에 있어도 됩니다. 저마다 제 성장 기록으로 싸우고, 얻은 것도 저마다 가져갑니다." % Party.MOST, 18, Chart.SOFT)
+	add_label("친구와 초대 코드를 주고받아 함께 탐사를 떠납니다. (%d명까지)\n서로 다른 집에 있어도 됩니다. 저마다 자기 성장 기록으로 싸우고, 얻은 것도 각자 가져갑니다." % Party.MOST, 18, Chart.SOFT)
 	var line := _line()
 	add_label("닉네임", 20, Chart.TITLE, line)
 	_title = _field(app.save.data["settings"]["name"], "원하는 닉네임을 적어 주세요", 320, line)

@@ -167,9 +167,9 @@ func _draw_main(kit: Kit) -> void:
 		row.idle = "피해 대신 다른 도움을 준 조합"
 		row.tooltip_text = _wrap(Mods.describe(item["data"], {"data": item["data"]}))
 		rows.add_child(row)
-	_head(rows, "이번 판의 유물  %d개" % list.size(), "피해에 보탠 몫이 큰 차례")
+	_head(rows, "이번 탐사의 유물  %d개" % list.size(), "피해에 보탠 몫이 큰 차례")
 	if list.is_empty():
-		add_label("이번 판에는 유물을 얻지 못했습니다.", 16, Chart.DIM, rows)
+		add_label("이번 탐사에서는 유물을 얻지 못했습니다.", 16, Chart.DIM, rows)
 	for i in list.size():
 		var item := list[i]
 		var line: Dictionary = Relics.LINES[item["data"]["line"]]

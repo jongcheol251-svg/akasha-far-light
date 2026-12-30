@@ -238,6 +238,15 @@ class Front extends Control:
 		var left := size.x * 0.5 - 520.0 if middle else (640.0 if mine else 170.0)
 		var wide := 1040.0 if middle else minf(size.x - 640.0 - 70.0, 980.0)
 		var y := size.y - TaleScreen.BAR - 112.0
+		# 줄은 다 나온 글을 기준으로 미리 나눠, 나오는 동안 글자가 옮겨 다니지 않게 한다
+		var big := 26 if middle else 27
+		var para := TextParagraph.new()
+		para.width = wide
+		para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+		para.add_string(whole, font, big)
+		# 세 줄이면 아래 띠에 닿지 않게 이름까지 함께 올린다
+		if para.get_line_count() > 2:
+			y -= 16.0
 		if not middle:
 			var name_text: String = Texts.NAMES[page[0]]
 			_text(Chart.serif(), Vector2(left, y - 20), name_text, 30, Color(tone.lightened(0.3), come))
@@ -245,12 +254,6 @@ class Front extends Control:
 			draw_line(Vector2(left + name_wide + 18, y - 30), Vector2(left + name_wide + 18 + 170.0 * come, y - 30), Color(tone, 0.55), 1.5, true)
 			if not mine:
 				_text(font, Vector2(left + name_wide + 30, y - 38), "통신", 14, Color(tone.lightened(0.2), 0.8 * come))
-		# 줄은 다 나온 글을 기준으로 미리 나눠, 나오는 동안 글자가 옮겨 다니지 않게 한다
-		var big := 26 if middle else 27
-		var para := TextParagraph.new()
-		para.width = wide
-		para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-		para.add_string(whole, font, big)
 		var line_y := y + (52.0 if middle else 24.0)
 		for i in para.get_line_count():
 			var span := para.get_line_range(i)

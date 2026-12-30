@@ -6,7 +6,7 @@ extends RefCounted
 
 const ALL := {
 	"trail_blue": {"need": 1, "kind": "trail", "name": "푸른 항적", "desc": "대쉬한 자리에 푸른 별빛이 남습니다.", "tones": [Color(0.4, 0.75, 1.0), Color(0.75, 0.95, 1.0)]},
-	"purse": {"need": 3, "kind": "perk", "name": "개척자의 지갑", "desc": "탐사를 30 크레딧을 지닌 채 시작합니다.", "stats": [{"stat": "start_credits", "flat": 30.0}]},
+	"purse": {"need": 3, "kind": "perk", "name": "개척자의 지갑", "desc": "30 크레딧을 지닌 채 탐사를 시작합니다.", "stats": [{"stat": "start_credits", "flat": 30.0}]},
 	"lantern": {"need": 5, "kind": "ship", "name": "별 등대", "desc": "함교에 꺼지지 않는 등대가 놓입니다."},
 	"ring_compass": {"need": 7, "kind": "ring", "name": "나침반 문양", "desc": "발밑에 나침반이 천천히 돕니다.", "look": 0, "tones": [Color(0.55, 0.8, 1.0), Color(1.0, 0.85, 0.45)]},
 	"spare_look": {"need": 9, "kind": "perk", "name": "한 번 더 고르기", "desc": "유물의 선택지를 다시 뽑을 기회를 1번 더 가지고 시작합니다.", "stats": [{"stat": "start_pick_dice", "flat": 1.0}]},
