@@ -92,7 +92,7 @@ func _t_purple() -> void:
 		var spec: Dictionary = item[1]
 		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0], "tide": [3.0, 7.0], "pull": [5.0], "mine": [6.0], "safe": [4.0], "lanes": [5.0], "logs": [3.0, 7.0], "verdict": [5.0], "cage": [5.0], "bloomfall": [5.0], "pierce": [5.0], "leash": [4.0],
 			# 고리와 빛, 육등분은 따로 본다(_t_source, _edicts, _sextants)
-			"meteors": [], "edict": [], "sextant": []}[spec["type"]]
+			"meteors": [], "edict": [], "penance": [], "sextant": []}[spec["type"]]
 		for distance: float in spots:
 			for pace: float in [1.0, 1.4]:
 				for dodge: bool in [true, false]:
@@ -253,9 +253,24 @@ func _last_stand() -> void:
 	_check(wide == 1, "세 갈래: 넓은 공격은 한 번에 하나 (%d)" % wide)
 	for k in 3:
 		_check(boss.bar == 2 and not boss.visible, "세 갈래: %d명이 남아 있으면 이어짐" % (3 - k))
-		(shards[k] as Boss).shifting = 0.0
-		shards[k].targetable = true
-		_hit(shards[k], 1.0e6)
+		var shard := shards[k] as Shard
+		shard.shifting = 0.0
+		shard.targetable = true
+		shard.hp = shard.max_hp
+		shard._passed = false
+		shard.due = false
+		var before := shard.shown
+		_hit(shard, 1.0e6)
+		_check(shard.due and not shard.dead and shard.hp >= shard.max_hp * 0.5 - 0.1, "세 갈래: 한 번에 큰 피해를 받아도 절반에서 멈춤 (%s)" % shard.kind)
+		_hit(shard, 1.0e6)
+		_check(not shard.dead, "세 갈래: 큰 공격을 보여 주기 전에는 쓰러지지 않음 (%s)" % shard.kind)
+		for i in 60 * 14:
+			if not shard.due:
+				break
+			game.lisha.invuln = 1.0
+			_step()
+		_check(not shard.due and shard.shown == before + 1, "세 갈래: 큰 공격을 반드시 보여 줌 (%s)" % shard.kind)
+		_hit(shard, 1.0e6)
 		_step(10)
 	_step(70)
 	# 마지막 발악: 때리지 않아도 17초쯤이면 끝나고, 다섯 번 돌진하며 지나간 길이 두 번 터진다
@@ -350,7 +365,16 @@ func _fox() -> void:
 	_step(80)
 	var wisps := game.enemies.filter(func(e: Enemy) -> bool: return e is FoxFire)
 	_check(not fox.card.is_empty() and wisps.size() == 3 and not fox.targetable, "여우 무녀: 영부를 펼치면 다치지 않음")
+	_check(wisps.all(func(e: Enemy) -> bool: return not e.targetable and not e.visible), "여우불: 처음에는 결계 안에 숨어 있음")
+	var acts := 0
 	for k in 3:
+		for i in 400:
+			if wisps[k].targetable:
+				break
+			game.lisha.invuln = 1.0
+			_step()
+			acts += int(fox.attack == Enemy.Attack.ACTIVE)
+		_check(wisps[k].targetable and wisps[k].visible and acts > 0, "여우불 %d: 탄막이 나온 뒤에 나옴 (%d)" % [k + 1, acts])
 		_hit(wisps[k], 1.0e6)
 		_check(not wisps[k].dead and (wisps[k] as FoxFire).flung, "여우불: 쓰러지는 대신 결계로 날아감")
 		game.lisha.invuln = 1.0
@@ -490,7 +514,7 @@ func _every_attack(kind: String, mid: bool) -> void:
 		var spec: Dictionary = data["attacks"][index]
 		var label := "%s%s 공격 %d(%s)" % [kind, "*" if mid else "", index, spec["type"]]
 		var type: String = spec["type"]
-		var harmless := type in ["blink", "shelter", "summon", "split", "rally"]
+		var harmless := type in ["blink", "shelter", "summon", "split", "rally", "penance"]
 		_check(spec.get("windup", 0.6) >= 0.4, label + ": 예고 0.4초 이상")
 		if type == "bomb":
 			_check(spec.get("fuse", 0.8) >= 0.4, label + ": 폭탄 예고")
@@ -1041,6 +1065,10 @@ func _boss_fight(group: Array, layout: Dictionary = {}, first: int = 0, luck: in
 		# 창잡이의 지원은 셋 중 하나만 열린다
 		if choices.has(index) and index != support:
 			continue
+		# 칙령을 어긴 벌은 둘 중 하나가 번갈아 나온다. 한 번만 어겼으면 하나만 보인다
+		if Bosses.ALL[key.get_slice(":", 0)]["attacks"][index].get("id", "").begins_with("penance_"):
+			_check(seen["grand_inquisitor:14"] or seen["grand_inquisitor:15"], "%s: 칙령을 어기면 벌이 나옴" % label)
+			continue
 		# 먼저 쓰러진 쪽은 성나지 않는다
 		if Bosses.ALL[key.get_slice(":", 0)].get("alone", []).has(index) and key.get_slice(":", 0) == group[first]:
 			_check(not seen[key], "%s: 짝이 있을 때는 %s을 쓰지 않음" % [label, key])
@@ -1223,42 +1251,97 @@ func _t_gimmicks() -> void:
 	await _pyres()
 
 
-## 칙령: 지키면 빛이 떨어지지 않고, 어기면 어길 때마다 발밑에 떨어진다. 명마다 다른 공격이 함께 온다
+const PENANCE := preload("res://scripts/foes/attacks/penance.gd")
+
+
+## 그 명만 내린 대심문관. 다른 공격은 하지 않는다
+func _decreed(rule: String) -> Judge:
+	await _lab()
+	var judge := game.spawn_enemy("grand_inquisitor", Vector3(0, 0, -2 if rule == "hush" else 0)) as Judge
+	judge.speed = 0.0
+	for item in judge.attacks:
+		item.enabled = false
+	judge.attacks[9]._bag.assign([rule])
+	game.lisha.position = Vector3(0, 0, 3)
+	game.lisha.invuln = 1.0e6
+	judge.start_attack(judge.attacks[9])
+	return judge
+
+
+## 칙령: 지키면 때가 되어 거두고, 어기면 그 자리에서 끝나며 발밑의 빛, 예고, 외침, 어려운 공격이 이어진다. 명마다 다른 공격이 함께 온다
 func _edicts() -> void:
 	for rule: String in ["hush", "near", "far"]:
 		for obey: bool in [true, false]:
-			await _lab()
-			var judge := game.spawn_enemy("grand_inquisitor", Vector3(0, 0, -2)) as Judge
-			judge.speed = 0.0
-			for item in judge.attacks:
-				item.enabled = false
-			var edict := judge.attacks[9]
-			edict._bag.assign([rule])
-			game.lisha.position = Vector3(0, 0, 1.2 if (rule == "near") == obey else 5.0)
-			if rule == "hush":
-				game.lisha.position = Vector3(0, 0, 3)
-			game.lisha.invuln = 1.0e6
-			judge.start_attack(edict)
+			var judge := await _decreed(rule)
+			game.lisha.position = Vector3(0, 0, 3.0 if rule == "hush" else (1.2 if (rule == "near") == obey else 6.6))
 			_check(judge.decree != null and not judge.decree.live and judge.decree.rule == rule, "칙령 %s: 먼저 알림" % rule)
 			var seen := {}
 			var shots := {}
 			var free := false
+			var lived := 0
 			for i in 700:
 				if judge.decree == null:
 					break
-				if judge.decree.live and rule == "hush" and not obey:
-					game.lisha.state = Hero.State.ATTACK
-					game.lisha.state_time = 0.0
+				if judge.decree.live:
+					lived += 1
+				# 공격하지 말라는 명에도 막기는 해도 된다
+				if judge.decree.live and rule == "hush" and lived % 90 == 0:
+					game.input.pressed[&"guard" if obey else &"attack"] = true
 				free = free or judge.decree.live and judge.attack == Enemy.Attack.NONE
 				_step()
 				for zone in game.zones:
 					seen[zone.get_instance_id()] = true
 				for shot in game.projectiles:
 					shots[shot.get_instance_id()] = true
-			_check(judge.decree == null, "칙령 %s: 때가 되면 거둠" % rule)
-			_check(seen.is_empty() if obey else seen.size() >= 5, "칙령 %s: %s (%d)" % [rule, "지키면 그대로" if obey else "어기면 빛이 떨어짐", seen.size()])
+			_check(judge.decree == null, "칙령 %s: 끝남" % rule)
 			_check(free == (rule == "hush"), "칙령 %s: 명이 살아 있는 동안 %s" % [rule, "여느 공격을 이어 감" if free else "서서 다스림"])
-			_check(shots.size() == 0 if rule == "hush" else shots.size() >= 30, "칙령 %s: 함께 오는 탄 %d" % [rule, shots.size()])
+			if obey:
+				_check(seen.is_empty() and lived >= 295 and not judge.current is PENANCE, "칙령 %s: 지키면 벌이 없음 (%d틱)" % [rule, lived])
+				_check(shots.size() == 0 if rule == "hush" else shots.size() >= 30, "칙령 %s: 함께 오는 탄 %d" % [rule, shots.size()])
+				continue
+			_check(seen.size() == 1 and lived < 120, "칙령 %s: 어기면 바로 발밑에 빛 (%d, %d틱)" % [rule, seen.size(), lived])
+			_check(judge.current is PENANCE and judge.attack == Enemy.Attack.WINDUP, "칙령 %s: 어기면 벌을 예고함" % rule)
+			var told := 0
+			while judge.current is PENANCE and told < 300:
+				told += 1
+				_step()
+			_check(told >= 90 and told <= 130 and judge.current in [judge.attacks[14], judge.attacks[15]] and judge.attack == Enemy.Attack.WINDUP, "칙령 %s: %.1f초 뒤 어려운 공격" % [rule, told / 60.0])
+	# 자리를 지키는 명은 잠깐 벗어났다가 돌아오면 봐준다
+	var kind := await _decreed("near")
+	for i in 700:
+		if kind.decree == null:
+			break
+		game.lisha.position = Vector3(0, 0, 6.6 if i % 60 < 24 else 1.2)
+		_step()
+	_check(not kind.current is PENANCE, "칙령 near: 잠깐 벗어난 것은 봐줌")
+	# 벌은 번갈아 나오고, 둘 다 걸어서 모두 피할 수 있다
+	for number in 2:
+		var judge := await _decreed("hush")
+		game.lisha.invuln = 0.0
+		var hard := judge.attacks[14 + number]
+		judge.end_decree()
+		judge.cancel_attack(0.0)
+		judge.start_attack(hard)
+		var bursts := 0
+		for i in 900:
+			if judge.attack == Enemy.Attack.NONE:
+				break
+			game.projectiles.clear()
+			var out := judge.refuge(game.lisha.position)
+			if out != Vector3.INF:
+				game.lisha.position = Arena.clamp_point(game.lisha.position.move_toward(out, Balance.MOVE_SPEED / 60.0), 0.5)
+			_step()
+			bursts = maxi(bursts, int(hard.get("_fallen" if number == 0 else "fallen")))
+		_check(game.lisha.hp == 100.0 and bursts == [5, 6][number], "벌 %d: 걸어서 모두 피함 (체력 %.0f, %d번)" % [number, game.lisha.hp, bursts])
+	var twice := await _decreed("hush")
+	var kinds: Array[FoeAttack] = []
+	for i in 2:
+		twice.end_decree()
+		twice.start_attack(twice.attacks[13])
+		twice.current.fire()
+		kinds.append(twice.current)
+		twice.cancel_attack(0.0)
+	_check(kinds[0] != kinds[1], "벌은 번갈아 나옴")
 	# 정화: 멈춰 있으면 빛줄기에 타고, 쉬지 않고 달리면 따라잡히지 않는다
 	for run: bool in [true, false]:
 		await _lab()

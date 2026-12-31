@@ -56,6 +56,7 @@ func _go() -> void:
 		await _own(id)
 		await _walls(id)
 		await _curtain(id)
+		await _hush(id)
 		print("[%s] 끝" % id)
 	print("검사 %d개, 실패 %d개" % [checks, failures])
 	OS.delay_msec(200)
@@ -100,6 +101,34 @@ func _dummy(at: Vector3, hp: float = 2000.0, kind: String = "robot") -> Enemy:
 	enemy.hp = hp
 	enemy.cooldown = 999.0
 	return enemy
+
+
+# --- 공격을 금하는 명 ---
+
+## 누구든 한 번만 공격해도, Q나 E를 한 번만 써도 어긴 것이 된다. 걷고 막고 대쉬하는 것은 괜찮다
+func _hush(id: String) -> void:
+	for key: StringName in [&"attack", &"skill_q", &"skill_e", &"guard", &"dash"]:
+		await _open(id)
+		game.load_room({"half": Vector2(14, 10)})
+		var judge := game.spawn_enemy("grand_inquisitor", Vector3(0, 0, -3)) as Judge
+		judge.speed = 0.0
+		for item in judge.attacks:
+			item.enabled = false
+		judge.attacks[9]._bag.assign(["hush"])
+		game.hero.position = Vector3(0, 0, 1)
+		game.hero.invuln = 1.0e6
+		game.input.cursor_override = judge.position
+		judge.start_attack(judge.attacks[9])
+		var had := game.hero.deeds
+		var broken := false
+		for i in 260:
+			if judge.decree != null and judge.decree.live and i >= 140 and i % 30 == 0 and game.hero.deeds == had:
+				game.input.pressed[key] = true
+			_step()
+			broken = broken or judge.current == judge.attacks[13]
+		_check(broken == (game.hero.deeds > had) and (broken or key != &"attack") and not (broken and key in [&"guard", &"dash"]), "공격 금지: %s → %s (%d)" % [key, "벌" if broken else "그대로", game.hero.deeds - had])
+		if key in [&"skill_q", &"skill_e"] and not broken:
+			print("[%s] 공격 금지: %s를 쓰지 못함" % [id, key])
 
 
 # --- 자료 ---

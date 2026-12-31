@@ -10,12 +10,27 @@ const PACE := 0.55
 ## 무녀에게서 본 방향
 var turn: float = 0.0
 var flung: bool = false
+## 결계 안에 숨어 있는 시간. 그동안은 보이지도 맞지도 않는다
+var hidden: float = 0.0
+
+
+func hide_for(seconds: float) -> void:
+	hidden = seconds
+	targetable = false
+	visible = false
 
 
 func tick(delta: float) -> void:
 	var master := caller as Miko if is_instance_valid(caller) else null
 	if master == null or master.dead or master.card.is_empty():
 		_leave()
+		return
+	if hidden > 0.0:
+		hidden -= delta
+		turn += PACE * delta
+		position = Shapes.clamp_room(Vector3(master.position.x + sin(turn) * 1.8, 0, master.position.z + cos(turn) * 1.8), radius)
+		if hidden <= 0.0:
+			_come_out()
 		return
 	if not flung:
 		super.tick(delta)
@@ -24,6 +39,14 @@ func tick(delta: float) -> void:
 	if Shapes.flat_distance(position, master.position) <= 1.6:
 		_leave()
 		master.crack()
+
+
+func _come_out() -> void:
+	targetable = true
+	visible = true
+	game.feedback.puff(position, 1.2, Color(1.0, 0.7, 0.35))
+	game.feedback.hoop(position, 1.4, Color(1.0, 0.7, 0.3))
+	game.sfx.play("blaze")
 
 
 func _leave() -> void:

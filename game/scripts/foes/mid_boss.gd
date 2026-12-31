@@ -22,6 +22,13 @@ func build() -> void:
 		attacks[head].enabled = false
 
 
+## 큰 공격을 준비하는 동안에는 맞아도 멈칫하지 않는다. 여럿이 쉬지 않고 때리면 공격을 시작하지 못한 채 버티기만 하기 때문이다
+func tick(delta: float) -> void:
+	if due >= 0:
+		hitstop = 0.0
+	super(delta)
+
+
 func limit_hit(hit: Combat.Hit) -> void:
 	if due >= 0:
 		hit.amount *= BRACED

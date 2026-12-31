@@ -3,7 +3,10 @@ extends Boss
 ## 여우 무녀. 영부를 펼치면 결계 안에서 방을 채우는 탄막을 부르고, 그동안은 다치지 않는다(단계 자료의 card, wisps, after).
 ## 주위를 도는 여우불(fox_fire.gd)을 때리면 결계로 날아가 부딪힌다. 모두 되돌려 보내면 결계가 깨지고 크게 비틀거린다
 
-const WEARY := 3.4
+const WEARY := 2.8
+## 영부를 펼친 뒤 첫 여우불이 결계 밖으로 나오기까지와 그다음 것까지. 탄막을 보여 주기 전에 한꺼번에 쓸어 버리지 못하게 한다
+const FIRST := 3.4
+const NEXT := 2.2
 const HOME := 6.0
 const TONE := Color(1.0, 0.72, 0.3)
 
@@ -22,13 +25,14 @@ func _shift(spec: Dictionary) -> void:
 func _cast(spec: Dictionary) -> void:
 	card = spec
 	game.clear_hostile()
-	HazardCry.shout(game, "영부 「%s」" % spec["card"], TONE, "여우불을 때려 결계로 되돌려 보내세요", 2.6)
+	HazardCry.shout(game, "영부 「%s」" % spec["card"], TONE, "결계에서 여우불이 하나씩 나옵니다. 때려서 되돌려 보내세요", 2.6)
 	var many: int = spec["wisps"]
 	for i in many:
 		var wisp := game.spawn_enemy("fox_fire", Shapes.clamp_room(position + Vector3(sin(TAU * i / many), 0, cos(TAU * i / many)) * 2.0, 0.6)) as FoxFire
 		wisp.caller = self
 		wisp.turn = TAU * i / many
-		wisp.cooldown = 2.0 + 0.7 * i
+		wisp.cooldown = 1.2
+		wisp.hide_for(FIRST + NEXT * i)
 		wards.append(wisp)
 	_draw_seal()
 

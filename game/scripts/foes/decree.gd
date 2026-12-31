@@ -1,14 +1,14 @@
 class_name Decree
 extends Node3D
-## 살아 있는 칙령 하나. 명을 어긴 사람의 발밑에는 심판의 빛이 떨어지고, 명마다 다른 공격이 함께 온다.
+## 살아 있는 칙령 하나. 명마다 다른 공격이 함께 오고, 누가 어기면(sinners) 명은 거기서 끝나고 심문관이 벌을 내린다(judge.gd).
 ## near: 곁에 머물러라 + 사방에서 병사들이 나타나 가운데로 쏜다. far: 다가오지 마라 + 심문관이 겹겹의 탄을 뿌린다.
 ## hush: 공격하지 마라 + 심문관의 여느 공격이 이어진다. purge: 하늘에서 궤도 레이저가 내려와 뒤쫓는다(지킬 명 없이 피하기만 한다)
 
 const GOLD := Color(1.0, 0.8, 0.3)
 const RULES := {
-	"near": {"say": "내 곁에 머물지어다.", "note": "금빛 원 안에 머무르며 병사들의 탄을 피하세요", "calm": "그대로 머무르며 날아오는 탄을 피하세요"},
-	"far": {"say": "내게 가까이함을 허락하지 아니하리라.", "note": "금빛 원 밖으로 물러나 쏟아지는 탄을 피하세요", "calm": "원 안으로 들어가지 말고 탄 사이로 피하세요"},
-	"hush": {"say": "폭력을 금하노라.", "note": "공격하지 마세요. 공격할 때마다 발밑에 심판의 빛이 떨어집니다"},
+	"near": {"say": "내 곁에 머물지어다.", "note": "금빛 원 안에 머무르며 병사들의 탄을 피하세요. 벗어나면 큰 벌이 따릅니다", "calm": "그대로 머무르며 날아오는 탄을 피하세요"},
+	"far": {"say": "내게 가까이함을 허락하지 아니하리라.", "note": "금빛 원 밖으로 물러나 쏟아지는 탄을 피하세요. 다가가면 큰 벌이 따릅니다", "calm": "원 안으로 들어가지 말고 탄 사이로 피하세요"},
+	"hush": {"say": "폭력을 금하노라.", "note": "공격과 Q, E를 쓰지 마세요. 한 번이라도 쓰면 큰 벌이 따릅니다"},
 	"purge": {"say": "정화될지어다.", "note": "하늘에서 내려온 빛줄기가 쫓아옵니다. 멈추지 말고 달리세요"},
 }
 ## 병사가 겨누는 시간, 병사가 겨누는 자리가 심문관에게서 벗어나는 거리
@@ -20,6 +20,8 @@ const FALL := 1.0
 const COLUMN := 1.15
 const CHASE := 4.1
 const AGAIN := 0.75
+## 명이 막 살아났을 때 이미 휘두르던 손은 봐준다(초)
+const GRACE := 0.25
 
 var judge: Judge
 var spec: Dictionary = {}
@@ -30,8 +32,12 @@ var time: float = 0.0
 var span: float = 1.0
 var _warn: float = 1.0
 var _warned: float = 0.0
-var _beats: int = 1
 var _shots: int = 0
+## 사람마다 지금까지 공격한 횟수와, 자리를 벗어나 있은 시간
+var _deeds: Dictionary = {}
+var _strayed: Dictionary = {}
+## 명을 어긴 사람들
+var sinners: Array[Hero] = []
 var _marks: Array[MeshInstance3D] = []
 ## 병사 {at, aim, fires(다음에 쏠 때), actor, line}
 var squad: Array[Dictionary] = []
@@ -64,7 +70,7 @@ func _announce() -> void:
 	if rule == "near":
 		_call_squad()
 	var words: Dictionary = RULES[rule]
-	var item := {"title": words["say"], "note": words["note"], "tone": GOLD, "sign": "order", "left": left}
+	var item := {"title": words["say"], "note": Keys.say(words["note"]), "tone": GOLD, "sign": "order", "left": left}
 	if words.has("calm"):
 		item["calm"] = [words["say"], words["calm"]]
 		item["inside"] = func() -> bool: return is_instance_valid(judge) and not breaks(judge.game.me.hero)
@@ -108,10 +114,11 @@ func tick(delta: float) -> void:
 			_marks[i].scale = Vector3.ONE * (0.6 + 0.4 * clampf(_warned / 0.25, 0.0, 1.0))
 		return
 	time += delta
-	var beat: float = spec["beat"]
-	while rule != "purge" and time >= beat * _beats and time < span:
-		_beats += 1
-		judge.game.each(_judge)
+	match rule:
+		"hush":
+			judge.game.each(_listen)
+		"near", "far":
+			judge.game.each(_watch.bind(delta))
 	match rule:
 		"near":
 			_march(delta)
@@ -121,21 +128,28 @@ func tick(delta: float) -> void:
 			_burn(delta)
 
 
-# --- 심판의 빛 ---
+# --- 명을 어겼는가 ---
 
-func _judge() -> void:
+## 공격을 금하는 명: 스스로 공격하거나 Q, E를 쓴 그 순간에 안다
+func _listen() -> void:
 	var hero := judge.game.hero
-	if hero.dead or not breaks(hero):
-		return
-	judge.game.add_zone(hero.position, {"radius": spec["radius"], "damage": spec["damage"], "delay": FoeAttack.FUSE_MIN * 0.75, "warn": FoeAttack.FUSE_MIN * 0.75, "lisha": true,
-		"tags": ["melee", "unblockable"], "color": GOLD, "attacker": judge, "plume": Color(1.0, 0.86, 0.45, 0.9), "bare": true})
+	var had: int = _deeds.get(hero, hero.deeds)
+	_deeds[hero] = hero.deeds
+	if not hero.dead and hero.deeds != had and time > GRACE:
+		sinners.append(hero)
 
 
-## 이 사람이 지금 명을 어기고 있는가
+## 자리를 지키는 명: beat초 넘게 벗어나 있으면 어긴 것이다. 탄을 피하느라 잠깐 넘나드는 것은 괜찮다
+func _watch(delta: float) -> void:
+	var hero := judge.game.hero
+	_strayed[hero] = float(_strayed.get(hero, 0.0)) + delta if not hero.dead and breaks(hero) else 0.0
+	if _strayed[hero] >= float(spec["beat"]):
+		sinners.append(hero)
+
+
+## 자리를 지키는 명을 지금 어기고 있는가. 공격을 금하는 명은 _listen이 본다
 func breaks(hero: Hero) -> bool:
 	match rule:
-		"hush":
-			return hero.state in [Hero.State.ATTACK, Hero.State.THROW_WINDUP, Hero.State.LEAP, Hero.State.E_WINDUP]
 		"near":
 			return Shapes.flat_distance(judge.position, hero.position) > float(spec["near"])
 		"far":
@@ -314,3 +328,28 @@ func _process(_delta: float) -> void:
 			action = "idle"
 		var frame := DotActor.idle_frame(actor._sheet) if action == "idle" else mini(int((AIM - wait) / AIM * 3.0) if action == "windup" else 1, 2)
 		actor.place(man["at"], Shapes.yaw(Shapes.flat_dir(man["at"], man["aim"] if man["seen"] else position, Vector3.FORWARD)), action, maxi(frame, 0), judge.game.camera_rig.camera, 0.7)
+
+
+## 심판의 빛이 떨어질 자리에 내려오는 빛기둥. 가늘게 내려와 차츰 굵어지고, 터질 때 활짝 퍼졌다가 사라진다
+class Shaft extends Node3D:
+	var zone: Zone
+	var reach: float
+	var _all: float
+	var _outer: MeshInstance3D
+	var _inner: MeshInstance3D
+
+	func _init(owner_zone: Zone, radius: float) -> void:
+		zone = owner_zone
+		reach = radius
+		_all = maxf(zone.delay, 0.1)
+		_outer = Decree._light(radius * 0.8, Color(1.0, 0.72, 0.3, 0.34))
+		_inner = Decree._light(radius * 0.34, Color(1.0, 0.97, 0.85, 0.85))
+		add_child(_outer)
+		add_child(_inner)
+		_process(0.0)
+
+	func _process(_delta: float) -> void:
+		var near := 1.0 - clampf(zone.delay / _all, 0.0, 1.0)
+		var wide := lerpf(0.16, 0.5, near * near) if near < 1.0 else 1.0
+		_outer.scale = Vector3(wide, 1, wide)
+		_inner.scale = Vector3(wide, 1, wide)

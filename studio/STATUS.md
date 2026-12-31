@@ -9,7 +9,7 @@
 플레이테스트. 나눠 줄 파일은 꼬리표를 올리면 GitHub가 만들어 Releases에 올린다(`design/distribution.md`. 올릴 때마다 사용자의 승인을 받는다). **친구에게 알려 줄 주소는 소개 페이지 https://jongcheol251-svg.github.io/ 하나다**(2026-12-30에 엶. 고치면 `studio/tools/site/publish-site.sh`로 다시 올린다). 이 컴퓨터에서 만들기는 `studio/tools/make-release.ps1 -Unlock`. 사용자와 참여자의 의견을 기다린다
 
 ## 다음 할 일
-**0. 23번째 판의 의견 11가지를 모두 만들었다(2026-12-31, `studio/design/feedback-v23-plan.md`).** Codex의 인형 12종과 안전지대 소품까지 넣어 24번째 판(`playtest-24`)을 올렸고, 올라간 파일을 받아 켜 보았다. 다음은 새 보스와 음악에 대한 플레이 의견을 듣는 것이다.
+**0. 23번째 판의 의견 11가지를 모두 만들었다(2026-12-31, `studio/design/feedback-v23-plan.md`).** Codex의 인형 12종과 안전지대 소품까지 넣어 24번째 판(`playtest-24`)을 올렸다. 그 판의 의견(칙령을 어겼을 때의 벌, 쿠즈하와 세 갈래의 체력, 선택 화면의 글)은 25번째 판(`playtest-25`)에 들어간다. 다음은 새 보스와 음악에 대한 플레이 의견을 듣는 것이다.
 순서와 기준은 `studio/design/next-steps.md`.
 1. 플레이 의견 반영 (새 화면과 이펙트, 여덟 명의 손맛, 보스방, 새로 쓴 글, 음악과 효과음)
 2. 최종 그림(`studio/design/art-production.md`). **Codex에 맡길 명세가 준비되었다: `studio/art/codex/`.** 유물 아이콘 180개(A1, A2)와 공명·각성 상징 30개(A3)는 받아서 게임에 넣었다. 체셔와 이스카제나의 그림 68장(A4~A7)도 받아서 게임에 넣었다. 그 가운데 8장은 Codex가 다시 그렸고, 검토해 게임에 넣었다(`art/codex/fix-cheshire-iskazena.md`). 17번째 판에 들어갔다. 설계도(B1~B4, C1)는 검토를 마쳤고 고칠 것과 빠진 것은 `art/codex/review.md`(B5). **리샤의 도트를 새로 만들었다.** 사용자가 보고 "이 느낌이다"라고 하면 나머지 여덟 명으로 넘어간다. 받은 그림은 `studio/art/inbox/`

@@ -10,7 +10,7 @@ const PAR_MID := 22.0
 ## 보스마다 걸리는 시간이 크게 달라 따로 정한다. 없으면 PAR_BOSS
 const PAR_BOSS := 45.0
 const PAR_BOSSES := {"raider_red": 28.0, "raider_blue": 28.0, "raider_green": 28.0, "leviathan": 54.0, "serpent_mystic": 54.0, "elder_treant": 36.0, "grand_inquisitor": 38.0,
-	"vamp_lady": 62.0, "vamp_lord": 62.0, "fox_miko": 54.0, "light_source": 74.0}
+	"vamp_lady": 62.0, "vamp_lord": 62.0, "fox_miko": 66.0, "light_source": 90.0}
 
 var game: Game
 var wave: int = 0  # 1부터. 0은 시작 전

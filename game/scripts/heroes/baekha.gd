@@ -380,6 +380,7 @@ func _book(shot: HeroShot) -> void:
 		return
 	_booked = shot
 	_booked_for = 0.0
+	deeds += 1
 	game.feedback.hoop(_landing(shot), 0.9, EDGE)
 
 

@@ -42,6 +42,9 @@ var invuln: float = 0.0
 ## 떨어졌다가 돌아온 뒤의 보호(terrain.gd)
 var fall_safe: float = 0.0
 var facing: Vector3 = Vector3.FORWARD
+## 스스로 공격하거나 Q, E를 쓴 횟수. 공격을 금하는 명(foes/decree.gd)이 센다
+var deeds: int = 0
+var _self_cast: bool = false
 var buffer: StringName = &""
 var buffer_time: float = 0.0
 var attack_step: int = 1
@@ -829,16 +832,19 @@ func _read_input(input: PlayerInput) -> void:
 			continue
 		buffer = action
 		buffer_time = Balance.BUFFER
+		_self_cast = false
 		return
 	# 멈추지 않는 쇼: 쓸 수 있을 때마다 저절로 나간다
 	if game.phase == Game.Phase.FIGHT and game.mods.has_flag("auto_q") and state in [State.FREE, State.ATTACK] and not away() and q_ready() and nearest_foe(position, 12.0) != null:
 		buffer = &"skill_q"
 		buffer_time = Balance.BUFFER
+		_self_cast = true
 	# 저절로 열리는 커튼콜: E도 쓸 수 있을 때마다 저절로 나간다
 	if game.phase == Game.Phase.FIGHT and game.mods.has_flag("auto_e") and buffer == &"" and state in [State.FREE, State.ATTACK] \
 			and e_cooldown <= Balance.EPS and e_time <= 0.0 and nearest_foe(position, 9.0) != null and _can_start(&"skill_e"):
 		buffer = &"skill_e"
 		buffer_time = Balance.BUFFER
+		_self_cast = true
 
 
 func _tick_timers(delta: float) -> void:
@@ -1043,6 +1049,9 @@ func _try_buffer(delta: float) -> void:
 	if buffer == &"":
 		return
 	if _can_start(buffer):
+		# 저절로 나가는 기술은 스스로 쓴 것으로 치지 않는다
+		if buffer in [&"skill_q", &"skill_e"] and not _self_cast:
+			deeds += 1
 		_start(buffer)
 		return
 	buffer_time -= delta
@@ -1169,6 +1178,7 @@ func _swing(delta: float) -> void:
 		position = Shapes.clamp_room(position + facing * (_m("attack_step", data["step"]) * gained), radius)
 	if previous < -Balance.EPS:
 		combo_next = attack_step % attacks().size() + 1
+		deeds += 1
 		_strike_began(data)
 		veil_time = 0.0
 		game.event("swing", {"pos": position, "dir": facing, "step": attack_step})

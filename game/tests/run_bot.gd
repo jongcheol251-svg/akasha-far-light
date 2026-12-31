@@ -53,7 +53,7 @@ func _obey() -> void:
 		if not enemy is Judge:
 			continue
 		var foe := enemy as Judge
-		var rule: String = foe.decree.rule if foe.decree != null and foe.decree.live else ""
+		var rule: String = foe.decree.rule if foe.decree != null else ""
 		var id := "edict%d%s" % [foe.get_instance_id(), rule]
 		if rule != "hush":
 			seen.erase("edict%dhush" % foe.get_instance_id())

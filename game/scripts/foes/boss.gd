@@ -8,7 +8,7 @@ const SHIFT_TIME := 1.0
 const FURY_PACE := 1.05
 const FURY_REST := 0.75
 ## 이 공격을 하는 동안에는 storm을 섞지 않는다(피할 자리가 없어진다)
-const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "meteors", "sextant"]
+const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "penance", "meteors", "sextant"]
 
 var bars: Array = []
 var bar: int = 0
