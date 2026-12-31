@@ -225,8 +225,9 @@ func _paint_foes() -> void:
 	_foes.draw_set_transform(_quake())
 	var count := kinds.size()
 	for i in range(count - 1, -1, -1):
-		var sheet := String(kinds[i])
-		if not DotSheets.ALL.has(sheet):
+		var about := Bosses.find(kinds[i])
+		var sheet := DotActor.sheet_for(kinds[i], about)
+		if sheet == "":
 			continue
 		var info: Dictionary = DotSheets.ALL[sheet]
 		var cell := Vector2(info["cell"])
@@ -244,7 +245,7 @@ func _paint_foes() -> void:
 		_foes.draw_circle(middle, body.size.y * zoom * 0.54, Color(tone, 0.13))
 		var part := Rect2(Vector2(0, row * cell.y), cell)
 		_art(sheet, Rect2(box_now.position + Vector2(18, 12), wide), part, Color(0, 0, 0, 0.45))
-		_art(sheet, box_now, part, Color.WHITE)
+		_art(sheet, box_now, part, Color.WHITE.lerp(Color(about["tint"]).lightened(0.35), 0.55) if about.get("stand_in", "") == sheet else Color.WHITE)
 
 
 ## 한 칸 안에서 그림이 있는 자리

@@ -5,8 +5,8 @@ extends RefCounted
 
 ## 적 종류를 부르는 말
 const NAMES := {"robot": "로봇", "drone": "드론", "pod": "보급 포드", "sawbug": "톱니 벌레", "turret": "경비 포탑", "linker": "중계기", "miner": "지뢰 살포기", "satellite": "위성", "jelly": "해파리", "harpooner": "작살 해적", "hornhare": "뿔토끼", "mandrake": "자귀뿌리", "yateveo": "야테베오", "cockatrice": "코카트리스", "inquisitor": "심문관", "griffin": "그리폰", "sapling": "묘목", "pyre": "화형대", "elder_treant": "파수목", "grand_inquisitor": "대심문관", "crab": "게", "corpse": "시체", "spirit": "스피릿", "seeker": "수색자",
-	"katana": "카타나 조직원", "guard": "경비병", "sniper": "저격수", "drummer": "북잡이", "chakram": "무희", "mirror": "거울 신도", "mirror_shade": "거울 분신", "light_shade": "빛의 분신", "starfire": "별불", "star_seed": "별씨앗", "vampire": "흡혈 용병", "vamp_bat": "박쥐", "priest": "사제", "angel": "천사", "devourer": "별먹이", "mote": "빛무리",
-	"raider_red": "붉은 기체", "raider_blue": "푸른 기체", "raider_green": "초록 기체", "leviathan": "해룡", "leviathan_tail": "해룡의 꼬리", "serpent_mystic": "신비술사", "serpent_head": "물뱀", "pack_spear": "창잡이", "pack_axe": "도끼잡이", "light_source": "빛의 근원"}
+	"katana": "카타나 조직원", "guard": "경비병", "sniper": "저격수", "drummer": "북잡이", "chakram": "무희", "mirror": "거울 신도", "mirror_shade": "거울 분신", "fox_fire": "여우불", "fox_miko": "여우 무녀", "light_blade": "갈라진 칼날", "light_eye": "갈라진 눈", "light_core": "갈라진 심장", "starfire": "별불", "star_seed": "별씨앗", "vampire": "흡혈 용병", "vamp_bat": "박쥐", "priest": "사제", "angel": "천사", "devourer": "별먹이", "mote": "빛무리",
+	"raider_red": "붉은 기체", "raider_blue": "푸른 기체", "raider_green": "초록 기체", "leviathan": "해룡", "leviathan_tail": "해룡의 꼬리", "serpent_mystic": "신비술사", "serpent_head": "물뱀", "merc_spear": "창잡이", "merc_axe": "도끼잡이", "vamp_lady": "카밀라", "vamp_lord": "로렌츠", "light_source": "빛의 근원"}
 ## 두 종류를 함께 엮었을 때. {a}와 {b}에 이름이 들어간다
 const PAIRS := ["[단독] {a}, 알고 보니 {b}의 사촌", "[충격] {a}과(와) {b}, 같은 미용실 다녀", "[폭로] {a} 뒤에 {b} 있다. 물리적으로 뒤에 있다", "[단독] {b}의 월세, {a}이(가) 내고 있었다",
 	"[속보] {a}과(와) {b}, 생일이 같은 달", "[추적] {a}이(가) 간 곳마다 {b}이(가) 있었다", "[충격] {a}과(와) {b}, 이름에 받침이 있거나 없다", "[제보] {b}, {a}에게 빌린 우산 안 돌려줘",

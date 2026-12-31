@@ -53,13 +53,14 @@ static func sheets(state: RunState) -> Array:
 			continue
 		seen[kind] = true
 		var spec: Dictionary = Foes.ALL.get(kind, Bosses.ALL.get(kind, {}))
-		out[spec.get("sheet", kind)] = true
+		out[DotActor.sheet_for(kind, spec)] = true
 		if spec.has("ghost"):
 			kinds.append(spec["ghost"])
 		for bar: Dictionary in [spec] + spec.get("bars", []):
 			out[bar.get("sheet", kind)] = true
 			for phase: Dictionary in bar.get("phases", []):
 				kinds += phase.get("summon", {}).keys()
-	for kind: String in data["mids"]:
-		out[kind + "_mid"] = true
+	for item: Variant in data["mids"]:
+		for kind: String in item if item is Array else [item]:
+			out[DotActor.sheet_for(kind, Foes.find(kind, true))] = true
 	return out.keys().filter(func(sheet: String) -> bool: return DotSheets.ALL.has(sheet))

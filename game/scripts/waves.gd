@@ -2,6 +2,16 @@ class_name Waves
 extends RefCounted
 ## 물결과 조 진행, 등장 표시
 
+## 빠른 전투의 기준: 바탕 시간 + 적의 값마다 + 중간 보스나 보스 # 자체
+const PAR_BASE := 7.0
+const PAR_COST := 1.0
+const PAR_ELITE := 1.7
+const PAR_MID := 22.0
+## 보스마다 걸리는 시간이 크게 달라 따로 정한다. 없으면 PAR_BOSS
+const PAR_BOSS := 45.0
+const PAR_BOSSES := {"raider_red": 28.0, "raider_blue": 28.0, "raider_green": 28.0, "leviathan": 54.0, "serpent_mystic": 54.0, "elder_treant": 36.0, "grand_inquisitor": 38.0,
+	"vamp_lady": 62.0, "vamp_lord": 62.0, "fox_miko": 54.0, "light_source": 74.0}
+
 var game: Game
 var wave: int = 0  # 1부터. 0은 시작 전
 var _around: Hero = null
@@ -13,6 +23,8 @@ var rng := RandomNumberGenerator.new()
 ## 이번에 낼 물결. 훈련실은 Balance.WAVES, 한 판은 EncounterBuilder가 만든다
 var plan: Array = Balance.WAVES
 var break_length: float = Balance.WAVE_BREAK
+## 적이 눈앞에 있던 시간. 첫 등장, 조와 조 사이, 물결 사이를 기다린 시간은 넣지 않는다
+var spent: float = 0.0
 
 
 func _init(owner_game: Game) -> void:
@@ -23,6 +35,8 @@ func _init(owner_game: Game) -> void:
 ## 한 판의 전투 시작
 func begin(new_plan: Array, pause: float, seed_value: int) -> void:
 	reset()
+	# 끝난 뒤에도 얼마나 걸렸는지 물어보므로 다음 전투를 시작할 때만 지운다
+	spent = 0.0
 	plan = new_plan
 	break_length = pause
 	rng.seed = seed_value
@@ -37,6 +51,23 @@ func reset() -> void:
 	group = 0
 	break_time = 0.0
 	banner = 0.0
+
+
+## '빠르게' 끝냈다고 칠 기준 시간. 이 전투에 나오는 적의 양으로 정해지므로 증원이 많으면 함께 늘어난다
+func par() -> float:
+	var weight := 0.0
+	var most := 0.0
+	for groups: Array in plan:
+		for spec: Dictionary in groups:
+			for kind: String in spec:
+				var plain := kind.trim_suffix("+").trim_suffix("*")
+				if kind.ends_with("*"):
+					most = maxf(most, PAR_MID)
+				elif Bosses.ALL.has(plain):
+					most = maxf(most, PAR_BOSSES.get(plain, PAR_BOSS))
+				else:
+					weight += float(Foes.ALL.get(plain, {}).get("cost", 1.0)) * int(spec[kind]) * (PAR_ELITE if kind.ends_with("+") else 1.0)
+	return PAR_BASE + PAR_COST * weight + most
 
 
 func start_wave(number: int) -> void:
@@ -58,6 +89,8 @@ func tick(delta: float) -> void:
 	banner = maxf(banner - delta, 0.0)
 	if wave == 0:
 		return
+	if game.enemies.any(func(e: Enemy) -> bool: return not e.dead and e.targetable):
+		spent += delta
 	for item in pending.duplicate():
 		item["time"] -= delta
 		if item["time"] <= Balance.EPS:

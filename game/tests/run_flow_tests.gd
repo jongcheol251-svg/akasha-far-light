@@ -163,12 +163,19 @@ func _kill_all() -> void:
 			game.combat.apply(enemy, 1.0e6, "slash", game.lisha.position, null, ["attack"])
 
 
+## 때리는 간격. 중간 보스는 큰 공격을 끝까지 보여 줘야 쓰러지므로 준비할 틈을 준다
+func _beat() -> int:
+	return 30 if game.enemies.any(func(e: Enemy) -> bool: return e is MidBoss and not e.dead) else 6
+
+
 ## 전투를 끝내고 보상까지 받는다
 func _finish_fight() -> void:
 	for i in 60 * 120:
 		if game.phase != Game.Phase.FIGHT:
 			break
-		_kill_all()
+		# 쉬지 않고 때리면 타격의 멈칫함 때문에 시간이 흐르지 않는다
+		if i % _beat() == 0:
+			_kill_all()
 		_step()
 		if i % 120 == 0:
 			await process_frame
@@ -201,7 +208,8 @@ func _play_through(picker: RandomNumberGenerator, stop_after: int = 9999) -> Arr
 		idle += 1
 		game.lisha.invuln = 10.0
 		if game.phase == Game.Phase.FIGHT or game.phase == Game.Phase.ENDING:
-			_kill_all()
+			if idle % _beat() == 0:
+				_kill_all()
 			_step()
 			if idle % 60 == 0:
 				await process_frame
@@ -369,7 +377,7 @@ func _t_armor() -> void:
 	game.combat.apply(robot, 5.0, "heavy", Vector3.ZERO, null, ["attack"])
 	_check(robot.hp == 40.0 and robot.knock_time > 0.0, "그 뒤로는 보통 적")
 	var mid := game.spawn_enemy("sawbug*", Vector3(4, 0, 0)) as Foe
-	_check(mid.hp == 108.0 and is_equal_approx(mid.radius, 0.525) and mid.attacks.size() == 2, "중간 보스: 체력 6배, 크기 1.5배, 공격 추가")
+	_check(mid.hp == float(Mids.ALL["sawbug"]["hp"]) and is_equal_approx(mid.radius, 0.525) and mid.attacks.size() > 1, "중간 보스: 정해 둔 체력, 크기 1.5배, 공격 추가: %.0f, %d" % [mid.hp, mid.attacks.size()])
 	_check(Foes.ALL["sawbug"]["hp"] == 18.0 and Foes.ALL["sawbug"]["attacks"].size() == 1, "원래 데이터는 그대로")
 
 
@@ -1349,13 +1357,18 @@ func _finale() -> void:
 	_secs(3.3)
 	_check(boss.awaken <= 0.0 and boss.targetable and boss.data["sheet"] == "light_awake" and DotSheets.ALL.has("light_awake"), "새 모습으로 다시 싸움")
 	_secs(2.0)
-	for i in 60 * 30:
+	# 셋으로 갈라진 것까지 모두 쓰러뜨려야 다시 합쳐진다
+	var split := 0
+	for i in 60 * 60:
 		if boss.dead:
 			break
-		boss.shifting = 0.0
-		boss.targetable = true
-		game.combat.apply(boss, 9999.0, "shock", game.lisha.position, game.lisha)
+		if i % 6 == 0:
+			for enemy: Enemy in game.enemies.duplicate():
+				if enemy.targetable and not enemy.dead:
+					split += int(enemy is Shard)
+					game.combat.apply(enemy, 9999.0, "shock", game.lisha.position, game.lisha)
 		_step()
+	_check(boss.dead and split >= 3, "셋으로 갈라졌다가 합쳐진 뒤에 쓰러짐: %d" % split)
 	_step()
 	_check(run._falling > 0.5 and ended.is_empty() and game.phase == Game.Phase.READY, "쓰러지는 장면 동안은 아직 끝나지 않음")
 	_check(game.projectiles.is_empty() and game.rings.is_empty() and game.zones.is_empty() and game.enemies.all(func(e: Enemy) -> bool: return e.dead), "보스가 남긴 공격과 장판이 모두 사라짐")

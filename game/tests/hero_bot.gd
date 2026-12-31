@@ -95,6 +95,9 @@ func _wants_e(hero: Hero, target: Enemy, close: int, distance: float) -> bool:
 		"baekha":
 			return close >= 2 or target.is_boss or target.elite
 		"rubelia":
+			# 무장한 동안에는 끝나기 직전에 터뜨린다. 익숙하지 않은 사람은 때를 놓치기도 한다
+			if hero.e_time > 0.0:
+				return hero.e_time < (1.1 if rng.randf() < 0.3 + profile["skill"] else 0.05) and distance < 6.0
 			return (close >= 2 or target.is_boss or target.elite) and distance < 6.0
 		"louis":
 			return (hero as Louis).charge > 55.0 and (close >= 2 or target.is_boss)

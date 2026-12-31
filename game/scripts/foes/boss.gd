@@ -8,7 +8,7 @@ const SHIFT_TIME := 1.0
 const FURY_PACE := 1.05
 const FURY_REST := 0.75
 ## 이 공격을 하는 동안에는 storm을 섞지 않는다(피할 자리가 없어진다)
-const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "meteors"]
+const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "meteors", "sextant"]
 
 var bars: Array = []
 var bar: int = 0
@@ -45,6 +45,11 @@ func build() -> void:
 
 func bar_height() -> float:
 	return -50.0  # 머리 위 대신 화면 위의 큰 막대로 보인다
+
+
+## 지금 흘러야 할 음악의 단계(data/boss_music.gd의 stages에서 몇 번째인가)
+func music_stage() -> int:
+	return bar
 
 
 func _open(spec: Dictionary) -> void:
@@ -146,7 +151,7 @@ func enrage() -> void:
 ## 셋 이상이면 때때로 그 지역의 작은 적을 부른다. 앞서 부른 것이 남아 있으면 기다린다
 func _tick_help(delta: float) -> void:
 	var every := game.crowd("help")
-	if every <= 0.0 or dead or shifting > 0.0 or is_warded() or not game.host is RunDirector:
+	if every <= 0.0 or not is_boss or dead or shifting > 0.0 or is_warded() or not game.host is RunDirector:
 		return
 	if _help_left < 0.0:
 		_help_left = every * 0.6
@@ -180,7 +185,7 @@ func behave(delta: float) -> void:
 ## 보스가 둘일 때 예고가 동시에 시작되지 않게 한다
 func _other_winding() -> bool:
 	return game.enemies.any(func(e: Enemy) -> bool:
-		return e != self and e.is_boss and e.attack == Attack.WINDUP and e.attack_time < 0.6)
+		return e != self and e is Boss and e.attack == Attack.WINDUP and e.attack_time < 0.6)
 
 
 func _phases() -> Array:
@@ -202,11 +207,15 @@ func receive(hit: Combat.Hit) -> void:
 			next_phase += 1
 			_shift(phases[next_phase - 1])
 	elif bar + 1 < bars.size() and hp <= 1.01:
-		bar += 1
-		max_hp = game.world_stat("boss_hp", bars[bar].get("hp", data["hp"])) * game.crowd("boss")
-		hp = max_hp
-		_open(bars[bar])
-		_shift(bars[bar])
+		next_bar()
+
+
+func next_bar() -> void:
+	bar += 1
+	max_hp = game.world_stat("boss_hp", bars[bar].get("hp", data["hp"])) * game.crowd("boss")
+	hp = max_hp
+	_open(bars[bar])
+	_shift(bars[bar])
 
 
 func _shift(spec: Dictionary) -> void:
@@ -249,8 +258,12 @@ func _begin_awaken(spec: Dictionary) -> void:
 		if enemy.caller == self and not enemy.dead:
 			enemy.dead = true
 			enemy.visible = false
-	if AwakenScene.wanted():
+	if AwakenScene.wanted() and not spec.get("quiet", false):
 		AwakenScene.play(game, self, awaken)
+
+
+func awake_home() -> Vector3:
+	return game.terrain.push_out(Arena.floor.center if Arena.floor != null else Vector3.ZERO, radius)
 
 
 ## 가운데로 돌아가 떠오르고, 빛이 모였다가 터지며 새 모습이 된다
@@ -259,13 +272,14 @@ func _tick_awaken(delta: float) -> void:
 	var before := awaken
 	awaken = maxf(awaken - delta, 0.0)
 	var gone := total - awaken
-	var home := game.terrain.push_out(Arena.floor.center if Arena.floor != null else Vector3.ZERO, radius)
+	var home := awake_home()
 	position = _awake_from.lerp(Vector3(home.x, position.y, home.z), smoothstep(0.0, AWAKE_HOME, gone))
 	body.rotation.y = lerp_angle(body.rotation.y, 0.0, minf(delta * 6.0, 1.0))
 	body.position.y = 0.9 * smoothstep(AWAKE_HOME * 0.6, AWAKE_HOME * 1.6, gone) * smoothstep(0.0, 0.5, awaken)
 	if before > AWAKE_REST and awaken <= AWAKE_REST:
 		data = data.duplicate()
 		data["sheet"] = _awake_spec.get("sheet", kind)
+		body.scale = Vector3.ONE * float(_awake_spec.get("grow", 1.0)) if DotActor.sheet_for(kind, data) == data.get("stand_in", "") else Vector3.ONE
 		start_flash(Color.WHITE, 0.35)
 		game.feedback.plainly(game.feedback.shockwave.bind(position, 8.0, Color(1.0, 0.85, 0.45)))
 		game.feedback.shake(0.6, 0.6)

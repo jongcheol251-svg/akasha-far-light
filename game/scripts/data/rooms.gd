@@ -128,6 +128,8 @@ const BOSSES := {
 		{"name": "대용광로 투기장", "outer": [Vector2(-17, -12.5), Vector2(17, -12.5), Vector2(20, -9.5), Vector2(20, 9.5), Vector2(17, 12.5), Vector2(-17, 12.5), Vector2(-20, 9.5), Vector2(-20, -9.5)],
 			"holes": [[Vector2(-13, -4), Vector2(-10.5, -4), Vector2(-9.5, -3), Vector2(-9.5, 3), Vector2(-10.5, 4), Vector2(-13, 4), Vector2(-14, 3), Vector2(-14, -3)], [Vector2(10.5, -4), Vector2(13, -4), Vector2(14, -3), Vector2(14, 3), Vector2(13, 4), Vector2(10.5, 4), Vector2(9.5, 3), Vector2(9.5, -3)]],
 			"doors": [Vector2(-10, -12.5), Vector2(0, -12.5), Vector2(10, -12.5)], "center": Vector2(0, -5), "start": Vector2(0, 8.5)},
+		{"name": "쇳물 위의 신사", "outer": [Vector2(-6, -15), Vector2(6, -15), Vector2(6, -12), Vector2(14, -12), Vector2(19, -7), Vector2(19, 7), Vector2(14, 12), Vector2(6, 12), Vector2(6, 15), Vector2(-6, 15), Vector2(-6, 12), Vector2(-14, 12), Vector2(-19, 7), Vector2(-19, -7), Vector2(-14, -12), Vector2(-6, -12)],
+			"doors": [Vector2(-19, 0), Vector2(0, -15), Vector2(19, 0)], "center": Vector2(0, -4), "start": Vector2(0, 11)},
 	],
 	"outer": [
 		{"name": "빛의 제단", "outer": [Vector2(-9, -15), Vector2(9, -15), Vector2(18, -8), Vector2(18, 8), Vector2(9, 15), Vector2(-9, 15), Vector2(-18, 8), Vector2(-18, -8)],

@@ -143,7 +143,7 @@ const ALL := {
 			{"type": "pierce", "chained": true, "count": 1, "width": 1.15, "damage": 24.0, "unblockable": true}], # 자체
 		"storm": [8.4, 10], "open": [0, 1, 2, 3, 8], "phases": [{"at": 0.66, "attacks": [0, 1, 2, 3, 4, 6, 8, 9], "summon": {"sapling": 2}, "around": true}, {"at": 0.5, "rage": true}, {"at": 0.33, "attacks": [0, 1, 2, 4, 5, 6, 8, 9], "summon": {"mandrake": 2}, "around": true, "speed_mul": 1.2}]},
 	# 낙인과 빛의 심판으로 방을 가른다
-	"grand_inquisitor": {"title": "숲을 태우러 온 황제교의 대심문관", "name": "대심문관", "hp": 3700.0, "speed": 3.0, "radius": 0.85, "keep": 5.0, "rest": 0.62, "height": 2.6,
+	"grand_inquisitor": {"title": "숲을 태우러 온 황제교의 대심문관", "name": "대심문관", "hp": 3700.0, "script": "res://scripts/foes/judge.gd", "redraw": "grand_inquisitor_2", "speed": 3.0, "radius": 0.85, "keep": 5.0, "rest": 0.62, "height": 2.6,
 		"color": Color(0.9, 0.86, 0.74), "shape": "capsule", "tags": [],
 		"parts": [{"s": "ring", "size": Vector3(0.9, 0, 0), "at": Vector3(0, 3.0, 0), "c": Color(1.0, 0.8, 0.3)},
 			{"s": "box", "size": Vector3(0.12, 3.0, 0.12), "at": Vector3(1.0, 1.5, 0.3), "c": Color(0.95, 0.8, 0.35)}],
@@ -161,95 +161,194 @@ const ALL := {
 			{"type": "lanes", "start": 20.0, "windup": 1.0, "active": 0.2, "recovery": 1.2, "interval": 12.0, "width": 0.85, "step": 4.0, "count": 3, "beat": 1.3, "turn": 90.0, "damage": 22.0, "unblockable": true, "rage": {"count": 5, "turn": 45.0}}, # 자체
 			{"type": "bomb", "chained": true, "count": 3, "scatter": 4.5, "radius": 1.5, "fuse": 1.1, "damage": 19.5}, # 자체
 			# 9: 칙령. 명을 어긴 사람의 발밑에 빛이 떨어진다. 10: 화형대를 세운다. 그의 쪽으로 쓰러뜨리면 스스로 깔린다
-			{"type": "edict", "start": 20.0, "windup": 1.0, "recovery": 1.0, "interval": 9.0, "each": 3.2, "beat": 0.5, "near": 4.4, "far": 5.8, "radius": 1.3, "fuse": 0.7, "damage": 19.5, "unblockable": true, "rage": {"count": 2, "each": 2.7}}, # 자체
-			{"type": "summon", "start": 20.0, "windup": 0.8, "active": 0.1, "recovery": 0.7, "interval": 14.0, "kinds": {"pyre": 2}, "alive_max": 1, "aside": 3.6, "cry": ["불을 놓아라!", "화형대를 대심문관 쪽으로 쓰러뜨리면 그가 깔립니다"]}], # 자체
+			{"type": "edict", "start": 20.0, "windup": 1.0, "recovery": 0.8, "interval": 8.0, "each": 5.0, "beat": 0.5, "near": 4.2, "far": 5.8, "radius": 1.3, "damage": 19.5, "unblockable": true,
+				"squad": 6, "gun": 1.7, "squad_shot": 11, "storm": 0.85, "storm_shot": 12, "columns": 1, "scorch": 0.8, "rage": {"each": 5.6, "squad": 8, "gun": 1.5, "storm": 0.68, "columns": 2, "interval": 6.0}}, # 자체
+			{"type": "summon", "start": 20.0, "windup": 0.8, "active": 0.1, "recovery": 0.7, "interval": 14.0, "kinds": {"pyre": 2}, "alive_max": 1, "aside": 3.6, "cry": ["불을 놓아라!", "화형대를 대심문관 쪽으로 쓰러뜨리면 그가 깔립니다"]}, # 자체
+			# 11: 명을 지키는 동안 사방의 병사들이 쏘는 탄. 12: 다가오지 말라고 명하며 스스로 뿌리는 탄막
+			{"type": "shot", "chained": true, "count": 3, "spread": 34.0, "speed": 6.4, "size": 0.26, "range": 15.0, "damage": 10.0, "way": "병사들의 일제 사격"}, # 자체
+			{"type": "shot", "chained": true, "count": 15, "spread": 360.0, "speed": 5.6, "size": 0.3, "range": 19.0, "damage": 12.0}], # 자체
 		"storm": [9.8, 8], "open": [0, 1, 2, 9], "phases": [{"at": 0.66, "attacks": [1, 2, 4, 5, 9, 10]}, {"at": 0.5, "rage": true}, {"at": 0.33, "attacks": [0, 1, 6, 7, 9, 10], "summon": {"inquisitor": 2}, "around": true}]},
 
-	"pack_spear": {"title": "피 냄새를 쫓는 흡혈종 용병대", "name": "블러드팩 창잡이", "hp": 2450.0, "speed": 3.2, "radius": 0.8, "keep": 4.0, "rest": 0.75, "height": 2.2,
-		"color": Color(0.7, 0.55, 0.15), "shape": "capsule", "tags": [], "script": "res://scripts/foes/pack_mate.gd", "mate": "pack_axe", "lead": true,
+	# 무툴루스의 중간 보스로 나오는 두 사람. 예전 아키츠 보스의 싸움법을 물려받고, 체력과 피해는 절반 아래로 낮췄다
+	"merc_spear": {"title": "황제교가 고용한 용병", "name": "고용된 창잡이", "stand_in": "pack_spear", "tint": Color(0.3, 0.42, 0.28), "hp": 1000.0, "speed": 3.2, "radius": 0.8, "keep": 4.0, "rest": 0.75, "height": 2.2,
+		"color": Color(0.7, 0.55, 0.15), "shape": "capsule", "tags": [], "script": "res://scripts/foes/pack_mate.gd", "mate": "merc_axe", "lead": true,
 		"front": 0.2, "turn": 120.0, "open_recovery": true,
 		"parts": [{"s": "cylinder", "size": Vector3(0.08, 3.4, 0), "at": Vector3(0.95, 1.4, 0.6), "c": Color(0.95, 0.95, 1.0), "rot": Vector3(90, 0, 0)},
 			{"s": "box", "size": Vector3(1.4, 1.6, 0.18), "at": Vector3(-0.2, 1.1, 0.95), "c": Color(0.55, 0.1, 0.1)}],
-		"attacks": [{"type": "shot", "start": 14.0, "min": 3.0, "windup": 0.8, "active": 0.1, "recovery": 1.0, "interval": 3.0, "speed": 18.0, "size": 0.3, "aim": 12.0, "look": "spear", "damage": 21.0}, # 자체
-			{"type": "fan", "start": 3.4, "windup": 0.7, "active": 0.15, "recovery": 1.0, "interval": 2.0, "range": 3.8, "angle": 60.0, "damage": 20.0}, # 자체
+		"attacks": [{"type": "shot", "start": 14.0, "min": 3.0, "windup": 0.8, "active": 0.1, "recovery": 1.0, "interval": 3.0, "speed": 18.0, "size": 0.3, "aim": 12.0, "look": "spear", "damage": 11.5}, # 자체
+			{"type": "fan", "start": 3.4, "windup": 0.7, "active": 0.15, "recovery": 1.0, "interval": 2.0, "range": 3.8, "angle": 60.0, "damage": 11.0}, # 자체
 			# 50%부터 셋 중 하나(번개, 파도, 서리를 흉내낸 지원)
-			{"type": "bomb", "start": 14.0, "windup": 0.6, "active": 0.2, "recovery": 0.8, "interval": 7.0, "count": 4, "scatter": 3.5, "radius": 1.4, "fuse": 0.9, "damage": 17.5}, # 자체
-			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 0.1, "recovery": 1.0, "interval": 7.0, "damage": 18.5, "unblockable": true}, # 자체
-			{"type": "shot", "start": 14.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 7.0, "count": 8, "spread": 360.0, "speed": 8.5, "damage": 13.0}, # 자체
+			{"type": "bomb", "start": 14.0, "windup": 0.6, "active": 0.2, "recovery": 0.8, "interval": 7.0, "count": 4, "scatter": 3.5, "radius": 1.4, "fuse": 0.9, "damage": 9.5}, # 자체
+			{"type": "ring", "start": 12.0, "windup": 1.0, "active": 0.1, "recovery": 1.0, "interval": 7.0, "damage": 10.0, "unblockable": true}, # 자체
+			{"type": "shot", "start": 14.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 7.0, "count": 8, "spread": 360.0, "speed": 8.5, "damage": 7.0}, # 자체
 			# 5: 도끼잡이와 자신을 사슬로 잇는다. 6: 던진 창이 되돌아온다(짝을 잃은 뒤)
-			{"type": "link", "start": 16.0, "kind": "pack_axe", "windup": 0.9, "active": 3.0, "recovery": 0.7, "interval": 10.0, "reach": 14.0, "most": 1, "width": 0.3, "tone": Color(0.95, 0.35, 0.4), "style": "cord", "again": 0.9, "damage": 14.5}, # 자체
-			{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 4.0, "count": 3, "spread": 50.0, "speed": 14.0, "size": 0.4, "back": 9.0, "look": "spear", "range": 20.0, "damage": 16.0},
+			{"type": "link", "start": 16.0, "kind": "merc_axe", "windup": 0.9, "active": 3.0, "recovery": 0.7, "interval": 10.0, "reach": 14.0, "most": 1, "width": 0.3, "tone": Color(0.95, 0.35, 0.4), "style": "cord", "again": 0.9, "damage": 8.0}, # 자체
+			{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 4.0, "count": 3, "spread": 50.0, "speed": 14.0, "size": 0.4, "back": 9.0, "look": "spear", "range": 20.0, "damage": 9.0},
 			# 7~10: 협공에서만 쓴다. 사슬로 묶기, 탄막, 엇갈린 돌진, 던져져서 내리꽂기
-			{"type": "leash", "id": "leash", "chained": true, "windup": 0.95, "active": 4.6, "recovery": 1.2, "interval": 0.5, "range": 7.5, "inner": 3.6, "snap": 0.06, "damage": 6.5, "status": {"id": "leash", "power": 0.0}, "unblockable": true}, # 자체
-			{"type": "shot", "id": "barrage", "chained": true, "windup": 0.8, "active": 4.2, "recovery": 1.4, "interval": 0.5, "count": 5, "spread": 360.0, "volley": 15, "twist": 13.0, "speed": 9.0, "speeds": [9.0, 6.5], "range": 20.0, "damage": 12.0, "rage": {"count": 6}}, # 자체
-			{"type": "charge", "id": "cross", "chained": true, "windup": 0.75, "active": 0.8, "recovery": 0.8, "interval": 0.5, "speed": 17.0, "width": 0.9, "damage": 20.0}, # 자체
-			{"type": "leap", "id": "toss", "chained": true, "windup": 0.8, "active": 0.6, "recovery": 1.3, "interval": 0.5, "radius": 3.0, "damage": 24.0, "unblockable": true}], # 자체
+			{"type": "leash", "id": "leash", "chained": true, "windup": 0.95, "active": 4.6, "recovery": 1.2, "interval": 0.5, "range": 7.5, "inner": 3.6, "snap": 0.06, "damage": 3.5, "status": {"id": "leash", "power": 0.0}, "unblockable": true}, # 자체
+			{"type": "shot", "id": "barrage", "chained": true, "windup": 0.8, "active": 4.2, "recovery": 1.4, "interval": 0.5, "count": 5, "spread": 360.0, "volley": 15, "twist": 13.0, "speed": 9.0, "speeds": [9.0, 6.5], "range": 20.0, "damage": 6.5, "rage": {"count": 6}}, # 자체
+			{"type": "charge", "id": "cross", "chained": true, "windup": 0.75, "active": 0.8, "recovery": 0.8, "interval": 0.5, "speed": 17.0, "width": 0.9, "damage": 11.0}, # 자체
+			{"type": "leap", "id": "toss", "chained": true, "windup": 0.8, "active": 0.6, "recovery": 1.3, "interval": 0.5, "radius": 3.0, "damage": 13.0, "unblockable": true}], # 자체
 		"open": [0, 1, 5], "support": [2, 3, 4], "alone": [6], "phases": [{"at": 0.5, "rage": true}]},
-	"pack_axe": {"title": "피 냄새를 쫓는 흡혈종 용병대", "name": "블러드팩 도끼잡이", "hp": 3200.0, "speed": 3.0, "radius": 1.0, "keep": 2.0, "rest": 0.8, "height": 2.2,
-		"color": Color(0.55, 0.12, 0.45), "shape": "box", "tags": [], "script": "res://scripts/foes/pack_mate.gd", "mate": "pack_spear", "open": [0, 1, 2, 3], "alone": [4], "phases": [{"at": 0.5, "rage": true}],
+	"merc_axe": {"title": "황제교가 고용한 용병", "name": "고용된 도끼잡이", "stand_in": "pack_axe", "tint": Color(0.3, 0.42, 0.28), "hp": 1250.0, "speed": 3.0, "radius": 1.0, "keep": 2.0, "rest": 0.8, "height": 2.2,
+		"color": Color(0.55, 0.12, 0.45), "shape": "box", "tags": [], "script": "res://scripts/foes/pack_mate.gd", "mate": "merc_spear", "open": [0, 1, 2, 3], "alone": [4], "phases": [{"at": 0.5, "rage": true}],
 		"parts": [{"s": "box", "size": Vector3(0.16, 0.16, 1.8), "at": Vector3(1.3, 1.3, 0.5), "c": Color(0.4, 0.25, 0.15)},
 			{"s": "box", "size": Vector3(0.9, 0.15, 0.7), "at": Vector3(1.3, 1.3, 1.3), "c": Color(0.85, 0.85, 0.9)},
 			{"s": "sphere", "size": Vector3(0.45, 0, 0), "at": Vector3(0, 2.6, 0), "c": Color(0.8, 0.5, 0.4)}],
-		"attacks": [{"type": "charge", "start": 16.0, "min": 3.0, "windup": 1.0, "active": 1.0, "recovery": 0.9, "interval": 5.0, "speed": 15.0, "width": 1.1, "wall_stun": 2.0, "breaks": 2.4, "damage": 26.5, "unblockable": true}, # 자체
-			{"type": "fan", "start": 3.0, "windup": 0.75, "active": 0.15, "recovery": 1.1, "interval": 1.8, "range": 3.2, "angle": 130.0, "damage": 24.0}, # 자체
-			{"type": "leap", "start": 9.0, "min": 3.0, "windup": 0.9, "active": 0.4, "recovery": 1.2, "interval": 6.0, "radius": 2.4, "damage": 24.0}, # 자체
+		"attacks": [{"type": "charge", "start": 16.0, "min": 3.0, "windup": 1.0, "active": 1.0, "recovery": 0.9, "interval": 5.0, "speed": 15.0, "width": 1.1, "wall_stun": 2.0, "breaks": 2.4, "damage": 14.5, "unblockable": true}, # 자체
+			{"type": "fan", "start": 3.0, "windup": 0.75, "active": 0.15, "recovery": 1.1, "interval": 1.8, "range": 3.2, "angle": 130.0, "damage": 13.0}, # 자체
+			{"type": "leap", "start": 9.0, "min": 3.0, "windup": 0.9, "active": 0.4, "recovery": 1.2, "interval": 6.0, "radius": 2.4, "damage": 13.0}, # 자체
 			# 3: 던진 도끼가 벽에 튕기며 길을 따라 난다. 4: 바닥을 갈라 사방으로 돌기둥을 보낸다(짝을 잃은 뒤)
-			{"type": "ricochet", "start": 16.0, "windup": 1.0, "recovery": 1.5, "interval": 9.0, "legs": 5, "speed": 15.0, "width": 0.6, "reach": 42.0, "breaks": true, "damage": 18.5}, # 자체
-			{"type": "march", "start": 12.0, "windup": 0.9, "active": 0.1, "recovery": 1.1, "interval": 6.0, "count": 6, "gap": 1.7, "step": 0.13, "radius": 0.95, "arms": 6, "spread": 60.0, "damage": 18.5, "plume": Color(0.95, 0.4, 0.5, 0.85)},
+			{"type": "ricochet", "start": 16.0, "windup": 1.0, "recovery": 1.5, "interval": 9.0, "legs": 5, "speed": 15.0, "width": 0.6, "reach": 42.0, "breaks": true, "damage": 10.0}, # 자체
+			{"type": "march", "start": 12.0, "windup": 0.9, "active": 0.1, "recovery": 1.1, "interval": 6.0, "count": 6, "gap": 1.7, "step": 0.13, "radius": 0.95, "arms": 6, "spread": 60.0, "damage": 10.0, "plume": Color(0.95, 0.4, 0.5, 0.85)},
 			# 5~7: 협공에서만 쓴다. 주고받는 망치, 묶인 사람에게 돌진, 엇갈린 돌진
-			{"type": "volley", "id": "volley", "chained": true, "windup": 0.9, "recovery": 1.2, "interval": 0.5, "legs": 4, "speed": 16.0, "width": 0.6, "reach": 34.0, "far": 9.0, "returns": 2, "breaks": true, "damage": 18.5, "rage": {"returns": 4}}, # 자체
-			{"type": "charge", "id": "rush", "chained": true, "windup": 0.8, "active": 0.85, "recovery": 0.5, "interval": 0.5, "speed": 17.0, "width": 1.0, "breaks": 1.6, "damage": 22.5}, # 자체
-			{"type": "charge", "id": "cross", "chained": true, "windup": 0.75, "active": 0.8, "recovery": 0.8, "interval": 0.5, "speed": 17.0, "width": 1.0, "breaks": 1.6, "damage": 21.0}]}, # 자체
+			{"type": "volley", "id": "volley", "chained": true, "windup": 0.9, "recovery": 1.2, "interval": 0.5, "legs": 4, "speed": 16.0, "width": 0.6, "reach": 34.0, "far": 9.0, "returns": 2, "breaks": true, "damage": 10.0, "rage": {"returns": 4}}, # 자체
+			{"type": "charge", "id": "rush", "chained": true, "windup": 0.8, "active": 0.85, "recovery": 0.5, "interval": 0.5, "speed": 17.0, "width": 1.0, "breaks": 1.6, "damage": 12.5}, # 자체
+			{"type": "charge", "id": "cross", "chained": true, "windup": 0.75, "active": 0.8, "recovery": 0.8, "interval": 0.5, "speed": 17.0, "width": 1.0, "breaks": 1.6, "damage": 11.5}]}, # 자체
 
-	"light_source": {"title": "돌아가고 싶은 마음이 모여 태어난 빛", "name": "빛의 근원", "halo": true, "hp": 4900.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.6, "height": 2.6,
+	# 두 사람이 체력 하나를 나누어 쓴다(vamp_mate.gd). act: 그 단계에서 반드시 보여 줄 협공(ball.gd). second: 본모습을 드러낸 뒤의 값
+	"vamp_lady": {"title": "블러드팩 컴퍼니의 두 임원", "name": "집행이사 카밀라", "pair": "카밀라와 로렌츠", "hp": 2350.0, "speed": 4.2, "radius": 0.7, "keep": 3.0, "rest": 0.7, "height": 2.2,
+		"stand_in": "katana", "tint": Color(0.75, 0.08, 0.2), "color": Color(0.8, 0.12, 0.25), "shape": "capsule", "tags": [], "script": "res://scripts/foes/vamp_mate.gd", "mate": "vamp_lord", "lead": true,
+		"parts": [{"s": "cylinder", "size": Vector3(0.05, 1.9, 0), "at": Vector3(0.6, 1.2, 0.9), "c": Color(0.95, 0.9, 0.95), "rot": Vector3(90, 0, 0)}],
+		"attacks": [{"type": "fan", "id": "stab", "start": 4.2, "windup": 0.6, "active": 0.12, "recovery": 0.12, "interval": 2.0, "range": 4.6, "angle": 38.0, "damage": 9.5, "then": 1, "way": "세검 찌르기"}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.42, "active": 0.12, "recovery": 0.12, "interval": 0.5, "range": 4.6, "angle": 38.0, "damage": 9.5, "then": 2, "way": "세검 찌르기"}, # 자체
+			{"type": "charge", "chained": true, "windup": 0.5, "active": 0.24, "recovery": 1.0, "interval": 0.5, "speed": 21.0, "width": 0.7, "damage": 12.5, "way": "세검 돌진", "second": {"recovery": 0.7}}, # 자체
+			{"type": "charge", "start": 16.0, "min": 4.0, "windup": 0.7, "active": 0.5, "recovery": 0.8, "interval": 4.0, "speed": 21.0, "width": 0.75, "damage": 12.5, "way": "세검 돌진", "second": {"then": 8, "recovery": 0.15}}, # 자체
+			# 박쥐로 흩어졌다가 발밑에서 솟는다
+			{"type": "vanish", "start": 16.0, "windup": 0.5, "active": 0.9, "recovery": 1.0, "interval": 8.0, "radius": 2.2, "damage": 13.5}, # 자체
+			# 5~8: 협공에서만 쓴다. 어둠과 무도의 찌르기, 잔을 깨는 질주, 무도의 피 웅덩이
+			{"type": "charge", "id": "lunge", "chained": true, "windup": 0.62, "active": 0.46, "recovery": 0.2, "interval": 0.3, "speed": 24.0, "width": 0.75, "damage": 11.0, "way": "세검 돌진", "second": {"windup": 0.54}}, # 자체
+			{"type": "charge", "id": "pass", "chained": true, "windup": 0.5, "active": 0.42, "recovery": 0.12, "interval": 0.3, "speed": 23.0, "width": 0.7, "damage": 10.5, "way": "세검 돌진"}, # 자체
+			{"type": "fan", "id": "pool", "chained": true, "windup": 0.6, "active": 0.1, "recovery": 0.6, "interval": 0.5, "range": 3.7, "angle": 360.0, "damage": 6.5, "unblockable": true, "way": "죽음의 무도"}, # 자체
+			{"type": "charge", "chained": true, "windup": 0.5, "active": 0.5, "recovery": 0.9, "interval": 0.5, "speed": 22.0, "width": 0.75, "damage": 12.5, "way": "세검 돌진"}], # 자체
+		"bars": [{"name": "카밀라와 로렌츠", "open": [0, 3, 4], "phases": [{"at": 0.72, "act": "dark"}, {"at": 0.36, "act": "dance"}]},
+			{"hp": 2350.0, "name": "카밀라와 로렌츠 · 흡혈귀의 본성", "awaken": 4.4, "grow": 1.25, "sheet": "vamp_lady_beast", "pace_mul": 1.04, "speed_mul": 1.12, "open": [0, 3, 4], "phases": [{"at": 0.75, "act": "dance"}, {"at": 0.5, "rage": true}, {"at": 0.3, "act": "dark"}]}]},
+	"vamp_lord": {"title": "블러드팩 컴퍼니의 두 임원", "name": "법무이사 로렌츠", "hp": 2350.0, "speed": 3.0, "radius": 0.75, "keep": 7.0, "rest": 0.9, "height": 2.4,
+		"stand_in": "vampire", "tint": Color(0.4, 0.1, 0.45), "color": Color(0.45, 0.1, 0.4), "shape": "capsule", "tags": [], "script": "res://scripts/foes/vamp_mate.gd", "mate": "vamp_lady",
+		"parts": [{"s": "sphere", "size": Vector3(0.3, 0, 0), "at": Vector3(0.8, 1.7, 0.4), "c": Color(0.9, 0.1, 0.2)}],
+		"attacks": [{"type": "shot", "start": 16.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 2.6, "count": 5, "spread": 64.0, "speed": 8.0, "damage": 9.0, "way": "혈액탄", "second": {"count": 7, "spread": 80.0}}, # 자체
+			{"type": "bomb", "start": 16.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 6.0, "count": 3, "scatter": 4.0, "radius": 1.6, "fuse": 1.0, "damage": 10.5, "way": "끓는 피", "pool": {"radius": 1.4, "time": 3.0, "interval": 0.6, "damage": 4.0}, "second": {"count": 5}}, # 자체
+			{"type": "shot", "id": "seek", "start": 16.0, "windup": 0.7, "active": 0.5, "recovery": 0.9, "interval": 6.0, "count": 3, "spread": 90.0, "volley": 2, "homing": 65.0, "speed": 5.6, "range": 18.0, "damage": 8.0, "way": "따라오는 피", "second": {"volley": 3, "active": 0.8}}, # 자체
+			{"type": "march", "start": 14.0, "windup": 0.85, "active": 0.1, "recovery": 1.0, "interval": 7.0, "count": 8, "gap": 1.6, "step": 0.12, "radius": 0.95, "arms": 3, "spread": 50.0, "damage": 11.0, "plume": Color(0.9, 0.1, 0.22, 0.9), "way": "솟는 피의 창", "second": {"arms": 5, "spread": 90.0}}, # 자체
+			# 다가가면 박쥐가 되어 멀어진다
+			{"type": "blink", "start": 5.0, "windup": 0.5, "active": 0.1, "recovery": 0.4, "interval": 7.0, "distance": 8.0},
+			# 5~9: 협공에서만 쓴다. 무도의 탄막(폭발하는 피가 섞인다), 겨눈 피, 잔의 조각, 반씩 차오르는 피, 묶는 실
+			{"type": "shot", "id": "waltz", "chained": true, "windup": 0.8, "active": 8.6, "recovery": 0.4, "interval": 0.5, "count": 4, "spread": 360.0, "volley": 22, "twist": 14.0, "speed": 5.4, "size": 0.28, "range": 19.0, "damage": 8.0, "way": "죽음의 무도",
+				"with": [[1.4, 6], [3.6, 6], [5.8, 6]], "second": {"count": 5, "volley": 26, "twist": 11.0, "with": [[1.2, 6], [2.8, 6], [4.4, 6], [6.0, 6], [7.4, 6]]}}, # 자체
+			{"type": "bomb", "id": "orb", "chained": true, "windup": 0.6, "active": 0.1, "recovery": 0.6, "interval": 0.5, "count": 1, "radius": 2.2, "fuse": 1.0, "damage": 12.5, "way": "폭발하는 피"}, # 자체
+			{"type": "shot", "id": "shards", "chained": true, "windup": 0.7, "active": 0.1, "recovery": 0.7, "interval": 0.5, "count": 9, "spread": 360.0, "speed": 6.6, "size": 0.24, "range": 13.0, "damage": 8.0, "way": "깨진 잔", "second": {"count": 12}}, # 자체
+			{"type": "verdict", "id": "stage", "chained": true, "windup": 1.2, "active": 0.2, "recovery": 1.0, "interval": 0.5, "count": 3, "beat": 1.9, "damage": 15.0, "unblockable": true, "way": "피의 무대", "second": {"count": 4, "beat": 1.65}}, # 자체
+			{"type": "leash", "id": "cord", "chained": true, "windup": 0.95, "active": 4.6, "recovery": 1.2, "interval": 0.5, "range": 7.5, "inner": 3.6, "snap": 0.05, "damage": 6.0, "status": {"id": "leash", "power": 0.0}, "unblockable": true, "way": "피의 실"}], # 자체
+		"bars": [{"name": "카밀라와 로렌츠", "open": [0, 1, 4], "phases": [{"at": 0.72, "attacks": [0, 1, 2, 4]}, {"at": 0.36, "attacks": [0, 1, 2, 3, 4]}]},
+			{"hp": 2350.0, "awaken": 4.4, "quiet": true, "grow": 1.25, "sheet": "vamp_lord_beast", "pace_mul": 1.04, "speed_mul": 1.12, "open": [0, 1, 2, 3, 4], "phases": [{"at": 0.75}, {"at": 0.5, "rage": true}, {"at": 0.3}]}]},
+
+	# 여우 무녀(miko.gd). card: 펼치는 영부의 이름, wisps: 결계를 받치는 여우불의 수, after: 결계가 깨진 뒤에 쓰는 공격. 막대 자료의 attacks는 영부를 펼친 동안의 것이다
+	"fox_miko": {"title": "쇳물 위의 신사를 지키는 무녀", "name": "여우 무녀 쿠즈하", "script": "res://scripts/foes/miko.gd", "ward_note": "여우불을 때려 결계로 되돌려 보내세요", "hp": 4300.0, "speed": 3.3, "radius": 0.75, "keep": 6.0, "rest": 0.7, "height": 2.4,
+		"stand_in": "spirit", "tint": Color(0.95, 0.75, 0.35), "color": Color(0.95, 0.78, 0.4), "shape": "capsule", "tags": [],
+		"parts": [{"s": "box", "size": Vector3(0.1, 1.2, 0.1), "at": Vector3(-0.8, 1.6, 0.4), "c": Color(0.95, 0.92, 0.8)}],
+		"attacks": [{"type": "shot", "start": 16.0, "windup": 0.7, "active": 0.5, "recovery": 0.8, "interval": 2.6, "count": 5, "spread": 56.0, "volley": 2, "speeds": [8.5, 6.0], "speed": 8.0, "damage": 11.0, "way": "부적", "rage": {"count": 7, "spread": 78.0}}, # 자체
+			{"type": "shot", "start": 16.0, "windup": 0.8, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 3, "spread": 100.0, "homing": 66.0, "speed": 5.4, "range": 18.0, "damage": 11.0, "way": "쫓아오는 여우불"}, # 자체
+			{"type": "lanes", "start": 20.0, "windup": 1.0, "active": 0.2, "recovery": 1.1, "interval": 11.0, "width": 0.8, "step": 4.0, "count": 2, "beat": 1.3, "turn": 90.0, "damage": 19.0, "unblockable": true, "way": "금줄"}, # 자체
+			{"type": "fan", "start": 3.6, "windup": 0.7, "active": 0.15, "recovery": 0.9, "interval": 3.0, "range": 3.8, "angle": 220.0, "damage": 17.0, "way": "꼬리 휘두르기", "then": 4}, # 자체
+			# 꼬리를 휘두르고 곧바로 물러난다
+			{"type": "blink", "chained": true, "windup": 0.42, "active": 0.1, "recovery": 0.5, "interval": 0.5, "distance": 7.5},
+			# 느리게 떠다니는 등롱이 길을 막는다
+			{"type": "shot", "start": 16.0, "windup": 0.8, "active": 0.1, "recovery": 0.9, "interval": 9.0, "count": 9, "spread": 360.0, "speed": 2.4, "size": 0.42, "range": 13.0, "damage": 13.0, "way": "떠다니는 등롱"}, # 자체
+			# 6~9: 영부를 펼친 동안에만 쓴다. 천 개의 등롱, 여우비, 벚꽃 결계, 구미호의 행렬
+			{"type": "shot", "start": 40.0, "windup": 0.9, "active": 6.4, "recovery": 0.7, "interval": 0.6, "count": 5, "spread": 360.0, "volley": 20, "twist": 13.0, "speeds": [6.4, 3.4], "speed": 5.0, "size": 0.28, "range": 19.0, "damage": 11.0, "way": "천 개의 등롱"}, # 자체
+			{"type": "lanes", "start": 40.0, "windup": 1.0, "active": 0.2, "recovery": 0.8, "interval": 0.6, "width": 0.7, "step": 3.8, "count": 4, "beat": 1.2, "turn": 28.0, "damage": 18.0, "unblockable": true, "way": "여우비", "with": [[0.2, 10], [2.0, 10]]}, # 자체
+			{"type": "safe", "start": 40.0, "title": "벚꽃 결계로 피하세요!", "windup": 1.6, "active": 0.2, "recovery": 0.9, "interval": 6.0, "count": 2, "radius": 1.9, "damage": 20.0, "unblockable": true, "way": "여우비"}, # 자체
+			{"type": "beam", "start": 40.0, "windup": 1.1, "recovery": 1.0, "interval": 5.0, "length": 40.0, "width": 0.3, "arms": 6, "turns": [[26.0, 2.2], [0.0, 0.6], [-26.0, 2.2]], "again": 0.9, "damage": 17.0, "unblockable": true, "way": "구미호의 행렬"}, # 자체
+			# 10, 11: 곁들이는 것. 흩날리는 꽃잎, 떨어지는 불씨
+			{"type": "shot", "chained": true, "count": 8, "spread": 360.0, "speed": 4.2, "size": 0.26, "range": 14.0, "damage": 10.0, "way": "흩날리는 꽃잎"}, # 자체
+			{"type": "bomb", "chained": true, "count": 3, "scatter": 4.5, "radius": 1.5, "fuse": 1.1, "damage": 13.0, "way": "떨어지는 불씨"}, # 자체
+			# 12: 아홉 꼬리가 바닥을 뚫고 사방으로 뻗는다
+			{"type": "march", "start": 14.0, "windup": 0.9, "active": 0.1, "recovery": 1.1, "interval": 9.0, "count": 7, "gap": 1.6, "step": 0.12, "radius": 0.95, "arms": 9, "spread": 320.0, "damage": 16.0, "plume": Color(1.0, 0.7, 0.3, 0.9), "way": "아홉 꼬리"}], # 자체
+		"storm": [9.6, 11], "open": [0, 1, 3, 5], "phases": [{"at": 0.75, "card": "천 개의 등롱", "wisps": 3, "attacks": [6], "after": [0, 1, 2, 3, 5]},
+			{"at": 0.5, "rage": true, "card": "여우비", "wisps": 3, "attacks": [7, 8], "after": [0, 1, 2, 3, 5, 12]},
+			{"at": 0.25, "card": "구미호의 행렬", "wisps": 4, "attacks": [6, 9], "after": [0, 1, 2, 3, 5, 12]}]},
+
+	"light_source": {"title": "돌아가고 싶은 마음이 모여 태어난 빛", "name": "빛의 근원", "halo": true, "script": "res://scripts/foes/source.gd", "hp": 3600.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.6, "height": 2.6,
 		"color": Color(0.95, 0.9, 0.7), "shape": "capsule", "tags": [],
 		"parts": [{"s": "ring", "size": Vector3(1.9, 0, 0), "at": Vector3(0, 2.9, 0), "c": Color(1.0, 0.8, 0.2)},
 			{"s": "box", "size": Vector3(0.18, 0.1, 2.6), "at": Vector3(1.2, 1.3, 1.0), "c": Color(1.0, 1.0, 1.0)},
 			{"s": "sphere", "size": Vector3(0.35, 0, 0), "at": Vector3(-1.4, 2.4, 0), "c": Color(0.5, 0.9, 1.0)},
 			{"s": "sphere", "size": Vector3(0.35, 0, 0), "at": Vector3(1.4, 2.4, 0), "c": Color(1.0, 0.5, 0.8)},
 			{"s": "box", "size": Vector3(1.4, 2.0, 0.1), "at": Vector3(0, 1.4, -1.05), "c": Color(0.25, 0.2, 0.45)}],
-		"attacks": [{"type": "fan", "start": 3.4, "windup": 0.6, "active": 0.15, "recovery": 0.9, "interval": 1.5, "range": 3.6, "angle": 130.0, "damage": 18.5}, # 자체
-			{"type": "fan", "start": 3.4, "windup": 0.9, "active": 0.15, "recovery": 1.2, "interval": 5.0, "range": 3.8, "angle": 360.0, "damage": 22.5, "unblockable": true}, # 자체
-			{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 3, "spread": 90.0, "homing": 70.0, "speed": 6.0, "range": 18.0, "damage": 12.5}, # 자체
-			{"type": "vanish", "start": 16.0, "windup": 0.5, "active": 0.9, "recovery": 1.0, "interval": 7.0, "radius": 2.2, "damage": 18.5}, # 자체
+		"attacks": [{"type": "fan", "start": 3.4, "windup": 0.6, "active": 0.15, "recovery": 0.9, "interval": 1.5, "range": 3.6, "angle": 130.0, "damage": 16.0}, # 자체
+			{"type": "fan", "start": 3.4, "windup": 0.9, "active": 0.15, "recovery": 1.2, "interval": 5.0, "range": 3.8, "angle": 360.0, "damage": 19.5, "unblockable": true}, # 자체
+			{"type": "shot", "start": 14.0, "windup": 0.7, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 3, "spread": 90.0, "homing": 70.0, "speed": 6.0, "range": 18.0, "damage": 11.0}, # 자체
+			{"type": "vanish", "start": 16.0, "windup": 0.5, "active": 0.9, "recovery": 1.0, "interval": 7.0, "radius": 2.2, "damage": 16.0}, # 자체
 # 4~6: 3연속 베기. 2페이즈에서는 벨 때마다 탄이 함께 나간다
-			{"type": "fan", "start": 4.0, "windup": 0.6, "active": 0.15, "recovery": 0.2, "interval": 3.0, "range": 3.8, "angle": 110.0, "damage": 16.0, "then": 5, "with": [[0.0, 10]]}, # 자체
-			{"type": "fan", "chained": true, "windup": 0.45, "active": 0.15, "recovery": 0.2, "interval": 0.5, "range": 3.8, "angle": 110.0, "damage": 16.0, "then": 6, "with": [[0.0, 10]]}, # 자체
-			{"type": "fan", "chained": true, "windup": 0.6, "active": 0.15, "recovery": 1.3, "interval": 0.5, "range": 4.2, "angle": 150.0, "damage": 24.5, "with": [[0.0, 11]]}, # 자체
+			{"type": "fan", "start": 4.8, "windup": 0.6, "active": 0.15, "recovery": 0.2, "interval": 3.0, "range": 4.2, "angle": 110.0, "damage": 14.0, "then": 5, "with": [[0.0, 10]]}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.45, "active": 0.15, "recovery": 0.2, "interval": 0.5, "range": 3.8, "angle": 110.0, "damage": 14.0, "then": 6, "with": [[0.0, 10]]}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.6, "active": 0.15, "recovery": 1.3, "interval": 0.5, "range": 4.2, "angle": 150.0, "damage": 21.0, "with": [[0.0, 11]]}, # 자체
 			# 기절 폭탄(기절 상태 이상이 없어 큰 폭탄만)
-			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 6.0, "count": 5, "scatter": 5.0, "radius": 1.8, "fuse": 1.0, "damage": 16.0, "rage": {"count": 7}}, # 자체
+			{"type": "bomb", "start": 14.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 6.0, "count": 5, "scatter": 5.0, "radius": 1.8, "fuse": 1.0, "damage": 14.0, "rage": {"count": 7}}, # 자체
 			# 8: 도는 빛. 유도탄을 띄워 두고 왼쪽, 오른쪽, 왼쪽으로 번갈아 돈다
-			{"type": "beam", "start": 14.0, "windup": 1.0, "recovery": 1.4, "interval": 12.0, "length": 40.0, "width": 0.35, "arms": 5, "rage": {"arms": 6}, "turns": [[44.0, 1.75], [0.0, 0.55], [-44.0, 1.75], [0.0, 0.55], [44.0, 1.75]], "again": 0.9, "damage": 18.5, "unblockable": true, "with": [[0.0, 12]]}, # 자체
+			{"type": "beam", "start": 14.0, "windup": 1.0, "recovery": 1.4, "interval": 12.0, "length": 40.0, "width": 0.35, "arms": 5, "rage": {"arms": 6}, "turns": [[44.0, 1.75], [0.0, 0.55], [-44.0, 1.75], [0.0, 0.55], [44.0, 1.75]], "again": 0.9, "damage": 16.0, "unblockable": true, "with": [[0.0, 12]]}, # 자체
 			# 고리 사이로 유도탄이 따라온다
-			{"type": "ring", "start": 14.0, "windup": 1.0, "active": 3.6, "count": 3, "recovery": 1.4, "interval": 11.0, "damage": 15.0, "unblockable": true, "with": [[0.6, 12]], "rage": {"count": 4, "active": 4.8, "with": [[0.6, 12], [2.4, 11]]}}, # 자체
+			{"type": "ring", "start": 14.0, "windup": 1.0, "active": 3.6, "count": 3, "recovery": 1.4, "interval": 11.0, "damage": 13.0, "unblockable": true, "with": [[0.6, 12]], "rage": {"count": 4, "active": 4.8, "with": [[0.6, 12], [2.4, 11]]}}, # 자체
 			# 10~13: 다른 공격에 곁들이는 것
-			{"type": "shot", "chained": true, "count": 3, "spread": 50.0, "speed": 7.5, "range": 16.0, "damage": 10.0}, # 자체
-			{"type": "shot", "chained": true, "count": 10, "spread": 360.0, "speed": 6.0, "range": 16.0, "damage": 10.0}, # 자체
-			{"type": "shot", "chained": true, "count": 3, "spread": 120.0, "homing": 60.0, "speed": 4.5, "range": 20.0, "damage": 10.0}, # 자체
-			{"type": "bomb", "chained": true, "count": 3, "scatter": 4.0, "radius": 1.6, "fuse": 1.2, "damage": 15.0}, # 자체
+			{"type": "shot", "chained": true, "count": 3, "spread": 50.0, "speed": 7.5, "range": 16.0, "damage": 8.5}, # 자체
+			{"type": "shot", "chained": true, "count": 10, "spread": 360.0, "speed": 6.0, "range": 16.0, "damage": 8.5}, # 자체
+			{"type": "shot", "chained": true, "count": 3, "spread": 120.0, "homing": 60.0, "speed": 4.5, "range": 20.0, "damage": 8.5}, # 자체
+			{"type": "bomb", "chained": true, "count": 3, "scatter": 4.0, "radius": 1.6, "fuse": 1.2, "damage": 13.0}, # 자체
 			# 14: 한쪽으로 반 바퀴 넘게 돈다. 도는 동안 폭탄이 떨어진다
-			{"type": "beam", "start": 14.0, "windup": 1.0, "recovery": 1.6, "interval": 14.0, "length": 40.0, "width": 0.35, "arms": 4, "turns": [[44.0, 4.6]], "again": 0.9, "damage": 18.5, "unblockable": true, "with": [[1.0, 13], [2.8, 13]]}, # 자체
+			{"type": "beam", "start": 14.0, "windup": 1.0, "recovery": 1.6, "interval": 14.0, "length": 40.0, "width": 0.35, "arms": 4, "turns": [[44.0, 4.6]], "again": 0.9, "damage": 16.0, "unblockable": true, "with": [[1.0, 13], [2.8, 13]]}, # 자체
 			# 15: 사라졌다가 내리꽂으며 사방으로 탄을 뿌린다
-			{"type": "vanish", "start": 16.0, "windup": 0.45, "active": 0.9, "recovery": 1.0, "interval": 7.0, "radius": 2.4, "damage": 18.5, "with": [[0.9, 11]], "rage": {"then": 19, "recovery": 0.2}}, # 자체
+			{"type": "vanish", "start": 16.0, "windup": 0.45, "active": 0.9, "recovery": 1.0, "interval": 7.0, "radius": 2.4, "damage": 16.0, "with": [[0.9, 11]], "rage": {"then": 19, "recovery": 0.2}}, # 자체
 			# 16: 돌아가고 싶은 마음이 방을 채운다. 밝은 원 안에서만 버틸 수 있다
-			{"type": "safe", "start": 20.0, "windup": 1.7, "active": 0.2, "recovery": 1.5, "interval": 16.0, "count": 2, "radius": 1.8, "damage": 22.5, "unblockable": true}, # 자체
-			# 17: 셋으로 갈라진다. 진짜의 발밑에만 금빛 고리가 있다
-			{"type": "split", "start": 16.0, "windup": 0.7, "active": 0.1, "recovery": 0.6, "interval": 17.0, "kind": "light_shade", "count": 2, "distance": 5.0}, # 자체
-			{"type": "shot", "start": 16.0, "windup": 0.8, "active": 2.6, "recovery": 1.1, "interval": 12.0, "count": 4, "spread": 360.0, "volley": 9, "twist": 12.0, "speed": 6.0, "range": 16.0, "damage": 10.0},
+			{"type": "safe", "start": 20.0, "windup": 1.7, "active": 0.2, "recovery": 1.5, "interval": 16.0, "count": 2, "radius": 1.8, "damage": 19.5, "unblockable": true}, # 자체
+			# 17: 방을 여섯 조각으로 나누어 도는 쪽으로 차례로 터뜨린다. 광폭화하면 맞은편과 함께
+			{"type": "sextant", "start": 40.0, "windup": 1.2, "active": 0.3, "recovery": 1.3, "interval": 15.0, "count": 6, "beat": 0.85, "drift": 8.0, "damage": 17.0, "unblockable": true, "rage": {"count": 7, "pair": true, "beat": 0.95}}, # 자체
+			{"type": "shot", "start": 16.0, "windup": 0.8, "active": 2.6, "recovery": 1.1, "interval": 12.0, "count": 4, "spread": 360.0, "volley": 9, "twist": 12.0, "speed": 6.0, "range": 16.0, "damage": 8.5},
 			# 19: 광폭화한 뒤 곧바로 한 번 더 사라졌다 나타난다. 20: 다른 공격 사이에 떨어지는 빛
-			{"type": "vanish", "chained": true, "windup": 0.4, "active": 0.9, "recovery": 1.1, "interval": 0.5, "radius": 2.4, "damage": 18.5, "with": [[0.9, 11]]}, # 자체
-			{"type": "bomb", "chained": true, "count": 3, "scatter": 5.0, "radius": 1.6, "fuse": 1.2, "damage": 15.0}, # 자체
-			# 21: 빛의 유성우. 22~24: 마지막 발악에서만 쓰는 세 번의 돌진 베기. 세 번째 뒤에 크게 쉰다
-			{"type": "meteors", "start": 40.0, "windup": 0.9, "recovery": 1.2, "interval": 18.0, "count": 3, "rage": {"count": 4}, "beat": 1.9, "speed": 6.4, "damage": 17.0, "unblockable": true}, # 자체
-			{"type": "charge", "start": 40.0, "windup": 0.65, "active": 0.42, "recovery": 0.1, "interval": 0.3, "speed": 22.0, "width": 1.1, "damage": 16.0, "then": 23}, # 자체
-			{"type": "charge", "chained": true, "windup": 0.5, "active": 0.42, "recovery": 0.1, "interval": 0.3, "speed": 22.0, "width": 1.1, "damage": 16.0, "then": 24}, # 자체
-			{"type": "charge", "chained": true, "windup": 0.6, "active": 0.46, "recovery": 1.7, "interval": 0.3, "speed": 24.0, "width": 1.4, "damage": 21.5, "with": [[0.4, 11]]}], # 자체
+			{"type": "vanish", "chained": true, "windup": 0.4, "active": 0.9, "recovery": 1.1, "interval": 0.5, "radius": 2.4, "damage": 16.0, "with": [[0.9, 11]]}, # 자체
+			{"type": "bomb", "chained": true, "count": 3, "scatter": 5.0, "radius": 1.6, "fuse": 1.2, "damage": 13.0}, # 자체
+			# 21: 빛의 유성우. 22~26: 마지막 발악에서만 쓰는 다섯 번의 돌진(22→25→23→26→24). 지나간 길에 빛기둥이 솟고 한 번 더 터진다. 끝나면 크게 쉰다
+			{"type": "meteors", "start": 40.0, "windup": 0.9, "recovery": 1.2, "interval": 18.0, "count": 3, "rage": {"count": 4}, "beat": 1.9, "speed": 6.4, "damage": 14.5, "unblockable": true}, # 자체
+			{"type": "charge", "start": 40.0, "windup": 0.95, "least": 0.5, "active": 0.38, "recovery": 0.06, "interval": 0.3, "speed": 30.0, "width": 1.1, "damage": 14.0, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "then": 25}, # 자체
+			{"type": "charge", "chained": true, "windup": 0.55, "least": 0.5, "active": 0.38, "recovery": 0.06, "interval": 0.3, "speed": 30.0, "width": 1.1, "damage": 14.0, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "then": 26}, # 자체
+			{"type": "charge", "chained": true, "windup": 0.7, "least": 0.5, "active": 0.38, "recovery": 1.9, "interval": 0.3, "speed": 32.0, "width": 1.4, "damage": 18.5, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "with": [[0.3, 11]]}, # 자체
+			{"type": "charge", "chained": true, "windup": 0.55, "least": 0.5, "active": 0.38, "recovery": 0.06, "interval": 0.3, "speed": 30.0, "width": 1.1, "damage": 14.0, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "then": 23}, # 자체
+			{"type": "charge", "chained": true, "windup": 0.55, "least": 0.5, "active": 0.38, "recovery": 0.06, "interval": 0.3, "speed": 30.0, "width": 1.1, "damage": 14.0, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "then": 24}], # 자체
 		"phases": [], "storm": [9.1, 20],
 		"bars": [{"open": [0, 1, 2, 3], "phases": [{"at": 0.7, "attacks": [0, 1, 2, 3, 18], "summon": {"mote": 4}}, {"at": 0.4, "attacks": [0, 1, 2, 3, 16, 18], "summon": {"priest": 1, "mote": 3}}]},
 			# 두 번째 막대는 첫 막대의 공격을 섞어 쓴다. 이름이 바뀔 때까지 있다는 것을 알리지 않는다
-			{"hp": 4900.0, "name": "빛의 근원 · 꺼지지 않는 마음", "awaken": 4.4, "sheet": "light_awake", "open": [1, 4, 7, 8, 15, 17], "phases": [{"at": 0.5, "rage": true, "attacks": [4, 8, 9, 14, 15, 16, 17, 21], "gimmick": {"type": "crumble", "first": 1.5, "every": 7.0}}]},
-			# 마지막 발악: 저절로 줄어드는 막대. 버티기만 해도 끝나고, 때리면 더 빨리 끝난다
-			{"hp": 1900.0, "name": "빛의 근원 · 마지막 발악", "drain": 15.0, "open": [22], "phases": [], "cry": ["마지막 발악", "빛의 껍질은 저절로 닳고, 공격하면 더 빨리 닳습니다"]}]},
+			{"hp": 3700.0, "name": "빛의 근원 · 꺼지지 않는 마음", "awaken": 4.4, "sheet": "light_awake", "open": [1, 4, 7, 14, 15, 17], "phases": [{"at": 0.5, "rage": true, "attacks": [4, 8, 9, 15, 16, 17, 21], "gimmick": {"type": "crumble", "first": 1.5, "every": 7.0}}]},
+			# 셋으로 갈라진다(source.gd, shard.gd). 셋을 모두 쓰러뜨려야 다음으로 넘어간다. 무너지는 제단은 이어진다
+			{"hp": 1.0, "name": "세 갈래의 빛", "trio": ["light_blade", "light_eye", "light_core"], "open": [], "phases": [], "cry": ["빛이 셋으로 갈라집니다", "셋을 모두 쓰러뜨리세요. 하나씩 줄어들 때마다 남은 쪽이 빨라집니다"]},
+			# 마지막 발악: 보호막을 두른 채 다시 하나가 된다. 저절로 줄어드는 막대라 버티기만 해도 끝나고, 때리면 더 빨리 끝난다
+			{"hp": 1500.0, "name": "빛의 근원 · 마지막 발악", "drain": 16.0, "shield": 0.3, "open": [22], "phases": [], "cry": ["마지막 발악", "돌진이 지나간 길에서 빛기둥이 두 번 터집니다. 길에서 벗어나세요"]}]},
+
+	# --- 빛의 근원에서 갈라져 나온 셋. 지즈의 세 기체와 빛의 근원의 공격을 섞어 쓴다. big: 셋 가운데 한 번에 하나만 ---
+	# 칼날: 붙어서 벤다
+	"light_blade": {"title": "빛의 근원에서 갈라져 나온 칼날", "name": "갈라진 칼날", "side": true, "script": "res://scripts/foes/shard.gd", "hp": 1100.0, "speed": 3.9, "radius": 0.9, "keep": 2.4, "rest": 1.0, "height": 2.9,
+		"stand_in": "raider_red", "tint": Color(0.9, 0.8, 0.5), "color": Color(0.95, 0.88, 0.65), "shape": "capsule", "tags": [], "phases": [],
+		"parts": [{"s": "box", "size": Vector3(0.18, 0.1, 2.6), "at": Vector3(1.2, 1.3, 1.0), "c": Color(1.0, 1.0, 1.0)}],
+		"attacks": [{"type": "fan", "start": 3.8, "windup": 0.65, "active": 0.15, "recovery": 0.2, "interval": 2.0, "range": 3.8, "angle": 120.0, "damage": 13.0, "then": 1}, # 자체
+			{"type": "fan", "chained": true, "windup": 0.5, "active": 0.15, "recovery": 1.2, "interval": 0.5, "range": 4.2, "angle": 160.0, "damage": 14.5}, # 자체
+			{"type": "charge", "start": 14.0, "min": 4.0, "windup": 0.8, "active": 0.5, "recovery": 1.1, "interval": 5.0, "speed": 20.0, "width": 1.1, "damage": 13.0, "trail": {"radius": 0.85, "time": 2.2, "interval": 0.5, "damage": 3.0}}, # 자체
+			{"type": "whirl", "big": true, "start": 9.0, "windup": 0.9, "active": 2.6, "recovery": 0.6, "interval": 12.0, "range": 2.4, "speed": 4.6, "again": 0.8, "dizzy": 1.8, "damage": 10.5}, # 자체
+			{"type": "vanish", "start": 16.0, "windup": 0.5, "active": 0.9, "recovery": 1.1, "interval": 9.0, "radius": 2.2, "damage": 14.0}]}, # 자체
+	# 눈: 멀리서 겨눈다. 다가가면 물러난다
+	"light_eye": {"title": "빛의 근원에서 갈라져 나온 눈", "name": "갈라진 눈", "side": true, "script": "res://scripts/foes/shard.gd", "hp": 950.0, "speed": 3.2, "radius": 0.9, "keep": 8.0, "rest": 1.2, "height": 3.0,
+		"stand_in": "raider_blue", "tint": Color(0.9, 0.8, 0.5), "color": Color(0.6, 0.85, 1.0), "shape": "capsule", "tags": [], "phases": [],
+		"parts": [{"s": "sphere", "size": Vector3(0.6, 0, 0), "at": Vector3(0, 2.4, 0.4), "c": Color(0.5, 0.9, 1.0)}],
+		"attacks": [{"type": "beam", "start": 18.0, "windup": 0.85, "active": 0.25, "recovery": 0.2, "interval": 3.0, "length": 24.0, "width": 0.45, "damage": 12.0, "then": 1}, # 자체
+			{"type": "beam", "chained": true, "windup": 0.6, "active": 0.25, "recovery": 1.0, "interval": 0.5, "length": 24.0, "width": 0.45, "damage": 12.0}, # 자체
+			{"type": "shot", "start": 16.0, "windup": 0.8, "active": 0.1, "recovery": 0.9, "interval": 6.0, "count": 3, "spread": 90.0, "homing": 62.0, "speed": 5.6, "range": 18.0, "damage": 9.5}, # 자체
+			{"type": "beam", "big": true, "start": 16.0, "windup": 1.0, "recovery": 1.4, "interval": 13.0, "length": 40.0, "width": 0.35, "arms": 3, "turns": [[40.0, 2.2], [0.0, 0.6], [-40.0, 2.2]], "again": 0.9, "damage": 14.0, "unblockable": true}, # 자체
+			{"type": "blink", "start": 5.0, "windup": 0.5, "active": 0.1, "recovery": 0.4, "interval": 7.0, "distance": 8.0}]}, # 자체
+	# 심장: 느리게 걸으며 터뜨린다
+	"light_core": {"title": "빛의 근원에서 갈라져 나온 심장", "name": "갈라진 심장", "side": true, "script": "res://scripts/foes/shard.gd", "hp": 1200.0, "speed": 2.2, "radius": 1.0, "keep": 5.5, "rest": 1.2, "height": 2.8,
+		"stand_in": "raider_green", "tint": Color(0.9, 0.8, 0.5), "color": Color(1.0, 0.7, 0.85), "shape": "capsule", "tags": [], "phases": [],
+		"parts": [{"s": "sphere", "size": Vector3(0.8, 0, 0), "at": Vector3(0, 1.5, 0.4), "c": Color(1.0, 0.75, 0.85)}],
+		"attacks": [{"type": "bomb", "start": 16.0, "windup": 0.8, "active": 0.2, "recovery": 1.0, "interval": 4.5, "count": 3, "scatter": 4.0, "radius": 1.6, "fuse": 1.0, "damage": 12.0}, # 자체
+			{"type": "ring", "big": true, "start": 14.0, "windup": 1.0, "active": 2.4, "count": 2, "recovery": 1.2, "interval": 11.0, "damage": 12.0, "unblockable": true}, # 자체
+			{"type": "shot", "start": 14.0, "windup": 0.8, "active": 1.4, "recovery": 1.0, "interval": 8.0, "count": 4, "spread": 360.0, "volley": 5, "twist": 18.0, "speed": 5.2, "range": 16.0, "damage": 8.5}, # 자체
+			{"type": "fan", "start": 3.4, "windup": 0.8, "active": 0.15, "recovery": 1.0, "interval": 3.0, "range": 3.6, "angle": 150.0, "damage": 14.0}]}, # 자체
 }
 
 

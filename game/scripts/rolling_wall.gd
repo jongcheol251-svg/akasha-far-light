@@ -13,6 +13,8 @@ var _side: Vector3 = Vector3.RIGHT
 var _wide: float = 10.0
 var _body: Posts
 var _trim: Posts
+## 물의 벽은 화면이 있을 때 파도의 모습으로 그린다
+var _wave: Wave
 ## 예고하는 동안 벽 끝에서 차오르는 정도(0~1). 출발하면 1
 var risen: float = 1.0
 
@@ -43,6 +45,11 @@ func setup(owner_game: Game, _center: Vector3) -> void:
 		core.bottom_radius = LOG * 0.72
 		_body = Posts.make(wood, 16)
 		_trim = Posts.make(core, 16)
+	elif Look.can_draw():
+		_wave = Wave.make(_wide)
+		add_child(_wave)
+		_draw_wall()
+		return
 	else:
 		_body = Posts.make(BoxMesh.new(), COLUMNS * 2, 1.0)
 		_trim = Posts.make(BoxMesh.new(), COLUMNS * 2, 1.0)
@@ -59,7 +66,10 @@ func tick(delta: float) -> void:
 	_draw_wall()
 	game.each(_strike)
 	_warn_near()
-	_body.material_overlay = _mesh.material_overlay
+	if _wave != null:
+		_wave.cue(_mesh.material_overlay != null)
+	else:
+		_body.material_overlay = _mesh.material_overlay
 	done = reach >= limit - Balance.EPS
 
 
@@ -78,6 +88,15 @@ func _draw_wall() -> void:
 	_mesh.position = middle + Vector3(0, 0.06, 0)
 	if kind == "log":
 		_draw_logs(middle)
+		return
+	if _wave != null:
+		var covers: Array[Vector3] = []
+		for pillar in Arena.pillars:
+			var at := Vector3(pillar.x, 0, pillar.z)
+			covers.append(Vector3(-at.dot(_side), pillar.y + 0.15, at.dot(dir)))
+		for gap in gaps:
+			covers.append(Vector3(-gap.x, gap.y, -999.0))
+		_wave.put(middle, dir, risen, reach, covers)
 		return
 	var step := _wide * 2.0 / COLUMNS
 	var turn := Shapes.yaw(dir)

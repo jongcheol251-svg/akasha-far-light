@@ -242,6 +242,71 @@ func _curtain(id: String) -> void:
 	_check(hero.e_time > 0.0 or hero.e_cooldown > 0.0, "저절로 나가는 E")
 
 
+## 루벨리아의 자리바꿈, 지목, 해방
+func _ruby_moves(ruby: Rubelia, foe: Enemy) -> void:
+	foe.stun = 99.0
+	for title: String in ["onyx", "pebbles"]:
+		ruby.reset()
+		ruby.spirit = title
+		ruby.position = Vector3(-4, 0, 0)
+		foe.position = Vector3(0, 0, 0)
+		game.input.cursor_override = Vector3(3.2, 0, 0)
+		_tap(&"skill_q")
+		_step(4)
+		_check(not ruby.can_again(), title + ": 보내자마자는 바꾸지 않음")
+		_step(12)
+		var goal := ruby.away_point()
+		var life := foe.hp
+		_check(ruby.can_again() and goal.x > -3.0, title + ": 정령이 나가 있으면 Q를 다시 쓸 수 있음")
+		_tap(&"skill_q")
+		_step(2)
+		var hp := ruby.hp
+		game.combat.apply(ruby, 20.0, "hurt", foe.position, foe, ["melee"])
+		_check(ruby.hp == hp, title + ": 옮기는 동안 다치지 않음")
+		_step(20)
+		_check(Shapes.flat_distance(ruby.position, goal) < 0.8, "%s: 정령이 있던 자리로 옮김 %s → %s" % [title, goal, ruby.position])
+		_check(foe.hp < life and not ruby.can_again() and ruby.combo_next in [1, 3], title + ": 지나는 길을 베고, 한 번 보낼 때 한 번")
+	# 지목: 먼 적이라도 마지막 타격에 맞으면 정령이 그리로 간다
+	ruby.reset()
+	ruby.spirit = "pebbles"
+	ruby.position = Vector3(5, 0, 0)
+	foe.position = Vector3(6.5, 0, 0)
+	var other := _dummy(Vector3(-6, 0, 0))
+	other.stun = 99.0
+	ruby.sent = {"title": "onyx", "at": Vector3(-5, 0, 2), "left": Rubelia.STAY, "beat": 0.35, "age": 1.0, "switched": true, "foe": null, "rush": false}
+	(ruby._pets["onyx"] as Pet).global_position = Vector3(-5, 0, 2)
+	game.input.cursor_override = foe.position
+	_hold(&"attack")
+	_step(60)
+	_hold(&"attack", false)
+	_check(is_same(ruby.named(), foe), "마지막 타격에 맞은 적을 정령이 노림")
+	_step(60)
+	_check(Shapes.flat_distance(ruby.away_point(), foe.position) < 6.0, "정령이 지목한 적에게 달려감: %.1f" % Shapes.flat_distance(ruby.away_point(), foe.position))
+	other.hp = 0.0
+	other.dead = true
+	# 해방: 늦게 터뜨릴수록 강하고, 몸이 커서 쪽으로 간다
+	for title: String in ["onyx", "pebbles"]:
+		var dealt: Array[float] = []
+		for wait: float in [1.0, 6.4]:
+			ruby.reset()
+			ruby.spirit = title
+			ruby.position = Vector3(-3, 0, 0)
+			foe.position = Vector3(1.5, 0, 0)
+			foe.hp = foe.max_hp
+			game.input.cursor_override = Vector3(1.0, 0, 0)
+			_tap(&"skill_e")
+			_step(20)
+			_step(roundi(wait * 60.0) - 6)
+			_check(ruby.armed() == title and ruby.ripe() == (wait > 5.0), "%s: %.1f초 뒤 알맞은 때 %s" % [title, wait, ruby.ripe()])
+			ruby.position = Vector3(-3, 0, 0)
+			var life := foe.hp
+			_tap(&"skill_e")
+			_step(40)
+			dealt.append(life - foe.hp)
+			_check(ruby.armed() == "" and ruby.e_cooldown > 0.0 and ruby.position.x > -0.5, "%s: 해방하면 무장이 끝나고 커서 쪽으로 몸을 던짐 %s" % [title, ruby.position])
+		_check(dealt[1] > dealt[0] * 1.5, "%s: 오래 참을수록 강함 %s" % [title, dealt])
+
+
 func _walls(id: String) -> void:
 	await _open(id)
 	var hero := game.hero
@@ -940,6 +1005,7 @@ func _own(id: String) -> void:
 			_tap(&"skill_q")
 			_step(20)
 			_check(ruby.armed() == "onyx" and hero.attacks()[0]["windup"] < 0.08, "정령을 바꾸면 무기도 쌍검으로")
+			_ruby_moves(ruby, foe)
 		"louis":
 			var louis := hero as Louis
 			var foe := _dummy(Vector3(0, 0, -2))

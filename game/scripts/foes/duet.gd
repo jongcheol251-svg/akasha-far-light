@@ -1,6 +1,6 @@
 class_name Duet
 extends RefCounted
-## 블러드팩의 협공. 창잡이가 이끌고, 둘 다 손이 비면 다섯 가지를 섞어서 하나씩 한다.
+## 용병 두 사람의 협공. 창잡이가 이끌고, 둘 다 손이 비면 다섯 가지를 섞어서 하나씩 한다.
 ## volley: 튕긴 망치를 짝이 쳐 낸다. leash: 한쪽이 묶고 한쪽이 돌진한다(돌진이 묶은 쪽을 치면 둘 다 넘어진다).
 ## cover: 한쪽이 탄을 뿌리고 한쪽이 앞을 막는다. pincer: 양쪽에서 엇갈려 돌진한다. toss: 도끼잡이가 창잡이를 던진다
 
@@ -21,6 +21,15 @@ var last: String = ""
 var shown: Dictionary = {}
 var _bag: Array[String] = []
 var _rushes: int = 0
+
+
+func moves() -> Array[String]:
+	return ALL
+
+
+## 협공 하나가 이보다 길어지면 거둔다
+func longest() -> float:
+	return MOST
 
 
 ## 짝도 공격을 참고 기다려야 하는가
@@ -48,7 +57,7 @@ func tick(delta: float) -> void:
 			_begin()
 		return
 	lead.cooldown = maxf(lead.cooldown, 0.15)
-	if clock > MOST:
+	if clock > longest():
 		_end()
 		return
 	call("_" + now, mate)
@@ -56,7 +65,7 @@ func tick(delta: float) -> void:
 
 func _begin() -> void:
 	if _bag.is_empty():
-		_bag = ALL.duplicate()
+		_bag = moves().duplicate()
 		for i in range(_bag.size() - 1, 0, -1):
 			var k := lead.game.fight_rng.randi_range(0, i)
 			var keep := _bag[i]

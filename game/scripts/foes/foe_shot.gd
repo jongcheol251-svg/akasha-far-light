@@ -12,6 +12,22 @@ var _struck: Dictionary = {}
 var _shape: Node3D
 
 
+## 쏘는 몸이 없는 자리에서 뿌린다. gun의 count와 spread를 따르고, turn(라디안)만큼 돌려 쏜다
+static func scatter(gun: FoeAttack, from: Vector3, dir: Vector3, turn: float = 0.0) -> void:
+	gun.set_meta("used", true)
+	var owner_game := gun.foe.game
+	var many := int(gun.spec.get("count", 1))
+	var wide := deg_to_rad(float(gun.spec.get("spread", 0.0)))
+	for i in many:
+		var way := turn + (TAU * i / many if wide >= TAU - 0.01 else lerpf(-wide * 0.5, wide * 0.5, i / maxf(many - 1.0, 1.0)))
+		var shot := FoeShot.new()
+		shot.spec = gun.spec
+		shot.owner_attack = gun
+		owner_game.add_child(shot)
+		shot.setup(owner_game, from, dir.rotated(Vector3.UP, way))
+		owner_game.projectiles.append(shot)
+
+
 func setup(owner_game: Game, from: Vector3, dir: Vector3) -> void:
 	game = owner_game
 	prey = game.seat

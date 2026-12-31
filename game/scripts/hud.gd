@@ -513,7 +513,10 @@ func _draw_world_labels(size: Vector2) -> void:
 		if enemy.max_armor > 0.0:
 			_bar(Rect2(at - Vector2(width * 0.5, 11), Vector2(width, 6)), enemy.armor / enemy.max_armor, Color(1.0, 0.85, 0.3))
 		if enemy.affix != null:
-			_text(at - Vector2(0, 17), Affixes.ALL[enemy.affix.id]["name"], 14, Affixes.ALL[enemy.affix.id]["color"])
+			var tone: Color = Affixes.ALL[enemy.affix.id]["color"]
+			var long := _text(at - Vector2(0, 18), Affixes.ALL[enemy.affix.id]["name"], 18, tone.lightened(0.25), Chart.strong())
+			for side: float in [-1.0, 1.0]:
+				Chart.star(_canvas, at + Vector2(side * (long * 0.5 + 12.0), -24), 7.0, tone)
 		if enemy is Foe and enemy.attack == Enemy.Attack.WINDUP and (enemy as Foe).current != null and (enemy as Foe).current.purple() and Lesson.purple_help:
 			_text(at - Vector2(0, 26), "막을 수 없음! SPACE로 피하기", 16, Color(0.85, 0.6, 1.0))
 		if not enemy.statuses.is_empty():

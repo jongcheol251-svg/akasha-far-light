@@ -383,9 +383,13 @@ func _m_keepsakes() -> void:
 	var walk := game.mods.stat("move_speed", 100.0)
 	_near(walk, 101.0, "swift_feather: 이동 속도 +1%")
 	_room_start()
-	_secs(20.5)
+	game.waves.spent = game.waves.par() + 0.5
 	_room_end()
 	_near(game.mods.stat("dodge", 0.0), 0.01, "swift_feather: 느린 전투는 세지 않음")
+	game.waves.plan = [[{"robot": 2}, {"robot": 2}]]
+	var long := game.waves.par()
+	game.waves.plan = [[{"robot": 2}]]
+	_check(long > game.waves.par(), "swift_feather: 증원이 많으면 기준 시간이 늘어남")
 	await _keep("void_egg")
 	_check(game.mods.has_flag("free_link"), "void_egg: 연결 지대 무료")
 	run.extras = {"link": true}
@@ -711,7 +715,7 @@ func _m_contracts() -> void:
 	_check(game.spawn_enemy("robot", Vector3(0, 0, 5)).power == 1.0, "perks: 정예가 아니면 없음")
 	await _contract("managers", 1)
 	var mid := game.spawn_enemy("sawbug*", Vector3(0, 0, 5))
-	_check(mid.armor > 0.0 and is_equal_approx(mid.power, 1.2) and is_equal_approx(mid.max_hp, 135.0), "managers: %.0f, 방어구 %.0f" % [mid.max_hp, mid.armor])
+	_check(mid.armor > 0.0 and is_equal_approx(mid.power, 1.2) and is_equal_approx(mid.max_hp, Mids.ALL[mid.kind]["hp"] * 1.25), "managers: %.0f, 방어구 %.0f" % [mid.max_hp, mid.armor])
 	await _contract("customs", 1)
 	game.mods.attach("relic", "storm_attack")
 	run._leave({"kind": "next_region", "reward": {}})
@@ -2138,7 +2142,7 @@ func _hold_key(code: Key, on: bool) -> void:
 func _m_versus() -> void:
 	for region: Dictionary in Regions.ALL:
 		for kinds: Array in region["bosses"]:
-			_check(Bosses.find(kinds[0]).get("title", "") != "" and DotSheets.ALL.has(kinds[0]), "%s: 소개 글과 그림" % kinds[0])
+			_check(Bosses.find(kinds[0]).get("title", "") != "" and DotActor.sheet_for(kinds[0], Bosses.find(kinds[0])) != "", "%s: 소개 글과 그림" % kinds[0])
 	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
 	app.save_path = folder + "versus.json"
 	root.add_child(app)

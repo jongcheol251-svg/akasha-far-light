@@ -18,6 +18,7 @@ func build() -> void:
 func begin() -> void:
 	_dir = wall_dir(foe.position)
 	_rising = _make()
+	HazardCry.shout(foe.game, "해일이 밀려옵니다!", Color(0.45, 0.8, 1.0), "물마루가 닿는 순간 SPACE로 통과하거나 기둥 뒤로 숨으세요")
 	for i in 2:
 		resize(marks[i], cross_half(_dir) * 2.0)
 		resize(marks[2 + i], cross_half(_dir) * 2.0)

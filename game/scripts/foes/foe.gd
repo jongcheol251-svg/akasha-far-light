@@ -9,6 +9,10 @@ var current: FoeAttack = null
 var dazed: float = 0.0
 
 
+## 사람 대신 겨눌 자리. 없으면 INF
+var aim_point: Vector3 = Vector3.INF
+
+
 func setup(owner_game: Game, new_data: Dictionary) -> void:
 	data = new_data
 	super.setup(owner_game, new_data)
@@ -91,7 +95,7 @@ func wants_attack() -> bool:
 func begin_attack() -> void:
 	var pool := usable()
 	if not pool.is_empty():
-		if is_boss:
+		if self is Boss:
 			# 보스는 아직 보여 주지 않은 공격부터 쓴다
 			var fresh := pool.filter(func(a: FoeAttack) -> bool: return not a.has_meta("used"))
 			if not fresh.is_empty():
@@ -137,7 +141,7 @@ func behave(delta: float) -> void:
 			attack_time += delta
 			current.lock(attack_time >= current.windup() - current.aim_lock())
 			if attack_time < current.windup() - current.aim_lock():
-				attack_dir = Shapes.flat_dir(position, game.hero.position, attack_dir)
+				attack_dir = Shapes.flat_dir(position, game.hero.position if aim_point == Vector3.INF else aim_point, attack_dir)
 				if statuses.has("hangover"):
 					attack_dir = attack_dir.rotated(Vector3.UP, Status.sway(self))
 				current.aim()
@@ -212,7 +216,13 @@ func receive(hit: Combat.Hit) -> void:
 	if data.has("front") and not opened and not hit.tags.has("effect") and hit.kind != "shock":
 		if heading().angle_to(Shapes.flat_dir(position, hit.source, heading())) <= deg_to_rad(60.0):
 			hit.amount *= data["front"]
+	limit_hit(hit)
 	super.receive(hit)
+
+
+## 정면이 막은 뒤의 피해를 더 줄이거나 한도를 둔다
+func limit_hit(_hit: Combat.Hit) -> void:
+	pass
 
 
 func react(hit: Combat.Hit) -> void:
@@ -221,6 +231,11 @@ func react(hit: Combat.Hit) -> void:
 	if hit.kind != "slash" or data.get("light", false):
 		stagger = Balance.STAGGER
 		cancel_attack(0.5)
+
+
+## p에 선 사람이 옮겨 설 자리(자동 플레이가 읽는다)
+func refuge(p: Vector3) -> Vector3:
+	return current.refuge(p) if current != null and attack in [Attack.WINDUP, Attack.ACTIVE] else Vector3.INF
 
 
 func lands_in() -> float:

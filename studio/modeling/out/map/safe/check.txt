@@ -1,0 +1,7 @@
+모두 통과
+prop_planet.glb  1.60 x 1.60 x 1.60 m, 면 1728, 재질 4
+prop_safe_akitsu.glb  0.58 x 1.32 x 0.52 m, 면 664, 재질 4
+prop_safe_mutulus.glb  0.53 x 1.32 x 0.55 m, 면 594, 재질 4
+prop_safe_ohsone.glb  0.57 x 1.07 x 0.53 m, 면 1462, 재질 4
+prop_safe_outer.glb  0.56 x 1.23 x 0.49 m, 면 1148, 재질 4
+prop_safe_starfall.glb  0.59 x 1.25 x 0.52 m, 면 446, 재질 4

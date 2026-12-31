@@ -33,12 +33,14 @@ struct Svf
     }
 }
 
-class Song
+partial class Song
 {
     public const int SR = 44100;
     public readonly int N, Beat;
     public readonly double Swing;
     public Bus Music, Lead, Drum, Rev, Dly;
+    /// 으뜸 가락만 따로 모아 두는 곳. 소리에는 섞이지 않고, 다른 악기에 묻혔는지 잴 때만 쓴다
+    public Bus Mark; public bool Marking;
     public Random Rng = new Random(11);
     readonly List<int> _pumps = new List<int>();
     readonly List<float> _depth = new List<float>();
@@ -48,6 +50,15 @@ class Song
         Beat = (int)Math.Round(SR * 60.0 / bpm / 4) * 4;
         N = Beat * 4 * bars;
         Swing = swing;
+        Music = new Bus(N); Lead = new Bus(N); Drum = new Bus(N); Rev = new Bus(N); Dly = new Bus(N);
+    }
+
+    /// 마디가 네 박이 아닌 곡. 길이를 16분음표의 수로 정한다
+    public Song(double bpm, int steps)
+    {
+        Beat = (int)Math.Round(SR * 60.0 / bpm / 4) * 4;
+        N = Beat / 4 * steps;
+        Mark = new Bus(N);
         Music = new Bus(N); Lead = new Bus(N); Drum = new Bus(N); Rev = new Bus(N); Dly = new Bus(N);
     }
 
@@ -71,6 +82,7 @@ class Song
         {
             float x = c.L[i] * l, y = c.R[i] * r;
             bus.L[j] += x; bus.R[j] += y;
+            if (Marking) { Mark.L[j] += x; Mark.R[j] += y; }
             if (rv > 0) { Rev.L[j] += x * rv; Rev.R[j] += y * rv; }
             if (dl > 0) { Dly.L[j] += x * dl; Dly.R[j] += y * dl; }
             if (++j == N) j = 0;

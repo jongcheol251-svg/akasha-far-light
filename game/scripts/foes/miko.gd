@@ -1,0 +1,116 @@
+class_name Miko
+extends Boss
+## 여우 무녀. 영부를 펼치면 결계 안에서 방을 채우는 탄막을 부르고, 그동안은 다치지 않는다(단계 자료의 card, wisps, after).
+## 주위를 도는 여우불(fox_fire.gd)을 때리면 결계로 날아가 부딪힌다. 모두 되돌려 보내면 결계가 깨지고 크게 비틀거린다
+
+const WEARY := 3.4
+const HOME := 6.0
+const TONE := Color(1.0, 0.72, 0.3)
+
+## 펼친 영부. 없으면 비어 있다
+var card: Dictionary = {}
+var _seal: Node3D
+var _papers: Array[Node3D] = []
+
+
+func _shift(spec: Dictionary) -> void:
+	super._shift(spec)
+	if spec.has("card"):
+		_cast(spec)
+
+
+func _cast(spec: Dictionary) -> void:
+	card = spec
+	game.clear_hostile()
+	HazardCry.shout(game, "영부 「%s」" % spec["card"], TONE, "여우불을 때려 결계로 되돌려 보내세요", 2.6)
+	var many: int = spec["wisps"]
+	for i in many:
+		var wisp := game.spawn_enemy("fox_fire", Shapes.clamp_room(position + Vector3(sin(TAU * i / many), 0, cos(TAU * i / many)) * 2.0, 0.6)) as FoxFire
+		wisp.caller = self
+		wisp.turn = TAU * i / many
+		wisp.cooldown = 2.0 + 0.7 * i
+		wards.append(wisp)
+	_draw_seal()
+
+
+func tick(delta: float) -> void:
+	super.tick(delta)
+	if card.is_empty() or dead:
+		return
+	if wards.is_empty() and shifting <= 0.0:
+		_break()
+	elif _seal != null:
+		_seal.rotation.y += delta * 0.8
+		for i in _papers.size():
+			_papers[i].position.y = 1.4 + 0.25 * sin(_seal.rotation.y * 3.0 + i)
+
+
+## 영부를 펼친 동안에는 방의 가운데를 지킨다
+func roam(delta: float) -> void:
+	if card.is_empty():
+		super.roam(delta)
+		return
+	var home := awake_home()
+	position = position.move_toward(Vector3(home.x, position.y, home.z), HOME * delta)
+	body.rotation.y = Shapes.yaw(Shapes.flat_dir(position, game.hero.position, attack_dir))
+
+
+## 여우불 하나가 결계에 부딪혔다
+func crack() -> void:
+	game.feedback.burst(position + Vector3(0, 1.4, 0), 2.0, TONE)
+	game.feedback.shake(0.25, 0.2)
+	game.sfx.play("break")
+	var gone := ceili(_papers.size() / float(maxi(wards.size(), 1)))
+	for i in mini(gone, _papers.size()):
+		_papers.pop_back().queue_free()
+
+
+func _break() -> void:
+	var after: Array = card["after"]
+	card = {}
+	cancel_attack(1.0)
+	game.clear_hostile()
+	_use(after)
+	stun = maxf(stun, WEARY)
+	HazardCry.shout(game, "결계가 깨졌습니다", Color(0.5, 0.95, 1.0), "무녀가 비틀거리는 동안 공격하세요")
+	game.feedback.plainly(game.feedback.shockwave.bind(position, 6.0, TONE))
+	game.feedback.shake(0.5, 0.4)
+	game.sfx.play("shock")
+	if _seal != null:
+		Plume.scatter(game, position + Vector3(0, 1.4, 0), 50, 1.4, TONE, 7.0, 0.2)
+		_seal.queue_free()
+	_seal = null
+	_papers.clear()
+
+
+func _draw_seal() -> void:
+	if not Look.can_draw():
+		return
+	if _seal != null:
+		_seal.queue_free()
+	_papers.clear()
+	_seal = Node3D.new()
+	add_child(_seal)
+	var shell := Shapes.sphere(1.0, Color(TONE, 0.2), Vector3(0, 1.3, 0))
+	(shell.mesh as SphereMesh).radius = 1.9
+	(shell.mesh as SphereMesh).height = 3.8
+	shell.material_override = Shapes.material(Color(TONE, 0.2), true)
+	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_seal.add_child(shell)
+	for wide: float in [2.0, 2.5]:
+		var rim := Shapes.sector(wide, 360.0, Color(1.0, 0.35, 0.25, 0.85), wide - 0.12)
+		rim.position.y = 0.06
+		_seal.add_child(rim)
+	for i in 12:
+		var way := TAU * i / 12.0
+		var paper := Node3D.new()
+		paper.position = Vector3(sin(way) * 2.2, 1.4, cos(way) * 2.2)
+		paper.rotation.y = way
+		var sheet := Shapes.box(Vector3(0.34, 0.8, 0.03), Color(1.0, 0.97, 0.88))
+		sheet.material_override = Shapes.material(Color(1.0, 0.97, 0.88), true)
+		var ink := Shapes.box(Vector3(0.12, 0.5, 0.05), Color(0.85, 0.15, 0.12))
+		ink.material_override = Shapes.material(Color(0.85, 0.15, 0.12), true)
+		paper.add_child(sheet)
+		paper.add_child(ink)
+		_seal.add_child(paper)
+		_papers.append(paper)

@@ -73,7 +73,11 @@ static func group(picked: Array[String], wide: float = 1.0) -> Array:
 
 static func mid(region: int, rng: RandomNumberGenerator) -> Array:
 	var mids: Array = Regions.ALL[region]["mids"]
-	return [[{String(mids[rng.randi_range(0, mids.size() - 1)]) + "*": 1}]]
+	var picked: Variant = mids[rng.randi_range(0, mids.size() - 1)]
+	var spec := {}
+	for kind: String in picked if picked is Array else [picked]:
+		spec[kind + "*"] = 1
+	return [[spec]]
 
 
 ## pick: 지도에 정해 둔 조합 번호. 없으면 여기서 고른다

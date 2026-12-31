@@ -47,24 +47,21 @@ func tick(delta: float) -> void:
 		_help()
 
 
-## 대심문관의 명: 알아들었으면 무기를 거두거나 계속 걷는다. 원은 _avoid_walk가 본다
+## 대심문관의 명: 알아들었으면 무기를 거둔다. 원과 빛줄기는 _avoid_walk가 본다
 func _obey() -> void:
 	for enemy: Enemy in game.enemies:
-		if not enemy is Foe or (enemy as Foe).current == null or (enemy as Foe).current.spec["type"] != "edict":
+		if not enemy is Judge:
 			continue
-		var foe := enemy as Foe
-		var rule: String = foe.current.get("rule")
+		var foe := enemy as Judge
+		var rule: String = foe.decree.rule if foe.decree != null and foe.decree.live else ""
 		var id := "edict%d%s" % [foe.get_instance_id(), rule]
-		if not foe.attack in [Enemy.Attack.WINDUP, Enemy.Attack.ACTIVE]:
-			for each: String in ["hush", "march"]:
-				seen.erase("edict%d%s" % [foe.get_instance_id(), each])
+		if rule != "hush":
+			seen.erase("edict%dhush" % foe.get_instance_id())
 			continue
-		if foe.attack != Enemy.Attack.ACTIVE or not rule in ["hush", "march"] or not _ready_for(id):
-			continue
-		_hold(&"attack", false)
-		if rule == "march" and not dodging and game.input.move_dir() == Vector3.ZERO:
-			# 옆으로 돌며 걷는다
-			_move(Shapes.flat_dir(foe.position, game.lisha.position, Vector3.RIGHT).rotated(Vector3.UP, PI * 0.5))
+		if _ready_for(id):
+			for action: StringName in [&"attack", &"skill_q", &"skill_e"]:
+				_hold(action, false)
+				game.input.pressed.erase(action)
 
 
 ## 함께일 때: 쓰러진 동료에게 가장 가까운 사람이 가서 일으킨다
@@ -278,20 +275,21 @@ func _avoid_rings(p: Vector3) -> bool:
 ## 줄지어 떨어지는 공격, 밝은 원, 이어진 선, 돌며 쫓아오는 적: 비켜설 자리로 걷고, 늦었으면 대쉬한다
 func _avoid_walk(p: Vector3) -> bool:
 	for enemy: Enemy in game.enemies:
-		if not enemy is Foe or (enemy as Foe).current == null:
+		if not enemy is Foe:
 			continue
 		var foe := enemy as Foe
 		var id := "walk%d" % foe.get_instance_id()
-		if not foe.attack in [Enemy.Attack.WINDUP, Enemy.Attack.ACTIVE]:
-			seen.erase(id)
+		var goal := foe.refuge(p)
+		if goal == Vector3.INF:
+			if not foe.attack in [Enemy.Attack.WINDUP, Enemy.Attack.ACTIVE]:
+				seen.erase(id)
 			continue
-		var goal := foe.current.refuge(p)
-		if goal == Vector3.INF or not _ready_for(id):
+		if not _ready_for(id):
 			continue
 		_hold(&"guard", false)
 		_hold(&"attack", false)
 		_move(Shapes.flat_dir(p, goal, Vector3.RIGHT))
-		if foe.current.lands_in() < 0.15 and game.lisha.dash.cooldown <= 0.0:
+		if foe.current != null and foe.current.lands_in() < 0.15 and game.lisha.dash.cooldown <= 0.0:
 			_tap(&"dash")
 		return true
 	return false

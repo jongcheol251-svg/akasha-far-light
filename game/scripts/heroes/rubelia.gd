@@ -1,7 +1,9 @@
 class_name Rubelia
 extends Hero
 ## 루벨리아: 정령 하나와 함께 싸운다. Q로 그 정령을 풀어놓아 적을 쫓아다니며 싸우게 하고 기다리던 정령을 부르며,
-## E로 곁의 정령을 무기에 깃들인다. 오닉스(물)는 빠른 쌍검, 페블스(바위)는 검기를 날리는 대검이 된다
+## E로 곁의 정령을 무기에 깃들인다. 오닉스(물)는 빠른 쌍검, 페블스(바위)는 검기를 날리는 대검이 된다.
+## 움직임은 정령에게서 나온다: Q를 다시 누르면 풀어놓은 정령과 자리를 바꾸고(자리바꿈), 마지막 타격으로 정령의 표적을 정하고(지목),
+## 무장한 동안 E를 다시 누르면 깃든 정령의 힘을 한꺼번에 터뜨리며 몸을 던진다(해방)
 
 const BOND_MAX := 100.0
 const SWAP_DAMAGE := 14.0
@@ -33,6 +35,20 @@ const CARE := 20.0
 ## 정령 방벽으로 막았을 때: 물은 밀어내고, 대지는 보호막을 더 준다
 const WATER_PUSH := 2.2
 const STONE_OVER := 2.0
+## 자리바꿈: 지나는 길의 피해, 빠르기, 보낸 뒤 다시 누를 수 있기까지, 정령이 더 머무는 시간 # 자체
+const SWITCH := 16.0
+const SWITCH_SPEED := 36.0
+const SWITCH_REST := 0.22
+const SWITCH_STAY := 1.5
+## 지목: 달려드는 빠르기의 배율과 첫 공격의 배율
+const MARK_RUSH := 2.2
+const MARK_HIT := 1.8
+## 해방: 몸을 던지는 거리, 바탕 피해와 끝까지 참았을 때 더해지는 피해, 무장이 끝나기 전 이만큼이 알맞은 때, 그때의 배율
+const FREE_REACH := {"onyx": 7.0, "pebbles": 5.5}
+const FREE := 26.0
+const FREE_MORE := 44.0
+const RIPE := 1.4
+const RIPE_POWER := 1.5
 
 var bond: float = 0.0
 ## 지금 나와 있는 정령
@@ -45,6 +61,11 @@ var care: float = 0.0
 ## 풀어놓은 정령 {title, at, left, beat}. at은 정령을 따라 움직인다
 var sent: Dictionary = {}
 var _ring: MeshInstance3D
+## 지금 몸을 던진 까닭: "" 아님, "switch" 자리바꿈, "free" 해방
+var _rush: String = ""
+var _rush_power: float = 1.0
+var _arms_full: float = ARMS
+var _target_ring: MeshInstance3D
 
 
 func color() -> Color:
@@ -64,6 +85,10 @@ func _build() -> void:
 	_ring = Shapes.sector(0.75, 360.0, Color(1.0, 0.6, 0.75, 0.7), 0.6)
 	_ring.top_level = true
 	add_child(_ring)
+	_target_ring = Shapes.sector(1.0, 360.0, Color(1.0, 0.45, 0.65, 0.9), 0.82)
+	_target_ring.top_level = true
+	_target_ring.visible = false
+	add_child(_target_ring)
 
 
 func pet() -> Pet:
@@ -77,6 +102,7 @@ func _reset_own() -> void:
 	_crossed = false
 	_leap_age = 9.0
 	sent = {}
+	_rush = ""
 	for title: String in _pets:
 		(_pets[title] as Pet).global_position = position + Vector3(0.9, 0, 0.6)
 
@@ -149,6 +175,8 @@ func _show_swing(data: Dictionary) -> void:
 ## 쌍검의 두 번째 날. 유물은 첫 날이 부르므로 여기서는 부르지 않는다(light)
 func landed_hit(hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
 	super(hit, enemy, dealt)
+	if hit.tags.has("attack") and not hit.tags.has("light") and attack_step == 3 and dealt > 0.0:
+		_name(enemy)
 	if armed() != "onyx" or enemy.dead or dealt <= 0.0 or not hit.tags.has("attack") or hit.tags.has("light"):
 		return
 	game.combat.apply(enemy, TWIN * _strong() * _m("e_damage", 1.0), "slash", position, self, ["attack", "light"])
@@ -252,7 +280,7 @@ func _fire_q() -> void:
 	var far := minf(_m("throw_range", REACH), Shapes.flat_distance(position, goal))
 	goal = Shapes.clamp_room(position + Shapes.flat_dir(position, goal, facing) * far, 0.5)
 	var from := pet().global_position
-	sent = {"title": spirit, "at": goal, "left": STAY, "beat": 0.35}
+	sent = {"title": spirit, "at": goal, "left": STAY, "beat": 0.35, "age": 0.0, "switched": false, "foe": null, "rush": false}
 	out_time = _m("hover_time", 4.0)
 	pet().global_position = goal
 	pet().strike = 0.35
@@ -269,6 +297,84 @@ func _fire_q() -> void:
 	game.event("catch", {"pos": position})
 	if game.phase == Game.Phase.FIGHT and care <= 0.0:
 		_care()
+
+
+# --- Q를 다시: 자리바꿈 ---
+
+func away() -> bool:
+	return not sent.is_empty() and not sent.get("switched", true)
+
+
+func can_again() -> bool:
+	return away() and float(sent["age"]) >= SWITCH_REST
+
+
+func _ignores(action: StringName) -> bool:
+	# 보내자마자 이어 누른 것은 자리바꿈으로 치지 않는다
+	return super(action) or (action == &"skill_q" and away() and float(sent["age"]) < SWITCH_REST * 0.5)
+
+
+## 풀어놓은 정령이 있는 곳으로 단숨에 옮겨 가고, 정령은 있던 자리로 온다. 지나는 길의 적을 베고, 옮기는 동안에는 다치지 않는다
+func _again() -> void:
+	var goal := away_point()
+	var here := position
+	var title: String = sent["title"]
+	sent["switched"] = true
+	sent["left"] = minf(float(sent["left"]) + SWITCH_STAY, STAY)
+	sent["beat"] = 0.25
+	_leap_age = 0.0
+	_crossed = false
+	_rush = "switch"
+	leap_to(goal, SWITCH * _strong(), SWITCH_SPEED, false)
+	var friend: Pet = _pets[title]
+	friend.global_position = here
+	friend.strike = 0.3
+	sent["at"] = here
+	_greet(title, here)
+	game.sfx.play("swish" if title == "onyx" else "shock")
+	add_bond(6.0)
+
+
+func _grazed(enemy: Enemy) -> void:
+	if enemy.dead:
+		return
+	var title: String = spirit if _rush == "free" else String(sent.get("title", spirit))
+	if title == "onyx":
+		Status.soak(enemy)
+	else:
+		Status.add(game, enemy, "rupture", 0.6)
+
+
+func _show_rush(from: Vector3, to: Vector3, width: float) -> void:
+	var tint := _tint(spirit if _rush == "free" else String(sent.get("title", spirit)))
+	game.feedback.along("streak", from, to, width * 1.3, tint)
+	game.feedback.ribbons(from, to, width, 4)
+
+
+func _landed(_blocker: Enemy) -> void:
+	if _rush == "free":
+		_burst_free()
+	elif _rush == "switch":
+		# 옮겨 간 자리에서는 마지막 타격으로 곧장 이어진다
+		combo_next = 3
+		combo_time = 0.9
+	_rush = ""
+
+
+# --- 지목: 마지막 타격에 맞은 적에게 풀어놓은 정령이 곧장 달려든다 ---
+
+func _name(enemy: Enemy) -> void:
+	if sent.is_empty() or enemy.dead or is_same(sent.get("foe"), enemy):
+		return
+	sent["foe"] = enemy
+	sent["rush"] = true
+	sent["beat"] = minf(float(sent["beat"]), 0.12)
+	(_pets[sent["title"]] as Pet).strike = 0.0
+
+
+func named() -> Enemy:
+	var foe: Variant = sent.get("foe")
+	return foe as Enemy if is_instance_valid(foe) and not (foe as Enemy).dead and (foe as Enemy).targetable else null
 
 
 static func _tint(title: String) -> Color:
@@ -303,6 +409,7 @@ func _tick_sent(delta: float) -> void:
 		return
 	sent["left"] -= delta
 	sent["beat"] -= delta
+	sent["age"] = float(sent.get("age", 9.0)) + delta
 	var friend: Pet = _pets[sent["title"]]
 	if sent["left"] <= 0.0:
 		game.feedback.bloom("splash" if sent["title"] == "onyx" else "briar", friend.global_position, 1.0, _tint(sent["title"]), [] if sent["title"] == "onyx" else [360.0], 0.35)
@@ -326,7 +433,9 @@ func _hunt(friend: Pet, delta: float) -> void:
 	if friend.strike > 0.0:
 		return
 	var from := friend.global_position
-	var target := nearest_foe(from, 99.0)
+	var target := named()
+	if target == null:
+		target = nearest_foe(from, 99.0)
 	if target == null:
 		var home := position - facing.rotated(Vector3.UP, 0.9) * 1.6
 		if Shapes.flat_distance(from, home) > 1.0:
@@ -334,7 +443,7 @@ func _hunt(friend: Pet, delta: float) -> void:
 		return
 	var near: float = target.radius + CLOSE[sent["title"]]
 	if Shapes.flat_distance(from, target.position) > near + 0.3:
-		friend.go(Shapes.clamp_room(target.position + Shapes.flat_dir(target.position, from, -facing) * near, 0.5), CHASE, delta)
+		friend.go(Shapes.clamp_room(target.position + Shapes.flat_dir(target.position, from, -facing) * near, 0.5), CHASE * (MARK_RUSH if sent.get("rush", false) else 1.0), delta)
 
 
 ## 물줄기: 서로 다른 적 셋까지 튕긴다
@@ -342,7 +451,9 @@ func _stream(friend: Pet) -> int:
 	var from := friend.global_position
 	var struck: Array = []
 	while struck.size() < STREAM_BOUNCE:
-		var target := nearest_foe(from, STREAM_REACH if struck.is_empty() else STREAM_REACH * 0.7, struck)
+		var target := named() if struck.is_empty() else null
+		if target == null or Shapes.flat_distance(from, target.position) > STREAM_REACH + target.radius:
+			target = nearest_foe(from, STREAM_REACH if struck.is_empty() else STREAM_REACH * 0.7, struck)
 		if target == null:
 			break
 		if struck.is_empty():
@@ -351,20 +462,29 @@ func _stream(friend: Pet) -> int:
 		game.feedback.line(from, target.position, WATER, "cord")
 		game.feedback.bloom("splash", target.position, 1.0, WATER, [], 0.35)
 		from = target.position
-		if game.combat.apply(target, STREAM * _strong(), "shot", friend.global_position, self, ["q", "light"]) == "hit" and not target.dead:
+		if game.combat.apply(target, STREAM * _strong() * _marked(), "shot", friend.global_position, self, ["q", "light"]) == "hit" and not target.dead:
 			Status.soak(target)
+	sent["rush"] = false
 	return struck.size()
+
+
+## 지목받고 달려든 첫 공격은 더 아프다
+func _marked() -> float:
+	return MARK_HIT if sent.get("rush", false) and named() != null else 1.0
 
 
 ## 바위: 가까운 적의 발밑에서 솟아 둘레까지 친다
 func _rock(friend: Pet) -> int:
-	var target := nearest_foe(friend.global_position, ROCK_REACH + 0.6)
+	var target := named()
+	if target == null or Shapes.flat_distance(friend.global_position, target.position) > ROCK_REACH + 0.6:
+		target = nearest_foe(friend.global_position, ROCK_REACH + 0.6)
 	if target == null:
 		return 0
 	friend.look(target.position)
 	var at := target.position
 	game.feedback.bloom("briar", at, ROCK_REACH, STONE, [360.0])
-	var struck := blast(at, ROCK_REACH, ROCK * _strong(), "heavy", ["q", "light"])
+	var struck := blast(at, ROCK_REACH, ROCK * _strong() * _marked(), "heavy", ["q", "light"])
+	sent["rush"] = false
 	for enemy in struck:
 		if not enemy.dead:
 			Status.add(game, enemy, "rupture", 0.6)
@@ -420,6 +540,7 @@ func e_over() -> float:
 
 func _fire_e() -> void:
 	e_time = _m("e_duration", ARMS + ARMS_BOND * bond / BOND_MAX)
+	_arms_full = e_time
 	bond *= _m("bond_keep", 0.4)
 	game.sfx.play("shock")
 	pet().strike = 0.5
@@ -435,6 +556,70 @@ func _fire_e() -> void:
 			Status.add(game, enemy, "rupture", 1.0)
 	if has("rubelia_rain"):
 		heal(6.0)
+
+
+# --- E를 다시: 해방 ---
+
+func _can_start(action: StringName) -> bool:
+	if action == &"skill_e" and e_time > 0.0:
+		return not dead and not state in [State.LEAP, State.LEAP_RECOVER, State.E_WINDUP] and _arms_full - e_time > 0.35
+	return super(action)
+
+
+func _start(action: StringName) -> void:
+	if action == &"skill_e" and e_time > 0.0:
+		buffer = &""
+		_free()
+		return
+	super(action)
+
+
+## 지금 터뜨리면 알맞은 때인가: 무장이 끝나기 직전
+func ripe() -> bool:
+	return e_time > 0.0 and e_time <= timing(RIPE)
+
+
+## 깃든 정령을 풀어 커서 쪽으로 몸을 던진다. 오닉스는 물결을 타고 적을 꿰뚫고, 페블스는 뛰어올라 내리찍는다. 오래 참을수록 강하다
+func _free() -> void:
+	var held := clampf(1.0 - e_time / maxf(_arms_full, 0.1), 0.0, 1.0)
+	_rush_power = (FREE + FREE_MORE * held) * _strong() * _m("e_damage", 1.0) * (RIPE_POWER if ripe() else 1.0)
+	if ripe():
+		perfect()
+	_leave()
+	_face_cursor()
+	var goal := game.input.cursor
+	var far := minf(FREE_REACH[spirit], Shapes.flat_distance(position, goal))
+	_rush = "free"
+	e_time = 0.0
+	e_cooldown = _m("e_cooldown", Balance.E_COOLDOWN)
+	game.sfx.play("swish")
+	pet().strike = 0.5
+	leap_to(position + Shapes.flat_dir(position, goal, facing) * far, _rush_power * 0.5 if spirit == "onyx" else 0.0, 24.0 if spirit == "onyx" else 17.0, false)
+	_end_e()
+
+
+func _burst_free() -> void:
+	var wide := 3.0 if spirit == "onyx" else 3.6
+	game.feedback.bloom("splash" if spirit == "onyx" else "briar", position, wide, _tint(spirit), [] if spirit == "onyx" else [360.0], 0.6)
+	game.feedback.shake(0.18, 0.2)
+	for enemy in blast(position, wide, _rush_power * (0.7 if spirit == "onyx" else 1.0), "heavy", ["e"]):
+		if enemy.dead:
+			continue
+		if spirit == "onyx":
+			Status.soak(enemy)
+			if not enemy.immovable and enemy.armor <= 0.0:
+				enemy.push(Shapes.flat_dir(position, enemy.position, facing), WATER_PUSH)
+		else:
+			Status.add(game, enemy, "rupture", 1.5)
+	if spirit == "pebbles":
+		_gain_over(STONE_OVER * 2.0)
+
+
+## 무장이 이어지는 동안 발밑의 막대. 금빛 칸에서 E를 다시 누르면 가장 강하게 터진다
+func near() -> Array[Dictionary]:
+	if e_time <= 0.0:
+		return super()
+	return [{"bar": e_time / maxf(_arms_full, 0.1), "color": _tint(spirit), "text": "지금 E!" if ripe() else "", "window": [0.0, timing(RIPE) / maxf(_arms_full, 0.1)]}]
 
 
 func _end_e() -> void:
@@ -467,6 +652,13 @@ func _tick_props(delta: float) -> void:
 	_ring.visible = not sent.is_empty()
 	if not sent.is_empty():
 		_ring.global_position = Vector3(sent["at"].x, 0.04, sent["at"].z)
+		# 자리를 바꿀 수 있는 동안에는 크게 보인다
+		_ring.scale = Vector3.ONE * (1.35 if can_again() else 0.8)
+	var foe := named()
+	_target_ring.visible = foe != null
+	if foe != null:
+		_target_ring.global_position = Vector3(foe.position.x, 0.05, foe.position.z)
+		_target_ring.scale = Vector3.ONE * (foe.radius + 0.55)
 
 
 # --- 화면 ---
@@ -475,8 +667,8 @@ func slots() -> Array[Dictionary]:
 	var out := super()
 	out[0]["name"] = "협공"
 	out[1].merge({"name": "정령 방벽", "sub": "물" if spirit == "onyx" else "바위"}, true)
-	out[2].merge({"name": "정령 보내기", "sub": "→ 페블스" if spirit == "onyx" else "→ 오닉스"}, true)
-	out[3]["name"] = "정령 무장"
+	out[2].merge({"name": "자리바꿈", "sub": "Q를 다시"} if can_again() else {"name": "정령 보내기", "sub": "→ 페블스" if spirit == "onyx" else "→ 오닉스"}, true)
+	out[3]["name"] = "정령 무장" if e_time <= 0.0 else "해방"
 	if e_time <= 0.0:
 		out[3]["sub"] = "쌍검" if spirit == "onyx" else "대검"
 	return out
@@ -487,4 +679,4 @@ func gauge() -> Dictionary:
 
 
 func guide() -> Array[String]:
-	return ["좌클릭  협공 (마지막 타격을 정령이 돕습니다)", "우클릭  정령 방벽 (정령에 따라 물이나 바위로 막고 되받아칩니다)", "Q  곁의 정령을 풀어놓아 적을 쫓게 하고 다른 정령을 부릅니다", "E  정령 무장 (오닉스는 빠른 쌍검, 페블스는 검기를 날리는 대검)"]
+	return ["좌클릭  협공 (마지막 타격에 맞은 적에게 풀어놓은 정령이 달려듭니다)", "우클릭  정령 방벽 (정령에 따라 물이나 바위로 막고 되받아칩니다)", "Q  곁의 정령을 풀어놓고 다른 정령을 부릅니다. 다시 누르면 풀어놓은 정령과 자리를 바꿉니다", "E  정령 무장. 다시 누르면 깃든 힘을 터뜨리며 커서 쪽으로 몸을 던집니다"]

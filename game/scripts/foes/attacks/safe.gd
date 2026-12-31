@@ -2,53 +2,23 @@ extends FoeAttack
 ## 방 전체를 때린다. 밝은 원 안에 서 있으면 다치지 않는다. count(원의 수), radius(원의 크기)
 ## 첫 원은 언제나 걸어서 닿을 만큼 가까이 생긴다
 
-const LIGHT := Color(0.45, 1.0, 0.85)
-
 var _spots: Array[Vector3] = []
-## 밝은 원을 감싸는 빛의 장막과 오르는 조각, "안전" 글씨. 화면이 있을 때만
+## 지역마다 다른 안전지대의 모습(look/haven.gd)과 조짐(look/omens.gd). 화면이 있을 때만
 var _domes: Array[Node3D] = []
+var _omens: Omens
+var _doom: ShaderMaterial
+var _calling: bool = false
 
 
 func build() -> void:
 	add_mark(Shapes.instance(PlaneMesh.new(), Shapes.material(color(0.26), true)))
+	var light := Haven.tone(foe.game)
+	if Look.can_draw():
+		_doom = Haven.doom(foe.game, color(1.0))
+		marks[0].material_override = _doom
 	for i in int(spec.get("count", 2)):
-		add_mark(Shapes.sector(spec["radius"], 360.0, Color(LIGHT, 0.95), float(spec["radius"]) - 0.16))
-		add_mark(Shapes.sector(spec["radius"], 360.0, Color(LIGHT, 0.45)))
-
-
-func _dome() -> Node3D:
-	var out := Node3D.new()
-	foe.game.add_child(out)
-	var size: float = spec["radius"]
-	var veil := CylinderMesh.new()
-	veil.top_radius = size
-	veil.bottom_radius = size
-	veil.height = 1.7
-	veil.cap_top = false
-	veil.cap_bottom = false
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(LIGHT, 0.2)
-	Shapes.keep(mat)
-	out.add_child(Shapes.instance(veil, mat, Vector3(0, 0.85, 0)))
-	var rise := Plume.cubes(out, 30, 1.1, size * 0.8, LIGHT, 1.2, 2.6, 0.13)
-	rise.gravity = Vector3.ZERO
-	var word := Label3D.new()
-	word.text = "안전"
-	word.font = Chart.strong()
-	word.font_size = 72
-	word.pixel_size = 0.011
-	word.outline_size = 18
-	word.modulate = LIGHT.lightened(0.4)
-	word.outline_modulate = Color(0.02, 0.12, 0.12)
-	word.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	word.no_depth_test = true
-	word.position.y = 2.5
-	out.add_child(word)
-	return out
+		add_mark(Shapes.sector(spec["radius"], 360.0, Color(light, 0.95), float(spec["radius"]) - 0.16))
+		add_mark(Shapes.sector(spec["radius"], 360.0, Color(light, 0.4)))
 
 
 func _exit_domes() -> void:
@@ -56,6 +26,33 @@ func _exit_domes() -> void:
 		if is_instance_valid(dome):
 			dome.queue_free()
 	_domes.clear()
+	if is_instance_valid(_omens):
+		_omens.queue_free()
+	_omens = null
+	if _calling:
+		_calling = false
+		HazardCry.release(foe.game, "safe")
+		Gloom.lift(foe.game)
+
+
+## 알림판과 화살표, 지역의 조짐. 모두 보이기만 한다
+func _call_out() -> void:
+	_calling = true
+	var game := foe.game
+	var total := maxf(_left(), 0.1)
+	HazardCry.hold(game, "safe", {"title": spec.get("title", "안전지대로 피하세요!"), "note": "빛나는 원 밖에 있으면 피할 수 없는 공격을 맞습니다", "tone": Haven.tone(game), "sign": "safe",
+		"calm": ["안전합니다", "공격이 끝날 때까지 원 안에 머무르세요"],
+		"left": func() -> float: return _left() / total, "spots": func() -> Array: return _spots, "inside": func() -> bool: return inside(game.me.hero.position)})
+	if Haven.region(game) == "outer":
+		var size: float = spec["radius"]
+		Gloom.fall(game, 0.62, func() -> Array: return _spots.map(func(at: Vector3) -> Array: return [at, size + 2.0]) + [[game.me.hero.position, 2.6]], total * 0.7, Color(0.015, 0.01, 0.07))
+
+
+## 신호가 켜져도 안전한 원이 묻히지 않게 바닥은 번쩍이지 않는다(위험한 바닥은 스스로 빠르게 깜박인다)
+func cue(on: bool) -> void:
+	super(on)
+	if _doom != null:
+		marks[0].material_overlay = null
 
 
 func stop() -> void:
@@ -92,14 +89,19 @@ func begin() -> void:
 	_exit_domes()
 	if Look.can_draw():
 		for at in _spots:
-			var dome := _dome()
-			dome.position = at
-			_domes.append(dome)
+			_domes.append(Haven.make(game, at, size))
+		Haven.dig(_doom, _spots, size)
+		_omens = Omens.make(game, _spots, size)
+		_call_out()
 
 
 func place_marks(progress: float) -> void:
 	var back := -Vector3(foe.position.x, 0, foe.position.z)
 	marks[0].position = back + Vector3(0, 0.045, 0)
+	if _doom != null:
+		_doom.set_shader_parameter("progress", progress)
+	if is_instance_valid(_omens):
+		_omens.heat = progress * progress
 	for i in int(spec.get("count", 2)):
 		for k in 2:
 			var mark := marks[1 + i * 2 + k]
@@ -114,6 +116,9 @@ func inside(p: Vector3) -> bool:
 
 
 func fire() -> void:
+	if is_instance_valid(_omens):
+		_omens.burst(_spots, spec["radius"], color(1.0))
+		_omens = null
 	stop()
 	foe.game.each(func() -> void:
 		if not inside(foe.game.hero.position):
@@ -123,13 +128,8 @@ func fire() -> void:
 
 
 func flare() -> void:
-	for i in 10:
-		var at := foe.position + Vector3(sin(i * TAU / 10.0), 0, cos(i * TAU / 10.0)) * (2.5 + 2.5 * (i % 3))
-		at = Arena.clamp_walls(at, 0.5)
-		if not inside(at):
-			foe.game.feedback.puff(at, 1.8, color(1.0))
 	for at in _spots:
-		foe.game.feedback.area(at, spec["radius"], LIGHT)
+		foe.game.feedback.area(at, spec["radius"], Haven.tone(foe.game))
 
 
 func lands_in() -> float:

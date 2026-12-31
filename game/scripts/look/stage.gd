@@ -162,6 +162,7 @@ func _process(delta: float) -> void:
 			game.feedback.owned(by, game.feedback.spark.bind(enemy.position + Vector3(0, 0.9, 0.35), by.hero.tone()))
 		item["flash"] = hit
 		StatusLook.tend(enemy, delta)
+		EliteAura.tend(enemy)
 	for shot in game.projectiles:
 		_shine(shot, 1.8)
 	for prop in game.props:

@@ -1,0 +1,316 @@
+class_name Decree
+extends Node3D
+## 살아 있는 칙령 하나. 명을 어긴 사람의 발밑에는 심판의 빛이 떨어지고, 명마다 다른 공격이 함께 온다.
+## near: 곁에 머물러라 + 사방에서 병사들이 나타나 가운데로 쏜다. far: 다가오지 마라 + 심문관이 겹겹의 탄을 뿌린다.
+## hush: 공격하지 마라 + 심문관의 여느 공격이 이어진다. purge: 하늘에서 궤도 레이저가 내려와 뒤쫓는다(지킬 명 없이 피하기만 한다)
+
+const GOLD := Color(1.0, 0.8, 0.3)
+const RULES := {
+	"near": {"say": "내 곁에 머물지어다.", "note": "금빛 원 안에 머무르며 병사들의 탄을 피하세요", "calm": "그대로 머무르며 날아오는 탄을 피하세요"},
+	"far": {"say": "내게 가까이함을 허락하지 아니하리라.", "note": "금빛 원 밖으로 물러나 쏟아지는 탄을 피하세요", "calm": "원 안으로 들어가지 말고 탄 사이로 피하세요"},
+	"hush": {"say": "폭력을 금하노라.", "note": "공격하지 마세요. 공격할 때마다 발밑에 심판의 빛이 떨어집니다"},
+	"purge": {"say": "정화될지어다.", "note": "하늘에서 내려온 빛줄기가 쫓아옵니다. 멈추지 말고 달리세요"},
+}
+## 병사가 겨누는 시간, 병사가 겨누는 자리가 심문관에게서 벗어나는 거리
+const AIM := 0.6
+const SPREAD := 3.2
+## 궤도 레이저: 나타나는 거리, 내려오기까지, 크기, 쫓는 빠르기, 다시 맞기까지
+const DROP := 5.0
+const FALL := 1.0
+const COLUMN := 1.15
+const CHASE := 4.1
+const AGAIN := 0.75
+
+var judge: Judge
+var spec: Dictionary = {}
+var rule: String = ""
+## 명을 알린 뒤 살피기 시작했는가
+var live: bool = false
+var time: float = 0.0
+var span: float = 1.0
+var _warn: float = 1.0
+var _warned: float = 0.0
+var _beats: int = 1
+var _shots: int = 0
+var _marks: Array[MeshInstance3D] = []
+## 병사 {at, aim, fires(다음에 쏠 때), actor, line}
+var squad: Array[Dictionary] = []
+## 궤도 레이저 {at, seat, speed, wait, again{hero: 초}, node}
+var columns: Array[Dictionary] = []
+
+
+static func proclaim(owner: Judge, new_rule: String, new_spec: Dictionary, warn: float) -> Decree:
+	var out := Decree.new()
+	out.judge = owner
+	out.rule = new_rule
+	out.spec = new_spec
+	out._warn = maxf(warn, 0.1)
+	out.span = new_spec["each"]
+	owner.game.add_child(out)
+	out._announce()
+	return out
+
+
+func _announce() -> void:
+	if rule in ["near", "far"]:
+		var size: float = spec[rule]
+		_marks.append(Shapes.sector(size, 360.0, Color(GOLD, 0.95), size - 0.14))
+		# 서야 하는 원은 옅게 채우고, 벗어나야 하는 원은 다른 예고처럼 빗금으로 채운다
+		_marks.append(Shapes.sector(size, 360.0, Color(GOLD, 0.2)) if rule == "near" else Warn.area(size, 360.0, GOLD, false))
+		for i in _marks.size():
+			add_child(_marks[i])
+			_marks[i].position.y = 0.06 + 0.01 * i
+	_follow()
+	if rule == "near":
+		_call_squad()
+	var words: Dictionary = RULES[rule]
+	var item := {"title": words["say"], "note": words["note"], "tone": GOLD, "sign": "order", "left": left}
+	if words.has("calm"):
+		item["calm"] = [words["say"], words["calm"]]
+		item["inside"] = func() -> bool: return is_instance_valid(judge) and not breaks(judge.game.me.hero)
+	HazardCry.hold(judge.game, "decree", item)
+	judge.game.sfx.play("warn")
+
+
+## 남은 시간의 비율
+func left() -> float:
+	return 1.0 if not live else clampf(1.0 - time / span, 0.0, 1.0)
+
+
+func start() -> void:
+	live = true
+	time = 0.0
+	if rule == "purge":
+		judge.game.each(_drop)
+
+
+func over() -> bool:
+	return live and time >= span
+
+
+func close() -> void:
+	HazardCry.release(judge.game, "decree")
+	for man in squad:
+		if man["actor"] != null:
+			judge.game.feedback.plainly(judge.game.feedback.shockwave.bind(man["at"], 1.0, GOLD))
+	queue_free()
+
+
+func _follow() -> void:
+	position = Vector3(judge.position.x, 0, judge.position.z)
+
+
+func tick(delta: float) -> void:
+	_follow()
+	if not live:
+		_warned += delta
+		for i in _marks.size():
+			_marks[i].scale = Vector3.ONE * (0.6 + 0.4 * clampf(_warned / 0.25, 0.0, 1.0))
+		return
+	time += delta
+	var beat: float = spec["beat"]
+	while rule != "purge" and time >= beat * _beats and time < span:
+		_beats += 1
+		judge.game.each(_judge)
+	match rule:
+		"near":
+			_march(delta)
+		"far":
+			_storm()
+		"purge":
+			_burn(delta)
+
+
+# --- 심판의 빛 ---
+
+func _judge() -> void:
+	var hero := judge.game.hero
+	if hero.dead or not breaks(hero):
+		return
+	judge.game.add_zone(hero.position, {"radius": spec["radius"], "damage": spec["damage"], "delay": FoeAttack.FUSE_MIN * 0.75, "warn": FoeAttack.FUSE_MIN * 0.75, "lisha": true,
+		"tags": ["melee", "unblockable"], "color": GOLD, "attacker": judge, "plume": Color(1.0, 0.86, 0.45, 0.9), "bare": true})
+
+
+## 이 사람이 지금 명을 어기고 있는가
+func breaks(hero: Hero) -> bool:
+	match rule:
+		"hush":
+			return hero.state in [Hero.State.ATTACK, Hero.State.THROW_WINDUP, Hero.State.LEAP, Hero.State.E_WINDUP]
+		"near":
+			return Shapes.flat_distance(judge.position, hero.position) > float(spec["near"])
+		"far":
+			return Shapes.flat_distance(judge.position, hero.position) < float(spec["far"])
+	return false
+
+
+# --- 곁에 머물러라: 병사들의 일제 사격 ---
+
+func _call_squad() -> void:
+	var game := judge.game
+	var many := int(spec["squad"])
+	var turn := game.fight_rng.randf() * TAU
+	for i in many:
+		var way := turn + TAU * i / many
+		var at := Shapes.clamp_room(position + Vector3(sin(way), 0, cos(way)) * 9.5, 0.7)
+		var man := {"at": at, "aim": position, "fires": 0.5 + (0.0 if i % 2 == 0 else float(spec["gun"]) * 0.5), "actor": null, "line": null, "seen": false}
+		var line := Warn.strip(0.3, Color(1.0, 0.1, 0.1), false)
+		line.top_level = true
+		line.visible = false
+		add_child(line)
+		man["line"] = line
+		if Look.can_draw():
+			SpawnMark.arrive(game, at, false)
+			var actor := DotActor.still("trooper" if DotSheets.ALL.has("trooper") else "inquisitor")
+			add_child(actor)
+			if not DotSheets.ALL.has("trooper"):
+				actor.tune("flash", Color(0.35, 0.42, 0.55, 0.45))
+			man["actor"] = actor
+		squad.append(man)
+
+
+func _march(_delta: float) -> void:
+	var game := judge.game
+	for man in squad:
+		var wait: float = float(man["fires"]) - time
+		var line: MeshInstance3D = man["line"]
+		if wait <= AIM and not man["seen"]:
+			man["seen"] = true
+			var turn := game.fight_rng.randf() * TAU
+			man["aim"] = position + Vector3(sin(turn), 0, cos(turn)) * SPREAD * sqrt(game.fight_rng.randf())
+		line.visible = man["seen"]
+		if line.visible:
+			var dir := Shapes.flat_dir(man["at"], man["aim"], Vector3.FORWARD)
+			line.global_position = man["at"] + dir * 3.5 + Vector3(0, 0.06, 0)
+			line.rotation.y = Shapes.yaw(dir)
+			line.scale = Vector3(1, 1, 7.0)
+		if wait <= Balance.EPS:
+			man["seen"] = false
+			man["fires"] = float(man["fires"]) + float(spec["gun"])
+			FoeShot.scatter(judge.attacks[int(spec["squad_shot"])], man["at"], Shapes.flat_dir(man["at"], man["aim"], Vector3.FORWARD))
+			game.feedback.spark(man["at"] + Vector3(0, 0.9, 0), GOLD)
+
+
+# --- 가까이하지 마라: 겹겹의 탄막 ---
+
+func _storm() -> void:
+	var gap: float = spec["storm"]
+	while time >= 0.3 + gap * _shots and time < span - 0.4:
+		var gun: FoeAttack = judge.attacks[int(spec["storm_shot"])]
+		FoeShot.scatter(gun, judge.position, judge.attack_dir, deg_to_rad(11.0) * _shots)
+		_shots += 1
+		judge.game.sfx.play("swish")
+
+
+# --- 정화될지어다: 궤도 레이저 ---
+
+func _drop() -> void:
+	var game := judge.game
+	if game.hero.dead:
+		return
+	var turn := game.fight_rng.randf() * TAU
+	for i in int(spec["columns"]):
+		var way := turn + PI * i
+		var node := Node3D.new()
+		add_child(node)
+		node.top_level = true
+		var ring := Warn.area(COLUMN, 360.0, Color(0.65, 0.2, 1.0), false)
+		ring.position.y = 0.08
+		node.add_child(ring)
+		if Look.can_draw():
+			node.add_child(_light(COLUMN * 0.85, Color(1.0, 0.72, 0.3, 0.3)))
+			node.add_child(_light(COLUMN * 0.34, Color(1.0, 0.97, 0.85, 0.85)))
+			var sparks := Spray.make(node, 26, 0.45, Vector3(COLUMN * 0.7, 0.1, COLUMN * 0.7), Color(1.0, 0.75, 0.35, 0.9), 0.3, Vector3.UP, 1.5, 4.5, -3.0, true)
+			sparks.emitting = true
+		var at := Shapes.clamp_room(game.hero.position + Vector3(sin(way), 0, cos(way)) * DROP, 0.6)
+		node.global_position = at
+		columns.append({"at": at, "seat": game.seat, "speed": CHASE * (1.0 - 0.2 * i), "wait": FALL + 0.35 * i, "again": {}, "node": node})
+		_shape(columns[-1])
+
+
+static func _light(radius: float, color: Color) -> MeshInstance3D:
+	var out := Shapes.cylinder(radius, 14.0, color, Vector3(0, 7.0, 0))
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.albedo_color = color
+	out.material_override = paint
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return out
+
+
+## 내려오기 전에는 바닥의 원과 가는 빛줄기만 보인다
+func _shape(item: Dictionary) -> void:
+	var node: Node3D = item["node"]
+	node.global_position = item["at"]
+	var grown := 1.0 if item["wait"] <= 0.0 else 0.12
+	for i in range(1, mini(node.get_child_count(), 3)):
+		(node.get_child(i) as Node3D).scale = Vector3(grown, 1, grown)
+
+
+func _burn(delta: float) -> void:
+	var game := judge.game
+	for item in columns:
+		var was: float = item["wait"]
+		item["wait"] = was - delta
+		if was > 0.0 and item["wait"] <= 0.0:
+			game.sfx.play("zap")
+			game.feedback.shake(0.18, 0.25)
+		var prey: Hero = (item["seat"] as Seat).hero
+		if prey.dead and not game.standing().is_empty():
+			item["seat"] = game.standing()[0]
+			prey = game.standing()[0].hero
+		if item["wait"] <= 0.0:
+			item["at"] = (item["at"] as Vector3).move_toward(Vector3(prey.position.x, 0, prey.position.z), float(item["speed"]) * delta)
+		_shape(item)
+		for hero: Hero in item["again"].keys():
+			item["again"][hero] -= delta
+		if item["wait"] <= 0.0:
+			game.each(_scorch.bind(item))
+
+
+func _scorch(item: Dictionary) -> void:
+	var hero := judge.game.hero
+	if hero.dead or float(item["again"].get(hero, 0.0)) > 0.0 or Shapes.flat_distance(hero.position, item["at"]) > COLUMN + hero.radius:
+		return
+	if judge.game.combat.apply(hero, float(spec["damage"]) * float(spec["scorch"]), "hurt", item["at"], judge, ["melee", "unblockable"] as Array[String]) != "ignored":
+		item["again"][hero] = AGAIN
+
+
+# --- 자동 플레이가 읽는 것 ---
+
+## p에 선 사람이 옮겨 설 자리. 괜찮으면 INF
+func refuge(p: Vector3) -> Vector3:
+	var far := Shapes.flat_distance(judge.position, p)
+	if rule == "near" and far > float(spec["near"]) - 0.5:
+		return judge.position
+	if rule == "far" and far < float(spec["far"]) + 0.4:
+		return Arena.clamp_point(p + Shapes.flat_dir(judge.position, p, Vector3.BACK) * 3.0, 0.5)
+	if rule == "purge":
+		for item in columns:
+			if Shapes.flat_distance(item["at"], p) < COLUMN + 2.6:
+				# 벽에 몰리지 않게 방의 가운데를 돌며 달아난다
+				var away := Shapes.flat_dir(item["at"], p, Vector3.RIGHT)
+				var side := away.rotated(Vector3.UP, PI * 0.5)
+				if side.dot(Shapes.flat_dir(p, judge.position, side)) < 0.0:
+					side = -side
+				return Arena.clamp_point(p + (away + side * 0.8).normalized() * 3.0, 0.6)
+	return Vector3.INF
+
+
+# --- 화면 ---
+
+func _process(_delta: float) -> void:
+	if squad.is_empty() or not Look.can_draw() or judge == null or not is_instance_valid(judge):
+		return
+	for man in squad:
+		var actor: DotActor = man["actor"]
+		if actor == null:
+			continue
+		var wait: float = float(man["fires"]) - time
+		var action := "windup" if live and wait < AIM else ("strike" if live and wait > float(spec["gun"]) - 0.25 else "idle")
+		if DotActor.frames(actor._sheet, action) == 0:
+			action = "idle"
+		var frame := DotActor.idle_frame(actor._sheet) if action == "idle" else mini(int((AIM - wait) / AIM * 3.0) if action == "windup" else 1, 2)
+		actor.place(man["at"], Shapes.yaw(Shapes.flat_dir(man["at"], man["aim"] if man["seen"] else position, Vector3.FORWARD)), action, maxi(frame, 0), judge.game.camera_rig.camera, 0.7)

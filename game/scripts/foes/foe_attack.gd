@@ -111,6 +111,9 @@ func purple() -> bool:
 func windup() -> float:
 	if purple():
 		return maxf(spec.get("windup", 0.6) * PURPLE_STRETCH, PURPLE_MIN * foe.rush())
+	# least: 같은 돌진이 되풀이되어 이미 읽은 공격은 예고를 이만큼까지 줄인다
+	if spec.has("least"):
+		return maxf(spec["windup"], float(spec["least"]) * foe.rush())
 	# 행동 속도가 빨라져도 실제 예고는 최소 시간 아래로 줄지 않는다
 	return maxf(spec.get("windup", 0.6) * RED_STRETCH, (CHAIN_MIN if spec.get("chained", false) else RED_MIN) * foe.rush())
 

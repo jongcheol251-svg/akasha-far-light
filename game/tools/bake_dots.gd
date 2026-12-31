@@ -57,6 +57,18 @@ const LIST := [
 	["griffin", "make_griffin", [], FOE, 1.0, 2.1, 2.2], ["griffin_mid", "make_griffin", [], FOE, 1.4, 2.9, 3.0], ["sapling", "make_sapling", [], FOE, 1.0, 0.75, 1.4],
 	["elder_treant", "make_treant", [], FOE, 1.0, 2.6, 4.7], ["grand_inquisitor", "make_grand_inquisitor", [], FOE, 1.0, 1.7, 3.6],
 	["raider_red", "make_raider", [0], FOE, 1.0, 2.6, 3.2], ["raider_blue", "make_raider", [1], FOE, 1.0, 2.2, 3.4], ["raider_green", "make_raider", [2], FOE, 1.0, 1.9, 3.2],
+	["grand_inquisitor_2", "studio/modeling/out/grand_inquisitor_2", [null], FOE, 1.0, 2.0, 3.0],
+	["trooper", "studio/modeling/out/trooper", [null], FOE, 1.0, 2.0, 3.0],
+	["merc_spear", "studio/modeling/out/merc_spear", [null], FOE, 1.0, 2.0, 3.0],
+	["merc_axe", "studio/modeling/out/merc_axe", [null], FOE, 1.0, 2.0, 3.0],
+	["vamp_lady", "studio/modeling/out/vamp_lady", [null], FOE, 1.0, 2.0, 3.0],
+	["vamp_lord", "studio/modeling/out/vamp_lord", [null], FOE, 1.0, 2.0, 3.0],
+	["vamp_lady_beast", "studio/modeling/out/vamp_lady_beast", [null], FOE, 1.0, 2.0, 3.0],
+	["vamp_lord_beast", "studio/modeling/out/vamp_lord_beast", [null], FOE, 1.0, 2.0, 3.0],
+	["fox_miko", "studio/modeling/out/fox_miko", [null], FOE, 1.0, 2.0, 3.0],
+	["light_blade", "studio/modeling/out/light_blade", [null], FOE, 1.0, 2.0, 3.0],
+	["light_eye", "studio/modeling/out/light_eye", [null], FOE, 1.0, 2.0, 3.0],
+	["light_core", "studio/modeling/out/light_core", [null], FOE, 1.0, 2.0, 3.0],
 ]
 
 

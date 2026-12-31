@@ -72,6 +72,8 @@ var over: bool = false
 var _shown_region: int = -1
 ## 이번 전투가 시작된 때의 전투 시간
 var _fight_from: float = 0.0
+## 상자가 마지막으로 줄어들 때의 waves.spent
+var _chest_seen: float = 0.0
 const FEATS := {"perfect": {"title": "완벽한 전투!", "note": "한 번도 맞지 않음 · 크레딧 +%d" % RunRules.PERFECT_CREDITS},
 	"close": {"title": "아슬아슬한 클리어!", "note": "남은 체력 25%% 이하 · 체력 %d%% 회복, 크레딧 +%d" % [int(RunRules.CLOSE_HEAL * 100), RunRules.CLOSE_CREDITS]}}
 ## 보라색 공격 안내를 다시 띄우기까지
@@ -759,7 +761,9 @@ func tick(delta: float) -> void:
 		_purple_rest = maxf(_purple_rest - delta, 0.0)
 		for kit in state.kits:
 			kit.record["time"] += delta
-		if not chest.is_empty():
+		# 적이 눈앞에 있을 때만 상자가 닫힌다
+		if not chest.is_empty() and game.waves.spent > _chest_seen:
+			_chest_seen = game.waves.spent
 			chest["left"] = maxf(chest["left"] - delta, 0.0)
 		if rival != null:
 			rival.tick(delta)
@@ -960,10 +964,10 @@ func _pay_for(foe: Enemy) -> void:
 		return
 	var amount := 0.0
 	if foe.is_boss:
-		var bosses: int = Regions.ALL[state.region]["bosses"][0].size()
+		var bosses: int = Regions.ALL[state.region]["bosses"][int(state.map.get("boss", 0))].size()
 		amount = RunRules.KILL_BOSS / float(bosses)
 	elif foe is Foe and (foe as Foe).data.get("mid_boss", false):
-		amount = RunRules.KILL_MID
+		amount = RunRules.KILL_MID * (0.5 if foe is PackMate else 1.0)
 	else:
 		amount = float(Foes.ALL.get(foe.kind, {}).get("cost", 0.0)) * RunRules.KILL_CREDITS * (RunRules.KILL_ELITE if foe.elite else 1.0)
 	if amount <= 0.0:
@@ -1085,7 +1089,7 @@ func _cleared(watched: bool = false) -> void:
 	game.zones.clear()
 	all_seats(_won_here)
 	if not chest.is_empty():
-		var ratio := clampf(float(chest["left"]) / RunRules.CHEST_TIME, 0.2, 1.0)
+		var ratio := clampf(float(chest["left"]) / float(chest["full"]), 0.2, 1.0)
 		var prize: Dictionary = chest["prize"].duplicate()
 		if prize.get("amount", 1) > 4:
 			prize["amount"] = ceili(prize["amount"] * ratio)
@@ -1903,10 +1907,13 @@ func _open_chest() -> void:
 	_remove("chest")
 	for door in doors:
 		door.enabled = false
-	chest = {"left": RunRules.CHEST_TIME, "prize": _chest_prize()}
+	chest = {"left": RunRules.CHEST_TIME, "full": RunRules.CHEST_TIME, "prize": _chest_prize()}
+	_chest_seen = 0.0
 	if chest["prize"].get("amount", 1) > 4:
 		chest["prize"]["amount"] = state.mods.stat("chest_reward", chest["prize"]["amount"])
 	_fight(EncounterBuilder.build(state.region, state.index, 0.6, 0, game.fight_rng, game.crowd("group"), game.crowd("elite")))
+	chest["full"] = maxf(RunRules.CHEST_TIME, game.waves.par() * RunRules.CHEST_PAR)
+	chest["left"] = chest["full"]
 	FightBanner.enter(game, ["적 출현", "빨리 이길수록 상자에 많이 남습니다"], Color(1.0, 0.8, 0.4), false)
 
 
@@ -2217,6 +2224,8 @@ func say(text: String) -> void:
 	text = Words.josa(text)
 	notice = text if notice_time <= 0.0 else notice + "\n" + text
 	notice_time = 3.0
+	if game != null:
+		HazardCry.news(game, text)
 
 
 func draw(hud: Hud, size: Vector2) -> void:

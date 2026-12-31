@@ -14,6 +14,7 @@ const PUSH_OUT := 1.8
 var side: Vector3 = Vector3.RIGHT
 var _sheet: MeshInstance3D
 var _mat: ShaderMaterial
+var _wave: Wave
 var _round: int = 0
 
 
@@ -32,6 +33,14 @@ func build() -> void:
 	_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sheet.visible = false
 	add_child(_sheet)
+	_wave = Wave.make(_across(), 0.75, spec.get("tone", Color(0, 0, 0, 0)))
+	_wave.visible = false
+	add_child(_wave)
+
+
+## 물가의 반너비
+func _across() -> float:
+	return maxf(Arena.half.x, Arena.half.y)
 
 
 ## 방의 바닥 모양 그대로(뚫린 곳은 비운다)
@@ -88,6 +97,10 @@ func run(delta: float, on: bool) -> void:
 		_mat.set_shader_parameter("front", front(level()))
 		_mat.set_shader_parameter("mark", front(1.0))
 		_mat.set_shader_parameter("warn", clampf(t / WARN, 0.0, 1.0) if t < WARN + RISE else 0.0)
+	if _wave != null:
+		_wave.visible = on and t > WARN and t < WARN + RISE + 0.5
+		if _wave.visible:
+			_wave.put(side * front(level()), -side, 1.0 - smoothstep(WARN + RISE * 0.7, WARN + RISE + 0.5, t), front(level()))
 	if not on or t <= WARN:
 		return
 	var push := Vector3.ZERO

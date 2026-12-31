@@ -345,6 +345,10 @@ class Maker
     static void Main(string[] args)
     {
         if (args[0] == "check") { foreach (Tune t in Tune.All) Check(t); return; }
+        if (args[0] == "tune") { Meter.Tune(); return; }
+        if (args[0] == "vowels") { Meter.Vowels(); return; }
+        if (args[0] == "cross") { for (int i = 1; i + 1 < args.Length; i++) Meter.Cross(args[i], args[i + 1]); return; }
+        if (args[0] == "look") { foreach (string path in args.Skip(1)) { Console.Write(Meter.Look(path, null, null)); Meter.Draw(path, Path.ChangeExtension(path, ".png")); } return; }
         List<Action> jobs = new List<Action>();
         foreach (Tune one in Tune.All)
         {
@@ -357,6 +361,11 @@ class Maker
                 jobs.Add(() => new Maker(t).Calm(Path.Combine(args[0], t.Name + "_calm.wav"), .12));
                 jobs.Add(() => new Maker(t).Fight(Path.Combine(args[0], t.Name + "_fight.wav")));
             }
+        }
+        foreach (string one in BossTune.All)
+        {
+            string name = one; if (args.Length > 1 && !args.Skip(1).Contains(name) && !args.Skip(1).Contains(name.TrimEnd('_', '1', '2', '3', '4'))) continue;
+            jobs.Add(() => BossTune.Bake(name, args[0]));
         }
         int cores = Math.Max(1, Math.Min(6, Environment.ProcessorCount / 2));
         Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = cores }, j => j());

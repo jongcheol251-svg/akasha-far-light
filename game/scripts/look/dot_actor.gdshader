@@ -11,6 +11,9 @@ uniform float self_light = 0.4;
 uniform float gone = 0.0;
 uniform vec4 burn : source_color = vec4(1.0, 0.8, 0.4, 1.0);
 uniform float rise = 0.0;
+// 강화 적: 윤곽을 두르는 빛. a가 0이면 없다
+uniform vec4 rim : source_color = vec4(0.0);
+uniform float rim_wide = 2.0;
 varying vec2 spot;
 
 void vertex() {
@@ -31,7 +34,19 @@ void fragment() {
 	vec2 seam = floor(px + 0.5);
 	px = seam + clamp((px - seam) / max(fwidth(px), vec2(0.0001)), -0.5, 0.5);
 	vec4 c = texture(sheet, px / size);
-	if (c.a < 0.5) { discard; }
+	if (c.a < 0.5) {
+		if (rim.a <= 0.0 || gone > 0.0) { discard; }
+		float near = 0.0;
+		vec2 step_ = rim_wide / size;
+		vec2 low = floor(UV / cell) * cell;
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398;
+			vec2 q = UV + vec2(cos(a), sin(a)) * step_;
+			if (all(greaterThan(q, low)) && all(lessThan(q, low + cell))) { near = max(near, texture(sheet, q).a); }
+		}
+		if (near < 0.5) { discard; }
+		c = vec4(rim.rgb, 1.0);
+	}
 	vec3 tone = c.rgb;
 	float edge = 0.0;
 	if (gone > 0.0) {

@@ -8,7 +8,7 @@ extends RefCounted
 const WAYS := {"beam": "광선", "bloomfall": "독꽃", "bomb": "폭탄", "brand": "낙인", "burrow": "땅속 습격", "cage": "빛의 감옥", "censer": "향로 돌리기", "charge": "돌진",
 	"crumble": "무너지는 제단", "edict": "칙령", "explode": "자폭", "fan": "휘두르기", "lanes": "줄지어 떨어지는 공격", "leap": "뛰어들기", "leash": "사슬", "link": "빛줄기", "logs": "통나무",
 	"march": "바닥에서 솟는 공격", "meteors": "빛의 유성우", "mine": "지뢰", "pierce": "꿰뚫는 나무 기둥", "pull": "끌어당기는 별", "raise": "떨어지는 바위", "ricochet": "튕기는 도끼",
-	"ring": "퍼지는 고리", "safe": "방 전체를 덮는 공격", "shot": "탄", "slam": "내리찍기", "snake": "물뱀", "split": "분신", "tide": "해일", "vanish": "기습", "verdict": "심판의 저울",
+	"ring": "퍼지는 고리", "sextant": "돌아가는 심판", "safe": "방 전체를 덮는 공격", "shot": "탄", "slam": "내리찍기", "snake": "물뱀", "split": "분신", "tide": "해일", "vanish": "기습", "verdict": "심판의 저울",
 	"volley": "주고받는 망치", "whirl": "회전 공격"}
 const LOOKS := {"spear": "던진 창", "disc": "고리칼"}
 ## 지형의 장치(gimmicks/)와 함정(TerrainMaker.TRAPS)

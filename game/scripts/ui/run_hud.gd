@@ -52,9 +52,28 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 	for enemy: Enemy in run.game.enemies:
 		if enemy.targetable:
 			hud.edge_arrow(enemy.position, size, Color(1.0, 0.25, 0.25) if enemy.is_boss else Color(1.0, 0.6, 0.25), 18.0 if enemy.is_boss else 9.0)
+		if enemy is MidBoss or enemy is PackMate and not enemy.is_boss:
+			_draw_mid(hud, enemy as Foe, size, row)
+			row += 1
+			continue
 		if not enemy.is_boss:
 			continue
 		var boss := enemy as Boss
+		# 두 임원은 체력을 함께 쓰므로 막대도 하나다
+		if boss is VampMate and not boss.data.get("lead", false):
+			continue
+		if boss is Source and (boss as Source).absent():
+			hud._text(Vector2(size.x * 0.5, 40), boss.bars[boss.bar]["name"], 19, Chart.TITLE, Chart.serif())
+			row += 1
+			continue
+		if boss is Shard:
+			# 셋의 막대는 나란히 놓는다. 쓰러진 자리는 비워 둔다
+			var place: int = (Bosses.ALL["light_source"]["bars"][2]["trio"] as Array).find(boss.kind)
+			var third := Rect2(size.x * 0.5 - 396 + 268 * place, 62, 256, 9)
+			hud._bar(third, boss.hp / boss.max_hp, Color(0.95, 0.72, 0.35))
+			hud._canvas.draw_rect(third.grow(2.0), Color(Chart.GOLD, 0.7), false, 1.0)
+			hud._text(third.position + Vector2(128, 26), boss.data["name"], 14, Chart.TITLE)
+			continue
 		if boss is LeviathanTail and row > 0:
 			# 꼬리는 머리의 막대 아래에 반씩 나란히
 			var part := Rect2(size.x * 0.5 - 260 + 268 * (tails % 2), 88 + (row - 1) * 50, 252, 7)
@@ -65,12 +84,15 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 			continue
 		var rect := Rect2(size.x * 0.5 - 260, 50 + row * 50, 520, 11)
 		hud._bar(rect, boss.hp / boss.max_hp, Color(0.45, 0.45, 0.55) if boss.is_warded() else Color(1.0, 0.8, 0.35) if boss.bars[boss.bar].has("drain") else Color(0.9, 0.24, 0.32))
+		if boss.barrier > 0.0:
+			# 보호막은 막대 위에 하늘빛으로 덧씌운다
+			hud._canvas.draw_rect(Rect2(rect.position - Vector2(0, 1), Vector2(rect.size.x * clampf(boss.barrier / (boss.max_hp * float(boss.bars[boss.bar].get("shield", 1.0))), 0.0, 1.0), rect.size.y + 2)), Color(0.55, 0.92, 1.0, 0.75))
 		hud._canvas.draw_rect(rect.grow(3.0), Color(Chart.GOLD, 0.85), false, 1.2)
 		for x: float in [rect.position.x - 3, rect.end.x + 3]:
 			Chart.star(hud._canvas, Vector2(x, rect.get_center().y), 9.0)
 		# 남은 막대가 더 있다는 것은 미리 알려 주지 않는다
 		var title: String = boss.bars[boss.bar].get("name", boss.data["name"])
-		hud._text(rect.position + Vector2(260, -11), title + ("  (불러낸 적을 먼저 쓰러뜨리세요)" if boss.is_warded() else ""), 19, Chart.TITLE, Chart.serif())
+		hud._text(rect.position + Vector2(260, -11), title + ("  (%s)" % boss.data.get("ward_note", "불러낸 적을 먼저 쓰러뜨리세요") if boss.is_warded() else ""), 19, Chart.TITLE, Chart.serif())
 		_draw_states(hud, boss, rect)
 		row += 1
 	for pop in run.pops:
@@ -83,12 +105,18 @@ static func draw(hud: Hud, run: RunDirector, size: Vector2) -> void:
 		_draw_sealed(hud, run, size)
 	if not run.chest.is_empty():
 		hud._text(Vector2(size.x * 0.5, 130), "보급 상자가 닫히기까지 %.1f초" % run.chest["left"], 26, Color(1.0, 0.85, 0.3))
-		hud._text(Vector2(size.x * 0.5, 154), "안에 든 것: %s%s" % [Rewards.title(run.chest["prize"]), "   +덤 %d 크레딧" % RunRules.CHEST_EXTRA["amount"] if run.chest["left"] >= RunRules.CHEST_TIME * RunRules.CHEST_QUICK else ""], 16, Chart.SOFT)
-	if run.notice_time > 0.0:
-		var down := FightBanner.shift(run.game)
-		var parts := run.notice.split("\n")
-		for i in parts.size():
-			hud._text(Vector2(size.x * 0.5, size.y * 0.3 + down + i * 34), parts[i], 27, Chart.TITLE, Chart.serif())
+		hud._text(Vector2(size.x * 0.5, 154), "안에 든 것: %s%s" % [Rewards.title(run.chest["prize"]), "   +덤 %d 크레딧" % RunRules.CHEST_EXTRA["amount"] if run.chest["left"] >= run.chest["full"] * RunRules.CHEST_QUICK else ""], 16, Chart.SOFT)
+
+
+## 중간 보스의 이름과 체력. 큰 공격이 나오는 때가 눈금으로 보인다
+static func _draw_mid(hud: Hud, foe: Foe, size: Vector2, row: int) -> void:
+	var rect := Rect2(size.x * 0.5 - 200, 50 + row * 50, 400, 9)
+	hud._bar(rect, foe.hp / foe.max_hp, Color(0.6, 0.5, 0.5) if foe is MidBoss and (foe as MidBoss).due >= 0 else Color(0.95, 0.5, 0.25))
+	hud._canvas.draw_rect(rect.grow(2.5), Color(Chart.GOLD, 0.7), false, 1.2)
+	for at: float in MidBoss.GATES if foe is MidBoss else [0.5]:
+		var x := rect.position.x + rect.size.x * at
+		hud._canvas.draw_line(Vector2(x, rect.position.y - 4), Vector2(x, rect.end.y + 4), Color(Chart.GOLD, 0.95), 2.0)
+	hud._text(rect.position + Vector2(200, -10), foe.data["name"], 18, Chart.TITLE, Chart.serif())
 
 
 ## 봉쇄 구역의 조건과 보상. 싸우는 내내 화면 위에 떠 있고, 피해를 받으면 놓쳤다고 바뀐다

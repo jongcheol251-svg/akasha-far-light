@@ -26,8 +26,8 @@ func place_marks(progress: float) -> void:
 func _turn(i: int) -> float:
 	var count: int = spec.get("count", 1)
 	var spread := deg_to_rad(spec.get("spread", 0.0))
-	# 한 바퀴면 끝이 겹치지 않게 나눈다
-	return 0.0 if count <= 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / (count if spread >= TAU else count - 1))
+	# 한 바퀴면 끝이 겹치지 않게 나눈다. 홀수여도 한 발은 겨눈 쪽으로 간다
+	return 0.0 if count <= 1 else (TAU * (i - count / 2) / count if spread >= TAU else lerpf(-spread * 0.5, spread * 0.5, float(i) / (count - 1)))
 
 
 func fire() -> void:

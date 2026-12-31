@@ -203,8 +203,9 @@ func make_elite() -> void:
 	elite = true
 	max_armor = max_hp
 	armor = max_armor
-	var mark := Shapes.sector(radius + 0.35, 360.0, Color(1.0, 0.8, 0.2, 0.7), radius + 0.15)
-	add_child(mark)
+	# 화면이 있으면 특성마다 다른 기운을 두른다(look/elite_aura.gd)
+	if not Look.can_draw():
+		add_child(Shapes.sector(radius + 0.35, 360.0, Color(1.0, 0.8, 0.2, 0.7), radius + 0.15))
 
 
 func receive(hit: Combat.Hit) -> void:

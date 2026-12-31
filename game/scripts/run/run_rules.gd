@@ -79,6 +79,8 @@ const CHEST_TIME := 25.0
 const CHEST_REWARDS := [{"weight": 3, "type": "credits", "amount": 120}, {"weight": 2, "type": "shard", "amount": 100}, {"weight": 2, "type": "part", "amount": 60}, {"weight": 1, "type": "heal", "amount": 100},
 	{"weight": 2, "type": "resonance", "amount": 1}, {"weight": 1, "type": "life", "amount": 1}, {"weight": 1, "type": "relic", "line": ""}, {"weight": 1, "type": "call", "amount": 4}]
 const CHEST_QUICK := 0.5
+## 적이 많은 전투에서는 기준 시간(waves.par)의 이만큼까지 늘어난다 # 자체
+const CHEST_PAR := 1.6
 const CHEST_EXTRA := {"type": "credits", "amount": 40}
 const TRIAL_GAP := 3.0
 const TRIAL_DAMAGE := 10.0

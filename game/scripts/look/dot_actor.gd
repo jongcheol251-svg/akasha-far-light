@@ -24,11 +24,18 @@ static func sheet_of(enemy: Enemy) -> String:
 	# 해룡은 몸이 길어 그림 한 장이 아니라 입체로 그린다
 	if enemy is Leviathan:
 		return ""
-	var title := enemy.kind
-	if enemy is Foe:
-		title = (enemy as Foe).data.get("sheet", title)
-	if enemy is Foe and (enemy as Foe).data.get("mid_boss", false):
+	return sheet_for(enemy.kind, (enemy as Foe).data) if enemy is Foe else (enemy.kind if DotSheets.ALL.has(enemy.kind) else "")
+
+
+## 새로 그린 그림(redraw)이 들어왔으면 그것을, 제 그림이 아직 없으면 비슷한 그림(stand_in)을 빌려 쓴다. 빌린 그림에는 자료의 tint가 덮인다
+static func sheet_for(kind: String, data: Dictionary) -> String:
+	if DotSheets.ALL.has(data.get("redraw", "")):
+		return data["redraw"]
+	var title: String = data.get("sheet", kind)
+	if data.get("mid_boss", false) and DotSheets.ALL.has(title + "_mid"):
 		title += "_mid"
+	if not DotSheets.ALL.has(title):
+		title = data.get("stand_in", title)
 	return title if DotSheets.ALL.has(title) else ""
 
 
@@ -168,10 +175,14 @@ func refresh(delta: float, camera: Camera3D) -> void:
 	_mat.set_shader_parameter("pick", Vector2(turn, int(rows[0]) + frame))
 	var flashing := actor.flash > 0.0 and Actor.flash_enabled
 	# 분신은 그 색이 옅게 덮인다
-	if not flashing and actor is Foe and (actor as Foe).data.has("tint"):
+	if not flashing and actor is Foe and (actor as Foe).data.has("tint") and (not (actor as Foe).data.has("stand_in") or _sheet == (actor as Foe).data["stand_in"]):
 		_mat.set_shader_parameter("flash", Color((actor as Foe).data["tint"], 0.45))
 	else:
 		_mat.set_shader_parameter("flash", Color(actor.flash_color, 0.75) if flashing else Color(0, 0, 0, 0))
+	if actor is Enemy and (actor as Enemy).elite:
+		var glow := EliteAura.tone(actor as Enemy)
+		_mat.set_shader_parameter("rim", Color(glow.lightened(0.15 + 0.15 * sin(Time.get_ticks_msec() * 0.006)), 1.0))
+		_mat.set_shader_parameter("rim_wide", maxf(DotSheets.ALL[_sheet]["per"] * 0.045, 1.0))
 	global_basis = camera.global_basis * Basis.from_scale(body.scale)
 	global_position = actor.global_position + Vector3(0, body.position.y, 0) + camera.global_basis.y * _middle * body.scale.y
 	# 매운맛을 본 적은 그림이 비틀거린다

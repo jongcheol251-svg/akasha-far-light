@@ -1,5 +1,5 @@
 extends FoeAttack
-## 직선 돌진. speed, width(반폭), wall_stun(벽이나 기둥에 부딪히면 기절하는 시간), trail(지나간 자리에 남는 장판),
+## 직선 돌진. speed, width(반폭), wall_stun(벽이나 기둥에 부딪히면 기절하는 시간), trail(지나간 자리에 남는 장판), pillars(지나간 자리에 솟는 빛기둥),
 ## breaks(기둥을 한 번에 부수고, 그 대신 이만큼 기절한다)
 
 var _crashed: bool = false
@@ -56,6 +56,9 @@ func during(delta: float) -> void:
 	if spec.has("trail") and Shapes.flat_distance(_last, next) >= float(spec["trail"]["radius"]) * 1.7:
 		foe.game.add_zone(_last, {"lisha": true, "delay": 0.45, "warn": 0.45, "tags": ["status", "zone", "fire"], "color": Color(1.0, 0.45, 0.1), "attacker": foe}.merged(spec["trail"]))
 		_last = next
+	if spec.has("pillars") and Shapes.flat_distance(_last, next) >= float(spec["pillars"]["gap"]):
+		_raise(_last)
+		_last = next
 	if not blocked or _crashed:
 		return
 	_crashed = true
@@ -73,6 +76,15 @@ func during(delta: float) -> void:
 	if stun > 0.0:
 		foe.cancel_attack(spec.get("interval", 1.5))
 		foe.stun = maxf(foe.stun, stun)
+
+
+## 지나간 자리에 조금 뒤 빛기둥이 솟고, 이어서 더 넓게 한 번 더 터진다. pillars{gap, delay, radius, damage, wide, after}
+func _raise(at: Vector3) -> void:
+	var how: Dictionary = spec["pillars"]
+	var tags: Array[String] = ["melee", "unblockable"]
+	var one := {"lisha": true, "tags": tags, "color": Color(0.65, 0.2, 1.0), "plume": Color(1.0, 0.86, 0.45, 0.95), "attacker": foe, "damage": how["damage"]}
+	foe.game.add_zone(at, one.merged({"radius": how["radius"], "delay": how["delay"], "warn": how["delay"],
+		"then": one.merged({"radius": how["wide"], "delay": how["after"], "warn": how["after"]})}))
 
 
 func _ram() -> void:

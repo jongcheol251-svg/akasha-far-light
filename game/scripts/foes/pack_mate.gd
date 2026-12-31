@@ -1,10 +1,12 @@
 class_name PackMate
 extends Boss
-## 블러드팩의 두 사람. 함께 있는 동안 둘이 짜고 하는 공격(duet.gd)을 섞어 쓴다.
+## 용병 두 사람. 함께 있는 동안 둘이 짜고 하는 공격(duet.gd)을 섞어 쓴다.
 ## 단계가 바뀌면 support 중 하나가 열리고, 짝이 쓰러지면 성나서 빨라지고 alone의 공격이 열린다
 
 const RAGE_PACE := 1.12
 const RUN := 19.0
+## 중간 보스일 때, 협공이 나오기 전에는 체력이 이 비율 아래로 줄지 않는다
+const LEAST := 0.25
 ## 방패로 막아 주는 각도의 반, 새어 드는 피해, 방패가 도는 빠르기(초당 도)
 const SHIELD_HALF := 62.0
 const SHIELD_LEAK := 0.1
@@ -26,6 +28,8 @@ var _shell: Node3D
 
 func build() -> void:
 	super.build()
+	# 중간 보스로 나오면 보스의 음악과 쓰러지는 장면을 쓰지 않는다
+	is_boss = not data.get("mid_boss", false)
 	if data.get("lead", false):
 		duet = Duet.new()
 		duet.lead = self
@@ -114,7 +118,7 @@ func _hold_shield(delta: float) -> void:
 	var want := Shapes.flat_dir(mate.position, game.hero.position, shield_dir)
 	shield_dir = shield_dir.rotated(Vector3.UP, clampf(shield_dir.signed_angle_to(want, Vector3.UP), -most, most))
 	var at := Shapes.clamp_room(mate.position + shield_dir * SHIELD_GAP, radius)
-	position = position.move_toward(at, RUN * delta)
+	position = game.terrain.keep(position, Shapes.clamp_room(position.move_toward(at, RUN * delta), radius))
 	body.rotation.y = Shapes.yaw(shield_dir)
 	if _shell == null and Look.can_draw():
 		_shell = Node3D.new()
@@ -140,7 +144,15 @@ func receive(hit: Combat.Hit) -> void:
 			hit.amount *= SHIELD_LEAK
 			game.feedback.spark(holder.position + holder.shield_dir * 1.5 + Vector3(0, 1, 0), Color(1.0, 0.85, 0.5))
 			game.sfx.play("block")
+	# 협공을 한 번도 못 보여 주고 쓰러지지 않는다
+	if not is_boss and partner() != null and _shown() == 0:
+		hit.amount = minf(hit.amount, maxf(hp - max_hp * LEAST, 0.0))
 	super.receive(hit)
+
+
+func _shown() -> int:
+	var plan := duet if duet != null else partner().duet
+	return plan.shown.size() if plan != null else 1
 
 
 ## 함께 들어온 짝이 쓰러졌는가

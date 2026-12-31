@@ -119,6 +119,8 @@ static func star_points(at: Vector2, r: float) -> PackedVector2Array:
 
 
 static func star(on: CanvasItem, at: Vector2, r: float, color: Color = GOLD) -> void:
+	if r < 0.1:
+		return
 	var points := star_points(at, r)
 	on.draw_colored_polygon(points, color)
 	points.append(points[0])
