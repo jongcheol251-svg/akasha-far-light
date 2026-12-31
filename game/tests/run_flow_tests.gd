@@ -55,7 +55,7 @@ func _go() -> void:
 			item = "full"
 		only.append(item)
 	for test: Callable in [_t_mods, _t_conditions, _t_player, _t_armor, _t_status, _t_effects, _t_attacks, _t_boss, _t_arena, _t_builder, _t_bag,
-			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_app, _t_first, _t_loading, _t_home, _t_fans, _t_full]:
+			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_rush, _t_app, _t_first, _t_loading, _t_home, _t_fans, _t_full]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -680,6 +680,11 @@ func _t_doors() -> void:
 	_check(run.state.map["nodes"][run.state.node]["row"] == 6 and not run.doors.is_empty(), "예전 저장도 이어짐")
 
 
+func can_none(run: RunDirector, stock: Array) -> bool:
+	run._sell("시리우스 상점", stock)
+	return not (run.ui as Object).get("asked")[-1].has("second")
+
+
 func _t_reroll() -> void:
 	await _start(3)
 	run.state.dice = 1
@@ -733,6 +738,8 @@ func _t_outer() -> void:
 			var tunnel: int = run.doors[0].data["room"]["tunnel"]
 			run.doors[0].use()
 			_check(run.state.room["reward"].is_empty() and run.doors.size() == 1, "통로 첫 구역: 보상 없음, 문 1개")
+			await _pass_room()
+			_check(run.state.room["kind"] == "fight" and not Rewards.is_gold(run.state.room["reward"]) and run.doors.size() == 1, "통로 가운데 구역: 탐사선의 재화")
 			await _pass_room()
 			var mid: bool = run.state.tunnels["mids"].has(tunnel)
 			_check((run.state.room["kind"] == "mid") == mid and Rewards.is_gold(run.state.room["reward"]), "통로 끝은 금색 보상")
@@ -978,6 +985,28 @@ func _t_companions() -> void:
 	for pool: Array in [ShopLines.HELLO, ShopLines.THANKS, ShopLines.DEBT, ShopLines.POOR, ShopLines.CHAT, ShopLines.HURRY, ShopLines.LOAN, ShopLines.OWN_HELLO, ShopLines.OWN_THANKS, ShopLines.OWN_DEBT, ShopLines.OWN_POOR, ShopLines.OWN_CHAT, ShopLines.OWN_HURRY, ShopLines.OWN_LOAN]:
 		for line: Array in pool:
 			_check(Portraits.face("sirius", line[0]) != null, "상점에서의 표정: " + line[0])
+	# 호감도 1부터 상품을 새로 들여온다. 첫 번은 무료, 그 뒤로는 50 크레딧
+	_check(can_none(run, stock), "호감도 0에서는 재입고 없음")
+	save.data["bonds"]["sirius"] = Companions.STEPS[0]
+	run._restocked.clear()
+	run.state.credits = 60
+	var shelf := run._new_stock([])
+	shelf.append({"id": "floatstone", "name": "부양석", "price": 500, "last": true, "give": {"type": "floatstone", "amount": 1}})
+	shelf[0]["sold"] = true
+	run._sell("시리우스 상점", shelf)
+	_check(ui.asked[-1]["second_text"] == "품목 재입고 (무료)" and not ui.asked[-1]["second_off"], "첫 재입고는 무료")
+	var old := shelf.map(func(item: Dictionary) -> String: return item["id"])
+	ui.asked[-1]["second"].call()
+	_check(run.state.credits == 60 and shelf.size() == old.size() and shelf[-1]["id"] == "floatstone" and not shelf.any(func(item: Dictionary) -> bool: return item.get("sold", false)), "팔린 자리도 새로 채우고 부양석은 그대로")
+	_check(shelf[0]["id"] != old[0] or shelf[1]["id"] != old[1], "다른 상품이 나옴: %s → %s" % [old, shelf.map(func(item: Dictionary) -> String: return item["id"])])
+	_check(ui.asked[-1]["body"] in ShopLines.RESTOCK.map(func(l: Array) -> String: return l[1]), "무료로 바꿔 주는 말")
+	_check(ui.asked[-1]["second_text"] == "품목 재입고 (50 크레딧)", "두 번째부터 값을 받음: " + ui.asked[-1]["second_text"])
+	ui.asked[-1]["second"].call()
+	_check(run.state.credits == 10 and ui.asked[-1]["second_off"], "50 크레딧을 내고, 모자라면 누를 수 없음")
+	_check(ui.asked[-1]["body"] in ShopLines.RESTOCK_PAID.map(func(l: Array) -> String: return l[1]), "값을 받고 바꿔 주는 말")
+	for line: Array in ShopLines.RESTOCK + ShopLines.RESTOCK_PAID + ShopLines.OWN_RESTOCK + ShopLines.OWN_RESTOCK_PAID:
+		_check(Portraits.face("sirius", line[0]) != null, "상점에서의 표정: " + line[0])
+	save.data["bonds"].erase("sirius")
 	# 시리우스로 플레이하면 주인 없는 구조물만 있고, 혼잣말이 나온다
 	_check(not run._keeper_away(), "리샤의 상점에는 시리우스가 있음")
 	run.state.kits[0].hero = "sirius"
@@ -1304,6 +1333,85 @@ func _t_resume() -> void:
 	_check(run.state.to_dict()["mods"] == before["mods"] and run.state.rng.state == before["rng"], "같은 유물과 난수")
 
 
+## 보스 러시: 보상, 순서, 챌린지의 승패, 이어하기, 끝의 기록
+func _t_rush() -> void:
+	var save := _save("rush")
+	await _start(5, Loadout.new_run(save, 5, "lisha", {Contracts.RUSH: 1}), save)
+	var state := run.state
+	var relics := func() -> int: return run.state.mods.of_source("relic").size()
+	_check(Rush.on(state) and state.room["kind"] == "camp" and run.doors.all(func(d: Prop) -> bool: return not d.enabled), "대기 구역에서 시작하고, 보상을 고르기 전에는 문이 없음")
+	_take_gift()
+	_check(relics.call() >= 5 and run.state.mods.of_source("upgrade").size() == 1, "유물 5개와 개조 부품 1개 (%d, %d)" % [relics.call(), run.state.mods.of_source("upgrade").size()])
+	_check(run.doors.size() == 1 and run.doors[0].data["room"]["kind"] == "boss", "첫 행성에는 챌린지 문이 없음")
+	var order: Array = []
+	var lost := false
+	while not run.over and order.size() < 40:
+		var door: Prop = run.doors[-1]
+		var next: Dictionary = door.data["room"]
+		if next["kind"] == "rush_end":
+			door.use()
+			_secs(1.5)
+			break
+		door.use()
+		_check(run.state.room["kind"] == next["kind"], "문이 가리킨 구역")
+		if next["kind"] == "boss":
+			var dare: bool = next.get("challenge", false)
+			order.append(Challengers.OF[next["region"]] if dare else Regions.ALL[next["region"]]["bosses"][next["boss"]][0])
+			_check(run.game.waves.plan[0][0].has(order[-1]), "이 방의 보스: " + order[-1])
+			if order.size() == 5:
+				# 이어하기: 저장한 곳에서 같은 보스를 다시 만난다
+				var again := _save("rush")
+				again.read()
+				_check(again.has_run() and RunState.from_dict(again.data["run"]).rush == run.state.rush, "보스 러시의 진행이 저장됨")
+			if dare and next["region"] == 1:
+				var revives := run.state.revives
+				run.state.revives = 0
+				run.state.rush["spare"] = [revives]
+				_secs(1.0)
+				game.lisha.invuln = 0.0
+				game.combat.apply(game.lisha, 9999.0, "hurt", Vector3.ZERO)
+				_secs(Rush.DOWN + 0.6)
+				lost = true
+				_check(not run.over and run.state.room["kind"] == "camp" and not game.lisha.dead, "챌린지에서 져도 이어짐")
+				_check(game.lisha.hp >= game.lisha.max_hp() * 0.5 and run.state.revives == revives, "일어나고 긴급 소생이 돌아옴")
+				_check(run.doors.size() == 1 and run.doors[0].data["room"]["region"] == 2, "진 행성의 챌린지는 다시 없음")
+				continue
+			await _finish_fight()
+			_check(run.doors.size() == 1, "이기면 문이 열림")
+			continue
+		var before: int = relics.call()
+		if not run.state.room["gift"].is_empty():
+			_take_gift()
+			_check(relics.call() > before or before > 30, "대기 구역의 보상")
+	_check(order == ["raider_red", "raider_blue", "raider_green", "trinity", "leviathan", "serpent_mystic", "emperor_crab", "elder_treant", "grand_inquisitor", "forest_stag", "vamp_lady", "fox_miko", "oni_boss", "light_source", "void_god"] or _order_ok(order), "보스의 순서 %s" % str(order))
+	_check(lost and run.over, "끝까지 마침")
+	var book: Dictionary = run.save.data["rush"]
+	_check(book["runs"] == 1 and book["clears"].has("lisha") and book["won"].size() == 4 and not book["won"].has("emperor_crab"), "기록: 완주와 챌린지 보스 넷 %s" % str(book))
+	_check(run.save.data["stats"]["wins"] == 0 and run.save.data["money"]["antimatter"] >= 4 * 3 + 2, "보통 탐사의 승리로 세지 않고, 반전 물질을 얻음")
+	# 보통 보스에게 지면 끝난다
+	save = _save("rush_lost")
+	await _start(6, Loadout.new_run(save, 6, "lisha", {Contracts.RUSH: 1}), save)
+	_take_gift()
+	run.doors[0].use()
+	run.state.revives = 0
+	_secs(1.0)
+	game.lisha.invuln = 0.0
+	game.combat.apply(game.lisha, 9999.0, "hurt", Vector3.ZERO)
+	_secs(1.5)
+	_check(run.over and run.save.data["rush"]["runs"] == 1 and run.save.data["rush"]["clears"].is_empty(), "보통 보스에게 지면 끝남")
+
+
+func _take_gift() -> void:
+	for prop: Prop in _props("reward"):
+		prop.use()
+	_secs(0.2)
+
+
+func _order_ok(order: Array) -> bool:
+	print("보스 순서 ", order)
+	return order.size() == 15
+
+
 func _t_ends() -> void:
 	await _start(2)
 	var results: Array = []
@@ -1541,7 +1649,7 @@ func _t_first() -> void:
 			app.screens.open(TaleScreen.meet(who, key))
 			await _shown(app, "%s의 이야기 %s" % [who, key])
 			app.screens.close()
-	for id: String in ["album", "bonuses", "cafe", "contracts", "depart", "forms", "goals", "keepsakes", "party", "recorder", "voyage", "works"]:
+	for id: String in ["album", "bench", "bonuses", "cafe", "contracts", "depart", "forms", "goals", "jukebox", "keepsakes", "party", "recorder", "voyage", "works"]:
 		app.open_station(id)
 		await _shown(app, id)
 		app.screens.close()

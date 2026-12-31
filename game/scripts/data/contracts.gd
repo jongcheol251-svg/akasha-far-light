@@ -47,6 +47,14 @@ static func max_heat() -> int:
 
 
 ## 고른 계약 {id: 단계}의 위험도
+## 계약 대신 이것이 들어 있으면 보스 러시다. 함께할 때 방장의 계약이 가는 길로 함께 간다
+const RUSH := "boss_rush"
+
+
+static func is_rush(picked: Variant) -> bool:
+	return picked is Dictionary and picked.has(RUSH)
+
+
 static func heat_of(picked: Dictionary) -> int:
 	var sum := 0
 	for id: String in picked:
@@ -59,6 +67,8 @@ static func heat_of(picked: Dictionary) -> int:
 ## 남이 보낸 계약에서 아는 것만
 static func sound(value: Variant) -> Dictionary:
 	var out := {}
+	if is_rush(value):
+		return {RUSH: 1}
 	if value is Dictionary:
 		for id: Variant in value:
 			if id is String and ALL.has(id) and (value[id] is int or value[id] is float):

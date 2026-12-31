@@ -44,8 +44,10 @@ func fire() -> void:
 
 
 func flare() -> void:
+	var style := StrikeLine.style_of(foe, spec)
+	StrikeLine.strike(foe.game, _from, _from + foe.attack_dir * float(spec["length"]), spec["width"], style)
 	for i in 4:
-		foe.game.feedback.puff(_from.lerp(_to, (i + 1) / 4.0), 1.6, Color(0.6, 0.85, 1.0))
+		foe.game.feedback.puff(_from.lerp(_to, (i + 1) / 4.0), 1.6, (StrikeLine.KINDS[style]["tone"] as Color).lightened(0.4))
 
 
 func during(_delta: float) -> void:

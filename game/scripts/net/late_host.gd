@@ -16,6 +16,12 @@ var online: Online
 var people: Dictionary = {}
 
 
+## 앞의 자리가 치워지기를 기다리는 사람: 번호 → 성장 기록
+var _again: Dictionary = {}
+## 끊긴 사람의 짐: 표 → {kit, count, earned}. 처음 들어오는 사람과 달리, 돌아오면 이것을 그대로 이어받는다
+var kept: Dictionary = {}
+
+
 func _init(owner_online: Online) -> void:
 	online = owner_online
 
@@ -28,10 +34,26 @@ func open() -> bool:
 	return not (state.region == Regions.LAST and state.room.get("kind", "") == "boss")
 
 
+func keep(index: int, kit: Dictionary, count: int) -> void:
+	if online.link.hosting:
+		kept[online.link._seen_tokens.get(online.roster[index]["id"], 0)] = {"kit": kit, "count": count, "earned": _earned()}
+
+
+## 돌아온 사람이 이어받을 것. 처음 온 사람이면 비어 있다
+func _own(id: int) -> Dictionary:
+	var own: Dictionary = kept.get(online.link._seen_tokens.get(id, 0), {})
+	return own if not own.is_empty() and own["kit"]["hero"] == online.link.party.find(id)["hero"] else {}
+
+
 func hear(id: int, what: String, value: Variant) -> void:
 	match what:
 		"late":
-			if not open() or online.number(id) >= 0 and online._guests.has(id) or online.link.party.find(id).is_empty() or not value is Dictionary:
+			if online._guests.has(id) and not online._guests[id]["away"] and value is Dictionary and open():
+				# 끊긴 줄 모르는 사이에 게임을 다시 켜고 돌아왔다. 앞의 자리를 치우고 짐을 챙긴 다음에 맞는다
+				online.vacate(id)
+				_again[id] = value
+				return
+			if not open() or online.link.party.find(id).is_empty() or not value is Dictionary:
 				online.link.send("late_off", 0, id)
 				return
 			people[id] = {"save": value, "item": {}, "sent": {}, "acks": {}, "told": -1, "wait": 0, "ordered": false, "gone": 0}
@@ -60,9 +82,11 @@ func _gains() -> Array:
 ## 늦게 온 사람이 고를 준비를 하는 데 필요한 것
 func _news(id: int) -> Dictionary:
 	var state := online.shared.run.state
-	return {"seed": hash([online._seed, id]), "hero": online.link.party.find(id)["hero"], "name": online.link.party.find(id)["name"], "helpers": state.helpers.duplicate(), "pinned": state.pinned,
+	var own := _own(id)
+	var from: int = own.get("count", 0)
+	return {"kit": own.get("kit", {}), "count": from, "had": own.get("earned", -1), "seed": hash([online._seed, id]), "hero": online.link.party.find(id)["hero"], "name": online.link.party.find(id)["name"], "helpers": state.helpers.duplicate(), "pinned": state.pinned,
 		"contracts": online.link.party.contracts.duplicate(), "region": state.region, "index": state.index, "number": state.number, "visited": state.visited,
-		"gains": _gains().duplicate(true), "credits": _earned()}
+		"gains": _gains().slice(from).duplicate(true), "credits": _earned()}
 
 
 ## 일행이 지금까지 번 크레딧의 평균
@@ -75,6 +99,11 @@ func _earned() -> int:
 
 
 func tick() -> void:
+	for id: int in _again.keys():
+		if not _own(id).is_empty():
+			var value: Dictionary = _again[id]
+			_again.erase(id)
+			hear(id, "late", value)
 	if people.is_empty() or Engine.get_physics_frames() % EVERY != 0 or not open():
 		return
 	var shared := online.shared
@@ -137,6 +166,8 @@ func finish() -> void:
 	for id: int in people:
 		online.link.send("late_off", 0, id)
 	people.clear()
+	kept.clear()
+	_again.clear()
 
 
 ## 남이 보낸 짐이므로 모양이 다르면 받지 않는다

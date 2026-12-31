@@ -322,7 +322,7 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	match spec["type"]:
 		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally", "logs", "snake", "pierce", "bloomfall", "meteors":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
-		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley", "edict":
+		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley", "edict", "bells", "torii", "twins", "beats", "sortie", "zigzag", "moonlit", "carouse":
 			return false  # 비켜설 자리를 보고 걸어서 피한다(_avoid_walk)
 		"leap", "leash":
 			return distance < maxf(spec.get("start", 0.0), spec.get("range", 0.0)) + 1.0
@@ -470,7 +470,7 @@ func _wants(role: String) -> bool:
 
 ## 지도에서 그 문 너머에 이어지는 길의 값. 멀수록 덜 친다
 func _ahead(room: Dictionary) -> float:
-	if not room.has("node") or run.state.region == Regions.LAST:
+	if not room.has("node") or run.state.region == Regions.LAST or Rush.on(run.state):
 		return 0.0
 	var nodes: Array = run.state.map["nodes"]
 	var worth := {}
@@ -499,6 +499,8 @@ func _door_score(room: Dictionary) -> float:
 		"shop":
 			return 6.0 + run.state.credits / 80.0
 		"boss":
+			return 30.0 if room.get("challenge", false) else 9.0
+		"rush_end", "camp":
 			return 9.0
 	var score: float = DOOR_VALUE.get(room["reward"].get("type", ""), 3.0)
 	if room["reward"].get("boost", false):

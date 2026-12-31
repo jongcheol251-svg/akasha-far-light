@@ -27,11 +27,11 @@ static func about(key: String, hero: String) -> Dictionary:
 	var kind := key.get_slice(":", 0)
 	var id := key.get_slice(":", 1)
 	var data := Catalog.find(kind, id)
-	if kind == "slot" or data.is_empty():
+	if kind == "slot" or not data.has("name"):
 		return {"name": ResultScreen.skill_name(hero, id), "line": "", "icon": ResultScreen.skill_art(hero, id), "color": Portraits.color(hero)}
 	if kind == "upgrade":
 		return {"name": data["name"], "line": "", "icon": ResultScreen.skill_art(hero, ""), "color": Portraits.color(hero)}
-	return {"name": data["name"], "line": data["line"], "icon": Offers.icon(hero, data) if kind == "relic" else "", "color": Links.color(data)}
+	return {"name": data["name"], "line": data.get("line", ""), "icon": Offers.icon(hero, data) if kind == "relic" else "" if data.has("line") else ResultScreen.skill_art(hero, ""), "color": Links.color(data) if data.has("line") else Portraits.color(hero)}
 
 
 ## 결산에 보일 공명과 각성: [{source, id, data, dealt, mend, uses}]

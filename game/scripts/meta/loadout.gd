@@ -12,6 +12,9 @@ static func new_run(save: Save, seed_value: int, hero: String = "", contracts: V
 	state.start(seed_value, pinned if pinned is String else Companions.pinned(save))
 	var data := save.data
 	var pledged: Dictionary = contracts if contracts is Dictionary else data["contracts"]
+	if Contracts.is_rush(pledged):
+		state.rush = Rush.fresh()
+		pledged = {}
 	# 계약 '정기 점검'은 기록기를 아래 줄부터 끈다
 	var rows := 12
 	for id: String in pledged:
@@ -32,6 +35,7 @@ static func new_run(save: Save, seed_value: int, hero: String = "", contracts: V
 	put_keepsake(save, state)
 	Honors.attach(save, state.mods)
 	Cafe.load_out(save, state)
+	Bench.load_out(save, state)
 	state.credits += int(state.mods.stat("start_credits", 0.0))
 	state.revives = int(state.mods.stat("start_revives", 0.0))
 	state.revives_max = state.revives

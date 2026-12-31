@@ -76,6 +76,7 @@ func _process(delta: float) -> void:
 
 ## 한꺼번에 터진다
 func burst(spots: Array[Vector3], radius: float, tint: Color) -> void:
+	StrikeLine.flood(game, spots, radius, StrikeLine.OF_REGION.get(Haven.region(game), "light"))
 	match Haven.region(game):
 		"outer":
 			for ball in _balls:

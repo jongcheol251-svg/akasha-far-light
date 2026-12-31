@@ -267,6 +267,9 @@ func _sources() -> void:
 		var id: String = save.data["cafe"].get(kind[0], "")
 		if Cafe.table(kind[0]).has(id):
 			worn.append([kind[1], Cafe.table(kind[0])[id]["name"], "이번 탐사만", Mods.fill(Cafe.table(kind[0])[id]["desc"])])
+	var fitted := Bench.chosen(save, who())
+	if fitted != "":
+		worn.append(["개조 부품", Upgrades.ALL[fitted]["name"], "이번 탐사만", Mods.describe(Upgrades.ALL[fitted])])
 	_shelf("장비와 소지품", worn, "")
 	_shelf("항해 기록기", RecorderData.ALL.keys().filter(func(id: String) -> bool: return int(save.data["recorder"].get(id, 0)) > 0 and Loadout.is_on(save, id)).map(func(id: String) -> Array:
 		var level := int(save.data["recorder"][id])

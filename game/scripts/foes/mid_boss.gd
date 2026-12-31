@@ -63,8 +63,6 @@ func begin_attack() -> void:
 	if due < 0:
 		super()
 		return
-	var words: Array = data["signs"][due]
-	HazardCry.shout(game, "%s!" % words[0], Color(1.0, 0.5, 0.3), words[1])
 	start_attack(attacks[data["heads"][due]])
 
 

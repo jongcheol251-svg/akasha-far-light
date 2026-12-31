@@ -32,11 +32,15 @@ func build() -> void:
 	_panel.add_theme_stylebox_override("panel", ChartBox.plate(Chart.GOLD, 22.0))
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size.x = WIDE
-	add_label("빛의 근원에 도달했습니다" if won else ("탐사를 마치고 탐사선으로 귀환했습니다" if run.returning else "탐사선으로 긴급 회수되었습니다"), 30, Chart.TITLE)
+	var rush := Rush.on(run.state)
+	add_label("보스 러시를 완주했습니다" if rush and won else ("보스 러시가 끝났습니다" if rush else "빛의 근원에 도달했습니다" if won else ("탐사를 마치고 탐사선으로 귀환했습니다" if run.returning else "탐사선으로 긴급 회수되었습니다")), 30, Chart.TITLE)
 	box.add_child(Chart.Divider.new(520.0))
 	var pay := int(run.game.me.kit.record.get("bean_pay", 0))
 	if pay > 0:
 		add_label("탐사 수당  원두 %d개" % pay, 17, Chart.SOFT)
+	var paid: Dictionary = run.game.me.kit.record.get("rush_pay", {})
+	if not paid.is_empty():
+		add_label("탐사선에 가져온 것   " + Rush.pay_text(paid), 17, Color(1.0, 0.85, 0.45))
 	var honors: Array = run.game.me.kit.record.get("honors", [])
 	if not honors.is_empty():
 		add_label("새 훈장  " + ",  ".join(honors.map(func(id: String) -> String: return "%s (%s)" % [Honors.ALL[id]["name"], Honors.KINDS[Honors.ALL[id]["kind"]]])), 18, Color(1.0, 0.85, 0.45))
@@ -86,8 +90,11 @@ func _draw_side(kit: Kit) -> void:
 	_body.add_child(column)
 	column.add_child(Portrait.new(kit.hero, "happy" if won else ("neutral" if run.returning else "concerned")))
 	add_label(Heroes.ALL[kit.hero]["name"], 23, Portraits.color(kit.hero).lightened(0.4), column)
-	column.add_child(Route.new(run.state.region, kit.record["bosses"], won))
 	var place := "%s · %d번 구역" % [Regions.ALL[run.state.region]["name"], run.state.number]
+	if Rush.on(run.state):
+		place = "보스 %d / %d   챌린지 보스 %d" % [run.state.rush["beaten"].size(), Rush._people(), run.state.rush["won"].size()]
+	else:
+		column.add_child(Route.new(run.state.region, kit.record["bosses"], won))
 	add_label(place, 16, Chart.SOFT, column)
 	var foe: String = kit.record.get("foe", "")
 	var harm := _harm(kit)
@@ -104,7 +111,7 @@ func _draw_side(kit: Kit) -> void:
 	@warning_ignore("integer_division")
 	var tiles: Array = [["전투 시간", "%d:%02d" % [seconds / 60, seconds % 60]], ["쓰러뜨린 적", comma(kit.record["kills"])], ["받은 피해", comma(kit.record["taken"])], ["번 크레딧", comma(kit.record.get("earned", 0))]]
 	if int(kit.record.get("perfects", 0)) > 0:
-		tiles.append(["딱 맞춘 막기" if not Heroes.ALL[kit.hero].get("counter", false) else "딱 맞춘 반격", "%d번" % int(kit.record["perfects"])])
+		tiles.append(["피해 없이 이긴 전투", "%d번" % int(kit.record["perfects"])])
 	var healed := Ledger.total(Ledger.of(kit.record), "mend", "relic:")
 	if healed >= 1.0:
 		tiles.append(["유물의 회복", comma(healed)])

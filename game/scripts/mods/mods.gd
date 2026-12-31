@@ -334,6 +334,9 @@ func emit(event: String, ctx: Dictionary) -> void:
 				if event != "tick" and game.host != null:
 					game.host.tally("uses", game.credit, 1.0)
 			effect.run(self, entry, spec, ctx)
+			if game != null and entry["source"] in ["awaken", "zenith"] and event != "tick" and game.feedback.calm("woken_" + entry["id"], 0.35):
+				var struck := ctx.get("target") as Enemy
+				RelicFx.woken(game.feedback, entry["data"]["line"], struck.position if struck != null else game.hero.position, 2.4)
 			if game != null:
 				game.credit = was
 			if event in SPOKEN and not spec.get("quiet", false):

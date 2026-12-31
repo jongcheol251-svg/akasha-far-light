@@ -36,7 +36,21 @@ func _check(ok: bool, what: String) -> void:
 		print("실패 [%s] %s" % ["shared", what])
 
 
+## 규칙 안에서 '화면 한 장이 끝날 때'를 기다리면, 밀린 틱을 한꺼번에 계산하는 컴퓨터만 판이 달라진다(해룡의 꼬리에서 실제로 있었다)
+func _no_waiting() -> void:
+	var files: Array[String] = ["main.gd", "combat.gd", "waves.gd", "zone.gd", "terrain.gd", "room_floor.gd", "rolling_wall.gd", "projectile.gd", "run/run_director.gd", "net/shared_run.gd"]
+	for place: String in ["foes", "foes/attacks", "gimmicks", "heroes", "mods", "mods/effects"]:
+		for one in DirAccess.get_files_at("res://scripts/" + place):
+			if one.ends_with(".gd"):
+				files.append(place + "/" + one)
+	for one in files:
+		var text := FileAccess.get_file_as_string("res://scripts/" + one)
+		for word: String in [".call_deferred(", "set_deferred(", "CONNECT_DEFERRED", "create_timer(", "await "]:
+			_check(not text.contains(word), "%s: 규칙이 화면을 기다리지 않음 (%s)" % [one, word])
+
+
 func _go() -> void:
+	_no_waiting()
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
@@ -138,10 +152,13 @@ func _open(heroes: PackedStringArray, seed_value: int, mine: int, from: Dictiona
 		# 화면과 소리의 설정은 판을 바꾸지 않아야 한다
 		if i == mine and mine > 0:
 			save.data["settings"].merge({"skip_vs": true, "chat": false, "lesson": false, "fx": false, "mate_fx": false, "name": "나"}, true)
+		_vary(save, i)
 		var made := Loadout.new_run(save, seed_value)
 		made.kit.name = "친구%d" % i
 		if state == null:
 			state = made
+			# 봉쇄 구역이 나오는 위험도. 방장만 관문을 지었다
+			state.heat = 15
 		else:
 			state.add(made.kit)
 	if not from.is_empty():
@@ -158,11 +175,22 @@ func _open(heroes: PackedStringArray, seed_value: int, mine: int, from: Dictiona
 	root.add_child(game)
 	# 뒤쪽 지역부터 시작하기
 	if first_region > 0 and from.is_empty():
-		run._open_region(first_region)
+		run.as_lead(run._open_region.bind(first_region))
 		state.room = run._spec("fight", 1, {"node": 0})
 		state.room["reward"] = Rewards.draw(state, state.rng, [], true)
 		run.all_seats(func() -> void: run.state.hp = run.state.mods.stat("max_hp", Balance.HP_MAX))
 	run.begin()
+
+
+## 사람마다 지은 것과 호감도가 다르다. 방의 일은 방장의 것만 따라야 한다
+func _vary(save: Save, i: int) -> void:
+	if i == 0:
+		save.data["works"].merge({"desk": true, "sealed": true}, true)
+		return
+	save.data["works"] = {"desk": true, "sealed": true} if i == 2 else {}
+	for who: String in save.data["helped"]:
+		save.data["helped"][who] = 0 if i == 1 else 40
+	save.data["recorder"] = {"field_aid": i, "lucky_find": 10 * i}
 
 
 func _close() -> void:

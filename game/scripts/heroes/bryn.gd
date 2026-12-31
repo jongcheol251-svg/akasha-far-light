@@ -28,6 +28,8 @@ const RIPOSTE := 14.0
 const RIPOSTE_REACH := 2.8
 const COST := 0.12
 const BRAND_TIME := 18.0
+## 열매를 고를 수 있는 시간
+const CHOOSE := 4.0
 ## 부품이 낙인을 키우는 배율과, 동료에게 준 힘에서 자신에게 붙는 몫
 const BETTER := 1.3
 const FEE := 0.5
@@ -330,7 +332,8 @@ func e_windup() -> float:
 	return 0.2
 
 
-## 누른 채 좌클릭 힘, 우클릭 견딤, Q 활력. 그냥 놓으면 지난번 열매
+## E를 누르면 고를 것 셋이 나온다. 좌클릭 힘, 우클릭 견딤, Q 활력, 한 번 더 E면 지난번 열매.
+## 고르는 동안에도 걸을 수 있다. 대쉬하거나 CHOOSE초가 지나면 값을 치르지 않고 접는다
 func _wind_e(input: PlayerInput) -> void:
 	for pair: Array in [[&"attack", "might"], [&"guard", "bark"], [&"skill_q", "vigor"]]:
 		if input.was_pressed(pair[0]):
@@ -338,8 +341,20 @@ func _wind_e(input: PlayerInput) -> void:
 			buffer = &""
 			_eat()
 			return
-	if (not input.is_held(&"skill_e") and _done(e_windup())) or state_time > 1.5:
+	if input.was_pressed(&"skill_e") and state_time > 0.05:
+		buffer = &""
 		_eat()
+	elif state_time > CHOOSE or input.was_pressed(&"dash") and dash.cooldown <= Balance.EPS:
+		_enter(State.FREE)
+
+
+## 고르며 걷는 동안에는 걷는 모습으로 보인다
+func pose() -> Array:
+	return [] if state == State.E_WINDUP and state_time > 0.35 else super()
+
+
+func _pace_of() -> float:
+	return _m("move_speed", Balance.MOVE_SPEED) if state == State.E_WINDUP else super()
 
 
 ## 고르는 동안에도 처음 잠깐만 맞지 않는다
@@ -523,7 +538,7 @@ func gauge() -> Dictionary:
 		titles.append("%s %d초" % [NAMES[brand["id"]], ceili(brand["left"])])
 	var note := "  ".join(titles) if not titles.is_empty() else "낙인 없음"
 	if state == State.E_WINDUP:
-		note = "좌클릭 힘 · 우클릭 견딤 · Q 활력"
+		note = "좌클릭 힘 · 우클릭 견딤 · Q 활력 · E %s" % NAMES[picked]
 	elif interest_time > 0.0:
 		note = "지금 때리면 체력 %d 회복" % ceili(paid * _m("interest_back", INTEREST_BACK))
 	return {"value": float(brands.size()), "max": _m("brand_max", 3), "color": TINTS[picked], "text": note, "pips": true, "tints": pips}
@@ -531,4 +546,4 @@ func gauge() -> Dictionary:
 
 func guide() -> Array[String]:
 	return ["좌클릭  덩굴 낫 (가시를 심습니다)", "우클릭  가시 계약 (공격을 받아치고, 커서 가까이의 동료를 계약자로 삼습니다. 다시 누르면 보호막)", "Q  가시 화원 (계약자의 주변에 덩굴이 솟고, 맞은 적만큼 회복합니다)",
-		"E  금단의 열매 (계약자를 강하게 합니다): 누른 채 좌클릭 힘 / 우클릭 견딤 / Q 활력"]
+		"E  금단의 열매 (계약자를 강하게 합니다): 누른 뒤 좌클릭 힘 / 우클릭 견딤 / Q 활력 / E 지난번 열매"]

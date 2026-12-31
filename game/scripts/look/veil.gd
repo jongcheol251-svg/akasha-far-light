@@ -45,7 +45,23 @@ static func dress(game: Game) -> void:
 		put(hero._e_ring, clear)
 		put(hero._streak, clear)
 		for shot in hero.shots:
-			put(shot, clear)
+			put(shot, clear, true)
+		_cover(hero, clear if who != game.me else maxf(clear, GUARD_LEAST))
+		if hero.has_meta("aura") and is_instance_valid(hero.get_meta("aura")):
+			put(hero.get_meta("aura"), clear, true)
 	for zone in game.zones:
 		if zone.spec.get("foes", false) and not zone.spec.get("lisha", false) and not zone.spec.get("tags", []).has("trap"):
-			put(zone, of(zone.by, game))
+			put(zone, of(zone.by, game), true)
+
+
+## 모험가에게 붙어 있는 이펙트(덩굴, 떠다니는 검, 번개, 분신, 드론)도 함께 흐린다. 그때그때 생기므로 이름을 적지 않고 모두 훑는다.
+## 모험가의 몸과 그림, 표시는 남긴다
+static func _cover(hero: Hero, clear: float) -> void:
+	if clear == 1.0 and not hero.has_meta("covered"):
+		return
+	hero.set_meta("covered", true)
+	for child in hero.get_children():
+		if child is Node3D and (child as Node3D).visible and not child is DotActor and child != hero._body and child != hero._e_ring:
+			put(child, clear, true)
+	if clear == 1.0:
+		hero.remove_meta("covered")

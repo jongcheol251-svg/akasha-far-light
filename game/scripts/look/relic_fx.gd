@@ -68,13 +68,59 @@ static func _spirits(fb: Feedback, at: Vector3, wide: float, turn: float, big: b
 	fb.voxel("burst_ring", [snappedf(maxf(wide * 0.6, 0.6), 0.2)], StatusLook.SPIRITS[0], at + Vector3(0, 0.7, 0), 0.0, 0.4)
 
 
+## 각성한 힘이 터질 때 덧붙는 모습. 사람마다 다르다(effects가 각성과 초월에서 나올 때 Mods가 부르고, 막 각성한 순간에도 나온다)
+static func woken(fb: Feedback, line: String, at: Vector3, radius: float) -> void:
+	if not Voxel.ready():
+		return
+	var color := tone(line)
+	var wide := snappedf(clampf(radius, 1.6, 3.4), 0.4)
+	match line:
+		"storm":
+			for i in 3:
+				fb.fall(at + Vector3.BACK.rotated(Vector3.UP, TAU * i / 3.0 + fb.spin()) * wide * 0.3, color)
+			fb.voxel("crackle", [wide], color, at, fb.spin(), 0.42)
+			fb.voxel("burst_ring", [wide * 0.5], color, at + Vector3(0, 0.8, 0), 0.0, 0.3)
+		"tide":
+			fb.voxel("geyser", [wide, 2.8], color.lightened(0.15), at, fb.spin(), 0.8)
+			fb.voxel("billow", [wide, 360.0, 0.8], color, at, 0.0, 0.7)
+		"bond":
+			fb.voxel("hexes", [snappedf(wide * 0.75, 0.2)], color, at, fb.spin(), 0.6)
+			fb.voxel("hoop", [wide], color.lightened(0.4), at, 0.0, 0.5)
+		"mirage":
+			fb.voxel("rose", [wide * 0.9], color, at, fb.spin(), 0.9)
+			fb.voxel("thorns", [snappedf(wide * 0.8, 0.4)], INK, at, fb.spin(), 0.8)
+		"debt":
+			fb.voxel("seal", [wide * 0.8], GOLD, at, 0.0, 0.7)
+			fb.voxel("coins", [wide, 360.0], GOLD, at, fb.spin(), 0.9)
+		"edge":
+			SwordFall.rain(fb, at, wide * 0.55, 6, EDGE)
+			fb.voxel("storm", [snappedf(wide * 0.7, 0.2)], EDGE, at, fb.spin(), 0.5)
+		"venom":
+			fb.voxel("flame", [wide * 0.75], Color(1.0, 0.42, 0.1), at, fb.spin(), 0.75)
+			fb.voxel("splash", [wide * 0.8], color, at, 0.0, 0.6)
+		"frost":
+			for i in 3:
+				fb.voxel("helix", [snappedf(wide * 0.6, 0.2), 2.8, snappedf(TAU * i / 3.0, 0.01)], StatusLook.SPIRITS[i], at, 0.0, 0.8)
+			fb.voxel("burst_ring", [wide * 0.6], Color(0.9, 1.0, 1.0), at + Vector3(0, 0.7, 0), 0.0, 0.4)
+		"cards":
+			fb.voxel("flurry", [wide * 0.8], color, at, fb.spin(), 0.85)
+			fb.voxel("petals", [wide], Color(0.96, 0.97, 1.0), at, fb.spin(), 0.7)
+		"soul":
+			fb.voxel("passion", [snappedf(wide * 0.55, 0.2)], color, at, 0.0, 0.75)
+			fb.voxel("ghosts", [wide, 360.0], color, at, fb.spin(), 0.9)
+		"swift":
+			fb.voxel("cyclone", [wide], color, at, fb.spin(), 0.55)
+			fb.voxel("burst_ring", [wide * 0.5], Color.WHITE, at + Vector3(0, 0.9, 0), 0.0, 0.22)
+	fb.flare(at, color, wide * 1.2, 3.2)
+
+
 static func _storm(fb: Feedback, at: Vector3, radius: float, facing: Vector3, angle: float, color: Color, big: bool) -> void:
 	if radius < 1.5:
 		# 맞은 적 하나에 떨어지는 벼락
 		if radius >= 0.5:
 			fb.fall(at, color)
 		fb.spark(at + Vector3(0, 0.8, 0), color)
-		fb.voxel("burst_ring", [1.0], color, at + Vector3(0, 0.8, 0), 0.0, 0.3)
+		fb.voxel("crackle", [1.2], color, at, fb.spin(), 0.36)
 		return
 	var count := clampi(roundi((6.0 + radius * 0.6) * angle / 360.0), 3, 12)
 	for i in count:
@@ -94,7 +140,7 @@ static func dart(fb: Feedback, line: String, from: Vector3, to: Vector3) -> void
 	match line:
 		"storm":
 			fb.fall(to, color)
-			fb.voxel("blast", [1.2, 360.0], color, to, 0.0, 0.36)
+			fb.voxel("crackle", [1.6], color, to, fb.spin(), 0.4)
 			fb.spark(to + Vector3(0, 0.8, 0), color)
 			fb.flare(to, color, 2.4, 3.0)
 		"cards":

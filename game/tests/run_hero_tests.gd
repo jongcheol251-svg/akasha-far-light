@@ -24,8 +24,8 @@ class Stand extends RoomHost:
 		return 60.0
 ## 요리를 다 먹은 뒤 머리 위에 떠 있는 글(아래부터). 불과 익힘이 없을 때의 수치
 const TOLD := {
-	"210": ["8초 동안 주는 피해 +22%", "매콤달콤 꼬치"], "120": ["8초 동안 이동 속도 +20%, 공격 속도 +12%", "체력 10 회복", "따뜻한 스튜"], "030": ["체력 18 회복", "꿀단지 한 상"],
-	"021": ["걸려 있던 나쁜 상태가 풀림", "8초 동안 받는 피해 -20%", "개운한 허브차"], "111": ["체력 7 회복", "특선 요리 한 그릇"]}
+	"210": ["12초 동안 주는 피해 +26%, 공격 속도 +15%", "매콤달콤 꼬치"], "120": ["12초 동안 이동 속도 +20%, 공격 속도 +20%", "체력 10 회복", "따뜻한 스튜"], "030": ["체력 18 회복", "꿀단지 한 상"],
+	"021": ["걸려 있던 나쁜 상태가 풀림", "12초 동안 받는 피해 -20%", "개운한 허브차"], "111": ["체력 7 회복", "특선 요리 한 그릇"]}
 
 
 
@@ -838,12 +838,31 @@ func _own(id: String) -> void:
 			var hp := hero.hp
 			for i in 4:
 				hero.e_cooldown = 0.0
-				_hold(&"skill_e")
-				_step(3)
-				_hold(&"skill_e", false)
+				_tap(&"skill_e")
 				_step(20)
+				_check(hero.state == Hero.State.E_WINDUP and hero.choices().size() == 3, "E를 누르고 떼어도 고를 것 셋이 남아 있음")
+				_tap([&"attack", &"guard", &"skill_q", &"skill_e"][i])
+				_step(5)
+				_check(hero.state != Hero.State.E_WINDUP and bryn.brands[-1]["id"] == ["might", "bark", "vigor", "vigor"][i], "다시 누른 키의 열매를 먹음: %s" % bryn.brands[-1]["id"])
+				_step(20)
+			var kept := hero.hp
+			hero.e_cooldown = 0.0
+			hero.state = Hero.State.FREE
+			_tap(&"skill_e")
+			_step(20)
+			_tap(&"dash")
+			_step(3)
+			_check(hero.state == Hero.State.DASH and hero.hp == kept and hero.e_cooldown <= 0.0, "대쉬하면 값을 치르지 않고 접음")
+			_step(60)
 			_check(bryn.brands.size() == 3, "낙인은 최대 3개: %d" % bryn.brands.size())
 			_check(hero.hp < hp and hero.hp > 0.0, "열매마다 체력을 냄: %.0f" % hero.hp)
+			for i in 3:
+				hero.e_cooldown = 0.0
+				hero.hp = 100.0
+				_tap(&"skill_e")
+				_step(20)
+				_tap(&"attack")
+				_step(20)
 			_check(game.mods.stat("damage", 10.0) > 15.0, "힘의 낙인 셋: %.1f" % game.mods.stat("damage", 10.0))
 			var foe := _dummy(Vector3(0, 0, -3))
 			var guarded := hero.over
@@ -1261,6 +1280,16 @@ func _own(id: String) -> void:
 			_hold(&"skill_e", false)
 			_step(3)
 			_check(game.stats.get("perfect", 0) == perfects + 1 and cook._dish == "불벼락 볶음", "김이 오를 때 놓은 요리")
+			# 맛이 밴 적은 가만히 두어도 다친다
+			foe.statuses.clear()
+			foe.position = Vector3(6, 0, 6)
+			for zone in game.zones:
+				zone.queue_free()
+			game.zones.clear()
+			cook._steep(foe, 9)
+			var soaked := foe.hp
+			_step(60)
+			_check(foe.statuses["steeped"]["stacks"] == 6 and soaked - foe.hp > 15.0, "배인 맛이 1초에 주는 피해: %.1f" % (soaked - foe.hp))
 			# 큰 냄비: 1초 뒤 한 번 더
 			game.mods.attach_data("temp", "big", {"name": "", "flags": ["florain_big"]})
 			_step(30)

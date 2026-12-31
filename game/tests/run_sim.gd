@@ -1,6 +1,6 @@
 extends SceneTree
 ## 한 판 전체를 자동으로 여러 번 돌려 판마다 JSON 한 줄을 적는다. sim.gd(훈련실)의 한 판 버전.
-## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1] [parts=개조 부품,…] [bond=1: 브린이 동료와 계약] [form=장비 형태] [pin=고정한 조력자]
+## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1] [parts=개조 부품,…] [bond=1: 브린이 동료와 계약] [form=장비 형태] [pin=고정한 조력자] [rush=1: 보스 러시. 챌린지 보스에는 늘 도전한다]
 
 const DELTA := 1.0 / 60.0
 const LIMIT := 5400.0
@@ -18,6 +18,7 @@ var parts: PackedStringArray = []
 var bond: bool = false
 var form: String = ""
 var pin: String = ""
+var rush: bool = false
 var taken: Dictionary = {}
 var last_hit: String = ""
 ## 지역과 보스방 여부로 나눈 받은 피해
@@ -94,6 +95,8 @@ func _go() -> void:
 		elif pair[0] == "pin":
 			# pin=louis 그 사람이 반드시 조력자로 나온다
 			pin = pair[1]
+		elif pair[0] == "rush":
+			rush = pair[1] == "1"
 		elif pair[0] == "bond":
 			# bond=1 브린이 언제나 첫 동료를 계약자로 삼는다
 			bond = pair[1] == "1"
@@ -132,7 +135,7 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	var save := _new_save(path)
 	# 지역 사건은 탐사 횟수에 따라 돌아 나오므로 판마다 다르게 둔다
 	save.data["stats"]["runs"] = 25 + seed_value
-	var state := Loadout.new_run(save, seed_value, "", null, pin)
+	var state := Loadout.new_run(save, seed_value, "", {Contracts.RUSH: 1} if rush else null, pin)
 	var stats: Array = []
 	for title: String in tune:
 		stats.append({"stat": title, "mul": tune[title]})
@@ -206,7 +209,7 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 			idle = 0
 		elif game.phase == Game.Phase.READY:
 			if room_time > 0.0:
-				fights.append([state.region, state.room["kind"], snappedf(room_time, 0.1)])
+				fights.append([state.region, Rush.kinds(state.room)[0] if Rush.on(state) and state.room["kind"] == "boss" else state.room["kind"], snappedf(room_time, 0.1)])
 				room_time = 0.0
 			idle += 1
 			if idle % 4 == 0 and not _explore(bots) and idle > 600:
@@ -248,6 +251,8 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 		"pact": state.mods.of_source("pact").map(func(e: Dictionary) -> String: return e["id"]), "deeds": state.deeds.duplicate(), "requests": save.data["requests"].duplicate(),
 		"upgrades": state.mods.of_source("upgrade").size(), "actions": bot.actions.duplicate()}
 	result["perfect"] = perfect
+	if rush:
+		result["rush"] = state.rush.duplicate(true)
 	if who != "lisha":
 		result["hero"] = who
 	if not mates.is_empty():

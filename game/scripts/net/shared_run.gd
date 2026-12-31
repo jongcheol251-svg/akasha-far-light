@@ -14,6 +14,8 @@ signal arrived
 signal skipped(index: int)
 ## 늦게 온 사람이 다음 구역에서 합류한다(그 사람의 짐)
 signal joining(item: Dictionary)
+## 한 사람이 떠났다. 돌아오면 이어받을 짐(자리 번호, 짐, 여기까지 얻은 보상의 수)
+signal parted(index: int, kit: Dictionary, count: int)
 
 const DELTA := 1.0 / 60.0
 ## 장면이 끝나기를 기다려 주는 시간, 꼭 골라야 하는 것을 기다려 주는 시간, 한 사람이 갈 곳을 고른 뒤 기다려 주는 시간
@@ -26,6 +28,8 @@ const PICK_TIME := 90.0
 const DOOR_TIME := 45.0
 ## 늦게 온 사람이 이만큼까지는 덜 고른 채로 합류하고, 나머지는 들어와서 고른다. 일행의 걸음이 빨라도 엇갈리지 않는다
 const OWED_MOST := 2
+## 쓰러진 채로 끊겼어도 돌아올 때는 체력이 이만큼은 있다
+const BACK_LEAST := 0.3
 
 var run: RunDirector
 var game: Game:
@@ -234,6 +238,10 @@ func _answer(who: Seat, id: int, how: String, index: int) -> void:
 			if not request.has("reroll"):
 				return
 			work = request["reroll"]
+		"second":
+			if not request.has("second") or request.get("second_off", false):
+				return
+			work = request["second"]
 		_:
 			return
 	asks.erase(who.index)
@@ -430,6 +438,7 @@ func wait_for_all() -> void:
 
 func _go_away(who: Seat) -> void:
 	var before := [game.crowd("hp"), game.crowd("boss")]
+	var health := [who.hero.hp, who.hero.max_hp(), who.hero.over]
 	who.away = true
 	# 남은 사람 수에 맞게 적의 체력을 줄인다
 	for enemy in game.enemies:
@@ -441,7 +450,13 @@ func _go_away(who: Seat) -> void:
 	who.hero.dead = true
 	who.hero.visible = false
 	who.shield.visible = false
+	# 아직 줍지 않은 몫까지 챙겨서 적어 둔다
+	run.claim(who)
 	_settle(who)
+	who.kit.hp = maxf(health[0], health[1] * BACK_LEAST)
+	who.kit.over = health[2]
+	who.kit.e_cooldown = 0.0
+	parted.emit(who.index, who.kit.to_dict().duplicate(true), run.state.gains.size())
 	waiting.erase(who.index)
 	votes.erase(who.index)
 	skipped.emit(who.index)
@@ -495,4 +510,8 @@ func mark() -> int:
 		out.append_array([who.hero.position, who.hero.hp, who.hero.over, who.hero.state, who.kit.credits, who.kit.call, who.mods.rng.state, who.mods.entries.size(), who.late.size()])
 	for enemy in game.enemies:
 		out.append_array([enemy.kind, enemy.position, enemy.hp, enemy.attack])
+	# 방에 놓인 것과 지도가 다르면 싸움이 같아 보여도 이미 갈라진 것이다
+	for prop in game.props:
+		out.append_array([prop.data.get("role", ""), prop.position, prop.enabled])
+	out.append(hash(run.state.map))
 	return hash(out)

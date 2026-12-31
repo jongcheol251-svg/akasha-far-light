@@ -51,13 +51,13 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 	var channels := floor != null and not floor.shallows.is_empty()
 	var list: Array = picked if times == 1 else picked + picked
 	var echoed: Array[String] = []
+	# 외우주의 방은 언제나 조각이 떨어져 나갔다가 붙는다
+	if floor != null and not floor.drifts.is_empty():
+		out.get_or_add("gimmicks", []).append({"type": "drift", "first": rng.randf_range(2.0, 4.0)})
 	for i in list.size():
 		var what: String = list[i]
 		# 물길이 있는 방에는 웅덩이를 한 벌만 더한다
 		if channels and what == "water" and i >= picked.size():
-			continue
-		# 갈라진 방에는 움직이는 틈도 한 벌만 더한다
-		if floor != null and not floor.rifts.is_empty() and what == "gaps" and i >= picked.size():
 			continue
 		var echo := what == "echo"
 		if echo:
@@ -69,9 +69,6 @@ static func fill(out: Dictionary, rule: Dictionary, boss: bool, rng: RandomNumbe
 		match what:
 			"water", "lava":
 				_pool(out, what, blocked, rng)
-			"gaps":
-				for k in 2:
-					_gap(out, blocked, rng)
 			"vents":
 				_vents(out, blocked, rng)
 			"flood":
@@ -115,7 +112,7 @@ static func spot(blocked: Array[Vector3], half: Vector2, cut: float, radius: flo
 		var x := half.x - radius - 0.3
 		var z := half.y - radius - 0.3
 		var at := Vector3(rng.randf_range(-x, x), 0, rng.randf_range(-z, z))
-		if absf(at.x) + absf(at.z) <= half.x + half.y - cut - radius * 1.42 and is_free(blocked, at, radius + gap) and (floor == null or floor.contains(at, radius + margin)) and not (dry and floor != null and floor.is_wet(at, radius)):
+		if absf(at.x) + absf(at.z) <= half.x + half.y - cut - radius * 1.42 and is_free(blocked, at, radius + gap) and (floor == null or floor.contains(at, radius + margin) and not floor.adrift(at, radius)) and not (dry and floor != null and floor.is_wet(at, radius)):
 			return at
 	return NOWHERE
 
@@ -145,29 +142,6 @@ static func _pool(out: Dictionary, what: String, blocked: Array[Vector3], rng: R
 	blocked.append(Vector3(at.x, size * 1.275, at.z))
 
 
-## 가로나 세로로 오가는 틈. 지나는 길 전체가 기둥과 시작 자리를 피한다
-static func _gap(out: Dictionary, blocked: Array[Vector3], rng: RandomNumberGenerator) -> void:
-	var half: Vector2 = out["half"]
-	for i in 40:
-		var along_x := rng.randf() < 0.5
-		var size := Vector2(1.5, 1.0) if along_x else Vector2(1.0, 1.5)
-		var travel := rng.randf_range(1.6, 2.6)
-		var lane := size + (Vector2(travel, 0) if along_x else Vector2(0, travel))
-		var room := half - lane - Vector2(1.2, 1.2)
-		var at := Vector3(rng.randf_range(-room.x, room.x), 0, rng.randf_range(-room.y, room.y))
-		if absf(at.x) + lane.x + absf(at.z) + lane.y > half.x + half.y - float(out["cut"]) - 1.0:
-			continue
-		var clear := func(b: Vector3) -> bool:
-			return Vector2(maxf(absf(b.x - at.x) - lane.x, 0.0), maxf(absf(b.z - at.z) - lane.y, 0.0)).length() >= b.y + 0.9
-		var floor: RoomFloor = out.get("floor")
-		if not blocked.all(clear) or (floor != null and not floor.contains(at, lane.length())):
-			continue
-		out["patches"].append({"type": "gap", "at": at, "size": size, "axis": Vector3.RIGHT if along_x else Vector3.BACK,
-			"travel": travel, "period": rng.randf_range(6.0, 8.0), "offset": rng.randf_range(0.0, TAU)})
-		blocked.append(Vector3(at.x, lane.length(), at.z))
-		return
-
-
 ## 가로나 세로로 놓인 운반대. 기둥, 웅덩이, 시작 자리를 피한다
 static func _belt(out: Dictionary, blocked: Array[Vector3], rng: RandomNumberGenerator) -> void:
 	var half: Vector2 = out["half"]
@@ -188,7 +162,7 @@ static func _belt(out: Dictionary, blocked: Array[Vector3], rng: RandomNumberGen
 		if floor != null:
 			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(0, 0), Vector2(0.5, 0), Vector2(-0.5, 0), Vector2(0, 0.5), Vector2(0, -0.5)]:
 				var p := at + Vector3(corner.x * size.x, 0, corner.y * size.y)
-				fits = fits and floor.contains(p, 0.3) and not floor.is_wet(p, 0.3)
+				fits = fits and floor.contains(p, 0.3) and not floor.adrift(p, 0.3) and not floor.is_wet(p, 0.3)
 		if not fits or not blocked.all(clear):
 			continue
 		out.get_or_add("gimmicks", []).append({"type": "belt", "at": at, "size": size, "dir": Vector3.RIGHT if along_x else Vector3.BACK, "flip": rng.randf_range(8.0, 11.0)})
@@ -224,7 +198,7 @@ static func _vents(out: Dictionary, blocked: Array[Vector3], rng: RandomNumberGe
 		var at := points[i]
 		var inside := absf(at.x) <= half.x - radius and absf(at.z) <= half.y - radius and absf(at.x) + absf(at.z) <= half.x + half.y - float(out["cut"]) - radius * 1.42
 		# 넓은 방에는 두 벌을 놓으므로 앞의 것과 겹치지 않게 한다
-		if inside and (floor == null or floor.contains(at, radius)) and is_free(blocked, at, 0.2 if floor == null else radius) and not (channels_at(floor, at, radius)):
+		if inside and (floor == null or floor.contains(at, radius) and not floor.adrift(at, radius)) and is_free(blocked, at, 0.2 if floor == null else radius) and not (channels_at(floor, at, radius)):
 			_trap(out, "vents", at, CYCLE + i * step, shape == "roam")
 			placed.append(Vector3(at.x, radius, at.z))
 	if floor != null:

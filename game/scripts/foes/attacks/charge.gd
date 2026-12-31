@@ -5,6 +5,9 @@ extends FoeAttack
 var _crashed: bool = false
 var _dust: CPUParticles3D
 var _last: Vector3 = Vector3.ZERO
+## 마지막으로 지나간 자국을 그린 자리
+var _scar: Vector3 = Vector3.ZERO
+const SCAR := 1.5
 
 
 func build() -> void:
@@ -23,8 +26,10 @@ func fire() -> void:
 	stop()
 
 
-## 달리는 동안 발밑에서 튀는 조각
+## 달리는 동안 발밑에서 튀는 조각과, 지나간 자리에 남는 자국
 func flare() -> void:
+	_scar = foe.position
+	foe.game.feedback.puff(foe.position, 1.3, color(1.0).lightened(0.35))
 	if _dust == null:
 		_dust = Plume.cubes(foe, 26, 0.4, foe.radius * 0.8, color(1.0), 0.8, 2.6, 0.17)
 	_dust.emitting = true
@@ -53,6 +58,9 @@ func during(delta: float) -> void:
 	var blocked := Shapes.flat_distance(goal, next) > 0.05
 	foe.position = next
 	foe.game.each(_ram)
+	if Voxel.ready() and Shapes.flat_distance(_scar, next) >= SCAR:
+		StrikeLine.strike(foe.game, _scar, next, float(spec["width"]) * 0.8, "cut", color(1.0).lightened(0.25), 0.9)
+		_scar = next
 	if spec.has("trail") and Shapes.flat_distance(_last, next) >= float(spec["trail"]["radius"]) * 1.7:
 		foe.game.add_zone(_last, {"lisha": true, "delay": 0.45, "warn": 0.45, "tags": ["status", "zone", "fire"], "color": Color(1.0, 0.45, 0.1), "attacker": foe}.merged(spec["trail"]))
 		_last = next
@@ -82,7 +90,7 @@ func during(delta: float) -> void:
 func _raise(at: Vector3) -> void:
 	var how: Dictionary = spec["pillars"]
 	var tags: Array[String] = ["melee", "unblockable"]
-	var one := {"lisha": true, "tags": tags, "color": Color(0.65, 0.2, 1.0), "plume": Color(1.0, 0.86, 0.45, 0.95), "attacker": foe, "damage": how["damage"]}
+	var one := {"lisha": true, "tags": tags, "color": Color(0.65, 0.2, 1.0), "light": Color(1.0, 0.9, 0.55), "attacker": foe, "damage": how["damage"]}
 	foe.game.add_zone(at, one.merged({"radius": how["radius"], "delay": how["delay"], "warn": how["delay"],
 		"then": one.merged({"radius": how["wide"], "delay": how["after"], "warn": how["after"]})}))
 

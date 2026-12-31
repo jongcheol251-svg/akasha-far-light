@@ -206,7 +206,7 @@ func _plant(at: Vector3, shot: HeroShot = null) -> void:
 		buffer = &"skill_q"
 		buffer_time = Balance.BUFFER
 	if has("baekha_quake"):
-		game.feedback.bloom("briar", spot, 1.9, EDGE)
+		SwordFall.rain(game.feedback, spot, 1.9, 7, Color(0.5, 0.95, 1.0))
 		blast(spot, 1.9, 8.0, "slash", ["attack", "light"])
 
 

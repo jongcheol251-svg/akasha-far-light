@@ -445,14 +445,21 @@ func _build_room() -> void:
 		row.add_child(_slot(i))
 	_faces()
 	add_label("아직 합류하지 않은 모험가도 고를 수 있습니다. 한 모험가는 한 사람만 맡으며, 탐사선 함교의 출발 장치에서도 함께 떠날 수 있습니다.", 15, Chart.SOFT)
+	var rush := Contracts.is_rush(link.party.contracts)
 	var heat := Contracts.heat_of(link.party.contracts)
-	var signed := link.party.contracts.keys().filter(func(id: String) -> bool: return int(link.party.contracts[id]) > 0).map(func(id: String) -> String: return "%s %d" % [Contracts.ALL[id]["name"], link.party.contracts[id]])
-	fold(add_label("위험도 %d%s" % [heat, "   " + ", ".join(signed) if heat > 0 else "   맺은 계약이 없습니다"], 16, Color(1.0, 0.65, 0.58) if heat > 0 else Chart.DIM))
+	var signed := [] if rush else link.party.contracts.keys().filter(func(id: String) -> bool: return int(link.party.contracts[id]) > 0).map(func(id: String) -> String: return "%s %d" % [Contracts.ALL[id]["name"], link.party.contracts[id]])
+	if rush:
+		fold(add_label("보스 러시로 떠납니다. 보스만 차례로 만나며, 위험 항로 계약은 적용되지 않습니다.", 17, Color(1.0, 0.65, 0.58)))
+	else:
+		fold(add_label("위험도 %d%s" % [heat, "   " + ", ".join(signed) if heat > 0 else "   맺은 계약이 없습니다"], 16, Color(1.0, 0.65, 0.58) if heat > 0 else Chart.DIM))
 	var vow := app.helper_pinned()
 	if vow != "":
 		add_label("고정한 조력자  %s" % Texts.NAMES[vow], 16, Portraits.color(vow).lightened(0.45))
 	var running := not link.hosting and link.party.running and not app.online.active()
-	if running:
+	if running and link.party.find(link.me).get("back", false):
+		add_label("탐사하던 자리가 남아 있습니다. [이어서 합류하기]를 누르면 마지막에 하던 %s의 유물, 개조 부품, 크레딧을 그대로 이어받고,\n그 뒤에 일행이 얻은 보상만 고른 뒤 다음 구역에서 합류합니다." % Heroes.ALL[link.hero()]["name"], 17, Chart.GOLD)
+		_say("")
+	elif running:
 		add_label("일행이 지금 탐사하고 있습니다. 모험가를 고르고 [합류하기]를 누르면, 일행이 지금까지 얻은 보상을 한꺼번에 고른 뒤\n다음 구역에서 합류합니다. 원두나 부품처럼 탐사 밖에서 쓰는 재화는 받지 못합니다.", 17, Chart.GOLD)
 		_say("")
 	elif app.online.active():
@@ -478,7 +485,7 @@ func _build_room() -> void:
 	var doing := _line()
 	var ready: bool = link.party.find(link.me).get("ready", false)
 	if running:
-		add_button("합류하기", app.online.join_late, doing)
+		add_button("이어서 합류하기" if link.party.find(link.me).get("back", false) else "합류하기", app.online.join_late, doing)
 	elif link.hosting and link.party.members.size() == 1:
 		add_button("혼자 먼저 출발", _go, doing).disabled = app.online.active()
 	elif link.hosting:
@@ -490,7 +497,13 @@ func _build_room() -> void:
 		add_label("방장이 출발하기를 기다립니다", 16, Chart.SOFT, doing)
 	if not link.hosting and not running:
 		add_button("준비 풀기" if ready else "준비", func() -> void: link.set_ready(not ready), doing)
-	add_button("위험 항로 계약", func() -> void: app.open_station("contracts"), doing)
+	if link.hosting:
+		add_button("보통 탐사로 바꾸기" if app.save.rushing else "보스 러시로 바꾸기", func() -> void:
+			app.save.rushing = not app.save.rushing
+			link.pledge(Contracts.sound(app.save.pledged()), Companions.pinned(app.save))
+			_again(), doing).disabled = app.online.active()
+	if not rush:
+		add_button("위험 항로 계약", func() -> void: app.open_station("contracts"), doing)
 	add_button("방 닫기" if link.hosting else "방에서 나가기", _leave, doing)
 	add_button("닫고 둘러보기", close, doing)
 

@@ -8,6 +8,8 @@ const COOL := Color(0.3, 0.8, 1.0)
 const RED := Color(1.0, 0.3, 0.3)
 const GOLD := Color(1.0, 0.8, 0.4)
 const DARK := Color(0.05, 0.06, 0.11)
+## 보스 러시의 기둥: 지역의 순서대로
+const RUSH := [Color(1.0, 0.4, 0.55), Color(0.3, 0.75, 1.0), Color(0.45, 0.95, 0.5), Color(1.0, 0.6, 0.25), Color(0.72, 0.5, 1.0)]
 ## 방마다 바닥 띠의 색: [자리, 색]
 const ROOMS := [[Rect2(-7, -15, 14, 7), Color(0.3, 0.8, 1.0)], [Rect2(-14.6, -4.6, 9.8, 9.2), Color(1.0, 0.5, 0.36)], [Rect2(4.9, -4.6, 11.7, 9.2), Color(1.0, 0.74, 0.44)], [Rect2(-10.6, 8.6, 21.2, 4.2), Color(0.5, 0.9, 0.6)]]
 
@@ -208,6 +210,21 @@ func _lounge() -> void:
 	_pile(Vector3(0.24, 0.24, 0.3), Vector3(13.4, 0.85, 4.3), light(RED, 2.0))
 	_pile(Vector3(1.0, 0.6, 0.08), Vector3(14.5, 1.05, 4.5), light(Color(0.4, 0.7, 0.9), 1.0))
 	_pile(Vector3(0.1, 0.5, 0.1), Vector3(15.6, 0.9, 4.3), StarfallSet.tiles("metal"))
+	# 주크박스: 둥근 어깨의 나무 몸통, 색이 다른 빛의 관, 음반이 보이는 창
+	_pile(Vector3(1.1, 1.3, 0.6), Vector3(10.0, 0.65, -4.4), painted(Color(0.42, 0.18, 0.16), 62))
+	_pile(Vector3(0.86, 0.3, 0.6), Vector3(10.0, 1.42, -4.4), painted(Color(0.42, 0.18, 0.16), 62))
+	_pile(Vector3(0.5, 0.18, 0.56), Vector3(10.0, 1.64, -4.4), painted(Color(0.42, 0.18, 0.16), 62))
+	for side: float in [-1.0, 1.0]:
+		_pile(Vector3(0.09, 1.2, 0.08), Vector3(10.0 + side * 0.46, 0.66, -4.08), light(Color(1.0, 0.36, 0.6), 2.0))
+		_pile(Vector3(0.07, 1.1, 0.07), Vector3(10.0 + side * 0.34, 0.62, -4.07), light(Color(1.0, 0.78, 0.35), 1.8))
+		_pile(Vector3(0.09, 0.26, 0.08), Vector3(10.0 + side * 0.36, 1.4, -4.08), light(Color(0.45, 0.85, 1.0), 2.0))
+	_pile(Vector3(0.6, 0.09, 0.08), Vector3(10.0, 1.58, -4.08), light(Color(0.45, 0.85, 1.0), 2.0))
+	_pile(Vector3(0.52, 0.42, 0.05), Vector3(10.0, 1.12, -4.08), light(Color(0.95, 0.85, 0.6), 0.9))
+	_pile(Vector3(0.3, 0.3, 0.05), Vector3(10.0, 1.12, -4.04), flat(Color(0.06, 0.06, 0.09)), 0.0)
+	_pile(Vector3(0.1, 0.1, 0.05), Vector3(10.0, 1.12, -4.01), light(Color(1.0, 0.36, 0.5), 1.4))
+	for i in 3:
+		_pile(Vector3(0.5, 0.05, 0.05), Vector3(10.0, 0.34 + i * 0.14, -4.08), flat(Color(0.75, 0.6, 0.35)))
+	_lamp(Vector3(10.0, 1.3, -3.4), Color(1.0, 0.45, 0.6), 0.9, 3.4)
 	# 트로피 선반
 	for row in 2:
 		_pile(Vector3(0.36, 0.5 + row * 0.5, 5.0), Vector3(16.22 + row * 0.36, 0.25 + row * 0.25, 0.0), painted(Color(0.42, 0.29, 0.22), 62))
@@ -240,7 +257,7 @@ func _engine() -> void:
 
 func _signature() -> int:
 	var data := save.data
-	return hash([data["recorder"], data["forms"], data["form"], data["keepsakes"].keys(), data["keepsake"], data["works"], data["goals"], data["contracts"], data["totals"].get("heat", 0), data["cafe"], data["stats"]["wins"], data["album"]["foes"].size(), data["album"]["relics"].size()])
+	return hash([data["recorder"], data["forms"], data["form"], data["keepsakes"].keys(), data["keepsake"], data["works"], data["goals"], data["contracts"], data["totals"].get("heat", 0), data["cafe"], data["bench"], data["rush"]["best"], data["rush"]["won"].size(), data["stats"]["wins"], data["album"]["foes"].size(), data["album"]["relics"].size()])
 
 
 ## 꾸밈의 단계(0~4): 공사와 기록기를 많이 할수록 배 전체가 화려해진다
@@ -266,6 +283,7 @@ func _fill() -> void:
 	_corridor(level)
 	_fill_star()
 	_fill_contracts()
+	_fill_rush()
 	_fill_honors()
 	_fill_forms()
 	_fill_shelves()
@@ -342,6 +360,26 @@ func _fill_contracts() -> void:
 		_pile(Vector3(0.26, 0.2, 0.05), Vector3(4.96 + (i % 5) * 0.42, 0.68 + (i / 5) * 0.36, -11.4), light(RED, 2.4) if i < heat else flat(Color(0.2, 0.09, 0.11) if open else Color(0.1, 0.1, 0.13)))
 
 
+## 보스 러시: 행성마다 하나씩 선 다섯 기둥. 그 행성의 보스를 모두 이긴 적이 있으면 꼭대기의 불이 켜지고, 챌린지 보스까지 이겼으면 금빛 테를 두른다
+func _fill_rush() -> void:
+	var book: Dictionary = save.data["rush"]
+	var best := 0
+	for hero: String in book["best"]:
+		best = maxi(best, int(book["best"][hero]))
+	_pile(Vector3(0.9, 0.2, 2.2), Vector3(-7.5, 0.1, -8.3), frame())
+	_pile(Vector3(0.06, 0.05, 2.0), Vector3(-7.02, 0.22, -8.3), light(RED, 1.8))
+	var need := 0
+	for i in Regions.ALL.size():
+		need += Regions.ALL[i]["bosses"].size()
+		var at := Vector3(-7.5, 0, -9.14 + i * 0.42)
+		var tall := 2.1 - i * 0.28
+		_pile(Vector3(0.34, tall, 0.28), at + Vector3(0, tall * 0.5, 0), flat(DARK))
+		_pile(Vector3(0.05, tall - 0.5, 0.12), at + Vector3(0.18, tall * 0.5 + 0.05, 0), light(RUSH[i], 1.6 if best >= need else 0.35))
+		_pile(Vector3(0.42, 0.08, 0.34), at + Vector3(0, tall, 0), light(GOLD, 1.6) if book["won"].has(Challengers.OF[i]) else frame())
+		_pile(Vector3.ONE * 0.24, at + Vector3(0, tall + 0.22, 0), light(RUSH[i], 2.4) if best >= need else flat(Color(0.2, 0.18, 0.24)), 0.7)
+	_lamp(Vector3(-6.5, 1.8, -8.0), RED, 0.9, 3.2)
+
+
 ## 현황판의 화면(호감도만큼 막대가 자란다)과 훈장으로 얻은 전시물, 준비해 둔 커피
 func _fill_honors() -> void:
 	_pile(Vector3(1.2, 0.7, 0.5), Vector3(3.8, 0.35, -14.5), frame())
@@ -378,6 +416,7 @@ func _fill_honors() -> void:
 			_pile(Vector3(0.12, 1.5 - absf(i - 2.0) * 0.55, 0.1), Vector3((i - 2) * 0.16, 3.0, -15.6), light(GOLD, 2.4))
 	if Works.owned(save, "cafe"):
 		_fill_cafe()
+	_fill_bench(Works.owned(save, "bench"))
 	if save.data["cafe"].get("brew", "") != "":
 		_pile(Vector3(0.2, 0.24, 0.2), Vector3(10.6, 1.0, 4.2), flat(Color(0.9, 0.88, 0.84)))
 		_pile(Vector3(0.15, 0.03, 0.15), Vector3(10.6, 1.13, 4.2), flat(Color(0.3, 0.17, 0.1)))
@@ -397,6 +436,37 @@ func _fill_cafe() -> void:
 	_pile(Vector3(0.08, 0.1, 0.06), Vector3(9.82, 2.4, 4.56), light(Color(1.0, 0.82, 0.5), 2.0))
 	_pile(Vector3(0.46, 0.56, 0.4), Vector3(8.25, 1.16, 4.5), StarfallSet.tiles("metal"))
 	_pile(Vector3(0.3, 0.07, 0.06), Vector3(8.25, 1.3, 4.28), light(Color(1.0, 0.45, 0.3), 1.8))
+
+
+## 장비 정비대: 들이기 전에는 천을 덮은 작업대, 들인 뒤에는 모루와 화로, 연장걸이. 맡겨 둔 것이 있으면 모루 위에서 빛난다
+func _fill_bench(ready: bool) -> void:
+	var at := Vector3(-7.8, 0, 0.2)
+	_pile(Vector3(2.6, 0.6, 1.0), at + Vector3(0, 0.3, 0), frame())
+	if not ready:
+		_pile(Vector3(2.7, 0.1, 1.1), at + Vector3(0, 0.65, 0), flat(Color(0.5, 0.47, 0.42)))
+		_pile(Vector3(1.0, 0.3, 0.6), at + Vector3(-0.3, 0.8, 0), flat(Color(0.56, 0.53, 0.47)))
+		for side: float in [-1.0, 1.0]:
+			_pile(Vector3(0.08, 0.4, 1.12), at + Vector3(side * 1.36, 0.45, 0), flat(Color(0.44, 0.41, 0.37)))
+		return
+	_pile(Vector3(2.7, 0.08, 1.1), at + Vector3(0, 0.64, 0), flat(Color(0.36, 0.25, 0.18)))
+	# 모루
+	_pile(Vector3(0.5, 0.2, 0.36), at + Vector3(0.1, 0.78, 0.05), flat(Color(0.2, 0.22, 0.3)))
+	_pile(Vector3(1.1, 0.18, 0.46), at + Vector3(0.1, 0.96, 0.05), flat(Color(0.34, 0.38, 0.5)))
+	_pile(Vector3(0.36, 0.12, 0.26), at + Vector3(-0.6, 0.97, 0.05), flat(Color(0.34, 0.38, 0.5)))
+	# 화로
+	_pile(Vector3(0.7, 0.7, 0.8), at + Vector3(-0.95, 1.0, -0.05), StarfallSet.tiles("metal"))
+	_pile(Vector3(0.44, 0.3, 0.1), at + Vector3(-0.95, 0.96, 0.36), light(Color(1.0, 0.48, 0.16), 2.4))
+	_pile(Vector3(0.24, 0.7, 0.24), at + Vector3(-0.95, 1.6, -0.2), frame())
+	# 연장걸이
+	_pile(Vector3(0.08, 1.5, 0.08), at + Vector3(0.9, 1.2, -0.42), frame())
+	_pile(Vector3(0.08, 1.5, 0.08), at + Vector3(1.24, 1.2, -0.42), frame())
+	_pile(Vector3(0.9, 0.08, 0.1), at + Vector3(0.95, 1.9, -0.42), frame())
+	for i in 3:
+		_pile(Vector3(0.07, 0.4, 0.07), at + Vector3(0.66 + i * 0.28, 1.64, -0.36), painted(Color(0.5, 0.34, 0.25), 63))
+		_pile(Vector3(0.18, 0.12, 0.12), at + Vector3(0.66 + i * 0.28, 1.42, -0.36), StarfallSet.tiles("metal"))
+	_pile(Vector3(0.7, 0.05, 0.05), at + Vector3(0.95, 0.72, 0.4), light(Color(0.4, 0.9, 1.0), 1.6))
+	if not save.data["bench"].is_empty():
+		_pile(Vector3(0.9, 0.06, 0.1), at + Vector3(0.1, 1.1, 0.05), light(GOLD, 2.0), 0.2)
 
 
 ## 폭이 정해진 벽이나 판을 사람 수만큼 나눈 칸: [가운데 x, 칸의 폭]. 모험가가 늘면 칸이 좁아질 뿐 밖으로 나가지 않는다
@@ -482,7 +552,7 @@ func _fill_goals() -> void:
 func _fill_works() -> void:
 	var i := 0
 	for id: String in Works.ALL:
-		if id == "cafe":
+		if id in Works.AWAY:
 			continue
 		var at := Ship.work_spot(i)
 		i += 1

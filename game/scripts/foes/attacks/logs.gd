@@ -1,6 +1,6 @@
 extends FoeAttack
 ## 통나무 굴리기: 한쪽 벽에서 방의 너비만 한 통나무가 굴러온다. 빈틈으로 비켜서거나 대쉬로 넘는다. 막을 수 없다.
-## mix(통나무마다 다른 벽에서 온다), count(잇달아), beat(다음 것까지), speed, gap(빈틈의 너비). 빈틈의 자리는 굴러오기 전에 바닥으로 보여 준다
+## look(굴러오는 것: log 통나무, stag 사슴 떼, crab 새끼 게 떼), mix(통나무마다 다른 벽에서 온다), count(잇달아), beat(다음 것까지), speed, gap(빈틈의 너비). 빈틈의 자리는 굴러오기 전에 바닥으로 보여 준다
 
 var _fired: int = 0
 var _dir: Vector3 = Vector3.RIGHT
@@ -84,7 +84,7 @@ func _send() -> void:
 	stop()
 	_fired += 1
 	var wall := RollingWall.new()
-	wall.kind = "log"
+	wall.kind = spec.get("look", "log")
 	wall.damage = float(spec["damage"]) * foe.power
 	wall.speed = spec.get("speed", 7.0)
 	wall.width = 1.0
@@ -107,6 +107,7 @@ func _send() -> void:
 
 
 func refuge(p: Vector3) -> Vector3:
-	if foe.attack != Enemy.Attack.WINDUP or absf(p.dot(_side) - _hole) < float(spec["gap"]) * 0.5 - 0.5:
+	# 굴러오는 것이 아직 지나가지 않았으면 그것부터 피한다
+	if _fired >= int(spec.get("count", 1)) or foe.game.rings.any(func(r: ShockRing) -> bool: return not r.passed and r.ahead(p, 0.0) > -1.8) or absf(p.dot(_side) - _hole) < float(spec["gap"]) * 0.5 - 0.5:
 		return Vector3.INF
 	return p + _side * (_hole - p.dot(_side))

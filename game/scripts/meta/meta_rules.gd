@@ -268,7 +268,7 @@ static func set_bonus(mods: Mods, key: String, stats: Array) -> void:
 # --- 도움 모드 ---
 
 static func assist_reduction(save: Save) -> float:
-	if not save.data["settings"]["assist"]:
+	if not save.rule("assist"):
 		return 0.0
 	return minf(ASSIST_BASE + ASSIST_STEP * int(save.data["assist_deaths"]), ASSIST_MAX)
 
@@ -304,7 +304,47 @@ static func fill_beans(save: Save, state: RunState) -> int:
 	return more
 
 
+## 전투 시간 14분, 받은 피해 800: 도전 목표의 기준
+const SWIFT_TIME := 14.0 * 60.0
+const TOUGH_TAKEN := 800.0
+
+
+## 도전 목표가 읽는 기록들. 다시 재지 못하는 것은 가장 좋았던 값만 남긴다
+static func note_feats(save: Save, state: RunState, won: bool) -> void:
+	var totals: Dictionary = save.data["totals"]
+	var record := state.record
+	var raise_to := func(key: String, value: int) -> void: totals[key] = maxi(int(totals.get(key, 0)), value)
+	raise_to.call("flawless", int(record.get("perfects", 0)))
+	raise_to.call("rush", int(Peak.of(record)["rush"]))
+	raise_to.call("chain", int(Peak.of(record)["chain"]))
+	for region: int in record.get("clean", []):
+		totals.get_or_add("clean", {})[region] = true
+	if not won:
+		return
+	var best: Dictionary = totals.get_or_add("hero_heat", {})
+	best[state.hero] = maxi(int(best.get(state.hero, 0)), state.heat)
+	# 도중에 합류한 사람은 처음부터 끝까지 해낸 것이 아니다
+	if record.get("late", false):
+		return
+	if float(record["time"]) <= SWIFT_TIME:
+		raise_to.call("swift", 1)
+	if float(record["taken"]) <= TOUGH_TAKEN:
+		raise_to.call("tough", 1)
+	if state.heat >= 6 and not record.get("revived", false):
+		raise_to.call("steady", 1)
+	if not record.get("bought", false):
+		raise_to.call("frugal", 1)
+	if state.heat >= 4 and state.kits.size() > 1:
+		raise_to.call("together", 1)
+
+
+## 이 모험가로 빛의 근원에 도달한 가장 높은 위험도. 아직이면 -1
+static func hero_best(save: Save, hero: String) -> int:
+	return int(save.data["totals"].get("hero_heat", {}).get(hero, -1))
+
+
 static func finish_run(save: Save, state: RunState, won: bool) -> void:
+	note_feats(save, state, won)
 	fill_beans(save, state)
 	var totals: Dictionary = save.data["totals"]
 	totals["kills"] = int(totals.get("kills", 0)) + int(state.record.get("kills", 0))
@@ -325,7 +365,7 @@ static func finish_run(save: Save, state: RunState, won: bool) -> void:
 			totals.get_or_add("forms_won", {})[entry["id"]] = true
 		if not state.mods.find("keepsake", "void_egg").is_empty():
 			totals["egg"] = 1
-	elif save.data["settings"]["assist"] and not state.record.get("returned", false):
+	elif save.rule("assist") and not state.record.get("returned", false):
 		save.data["assist_deaths"] += 1
 
 

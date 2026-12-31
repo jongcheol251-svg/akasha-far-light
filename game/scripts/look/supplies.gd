@@ -10,7 +10,7 @@ static var _now: String = ""
 static func enter(state: RunState, freeze: bool) -> void:
 	if Loading.main == null:
 		return
-	var key := "%s %s" % [state.region, state.map.get("boss", -1)]
+	var key := "%s %s %s" % [state.region, state.map.get("boss", -1), state.room.get("challenge", false)]
 	if key == _now and Loading.has("region"):
 		Loading.room(freeze)
 		return
@@ -46,13 +46,15 @@ static func sheets(state: RunState) -> Array:
 	for i in sets.size():
 		if pick < 0 or i == pick:
 			kinds += sets[i]
+	if Rush.on(state) and state.room.get("challenge", false):
+		kinds += Rush.kinds(state.room)
 	var seen := {}
 	while not kinds.is_empty():
 		var kind: String = kinds.pop_back()
 		if seen.has(kind):
 			continue
 		seen[kind] = true
-		var spec: Dictionary = Foes.ALL.get(kind, Bosses.ALL.get(kind, {}))
+		var spec: Dictionary = Foes.ALL.get(kind, Bosses.find(kind) if Bosses.known(kind) else {})
 		out[DotActor.sheet_for(kind, spec)] = true
 		if spec.has("ghost"):
 			kinds.append(spec["ghost"])

@@ -18,10 +18,6 @@ func place_marks(progress: float) -> void:
 	marks[0].position.y = 0.06
 
 
-func begin() -> void:
-	HazardCry.shout(foe.game, "빛의 유성우", TONE, "조여드는 불덩이 사이의 빈틈으로 빠져나가세요", 2.6)
-
-
 func active() -> float:
 	return float(spec["beat"]) * foe.rush() * (int(spec["count"]) - 1) + 2.6 * foe.rush()
 

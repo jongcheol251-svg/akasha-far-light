@@ -350,12 +350,12 @@ func _draw_outer() -> void:
 		var way := Vector2.UP.rotated(deg_to_rad(60.0 + 60.0 * i))
 		var done: bool = tunnels["done"].has(i)
 		var color := Color(0.5, 0.52, 0.62, 0.5) if done else Rewards.GOLD_COLOR
-		draw_line(middle, middle + way * 205.0, Color(LINE, 0.35 if done else 0.95), 2.0, true)
-		for step in [1, 2]:
-			var spot: Vector2 = middle + way * (105.0 * step)
-			draw_circle(spot, 18.0, BACK)
-			draw_arc(spot, 17.0, 0.0, TAU, 28, color, 2.0, true)
-			MapIcons.draw(self, "mid" if step == 2 and tunnels["mids"].has(i) else "fight", spot, 12.0, color)
+		draw_line(middle, middle + way * 222.0, Color(LINE, 0.35 if done else 0.95), 2.0, true)
+		for step in range(1, RunRules.TUNNEL_ROOMS + 1):
+			var spot: Vector2 = middle + way * (74.0 * step)
+			draw_circle(spot, 16.0, BACK)
+			draw_arc(spot, 15.0, 0.0, TAU, 28, color, 2.0, true)
+			MapIcons.draw(self, "mid" if step == RunRules.TUNNEL_ROOMS and tunnels["mids"].has(i) else "fight", spot, 10.5, color)
 			if state.room.get("tunnel", -1) == i and state.room.get("step", 0) == step:
 				here = spot
 	draw_circle(middle, 21.0, BACK)

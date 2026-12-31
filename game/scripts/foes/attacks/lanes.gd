@@ -88,7 +88,8 @@ func _burst() -> void:
 	if Voxel.ready():
 		for line in _lines:
 			if not line.is_empty():
-				foe.game.feedback.sweep(line[0], line[1], spec["width"], color(1.0))
+				StrikeLine.strike(foe.game, line[0], line[1], spec["width"], StrikeLine.style_of(foe, spec))
+		foe.game.feedback.shake(0.24, 0.22)
 	foe.game.sfx.play("shock")
 	fallen += 1
 	if fallen < int(spec.get("count", 1)):

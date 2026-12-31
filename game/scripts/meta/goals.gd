@@ -1,6 +1,7 @@
 class_name Goals
 extends RefCounted
-## 목표 21개. count는 진행도를 재는 이름(progress), need에 닿으면 보상을 한 번 받는다
+## 목표들. count는 진행도를 재는 이름(progress), need에 닿으면 보상을 한 번 받는다
+## hard는 도전 목표: 화면에서 따로 모아 보이고 보상은 모두 반전 물질이다. 기준값은 초보 봇의 이긴 판 130번보다 어렵게 잡았다(studio/design/lobby.md)
 
 const ALL := {
 	"first_city": {"name": "도시 탈출", "desc": "스타폴 시티의 보스를 쓰러뜨리세요.", "count": "boss0", "need": 1, "reward": {"shard": 50}},
@@ -24,12 +25,42 @@ const ALL := {
 	"works_10": {"name": "새 단장", "desc": "탐사선 공사를 10개 마치세요.", "count": "works", "need": 10, "reward": {"floatstone": 2}},
 	"recorder_30": {"name": "항해 일지", "desc": "항해 기록기의 단계를 모두 합쳐 30까지 올리세요.", "count": "recorder", "need": 30, "reward": {"card": 10}},
 	"egg_win": {"name": "빈손의 행운", "desc": "'선납한 균열 통행증'을 지니고 빛의 근원에 도달하세요.", "count": "egg", "need": 1, "reward": {"floatstone": 3}},
+	"crew_3": {"name": "저마다의 항로", "desc": "모험가 3명으로 각각 빛의 근원에 도달하세요.", "count": "crew", "need": 3, "reward": {"antimatter": 3}, "hard": true},
+	"crew_all": {"name": "모험단 전원 귀환", "desc": "모험가 11명 모두로 각각 빛의 근원에 도달하세요.", "count": "crew", "need": 11, "reward": {"antimatter": 12}, "hard": true},
+	"crew_heat_8": {"name": "위험을 나눈 사이", "desc": "모험가 4명으로 각각 위험도 8 이상에서 빛의 근원에 도달하세요.", "count": "crew_8", "need": 4, "reward": {"antimatter": 6}, "hard": true},
+	"heat_24": {"name": "돌아오지 못할 항로", "desc": "위험도 24 이상으로 빛의 근원에 도달하세요.", "count": "heat", "need": 24, "reward": {"antimatter": 6}, "hard": true},
+	"heat_32": {"name": "먼 빛의 끝", "desc": "위험도 32 이상으로 빛의 근원에 도달하세요.", "count": "heat", "need": 32, "reward": {"antimatter": 10}, "hard": true},
+	"clean_boss": {"name": "스치지도 못한 자", "desc": "지역 보스를 피해를 한 번도 받지 않고 쓰러뜨리세요.", "count": "clean", "need": 1, "reward": {"antimatter": 3}, "hard": true},
+	"clean_all": {"name": "다섯 하늘의 무결점", "desc": "스타폴 시티, 오숀, 무툴루스, 아키츠, 외우주의 보스를 각각 피해 없이 쓰러뜨리세요. 한 탐사에서 모두 해내지 않아도 됩니다.", "count": "clean", "need": 5, "reward": {"antimatter": 12}, "hard": true},
+	"flawless_12": {"name": "먼지 하나 없이", "desc": "한 탐사에서 피해를 받지 않고 이긴 전투를 12번 만드세요.", "count": "flawless", "need": 12, "reward": {"antimatter": 4}, "hard": true},
+	"swift": {"name": "빛보다 먼저", "desc": "전투 시간 14분 안에 빛의 근원에 도달하세요.", "count": "swift", "need": 1, "reward": {"antimatter": 4}, "hard": true},
+	"tough": {"name": "가벼운 상처", "desc": "한 탐사에서 받은 피해를 모두 합쳐 800 이하로 빛의 근원에 도달하세요.", "count": "tough", "need": 1, "reward": {"antimatter": 5}, "hard": true},
+	"steady": {"name": "한 번도 쓰러지지 않고", "desc": "위험도 6 이상에서 긴급 소생을 쓰지 않고 빛의 근원에 도달하세요.", "count": "steady", "need": 1, "reward": {"antimatter": 4}, "hard": true},
+	"frugal": {"name": "빈 장바구니", "desc": "상점에서 아무것도 사지 않고 빛의 근원에 도달하세요.", "count": "frugal", "need": 1, "reward": {"antimatter": 3}, "hard": true},
+	"rush_4000": {"name": "다섯 순간", "desc": "5초 동안 피해를 4,000 이상 주세요.", "count": "rush", "need": 4000, "reward": {"antimatter": 4}, "hard": true},
+	"chain_300": {"name": "끊어지지 않는 별줄기", "desc": "끊기지 않고 300번을 이어서 때리세요.", "count": "chain", "need": 300, "reward": {"antimatter": 4}, "hard": true},
+	"rush_clear": {"name": "보스만 골라서", "desc": "보스 러시를 완주하세요.", "count": "rush_clears", "need": 1, "reward": {"antimatter": 6}, "hard": true},
+	"rush_one": {"name": "도전장을 내밀다", "desc": "보스 러시에서 챌린지 보스를 쓰러뜨리세요.", "count": "challengers", "need": 1, "reward": {"antimatter": 4}, "hard": true},
+	"rush_five": {"name": "다섯 하늘의 정복자", "desc": "챌린지 보스 다섯을 각각 한 번씩 쓰러뜨리세요.", "count": "challengers", "need": 5, "reward": {"antimatter": 15}, "hard": true},
+	"together": {"name": "나란히 선 별", "desc": "둘 이상이 함께 위험도 4 이상으로 빛의 근원에 도달하세요.", "count": "together", "need": 1, "reward": {"antimatter": 4}, "hard": true},
 }
 
 
 static func progress(save: Save, id: String) -> int:
 	var totals: Dictionary = save.data["totals"]
 	match ALL[id]["count"]:
+		"crew":
+			return totals.get("hero_heat", {}).size()
+		"rush_clears":
+			return save.data["rush"]["clears"].size()
+		"challengers":
+			return save.data["rush"]["won"].size()
+		"crew_8":
+			return totals.get("hero_heat", {}).values().filter(func(best: Variant) -> bool: return int(best) >= 8).size()
+		"clean":
+			return totals.get("clean", {}).size()
+		"flawless", "swift", "tough", "steady", "frugal", "rush", "chain", "together":
+			return int(totals.get(ALL[id]["count"], 0))
 		"boss0":
 			return int(totals.get("boss0", 0))
 		"boss1":

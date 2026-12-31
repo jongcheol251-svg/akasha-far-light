@@ -8,7 +8,7 @@ const SHIFT_TIME := 1.0
 const FURY_PACE := 1.05
 const FURY_REST := 0.75
 ## 이 공격을 하는 동안에는 storm을 섞지 않는다(피할 자리가 없어진다)
-const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "penance", "meteors", "sextant"]
+const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "penance", "meteors", "sextant", "bells", "torii", "twins", "beats", "sortie", "moonlit", "carouse"]
 
 var bars: Array = []
 var bar: int = 0
@@ -140,7 +140,6 @@ func enrage() -> void:
 	current = null
 	_storm_left = float(data.get("storm", [6.0])[0]) * 0.6
 	game.clear_hostile()
-	HazardCry.shout(game, "광폭화", Color(1.0, 0.25, 0.22))
 	if Look.can_draw():
 		var aura := Shapes.sector(radius + 0.55, 360.0, Color(1.0, 0.16, 0.12, 0.9), radius + 0.3)
 		aura.position.y = 0.06
@@ -220,7 +219,7 @@ func next_bar() -> void:
 
 func _shift(spec: Dictionary) -> void:
 	cancel_attack(0.0)
-	shifting = SHIFT_TIME
+	shifting = spec.get("shift", SHIFT_TIME)
 	targetable = false
 	game.feedback.plainly(game.feedback.shockwave.bind(position, 4.0))
 	game.sfx.play("shock")
@@ -236,8 +235,6 @@ func _shift(spec: Dictionary) -> void:
 	if spec.has("drain"):
 		game.clear_hostile()
 		_wrap()
-	if spec.has("cry"):
-		HazardCry.shout(game, spec["cry"][0], Color(1.0, 0.8, 0.35), spec["cry"][1], 2.6)
 	if spec.has("summon"):
 		var called := call_around(spec["summon"]) if spec.get("around", false) else call_in(spec["summon"])
 		if spec.get("invuln", false):
@@ -259,7 +256,7 @@ func _begin_awaken(spec: Dictionary) -> void:
 			enemy.dead = true
 			enemy.visible = false
 	if AwakenScene.wanted() and not spec.get("quiet", false):
-		AwakenScene.play(game, self, awaken)
+		AwakenScene.play(game, self, awaken, spec)
 
 
 func awake_home() -> Vector3:
@@ -277,16 +274,24 @@ func _tick_awaken(delta: float) -> void:
 	body.rotation.y = lerp_angle(body.rotation.y, 0.0, minf(delta * 6.0, 1.0))
 	body.position.y = 0.9 * smoothstep(AWAKE_HOME * 0.6, AWAKE_HOME * 1.6, gone) * smoothstep(0.0, 0.5, awaken)
 	if before > AWAKE_REST and awaken <= AWAKE_REST:
+		_awake_turn()
 		data = data.duplicate()
 		data["sheet"] = _awake_spec.get("sheet", kind)
-		body.scale = Vector3.ONE * float(_awake_spec.get("grow", 1.0)) if DotActor.sheet_for(kind, data) == data.get("stand_in", "") else Vector3.ONE
+		body.scale = Vector3.ONE * float(_awake_spec.get("grow", 1.0)) if DotActor.sheet_for(kind, data) in [data.get("stand_in", ""), ""] else Vector3.ONE
 		start_flash(Color.WHITE, 0.35)
 		game.feedback.plainly(game.feedback.shockwave.bind(position, 8.0, Color(1.0, 0.85, 0.45)))
 		game.feedback.shake(0.6, 0.6)
 		game.sfx.play("shock")
 	if awaken <= 0.0:
 		body.position.y = 0.0
+		# 가운데에 바위가 솟아 있었으면 비켜선다
+		position = Shapes.clamp_room(position, radius)
 		cooldown = 0.5
+
+
+## 모습이 바뀌는 순간에 더 할 일
+func _awake_turn() -> void:
+	pass
 
 
 ## 방 둘레에 고르게 부른다

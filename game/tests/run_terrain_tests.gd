@@ -144,6 +144,17 @@ func _t_lava() -> void:
 	game.lisha.hp = game.lisha.max_hp()
 	_run_world(60)
 	_check(game.lisha.hp == game.lisha.max_hp(), "전투가 아니면 식어 있음")
+	# 모험가에게는 너그럽다
+	await _field(pool)
+	game.lisha.position = Vector3(5, 0, 0)
+	_run_world(int(Terrain.STAND * 60.0) - 2)
+	_check(game.lisha.hp == game.lisha.max_hp(), "막 밟았을 때는 발이 뜨겁기만 하고 다치지 않음")
+	game.lisha.position = Vector3(1, 0, 0)
+	_run_world(60)
+	_check(game.lisha.hp == game.lisha.max_hp(), "벗어나면 식음")
+	game.lisha.position = Vector3(5.0 + 1.5 - Terrain.TOE + 0.12, 0, 0)
+	_run_world(90)
+	_check(game.lisha.hp == game.lisha.max_hp(), "가장자리에 발만 걸치면 다치지 않음")
 	# 적: 돌아가고, 밀어 넣으면 다치고, 스스로 나온다
 	await _field(pool)
 	var walker := game.spawn_enemy("robot", Vector3(9.5, 0, 0))
@@ -166,8 +177,13 @@ func _t_gap() -> void:
 	await _field(hole)
 	game.lisha.position = Vector3(2, 0, 0)
 	_run_world(2)
+	game.lisha.position = Vector3(3.7, 0, 0)
+	_run_world(40)
+	_check(game.lisha.hp == game.lisha.max_hp(), "가장자리에 발만 걸치면 떨어지지 않음")
 	game.lisha.position = Vector3(5, 0, 0)
 	_run_world(12)
+	_check(game.lisha.hp == game.lisha.max_hp(), "빠져나올 틈이 있음")
+	_run_world(10)
 	_check(is_equal_approx(game.lisha.max_hp() - game.lisha.hp, 12.0), "떨어지면 피해 12")
 	_check(Shapes.flat_distance(game.lisha.position, Vector3(2, 0, 0)) < 0.5, "안전했던 자리로 돌아옴")
 	_run_world(60)
@@ -487,7 +503,7 @@ func _t_rooms() -> void:
 		for one: int in spread[region]:
 			kinds[one] = true
 		_check(kinds.size() >= 6, "지역 %d의 방 구성이 다양함: %d가지" % [region, kinds.size()])
-	_check(seen.size() == 14, "지형 종류가 모두 나옴: %s" % str(seen.keys()))
+	_check(seen.size() == 15, "지형 종류가 모두 나옴: %s" % str(seen.keys()))
 	for tail: String in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(folder + tail):
 			DirAccess.remove_absolute(folder + tail)

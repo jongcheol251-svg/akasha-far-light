@@ -14,7 +14,7 @@ const BREWS := {
 const KITS := {
 	"wallet": {"name": "여비 봉투", "desc": "크레딧 60을 더 지니고 시작합니다.", "cost": {"part": 50}, "stats": [{"stat": "start_credits", "flat": 60.0}]},
 	"chip": {"name": "재설정 칩", "desc": "문 너머의 보상을 다시 뽑을 기회를 1번 더 가지고 시작합니다.", "cost": {"part": 60}, "stats": [{"stat": "start_dice", "flat": 1.0}]},
-	"loupe": {"name": "감정용 돋보기", "desc": "유물의 선택지를 다시 뽑을 기회를 1번 더 가지고 시작합니다.", "cost": {"part": 70}, "stats": [{"stat": "start_pick_dice", "flat": 1.0}]},
+	"loupe": {"name": "감정용 돋보기", "desc": "유물과 개조 부품의 선택지를 다시 뽑을 기회를 1번 더 가지고 시작합니다.", "cost": {"part": 70}, "stats": [{"stat": "start_pick_dice", "flat": 1.0}]},
 	"filter": {"name": "휴대용 정수 필터", "desc": "치료 장치의 회복량이 30% 늘어납니다.", "cost": {"part": 60}, "stats": [{"stat": "fountain_heal", "add": 0.3}]},
 	"soles": {"name": "부양석 깔창", "desc": "이동 속도가 6% 빨라지고, 함정에서 받는 피해가 절반이 됩니다.", "cost": {"floatstone": 1},
 		"stats": [{"stat": "move_speed", "add": 0.06}, {"stat": "damage_taken", "add": -0.5, "when": {"tag": "trap"}}]},

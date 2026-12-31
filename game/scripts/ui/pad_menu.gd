@@ -11,6 +11,8 @@ const ROLL := 1100.0
 const WAYS := {Vector2.UP: &"ui_up", Vector2.DOWN: &"ui_down", Vector2.LEFT: &"ui_left", Vector2.RIGHT: &"ui_right"}
 const CROSS := {JOY_BUTTON_DPAD_UP: Vector2.UP, JOY_BUTTON_DPAD_DOWN: Vector2.DOWN, JOY_BUTTON_DPAD_LEFT: Vector2.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2.RIGHT}
 
+## ESC로 마우스를 풀어 주었다
+var _let_go: bool = false
 var app: App
 var _pulled: Dictionary = {}
 var _left: Vector2 = Vector2.ZERO
@@ -46,7 +48,11 @@ func _input(event: InputEvent) -> void:
 		Keys.use_pad(true, Input.get_joy_name(event.device))
 	elif event is InputEventKey or event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 3.0):
 		Keys.use_pad(false)
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if Keys.pad else Input.MOUSE_MODE_VISIBLE
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		_let_go = true
+	elif event is InputEventMouseButton and event.pressed:
+		_let_go = false
+	_hold_mouse()
 	if event is InputEventJoypadButton and CROSS.has(event.button_index):
 		_cross = CROSS[event.button_index] if event.pressed else Vector2.ZERO
 	elif event is InputEventJoypadMotion:
@@ -68,12 +74,24 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## 마우스를 창 안에 가둔다(설정 mouse_lock). ALT를 누르고 있거나, 게임을 멈췄거나, ESC를 누른 뒤 창을 다시 누를 때까지는 풀어 준다
+func _hold_mouse() -> void:
+	var mode := Input.MOUSE_MODE_VISIBLE
+	if Keys.pad:
+		mode = Input.MOUSE_MODE_HIDDEN
+	elif app.save.data["settings"]["mouse_lock"] and get_window().has_focus() and not _let_go and not Input.is_key_pressed(KEY_ALT) and not (app.game != null and app.game.paused):
+		mode = Input.MOUSE_MODE_CONFINED
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
+
+
 ## 창이나 일시정지가 떠 있는가
 func open() -> bool:
 	return app.screens.current != null or app.game != null and app.game.paused
 
 
 func _process(delta: float) -> void:
+	_hold_mouse()
 	var screen := app.screens.current
 	var on := Keys.pad and open()
 	_tell(screen, on)

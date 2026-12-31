@@ -81,7 +81,7 @@ const ALL := {
 				{"type": "charge", "windup": 0.5, "active": 0.4, "recovery": 0.08, "speed": 22.0, "width": 0.9, "damage": 15.0},
 				{"type": "charge", "windup": 0.7, "active": 0.45, "recovery": 1.8, "speed": 24.0, "width": 1.1, "damage": 17.0}]},
 			{"name": "천 갈래 베기", "say": "방을 가로지르는 칼자국이 차례로 터집니다", "again": 13.0, "chain": [
-				{"type": "lanes", "windup": 1.1, "active": 0.2, "recovery": 0.1, "width": 0.8, "step": 3.8, "count": 4, "beat": 1.1, "turn": 45.0, "damage": 15.0},
+				{"type": "lanes", "strike": "cut", "windup": 1.1, "active": 0.2, "recovery": 0.1, "width": 0.8, "step": 3.8, "count": 4, "beat": 1.1, "turn": 45.0, "damage": 15.0},
 				{"type": "fan", "windup": 0.8, "active": 0.15, "recovery": 1.7, "range": 3.8, "angle": 360.0, "damage": 17.0}]}]},
 	"guard": {"hp": 1520.0,
 		"extra": [{"type": "shot", "start": 13.0, "min": 3.5, "windup": 0.8, "active": 0.8, "recovery": 0.7, "interval": 4.0, "count": 2, "spread": 14.0, "volley": 4, "speed": 11.0, "damage": 11.0}],

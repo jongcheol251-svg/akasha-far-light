@@ -21,7 +21,10 @@ func build() -> void:
 	can_cancel = request.has("cancel")
 	on_close = request.get("on_cancel", Callable())
 	guard = request.get("guard", 0.0)
+	var options: Array = request.get("options", [])
+	var cards := options.any(func(o: Dictionary) -> bool: return o.get("text", "") != "" or o.get("note", "") != "")
 	if request.has("who"):
+		wide = cards and not request.get("talk", false)
 		speak(request["who"], request.get("mood", "neutral"), request["title"], request["body"])
 		if request.has("note"):
 			add_label(request["note"], 15 if not request.has("note_color") else 18, request.get("note_color", Chart.DIM)).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -44,10 +47,11 @@ func build() -> void:
 	if request.get("talk", false):
 		_lay_talk()
 		return
-	var options: Array = request.get("options", [])
-	var cards := options.any(func(o: Dictionary) -> bool: return o.get("text", "") != "" or o.get("note", "") != "")
 	var holder: Container = box
+	var under: Container = box
 	var scroll: ScrollContainer = null
+	if wide and _face != null:
+		under = _split()
 	if cards:
 		var grid := GridContainer.new()
 		grid.columns = clampi(options.size(), 1, 4 if options.size() <= 4 or request.has("who") else 5)
@@ -64,7 +68,7 @@ func build() -> void:
 			edge.add_theme_constant_override("margin_" + side, CARD_EDGE)
 		edge.add_child(grid)
 		scroll.add_child(edge)
-		box.add_child(scroll)
+		under.add_child(scroll)
 		holder = grid
 	elif _side != null:
 		holder = _side
@@ -77,19 +81,42 @@ func build() -> void:
 		scroll.custom_minimum_size = Vector2(need.x + (16.0 if need.y > room else 0.0), minf(need.y, room))
 	if cards:
 		if options.any(func(o: Dictionary) -> bool: return not Words.notes(o.get("text", "")).is_empty()):
-			add_label(TermBox.HINT, 13, Chart.DIM)
+			add_label(TermBox.HINT, 13, Chart.DIM, under)
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 14)
-		box.add_child(row)
+		under.add_child(row)
 		_add_rest(row)
 		if app != null and app.game != null and app.game.host is RunDirector:
 			add_button("잠시 숨기기 (V)", fold.bind(true), row)
 			_add_reopen()
+		var many := row.get_child_count()
 		for button: Button in row.get_children():
-			button.custom_minimum_size.x = 260
+			# 얼굴이 왼쪽을 차지하는 창에 단추 넷이 한 줄로 들어가게 좁힌다
+			button.custom_minimum_size.x = 260 if many <= 3 else 190
+			if many > 3:
+				button.add_theme_font_size_override("font_size", 16)
 	else:
 		_add_rest(null)
+
+
+## 말 아래를 둘로 나눈다. 왼쪽은 얼굴이 서는 자리와 그 위의 모은 유물, 오른쪽은 카드
+func _split() -> Container:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	box.add_child(row)
+	var left := MarginContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.custom_minimum_size.x = FACE_LEFT + FACE_SIZE - TALK_SIDE - Screen.WIDE_LEFT + 12.0
+	left.add_theme_constant_override("margin_top", CARD_EDGE + 2)
+	row.add_child(left)
+	if request.has("bond"):
+		left.add_child(BondCard.make(request["bond"][0], request["bond"][1]))
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 12)
+	row.add_child(right)
+	return right
 
 
 ## 마우스를 올린 카드, 없으면 고른 카드의 설명을 푼다
@@ -216,6 +243,12 @@ func _lay_title() -> void:
 
 
 func _add_rest(parent: Container) -> void:
+	if request.has("second"):
+		var button := add_button(request["second_text"], func() -> void:
+			var action: Callable = request["second"]
+			screens.close()
+			action.call(), parent)
+		button.disabled = request.get("second_off", false)
 	if request.has("reroll"):
 		add_button(request.get("reroll_text", "다시 뽑기"), func() -> void:
 			var action: Callable = request["reroll"]

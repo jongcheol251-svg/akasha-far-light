@@ -95,6 +95,8 @@ const CALL_DEALT := 600.0
 const CALL_TAKEN := 100.0
 
 const TUNNELS := 5
+## 외우주의 통로 하나에 늘어선 방의 수. 마지막 방에 중간 보스나 좋은 보상이 있다
+const TUNNEL_ROOMS := 3
 
 # 적이 주는 크레딧 [자체]: 편성 값 1마다, 정예의 배율, 중간 보스, 지역 보스. 부른 적은 주지 않는다
 const KILL_CREDITS := 1.0

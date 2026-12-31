@@ -83,7 +83,7 @@ const ALL := {
 	"reroute": {"row": 12, "side": "A", "name": "항로 재설정", "desc": "탐사마다 {a}번, 문 너머의 보상을 다시 뽑을 수 있습니다.",
 		"show": {"a": {"each": 1}}, "costs": [500, 750, 1000, 1250, 1500, 1750, 2000, 2250],
 		"stats": [{"stat": "start_dice", "flat": {"each": 1}}]},
-	"second_look": {"row": 12, "side": "B", "name": "다시 살펴보기", "desc": "탐사마다 {a}번, 유물 선택지를 다시 뽑을 수 있습니다.",
+	"second_look": {"row": 12, "side": "B", "name": "다시 살펴보기", "desc": "탐사마다 {a}번, 유물과 개조 부품의 선택지를 다시 뽑을 수 있습니다.",
 		"show": {"a": {"each": 1}}, "costs": [1000, 2000, 3000, 4000],
 		"stats": [{"stat": "start_pick_dice", "flat": {"each": 1}}]},
 }

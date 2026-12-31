@@ -63,7 +63,7 @@ func par() -> float:
 				var plain := kind.trim_suffix("+").trim_suffix("*")
 				if kind.ends_with("*"):
 					most = maxf(most, PAR_MID)
-				elif Bosses.ALL.has(plain):
+				elif Bosses.known(plain):
 					most = maxf(most, PAR_BOSSES.get(plain, PAR_BOSS))
 				else:
 					weight += float(Foes.ALL.get(plain, {}).get("cost", 1.0)) * int(spec[kind]) * (PAR_ELITE if kind.ends_with("+") else 1.0)

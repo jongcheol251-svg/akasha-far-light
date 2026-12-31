@@ -92,6 +92,18 @@ static func cover(from: Vector3, to: Vector3) -> int:
 
 
 ## 바닥을 따라 나가는 광선이 첫 기둥까지 가는 길이
+## 방의 벽까지의 거리. 기둥은 보지 않는다
+static func wall_length(from: Vector3, dir: Vector3, most: float = 30.0) -> float:
+	const STEP := 0.4
+	var out := 0.0
+	while out < most:
+		var at := Vector3(from.x, 0, from.z) + dir * (out + STEP)
+		if Shapes.flat_distance(clamp_walls(at, 0.0), at) > 0.05:
+			break
+		out += STEP
+	return out
+
+
 static func ray_length(from: Vector3, dir: Vector3, length: float) -> float:
 	for pillar in pillars:
 		var to := Vector3(pillar.x - from.x, 0, pillar.z - from.z)

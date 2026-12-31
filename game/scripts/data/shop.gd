@@ -2,6 +2,8 @@ class_name Shop
 extends RefCounted
 ## 상인과 자동 판매기의 품목, 보상으로 붙는 물건
 
+## 시리우스의 상품을 두 번째부터 새로 들여오는 값
+const RESTOCK := 50
 ## 시리우스 상점. give는 Rewards.give가 읽는 보상 하나
 const MERCHANT := [
 	{"id": "shard", "name": "기록 조각 25", "price": 25, "desc": "탐사선의 항해 기록기를 채우는 데 씁니다.", "give": {"type": "shard", "amount": 25}},

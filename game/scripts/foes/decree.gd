@@ -6,10 +6,10 @@ extends Node3D
 
 const GOLD := Color(1.0, 0.8, 0.3)
 const RULES := {
-	"near": {"say": "내 곁에 머물지어다.", "note": "금빛 원 안에 머무르며 병사들의 탄을 피하세요. 벗어나면 큰 벌이 따릅니다", "calm": "그대로 머무르며 날아오는 탄을 피하세요"},
-	"far": {"say": "내게 가까이함을 허락하지 아니하리라.", "note": "금빛 원 밖으로 물러나 쏟아지는 탄을 피하세요. 다가가면 큰 벌이 따릅니다", "calm": "원 안으로 들어가지 말고 탄 사이로 피하세요"},
-	"hush": {"say": "폭력을 금하노라.", "note": "공격과 Q, E를 쓰지 마세요. 한 번이라도 쓰면 큰 벌이 따릅니다"},
-	"purge": {"say": "정화될지어다.", "note": "하늘에서 내려온 빛줄기가 쫓아옵니다. 멈추지 말고 달리세요"},
+	"near": {"say": "내 곁에 머물지어다.", "note": "금빛 원 안에 머무르세요"},
+	"far": {"say": "내게 가까이함을 허락하지 아니하리라.", "note": "금빛 원 밖으로 물러나세요"},
+	"hush": {"say": "폭력을 금하노라.", "note": "공격과 Q, E를 쓰지 마세요"},
+	"purge": {"say": "정화될지어다.", "note": "멈추지 말고 달리세요"},
 }
 ## 병사가 겨누는 시간, 병사가 겨누는 자리가 심문관에게서 벗어나는 거리
 const AIM := 0.6
@@ -22,6 +22,13 @@ const CHASE := 4.1
 const AGAIN := 0.75
 ## 명이 막 살아났을 때 이미 휘두르던 손은 봐준다(초)
 const GRACE := 0.25
+## 벗어났다가 돌아오면 센 시간이 이만큼 빨리 줄어든다
+const BACK := 2.0
+## 어느 쪽으로 가야 하는지 바닥을 흐르는 화살표: 갈래, 한 갈래의 수, 사이, 1초에 흐르는 거리
+const ARMS := 14
+const EACH := 4
+const APART := 1.7
+const FLOW := 2.4
 
 var judge: Judge
 var spec: Dictionary = {}
@@ -39,6 +46,8 @@ var _strayed: Dictionary = {}
 ## 명을 어긴 사람들
 var sinners: Array[Hero] = []
 var _marks: Array[MeshInstance3D] = []
+var _arrows: MultiMeshInstance3D
+var _clock: float = 0.0
 ## 병사 {at, aim, fires(다음에 쏠 때), actor, line}
 var squad: Array[Dictionary] = []
 ## 궤도 레이저 {at, seat, speed, wait, again{hero: 초}, node}
@@ -66,13 +75,16 @@ func _announce() -> void:
 		for i in _marks.size():
 			add_child(_marks[i])
 			_marks[i].position.y = 0.06 + 0.01 * i
+		if Look.can_draw():
+			_arrows = _chevrons()
+			add_child(_arrows)
 	_follow()
 	if rule == "near":
 		_call_squad()
 	var words: Dictionary = RULES[rule]
 	var item := {"title": words["say"], "note": Keys.say(words["note"]), "tone": GOLD, "sign": "order", "left": left}
-	if words.has("calm"):
-		item["calm"] = [words["say"], words["calm"]]
+	if rule in ["near", "far"]:
+		# 지키고 있으면 판이 흔들리지 않는다
 		item["inside"] = func() -> bool: return is_instance_valid(judge) and not breaks(judge.game.me.hero)
 	HazardCry.hold(judge.game, "decree", item)
 	judge.game.sfx.play("warn")
@@ -139,10 +151,13 @@ func _listen() -> void:
 		sinners.append(hero)
 
 
-## 자리를 지키는 명: beat초 넘게 벗어나 있으면 어긴 것이다. 탄을 피하느라 잠깐 넘나드는 것은 괜찮다
+## 자리를 지키는 명: 벗어나 있은 시간이 beat초를 채우면 어긴 것이다. 잠깐 넘나드는 것은 괜찮고, 돌아오면 그 시간이 되돌아간다
 func _watch(delta: float) -> void:
 	var hero := judge.game.hero
-	_strayed[hero] = float(_strayed.get(hero, 0.0)) + delta if not hero.dead and breaks(hero) else 0.0
+	var was := float(_strayed.get(hero, 0.0))
+	_strayed[hero] = 0.0 if hero.dead else was + delta if breaks(hero) else maxf(was - delta * BACK, 0.0)
+	if was <= 0.0 and _strayed[hero] > 0.0 and judge.game.seat == judge.game.me:
+		judge.game.sfx.play("cue")
 	if _strayed[hero] >= float(spec["beat"]):
 		sinners.append(hero)
 
@@ -315,7 +330,63 @@ func refuge(p: Vector3) -> Vector3:
 
 # --- 화면 ---
 
-func _process(_delta: float) -> void:
+## 곁에 머물라는 명은 심문관 쪽으로, 다가오지 말라는 명은 바깥으로 흐른다
+static func _chevrons() -> MultiMeshInstance3D:
+	var mesh := ArrayMesh.new()
+	var parts := []
+	parts.resize(Mesh.ARRAY_MAX)
+	# 앞(+Z)이 뾰족한 갈매기꼴
+	parts[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, 0.42), Vector3(0.62, 0, -0.2), Vector3(0.62, 0, -0.56), Vector3(0, 0, 0.06), Vector3(-0.62, 0, -0.2), Vector3(-0.62, 0, -0.56)])
+	parts[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3, 0, 3, 5, 0, 5, 4])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts)
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.vertex_color_use_as_albedo = true
+	paint.render_priority = 3
+	mesh.surface_set_material(0, paint)
+	var out := MultiMeshInstance3D.new()
+	out.multimesh = MultiMesh.new()
+	out.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	out.multimesh.use_colors = true
+	out.multimesh.mesh = mesh
+	out.multimesh.instance_count = ARMS * EACH
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.position.y = 0.1
+	return out
+
+
+func _flow() -> void:
+	var inward := rule == "near"
+	var size: float = spec[rule]
+	var wrong := breaks(judge.game.me.hero)
+	var tone := Color(1.0, 0.42, 0.3) if wrong else GOLD
+	# 들어오라는 화살표는 원의 바깥에서 안까지, 물러나라는 화살표는 몸에서 원의 바깥까지 흐른다
+	var low := maxf(size - 2.6, 1.6) if inward else 1.4
+	var span_ := APART * EACH
+	for arm in ARMS:
+		var turn := TAU * arm / ARMS
+		var out_ := Vector3(sin(turn), 0, cos(turn))
+		for i in EACH:
+			var step := fposmod(i * APART + _clock * FLOW * (-1.0 if inward else 1.0), span_)
+			var ink := sin(PI * step / span_) * (0.95 if wrong else 0.7)
+			var n := arm * EACH + i
+			_arrows.multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, turn + (PI if inward else 0.0)), out_ * (low + step)))
+			_arrows.multimesh.set_instance_color(n, Color(tone, ink))
+
+
+## 자리를 벗어나 있으면 원이 붉어지고, 봐주는 시간이 줄수록 빨리 깜박인다
+func _redden() -> void:
+	var gone := clampf(float(_strayed.get(judge.game.me.hero, 0.0)) / float(spec["beat"]), 0.0, 1.0)
+	_marks[0].material_overlay = Look.flat(Color(1.0, 0.2, 0.12, (0.45 + 0.4 * gone) * (0.6 + 0.4 * sin(_clock * lerpf(10.0, 26.0, gone))))) if gone > 0.0 else null
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _arrows != null and is_instance_valid(judge) and not judge.dead:
+		_flow()
+		_redden()
 	if squad.is_empty() or not Look.can_draw() or judge == null or not is_instance_valid(judge):
 		return
 	for man in squad:

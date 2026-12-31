@@ -186,6 +186,9 @@ func ledger_key(hit: Hit) -> String:
 
 func _apply_to_hero(hit: Hit) -> String:
 	var lisha := game.hero
+	# 안전지대 안에서는 무엇에도 다치지 않는다
+	if game.shelters.covers(lisha.position):
+		return "ignored"
 	var watched := game.is_watched()
 	var ctx := {}
 	if watched:

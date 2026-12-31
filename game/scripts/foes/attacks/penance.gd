@@ -30,7 +30,7 @@ func begin() -> void:
 	var game := foe.game
 	_told = true
 	_pulse = 0.0
-	HazardCry.hold(game, "penance", {"title": OMEN, "note": "대심문관이 벌을 준비합니다. 곧 거센 공격이 이어집니다", "tone": AlertCard.TONES["danger"], "sign": "danger",
+	HazardCry.hold(game, "penance", {"title": OMEN, "note": "", "tone": AlertCard.TONES["danger"], "sign": "danger",
 		"left": func() -> float: return clampf(_left() / maxf(windup(), 0.1), 0.0, 1.0)})
 	game.sfx.play("bell")
 	_ripple()
@@ -53,7 +53,7 @@ func fire() -> void:
 	var game := foe.game
 	var hard: Array = spec["hard"]
 	_turn = (_turn + 1 if _turn >= 0 else game.fight_rng.randi_range(0, hard.size() - 1)) % hard.size()
-	HazardCry.shout(game, CRY, AlertCard.TONES["danger"], hard[_turn][1])
+	HazardCry.shout(game, CRY, AlertCard.TONES["danger"])
 	game.feedback.plainly(game.feedback.shockwave.bind(foe.position, 6.0, Color(1.0, 0.45, 0.2)))
 	game.feedback.shake(0.45, 0.4)
 	game.sfx.play("shock")

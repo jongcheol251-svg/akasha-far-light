@@ -19,11 +19,8 @@ func build() -> void:
 	if not Look.can_draw():
 		return
 	for i in 2:
-		var mat := Gimmick.paint("melt")
-		mat.set_shader_parameter("noise", StageSet.noise())
-		if spec.has("tone"):
-			mat.set_shader_parameter("tone", spec["tone"])
-		var lake := Shapes.instance(Shapes.sector_mesh(RADIUS, 360.0), mat, Vector3.ZERO)
+		var lake := Shapes.instance(Shapes.sector_mesh(RADIUS, 360.0), null, Vector3.ZERO)
+		Terrain._heat(lake, RADIUS, spec.get("tone", Color(0, 0, 0, 0)))
 		lake.visible = false
 		lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(lake)

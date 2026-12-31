@@ -9,7 +9,7 @@ const ALL := {
 	"purse": {"need": 3, "kind": "perk", "name": "개척자의 지갑", "desc": "30 크레딧을 지닌 채 탐사를 시작합니다.", "stats": [{"stat": "start_credits", "flat": 30.0}]},
 	"lantern": {"need": 5, "kind": "ship", "name": "별 등대", "desc": "함교에 꺼지지 않는 등대가 놓입니다."},
 	"ring_compass": {"need": 7, "kind": "ring", "name": "나침반 문양", "desc": "발밑에 나침반이 천천히 돕니다.", "look": 0, "tones": [Color(0.55, 0.8, 1.0), Color(1.0, 0.85, 0.45)]},
-	"spare_look": {"need": 9, "kind": "perk", "name": "한 번 더 고르기", "desc": "유물의 선택지를 다시 뽑을 기회를 1번 더 가지고 시작합니다.", "stats": [{"stat": "start_pick_dice", "flat": 1.0}]},
+	"spare_look": {"need": 9, "kind": "perk", "name": "한 번 더 고르기", "desc": "유물과 개조 부품의 선택지를 다시 뽑을 기회를 1번 더 가지고 시작합니다.", "stats": [{"stat": "start_pick_dice", "flat": 1.0}]},
 	"trail_gold": {"need": 12, "kind": "trail", "name": "금빛 항적", "desc": "대쉬한 자리에 금빛 별가루가 남습니다.", "tones": [Color(1.0, 0.78, 0.3), Color(1.0, 0.95, 0.7)]},
 	"keen_eye": {"need": 14, "kind": "perk", "name": "눈썰미", "desc": "희귀 등급 유물이 나올 확률이 5% 늘어납니다.", "stats": [{"stat": "rare_chance", "flat": 0.05}]},
 	"sphere": {"need": 16, "kind": "ship", "name": "은빛 천구의", "desc": "함교에 스스로 도는 천구의가 놓입니다."},

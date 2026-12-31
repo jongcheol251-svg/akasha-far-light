@@ -236,6 +236,10 @@ const ALL := {
 	"fox_fire": {"name": "여우불", "regions": [], "hp": 130.0, "speed": 2.0, "radius": 0.5, "rest": 1.0, "immovable": true, "steady": true, "ranged": true, # 자체
 		"color": Color(1.0, 0.6, 0.25), "shape": "sphere", "height": 1.4, "tags": [], "script": "res://scripts/foes/fox_fire.gd", "sheet": "starfire", "tint": Color(1.0, 0.55, 0.2),
 		"attacks": [{"type": "shot", "start": 16.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 4.5, "speed": 6.0, "size": 0.3, "damage": 6.5, "way": "여우불"}]}, # 자체
+	# 여우 무녀의 가짜 모습(attacks/twins.gd). 건드리면 사라진다
+	"fox_twin": {"name": "여우 분신", "regions": [], "hp": 40.0, "speed": 0.0, "radius": 0.6, "shade": true, "light": true, "immovable": true, "steady": true, # 자체
+		"color": Color(0.95, 0.78, 0.4), "shape": "capsule", "height": 2.4, "tags": [], "script": "res://scripts/foes/fox_twin.gd", "sheet": "fox_miko",
+		"attacks": [{"type": "shot", "chained": true, "start": 0.0, "windup": 0.6, "active": 0.1, "recovery": 0.5, "interval": 99.0, "count": 6, "spread": 360.0, "speed": 4.6, "size": 0.26, "range": 12.0, "damage": 7.0, "way": "흩날리는 꽃잎"}]}, # 자체
 }
 
 

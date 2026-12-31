@@ -144,7 +144,7 @@ func line(from: Vector3, to: Vector3, color: Color, style: String = "bolt") -> v
 		if length < 0.2:
 			return
 		_count += 1
-		var node := Voxel.make(style, [snappedf(length, 0.4) + 0.2, _count % 4] if style == "bolt" else [snappedf(length, 0.4) + 0.2], color)
+		var node := Voxel.make(style, [snappedf(length, 0.4) + 0.2, _count % 6] if style == "bolt" else [snappedf(length, 0.4) + 0.2], color)
 		node.rotation.y = Shapes.yaw(Shapes.flat_dir(from, to, Vector3.BACK))
 		_add(node, Vector3(from.x, 0.85, from.z), 0.38 if style == "bolt" else 0.36, 1.0)
 		return
@@ -249,7 +249,7 @@ func fall(at: Vector3, color: Color) -> void:
 	if not Voxel.ready():
 		return
 	_count += 1
-	var node := Voxel.make("bolt", [5.0, _count % 4], color)
+	var node := Voxel.make("bolt", [5.0, _count % 6], color)
 	node.rotation.x = -PI * 0.5
 	_add(node, Vector3(at.x, 0.1, at.z), 0.38, 1.0)
 

@@ -284,6 +284,24 @@ func hurt_once(from: Vector3) -> void:
 		_met.append(foe.game.hero)
 
 
+## p가 위험하면 걸어서 갈 수 있는 가장 가까운 안전한 자리, 이미 안전하면 INF. 안전한 자리는 몸의 둘레까지 비어 있어야 한다
+func clear_spot(p: Vector3, danger: Callable) -> Vector3:
+	var room := foe.game.hero.radius + 0.1
+	var bad := func(at: Vector3) -> bool:
+		return danger.call(at) or danger.call(at + Vector3(room, 0, 0)) or danger.call(at - Vector3(room, 0, 0)) or danger.call(at + Vector3(0, 0, room)) or danger.call(at - Vector3(0, 0, room))
+	if not bad.call(p):
+		return Vector3.INF
+	# 적의 몸을 뚫고 가지는 못한다
+	var wide := foe.radius + foe.game.hero.radius - 0.08
+	var body_at := Vector3(foe.position.x, p.y, foe.position.z)
+	for far: float in [0.6, 1.1, 1.7, 2.4, 3.2, 4.2, 5.4, 6.8, 8.4, 10.2]:
+		for i in 16:
+			var at := p + Vector3(sin(TAU * i / 16.0), 0, cos(TAU * i / 16.0)) * far
+			if Shapes.flat_distance(Arena.clamp_point(at, 0.5), at) < 0.1 and not bad.call(at) and Geometry3D.get_closest_point_to_segment(body_at, p, at).distance_to(body_at) >= wide:
+				return at
+	return Vector3.INF
+
+
 ## 겨누는 공격은 서 있는 사람마다 하나씩 나간다. 혼자면 한 번이다
 func aimed(work: Callable) -> void:
 	foe.game.each(work)

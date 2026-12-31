@@ -1,10 +1,9 @@
 extends FoeAttack
-## 방 전체를 때린다. 밝은 원 안에 서 있으면 다치지 않는다. count(원의 수), radius(원의 크기)
+## 방 전체를 때린다. 밝은 원 안에 서 있으면 이 공격은 물론 다른 어떤 공격에도 다치지 않는다(shelters.gd). count(원의 수), radius(원의 크기)
 ## 첫 원은 언제나 걸어서 닿을 만큼 가까이 생긴다
 
 var _spots: Array[Vector3] = []
 ## 지역마다 다른 안전지대의 모습(look/haven.gd)과 조짐(look/omens.gd). 화면이 있을 때만
-var _domes: Array[Node3D] = []
 var _omens: Omens
 var _doom: ShaderMaterial
 var _calling: bool = false
@@ -22,10 +21,7 @@ func build() -> void:
 
 
 func _exit_domes() -> void:
-	for dome in _domes:
-		if is_instance_valid(dome):
-			dome.queue_free()
-	_domes.clear()
+	foe.game.shelters.close(self)
 	if is_instance_valid(_omens):
 		_omens.queue_free()
 	_omens = null
@@ -35,14 +31,12 @@ func _exit_domes() -> void:
 		Gloom.lift(foe.game)
 
 
-## 알림판과 화살표, 지역의 조짐. 모두 보이기만 한다
+## 원으로 이끄는 화살표와 지역의 조짐. 모두 보이기만 한다
 func _call_out() -> void:
 	_calling = true
 	var game := foe.game
 	var total := maxf(_left(), 0.1)
-	HazardCry.hold(game, "safe", {"title": spec.get("title", "안전지대로 피하세요!"), "note": "빛나는 원 밖에 있으면 피할 수 없는 공격을 맞습니다", "tone": Haven.tone(game), "sign": "safe",
-		"calm": ["안전합니다", "공격이 끝날 때까지 원 안에 머무르세요"],
-		"left": func() -> float: return _left() / total, "spots": func() -> Array: return _spots, "inside": func() -> bool: return inside(game.me.hero.position)})
+	HazardCry.hold(game, "safe", {"arrows": true, "tone": Haven.tone(game), "spots": func() -> Array: return _spots, "inside": func() -> bool: return inside(game.me.hero.position)})
 	if Haven.region(game) == "outer":
 		var size: float = spec["radius"]
 		Gloom.fall(game, 0.62, func() -> Array: return _spots.map(func(at: Vector3) -> Array: return [at, size + 2.0]) + [[game.me.hero.position, 2.6]], total * 0.7, Color(0.015, 0.01, 0.07))
@@ -87,9 +81,9 @@ func begin() -> void:
 	if _spots.is_empty():
 		_spots.append(Arena.clamp_point(Vector3.ZERO, size))
 	_exit_domes()
+	# 원 안에서는 다른 공격도 닿지 않는다
+	game.shelters.open(self, _spots, size)
 	if Look.can_draw():
-		for at in _spots:
-			_domes.append(Haven.make(game, at, size))
 		Haven.dig(_doom, _spots, size)
 		_omens = Omens.make(game, _spots, size)
 		_call_out()
@@ -119,6 +113,7 @@ func fire() -> void:
 	if is_instance_valid(_omens):
 		_omens.burst(_spots, spec["radius"], color(1.0))
 		_omens = null
+	foe.game.shelters.spend(self)
 	stop()
 	foe.game.each(func() -> void:
 		if not inside(foe.game.hero.position):

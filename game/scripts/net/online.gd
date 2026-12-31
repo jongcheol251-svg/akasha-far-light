@@ -20,6 +20,9 @@ const SLACK_EVERY := 120
 const SLACK_MAX := 8
 const PACKET := 1100
 const SENT_MAX := 60
+## 고쳐 보낸 뒤 이만큼은 다시 견주지 않는다(받은 사람이 아직 옛 판을 계산하고 있다). 묶음을 풀 때의 가장 큰 크기
+const MEND_REST := 60 * 4
+const MEND_MOST := 16 * 1024 * 1024
 ## 쌓인 것이 이만큼(틱) 내내 남으면 쓸데없이 기다리는 것이니 줄인다. 줄이자마자 모자라면 갑절씩 오래 지켜보고, 오래 괜찮으면 도로 짧게 본다
 const CALM := 30
 const CALM_MAX := 60 * 30
@@ -83,6 +86,7 @@ var _room: Dictionary = {}
 
 ## 시험용: 이 틱에 내 판을 일부러 어긋나게 한다. 내 입력 대신 쓸 것. 방장이 이만큼만 진행한다
 static var break_at: int = -1
+static var break_again: bool = false
 static var pilot: Callable = Callable()
 static var stop_at: int = -1
 
@@ -122,7 +126,7 @@ func begin() -> void:
 	_reset()
 	step = Step.PACKING
 	link.playing = true
-	_saves[link.me] = outgoing(app.save)
+	_saves[link.me] = _share()
 	link.send("start", 0)
 	# 혼자 먼저 떠나면 기다릴 답이 없다
 	_pack_ready()
@@ -161,11 +165,20 @@ func _reset() -> void:
 static func outgoing(save: Save) -> Dictionary:
 	var out := save.data.duplicate(true)
 	out["run"] = null
+	out["contracts"] = save.pledged().duplicate()
 	out["pinned"] = Companions.pinned(save)
 	out["settings"] = {}
-	for key: String in ["assist", "easy_timing", "open_all"]:
-		out["settings"][key] = save.data["settings"][key]
+	for key in Save.RULES:
+		out["settings"][key] = save.rule(key)
 	return out
+
+
+## 떠날 때의 규칙으로 굳혀서 보낸다
+func _share() -> Dictionary:
+	app.save.fixed = {}
+	for key in Save.RULES:
+		app.save.fixed[key] = app.save.data["settings"][key]
+	return outgoing(app.save)
 
 
 ## 남이 보낸 성장 기록. 아는 칸에서 모양이 맞는 것만 받고, 파일에는 쓰지 않는다
@@ -178,7 +191,7 @@ static func incoming(value: Variant) -> Save:
 				continue
 			out.data[key] = Save._fill(value[key], out.data[key]) if out.data[key] is Dictionary else value[key]
 		if value.get("settings") is Dictionary:
-			for key: String in ["assist", "easy_timing", "open_all"]:
+			for key in Save.RULES:
 				if value["settings"].get(key) is bool:
 					out.data["settings"][key] = value["settings"][key]
 	return out
@@ -236,7 +249,7 @@ func _gather() -> RunState:
 	var pledged: Variant = null
 	var vow := ""
 	if not roster.is_empty():
-		pledged = Contracts.sound(app.save.data["contracts"] if roster[0]["id"] == link.me else roster[0]["save"].get("contracts"))
+		pledged = Contracts.sound(app.save.pledged() if roster[0]["id"] == link.me else roster[0]["save"].get("contracts"))
 		vow = Companions.sound_pin(roster[0]["save"].get("pinned"))
 	for item: Dictionary in roster:
 		var save := app.save if item["id"] == link.me else incoming(item["save"])
@@ -259,6 +272,7 @@ func _take_over(state: RunState, from: Dictionary) -> void:
 	shared.arrived.connect(_arrived)
 	shared.arrivals = arrivals
 	shared.joining.connect(_seat_late)
+	shared.parted.connect(late.keep)
 	shared.skipped.connect(func(index: int) -> void: _vote(_hold_key, roster[index]["id"]))
 	app.open_shared(director)
 
@@ -305,7 +319,7 @@ func join_late() -> void:
 	step = Step.WAITING
 	link.playing = true
 	notice = "일행의 소식을 기다리는 중"
-	link.send("late", outgoing(app.save))
+	link.send("late", _share())
 
 
 ## 늦게 온 사람의 짐을 받아 둔다. 모두 같은 저장의 사본을 쓴다
@@ -347,8 +361,9 @@ func _board(value: Variant) -> void:
 	step = Step.RUNNING
 	link.here("", Vector3.ZERO, 0.0)
 	_take_over(state, from)
-	# 카페에서 준비한 것은 이 탐사에 썼다
+	# 카페와 정비대에서 준비한 것은 이 탐사에 썼다
 	app.save.data["cafe"] = {"brew": "", "kit": ""}
+	app.save.data["bench"].erase(link.hero())
 
 
 # --- 장면 건너뛰기 ---
@@ -416,7 +431,7 @@ func _hear(id: int, what: String, value: Variant) -> void:
 			_reset()
 			step = Step.PACKING
 			link.playing = true
-			link.send("save", outgoing(app.save))
+			link.send("save", _share())
 		"go":
 			if step == Step.PACKING and _sound(value):
 				_set_off(value)
@@ -496,11 +511,20 @@ func _back(id: int) -> void:
 		_guests[id]["sent"] = _guests[id]["ack"]
 
 
+## 연결은 그대로 두고 판의 자리만 치운다. 게임을 다시 켜고 돌아온 사람이다
+func vacate(id: int) -> void:
+	_guests[id]["away"] = true
+	link.past[link._seen_tokens.get(id, 0)] = roster[number(id)]["hero"]
+	link.party.find(id)["back"] = true
+	_orders.append([number(id), "gone"])
+
+
 ## 이제 기다리지 않는다
 func _gone(id: int) -> void:
 	if not _guests.has(id) or _guests[id]["away"]:
 		return
 	_guests[id]["away"] = true
+	link.past[link._seen_tokens.get(id, 0)] = roster[number(id)]["hero"]
 	_orders.append([number(id), "gone"])
 	if not link.party.find(id).is_empty():
 		link.drop(id)
@@ -526,6 +550,7 @@ func _finish() -> void:
 	if link.hosting:
 		late.finish()
 	step = Step.IDLE
+	app.save.fixed = {}
 	catching = null
 	notice = ""
 	_part()
@@ -538,7 +563,7 @@ func _physics_process(_delta: float) -> void:
 	if step == Step.IDLE:
 		# 방장이 위험 항로 계약이나 고정한 조력자를 고치면 일행의 화면에도 곧바로 보인다
 		if link.hosting and Engine.get_physics_frames() % 10 == 0:
-			link.pledge(Contracts.sound(app.save.data["contracts"]), Companions.pinned(app.save))
+			link.pledge(Contracts.sound(app.save.pledged()), Companions.pinned(app.save))
 		return
 	link.pump()
 	_time += 1
@@ -703,6 +728,7 @@ func _step_run(bytes: PackedByteArray) -> void:
 		shared.sight.taken(frame["seqs"][shared.mine])
 	shared.advance(frame)
 	if shared.count == break_at:
+		break_at = break_at if break_again else -1
 		shared.game.fight_rng.randi()
 		shared.game.me.hero.position += Vector3(0.4, 0, 0)
 	if shared.count % MARK_EVERY == 0:
@@ -777,10 +803,23 @@ func _hear_input(id: int, data: PackedByteArray) -> void:
 	if _marks.has(tick) and _marks[tick] != data.decode_u32(at + 4) and shared != null and tick >= guest.get("fixed", 0):
 		if not guest["apart"]:
 			print("판이 어긋남: %s, %d틱" % [roster[number(id)]["name"], tick])
-		guest["apart"] = true
+			_mend(id)
 	if guest["apart"] and tick > guest.get("told", 0) and step == Step.RUNNING:
 		guest["told"] = tick
 		link.send("truth", shared.truth(), id)
+
+
+## 어긋난 사람에게 이 구역의 처음과 그 뒤의 묶음을 모두 보낸다. 받은 사람은 빠르게 따라 계산해 몇 초 만에 같은 판이 된다.
+## 같은 구역에서 또 어긋나면 다시 계산해도 마찬가지이므로, 다음 구역까지 1초마다 값만 맞춘다
+func _mend(id: int) -> void:
+	var guest: Dictionary = _guests[id]
+	var room: Dictionary = shared.snapshot
+	if step != Step.RUNNING or not room.has("carried") or guest.get("mended", -1) == room["tick"]:
+		guest["apart"] = true
+		return
+	guest["mended"] = room["tick"]
+	guest["fixed"] = _frames.size() + MEND_REST
+	link.send("room", room.merged({"frames": var_to_bytes(_frames.slice(room["tick"])).compress(FileAccess.COMPRESSION_DEFLATE)}), id)
 
 
 # --- 손님의 한 틱 ---
@@ -950,9 +989,18 @@ func _arrived() -> void:
 
 ## 손님: 그 구역의 처음부터 다시 계산한다
 func _rebuild() -> void:
-	shared.sight.rest()
 	var from := _room
 	_room = {}
+	var since: Array = []
+	if from.has("frames"):
+		var plain := (from["frames"] as PackedByteArray).decompress_dynamic(MEND_MOST, FileAccess.COMPRESSION_DEFLATE) if from["frames"] is PackedByteArray else PackedByteArray()
+		var got: Variant = bytes_to_var(plain) if plain.size() > 4 else null
+		if not got is Array:
+			# 묶음이 온전하지 않으면 하던 판을 그대로 둔다. 다음 구역에서 다시 받는다
+			return
+		since = got
+		from.erase("frames")
+	shared.sight.rest()
 	var saves := {}
 	for i in shared.run.state.kits.size():
 		saves[shared.game.seats[i].index] = shared.run.state.kits[i].save
@@ -963,6 +1011,9 @@ func _rebuild() -> void:
 	for tick: int in _inbox.keys():
 		if tick < from["tick"]:
 			_inbox.erase(tick)
+	for i in since.size():
+		if since[i] is PackedByteArray:
+			_inbox[from["tick"] + i] = since[i]
 	_truths.clear()
 	_top = from["tick"]
 	_mark = [0, 0]
@@ -993,6 +1044,8 @@ func _present() -> void:
 	var request: Dictionary = (asked["request"] as Dictionary).duplicate()
 	request["on_pick"] = func(i: int) -> void: _order(["answer", id, "pick", i])
 	request["on_cancel"] = func() -> void: _order(["answer", id, "cancel", 0])
+	if request.has("second"):
+		request["second"] = func() -> void: _order(["answer", id, "second", 0])
 	if request.has("reroll"):
 		request["reroll"] = func() -> void: _order(["answer", id, "reroll", 0])
 	shared.game.take(shared.game.me)

@@ -1,11 +1,12 @@
 class_name Miko
 extends Boss
 ## 여우 무녀. 영부를 펼치면 결계 안에서 방을 채우는 탄막을 부르고, 그동안은 다치지 않는다(단계 자료의 card, wisps, after).
+## 체력 막대에서 한 번뿐이다. 다른 단계는 무적 없이 새 공격(first)으로 시작한다: 방울춤, 도리이 행렬, 여우 둔갑.
 ## 주위를 도는 여우불(fox_fire.gd)을 때리면 결계로 날아가 부딪힌다. 모두 되돌려 보내면 결계가 깨지고 크게 비틀거린다
 
 const WEARY := 2.8
 ## 영부를 펼친 뒤 첫 여우불이 결계 밖으로 나오기까지와 그다음 것까지. 탄막을 보여 주기 전에 한꺼번에 쓸어 버리지 못하게 한다
-const FIRST := 3.4
+const FIRST := 4.4
 const NEXT := 2.2
 const HOME := 6.0
 const TONE := Color(1.0, 0.72, 0.3)
@@ -16,8 +17,15 @@ var _seal: Node3D
 var _papers: Array[Node3D] = []
 
 
+## 단계가 바뀌고 가장 먼저 보여 줄 공격(단계 자료의 first). 없으면 -1
+var _first: int = -1
+
+
 func _shift(spec: Dictionary) -> void:
 	super._shift(spec)
+	_first = spec.get("first", -1)
+	if _first >= 0:
+		cooldown = minf(cooldown, 0.3)
 	if spec.has("card"):
 		_cast(spec)
 
@@ -25,7 +33,7 @@ func _shift(spec: Dictionary) -> void:
 func _cast(spec: Dictionary) -> void:
 	card = spec
 	game.clear_hostile()
-	HazardCry.shout(game, "영부 「%s」" % spec["card"], TONE, "결계에서 여우불이 하나씩 나옵니다. 때려서 되돌려 보내세요", 2.6)
+	HazardCry.shout(game, "영부 「%s」" % spec["card"], TONE, "여우불을 때려 결계로 되돌려 보내세요", 2.6)
 	var many: int = spec["wisps"]
 	for i in many:
 		var wisp := game.spawn_enemy("fox_fire", Shapes.clamp_room(position + Vector3(sin(TAU * i / many), 0, cos(TAU * i / many)) * 2.0, 0.6)) as FoxFire
@@ -47,6 +55,16 @@ func tick(delta: float) -> void:
 		_seal.rotation.y += delta * 0.8
 		for i in _papers.size():
 			_papers[i].position.y = 1.4 + 0.25 * sin(_seal.rotation.y * 3.0 + i)
+
+
+func begin_attack() -> void:
+	if _first < 0:
+		super.begin_attack()
+		return
+	var next := attacks[_first]
+	_first = -1
+	next.set_meta("used", true)
+	start_attack(next)
 
 
 ## 영부를 펼친 동안에는 방의 가운데를 지킨다
@@ -76,7 +94,6 @@ func _break() -> void:
 	game.clear_hostile()
 	_use(after)
 	stun = maxf(stun, WEARY)
-	HazardCry.shout(game, "결계가 깨졌습니다", Color(0.5, 0.95, 1.0), "무녀가 비틀거리는 동안 공격하세요")
 	game.feedback.plainly(game.feedback.shockwave.bind(position, 6.0, TONE))
 	game.feedback.shake(0.5, 0.4)
 	game.sfx.play("shock")

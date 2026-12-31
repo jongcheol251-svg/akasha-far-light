@@ -28,7 +28,6 @@ func begin() -> void:
 	_way = 1.0 if game.fight_rng.randf() < 0.5 else -1.0
 	# 겨눈 사람이 선 조각부터 터진다
 	_base = Shapes.yaw(Shapes.flat_dir(foe.position, game.hero.position, Vector3.BACK)) - _way * PART * 0.5
-	HazardCry.shout(game, "돌아가는 심판", Color(1.0, 0.82, 0.36), "화살표를 거슬러, 방금 터진 조각으로 넘어가세요", 2.6)
 
 
 ## 신호가 켜져도 바닥 전체가 아니라 터질 조각만 하얗게 빛난다
@@ -93,7 +92,7 @@ func _blast() -> void:
 			for i in 3:
 				var way := _base + _way * PART * (_done + side + (i + 0.5) / 3.0)
 				var dir := Vector3(sin(way), 0, cos(way))
-				game.feedback.sweep(foe.position + dir * 1.5, foe.position + dir * Arena.ray_length(foe.position, dir, 30.0), 1.1, Color(1.0, 0.82, 0.42) if i == 1 else color(1.0))
+				StrikeLine.strike(game, foe.position + dir * 1.5, foe.position + dir * Arena.wall_length(foe.position, dir, 30.0), 0.9, StrikeLine.style_of(foe, spec))
 	game.feedback.shake(0.25, 0.2)
 	game.sfx.play("shock")
 	_done += 1

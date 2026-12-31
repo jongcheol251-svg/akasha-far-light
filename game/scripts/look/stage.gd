@@ -117,6 +117,18 @@ func drop(piece: PackedVector2Array) -> void:
 		(_set as OuterSet).drop(piece)
 
 
+## 둥근 바닥만 남기고 모두 떨어진다
+func shatter() -> void:
+	if _set is OuterSet:
+		(_set as OuterSet).shatter()
+
+
+## 떨어져 나간 바닥 조각들을 옮긴다
+func set_adrift(offsets: Array[Vector2]) -> void:
+	if _set is OuterSet:
+		(_set as OuterSet).set_adrift(offsets)
+
+
 func _process(delta: float) -> void:
 	Veil.dress(game)
 	if not active:

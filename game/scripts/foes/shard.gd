@@ -44,12 +44,6 @@ static func _sweeping(who: Enemy) -> bool:
 	return who.attack in [Attack.WINDUP, Attack.ACTIVE] and (who as Shard).current.spec.get("big", false)
 
 
-func begin_attack() -> void:
-	super()
-	if due and current == _big():
-		HazardCry.shout(game, "%s!" % data["sign"][0], Color(1.0, 0.8, 0.4), data["sign"][1])
-
-
 ## 큰 공격을 준비하는 동안에는 맞아도 멈칫하지 않는다. 여럿이 쉬지 않고 때리면 공격을 시작하지 못한 채 버티기만 하기 때문이다
 func tick(delta: float) -> void:
 	if due:

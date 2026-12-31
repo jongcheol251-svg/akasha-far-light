@@ -10,6 +10,8 @@ const CASES := {
 	"rough": {"heroes": ["boden", "bryn", "louis"], "lag": 5, "loss": 0.08},
 	"four": {"heroes": ["florain", "sirius", "baekha", "rubelia"], "lag": 3, "loss": 0.02, "speed": 240},
 	"apart": {"heroes": ["lisha", "bryn"], "lag": 2, "loss": 0.02, "break": 1000},
+	# 다시 계산해도 또 어긋나면 다음 구역의 판을 받는다
+	"apart_again": {"heroes": ["lisha", "bryn"], "lag": 2, "loss": 0.02, "break": 1000, "again": true},
 	"drop": {"heroes": ["robin", "baekha"], "lag": 2, "loss": 0.0, "drop": 1500, "speed": 120},
 	"gone": {"heroes": ["sirius", "florain", "lisha"], "lag": 2, "loss": 0.0, "quit": 1200, "speed": 240},
 	"close": {"heroes": ["rubelia", "boden"], "lag": 2, "loss": 0.0, "close": 1500},
@@ -24,7 +26,14 @@ const CASES := {
 	"solo": {"heroes": ["louis", "bryn"], "lag": 2, "loss": 0.0, "late": 1200, "speed": 120},
 	# 도중에 들어왔다가 보상을 고르는 사이에 그만둔다. 남은 사람들의 판은 그대로 이어진다
 	"flee": {"heroes": ["lisha", "robin", "sirius"], "lag": 2, "loss": 0.0, "late": 900, "flee": true, "speed": 240},
-	"end": {"heroes": ["lisha", "robin", "sirius"], "lag": 3, "loss": 0.03, "idle": true},
+	# 손님 1이 꺼졌다가 다른 모험가를 고른 채 돌아온다. back_soon은 방장이 끊긴 줄 알기 전에 돌아온다
+	"back": {"heroes": ["lisha", "robin", "bryn"], "lag": 2, "loss": 0.0, "back": 3000, "speed": 240},
+	"back_soon": {"heroes": ["lisha", "robin"], "lag": 2, "loss": 0.0, "back": 2500, "soon": true, "speed": 240},
+	# 보스 러시: 시작하는 선물, 챌린지 보스. rush_lost는 챌린지 보스 앞에서 가만히 서 있다가 지고도 이어 간다. rush_late는 도중에 들어온다
+	"rush": {"heroes": ["lisha", "robin"], "lag": 2, "loss": 0.02, "rush": true},
+	"rush_lost": {"heroes": ["boden", "florain", "cheshire"], "lag": 2, "loss": 0.0, "rush": true, "meek": true, "ticks": 24000},
+	"rush_late": {"heroes": ["lisha", "baekha", "sirius"], "lag": 2, "loss": 0.0, "rush": true, "late": 1500, "speed": 240},
+	"end": {"heroes": ["lisha", "robin", "sirius"], "lag": 3, "loss": 0.03, "idle": true, "ticks": 14000},
 }
 
 var checks: int = 0
@@ -60,6 +69,7 @@ func _go() -> void:
 	var args := OS.get_cmdline_user_args()
 	name_now = args[0]
 	what = CASES[name_now]
+	limit = what.get("ticks", limit)
 	if args.size() > 1:
 		limit = int(args[1])
 	if args.size() > 2:
@@ -84,10 +94,12 @@ func _go() -> void:
 	Online.pilot = _play
 	if seat == 1 and what.has("break"):
 		Online.break_at = what["break"]
+		Online.break_again = what.has("again")
 	await process_frame
 	app = App.new()
 	app.save_path = "%s/save_%d.json" % [folder, seat]
 	var made := Save.new(app.save_path) if what.has("fresh") else MetaRules.standard_progress(app.save_path, what["heroes"][seat])
+	_vary(made)
 	made.write()
 	root.add_child(app)
 	app.go_harbor()
@@ -101,6 +113,18 @@ func _go() -> void:
 	app.link.stop()
 	await create_timer(0.1).timeout
 	quit(1 if failures > 0 else 0)
+
+
+## 사람마다 지은 것, 호감도, 위험 항로가 다르다. 방의 일은 방장의 것만 따라야 한다
+func _vary(save: Save) -> void:
+	if what.has("fresh"):
+		return
+	save.data["works"] = [{"desk": true, "sealed": true, "chest_1": true, "fountain_1": true}, {}, {"fountain_1": true, "fountain_2": true}, {"desk": true, "sealed": true}][seat]
+	for who: String in save.data["helped"]:
+		save.data["helped"][who] = int(save.data["helped"][who]) * (seat % 3)
+	if seat == 0:
+		# 위험도 6: 봉쇄 구역이 나온다
+		save.data["contracts"] = {"surcharge": 2, "crowded": 1, "customs": 1, "security": 1}
 
 
 func _clean() -> void:
@@ -120,11 +144,16 @@ func _clean() -> void:
 
 func _play() -> PackedByteArray:
 	var shared := app.online.shared
+	# 탐사 도중에 바꾼 규칙 설정은 다음 탐사부터 쓴다
+	if shared.count > 300 and seat == 1 and not app.save.data["settings"]["assist"]:
+		app.save.data["settings"].merge({"assist": true, "easy_timing": true}, true)
 	if bot_for != shared:
 		bot_for = shared
 		bot = BOT.new(shared, shared.mine, "novice", seed_value + seat * 31, app.online._order)
 	if what.get("idle", false) and shared.count > 1500 and shared.game.phase == Game.Phase.FIGHT and shared.game.enemies.size() > 2:
 		# 싸우는 동안 그냥 서 있으면 모두 쓰러져 판이 끝난다. 약한 적 하나만 남으면 너무 오래 걸리므로 그때는 싸운다
+		return PlayerInput.new().pack()
+	if what.has("meek") and shared.game.phase == Game.Phase.FIGHT and shared.run.state.room.get("challenge", false):
 		return PlayerInput.new().pack()
 	return bot.tick()
 
@@ -189,6 +218,7 @@ func _host() -> void:
 		_check(false, "모두 준비함")
 		return
 	Online.stop_at = limit
+	app.save.rushing = what.has("rush")
 	app.online.begin()
 	_check(await _until(func() -> bool: return app.online.step == Online.Step.RUNNING, 40.0), "함께 출발함")
 	var online := app.online
@@ -203,6 +233,7 @@ func _host() -> void:
 		_check(got["over"] and got["shard"] == got["kept"], "손님의 기록이 저장됨 %s" % [[got["over"], got["shard"], got["kept"]]])
 		return
 	var last := [0, Time.get_ticks_msec()]
+	var returned := false
 	# 방장에게 쌓인 손님의 입력 [합, 잰 틱]
 	var piled := [0, 0]
 	var frame_at := 0
@@ -213,6 +244,13 @@ func _host() -> void:
 			_leave_file("come", 1)
 			if await _until(_there.bind("reply_%d" % (many - 1)), 30.0):
 				app.link.let_in(_take("reply_%d" % (many - 1)))
+		if what.has("back") and not returned and _there("away") and (what.has("soon") or app.link.party.members.size() < many):
+			returned = true
+			DirAccess.remove_absolute(folder.path_join("reply_1"))
+			kids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file", ProjectSettings.globalize_path(folder.path_join("log_1.txt")),
+				"--script", "res://tests/run_online_tests.gd", "--", name_now, str(limit), str(seed_value), "1", folder, "again"]))
+			if await _until(_there.bind("reply_1"), 30.0):
+				app.link.let_in(_take("reply_1"))
 		if Engine.get_physics_frames() != frame_at and shared.count > 900:
 			frame_at = Engine.get_physics_frames()
 			for id: int in online._guests:
@@ -233,6 +271,12 @@ func _host() -> void:
 		for enemy: Enemy in shared.game.enemies:
 			print("  남은 적 %s, 자리 %s, 단계 %d, 체력 %.0f, 모험가 %s" % [(enemy as Foe).data["name"] if enemy is Foe else enemy.kind, enemy.position, enemy.attack, enemy.hp, shared.game.seats.map(func(who: Seat) -> Vector3: return who.hero.position)])
 	_check(mine["rooms"] >= (1 if what.get("idle", false) else 2), "여러 구역을 지남 (%d)" % mine["rooms"])
+	if what.has("rush"):
+		print("  보스 러시: 이긴 보스 %s, 챌린지 이김 %s 짐 %s, 유물 %s" % [shared.run.state.rush["beaten"], shared.run.state.rush["won"], shared.run.state.rush["lost"], shared.run.state.kits.map(func(k: Kit) -> int: return k.mods.of_source("relic").size())])
+		_check(Rush.on(shared.run.state) and not shared.run.state.rush["beaten"].is_empty(), "보스 러시로 떠나 보스를 이김")
+		_check(shared.run.state.kits.all(func(k: Kit) -> bool: return k.mods.of_source("relic").size() >= 3), "모두 선물을 받음(같은 기술의 유물은 바꿔 끼우므로 다섯보다 적을 수 있다)")
+	if what.has("meek"):
+		_check(shared.run.state.rush["lost"].has(0) and not shared.run.over, "챌린지 보스에게 져도 이어짐")
 	if what.has("flee"):
 		_check(shared.game.seats.size() == many - 1 and app.link.party.members.size() == many - 1 and app.online.late.people.is_empty(), "그만둔 사람의 자리는 생기지 않음 (%d명)" % shared.game.seats.size())
 	elif what.has("late"):
@@ -242,6 +286,14 @@ func _host() -> void:
 		var relics: Array = shared.run.state.gains.filter(func(g: Dictionary) -> bool: return g["type"] in ["relic", "swift"])
 		_check(kits[-1].mods.of_source("relic").size() + kits[-1].mods.of_source("upgrade").size() > 0 or relics.is_empty(), "밀린 보상을 받음")
 		_check(kits[-1].record["rooms"] < kits[0].record["rooms"], "도중에 합류함")
+	if what.has("back"):
+		var held: Dictionary = _take("away")
+		var kits := shared.run.state.kits.filter(func(k: Kit) -> bool: return k.hero == held["hero"])
+		_check(kits.size() == 1 and shared.run.people().size() == many, "돌아온 사람은 하던 모험가 그대로 %s" % [shared.run.state.kits.map(func(k: Kit) -> String: return k.hero)])
+		if kits.size() == 1:
+			var now: Array = kits[0].mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
+			print("  떠날 때 %s %s 크레딧 %d → 지금 %s %s 크레딧 %d" % [held["hero"], held["relics"], held["credits"], kits[0].name, now, kits[0].credits])
+			_check(not held["relics"].is_empty() and held["relics"].all(func(id: String) -> bool: return id in now), "유물을 그대로 지님")
 	for i in range(1, many):
 		if i == 1 and what.has("quit"):
 			_check(not app.link.party.members.any(func(m: Dictionary) -> bool: return m["name"] == "손님 1"), "나간 사람은 일행에서 빠짐")
@@ -252,6 +304,9 @@ func _host() -> void:
 			var log_file := FileAccess.get_file_as_string(folder.path_join("log_%d.txt" % i))
 			print(log_file.right(3000))
 			continue
+		for line in FileAccess.get_file_as_string(folder.path_join("log_%d.txt" % i)).split("\n"):
+			if line.contains("ERROR") or line.contains("   at: ") and line.contains(".gd"):
+				print("  손님 %d의 기록: %s" % [i, line.strip_edges()])
 		var got: Dictionary = _take("result_%d" % i)
 		if got.has("fled"):
 			_check(got["fled"] == true, "그만두면 탐사선으로 돌아감")
@@ -265,9 +320,11 @@ func _host() -> void:
 			if got["marks"].get(tick) != mine["marks"][tick]:
 				apart.append(tick)
 		if what.has("break"):
-			_check(not apart.is_empty() and apart[0] >= what["break"], "일부러 어긋나게 함 (%s)" % [apart.slice(0, 3)])
 			_check(got["told"].any(func(text: String) -> bool: return text.begins_with("판이 어긋나")), "방장의 판에 다시 맞춤")
-			_check(not apart.is_empty() and apart[-1] < limit - 600, "다시 맞춘 뒤로는 같음 (마지막으로 어긋난 틱 %s)" % [apart.slice(-1)])
+			if what.has("again"):
+				_check(not apart.is_empty() and apart[0] >= what["break"] and apart[-1] < limit - 600, "다음 구역부터 같음 (마지막으로 어긋난 틱 %s)" % [apart.slice(-1)])
+			else:
+				_check(apart.is_empty() and got["marks"].size() == mine["marks"].size(), "그 구역 안에서 곧바로 같아짐 (다른 틱 %s)" % [apart.slice(0, 5)])
 		else:
 			_check(apart.is_empty(), "손님 %d의 판이 같음 (다른 틱 %s, 모두 %d번 비교)" % [i, apart.slice(0, 5), mine["marks"].size()])
 		_check(got["ticks"] == mine["ticks"] and got["over"] == mine["over"] and got["credits"] == mine["credits"], "손님 %d의 끝도 같음 %s %s" % [i, [got["ticks"], got["over"], got["credits"]], [mine["ticks"], mine["over"], mine["credits"]]])
@@ -294,10 +351,12 @@ func _host() -> void:
 # --- 손님 ---
 
 func _guest() -> void:
+	var again := OS.get_cmdline_user_args().has("again")
 	var late: bool = what.has("late") and seat == what["heroes"].size() - 1
 	if late:
 		await _until(_there.bind("come"), 200.0)
-	app.link.join_room(_take("room"), "손님 %d" % seat, what["heroes"][seat])
+	late = late or again
+	app.link.join_room(_take("room"), "손님 %d" % seat, "cheshire" if again else what["heroes"][seat])
 	await _until(func() -> bool: return app.link.code != "", 10.0)
 	_leave_file("reply_%d" % seat, app.link.code)
 	if not await _until(func() -> bool: return app.link.mode == Link.Mode.IN, 40.0):
@@ -332,6 +391,10 @@ func _guest() -> void:
 			last = [shared.count, Time.get_ticks_msec()]
 		if last[0] > 60:
 			most_wait = maxi(most_wait, Time.get_ticks_msec() - last[1])
+		if seat == 1 and what.has("back") and not again and shared.count >= what["back"] and shared.asks.is_empty() and not shared.run.state.kits[1].mods.of_source("relic").is_empty():
+			var kit := shared.game.me.kit
+			_leave_file("away", {"hero": kit.hero, "credits": kit.credits, "relics": kit.mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])})
+			OS.kill(OS.get_process_id())
 		if seat == 1 and what.has("quit") and shared.count >= what["quit"]:
 			OS.kill(OS.get_process_id())
 		if seat == 1 and what.has("drop") and not dropped and shared.count >= what["drop"]:

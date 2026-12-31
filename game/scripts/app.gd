@@ -15,6 +15,7 @@ var screens: Screens
 ## 함께하기의 연결. 항구와 탐사선을 오가도 이어진다
 var link: Link
 ## 인터넷으로 함께하는 탐사
+var music: Music
 var online: Online
 ## 훈련장에서 고른 것. 게임을 끌 때까지 기억한다
 var drill := Drill.new()
@@ -31,6 +32,7 @@ func _ready() -> void:
 		save.data["settings"]["light"] = true
 	apply_settings()
 	link = Link.new()
+	link.token_path = save_path.get_basename() + "_seat.txt"
 	add_child(link)
 	online = Online.new(self)
 	add_child(online)
@@ -47,7 +49,7 @@ func _ready() -> void:
 		_count = WorkerThreadPool.add_task(Link.build)
 	Loading.ensure(get_tree())
 	Loading.after = _uncovered
-	var music := Music.new()
+	music = Music.new()
 	music.app = self
 	add_child(music)
 	show_title()
@@ -70,6 +72,7 @@ func apply_settings() -> void:
 	Feedback.shake_scale = settings["shake"]
 	Actor.flash_enabled = settings["flash"]
 	Veil.apply(settings)
+	HazardCry.apply(settings)
 	DamagePops.on = settings["numbers"]
 	if game != null and not DamagePops.on:
 		game.numbers.clear()
@@ -375,7 +378,9 @@ func start_run(seed_value: int = 0) -> void:
 		online.open()
 		return
 	_stay_back()
-	_open_run(Loadout.new_run(save, seed_value if seed_value != 0 else int(randi()) + 1))
+	var pledged := save.pledged()
+	save.rushing = false
+	_open_run(Loadout.new_run(save, seed_value if seed_value != 0 else int(randi()) + 1, "", pledged))
 
 
 func _open_run(state: RunState) -> void:
@@ -439,6 +444,12 @@ func open_station(id: String, info: Dictionary = {}) -> void:
 			if link.together():
 				open_station("party", info)
 				return
+		"rush":
+			# 함께하는 중이면 방장이 보스 러시로 떠날 준비를 한다
+			if link.together():
+				save.rushing = link.hosting
+				open_station("party", info)
+				return
 	var path := STATION_FOLDER + id + ".gd"
 	if ResourceLoader.exists(path):
 		var screen: Screen = (load(path) as GDScript).new()
@@ -476,4 +487,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		screens.open(StatScreen.new())
 	elif event.is_action_pressed(&"map"):
 		get_viewport().set_input_as_handled()
-		screens.open(MapScreen.new())
+		if Rush.on(run.state):
+			run.say("보스 러시에는 갈림길 지도가 없습니다.")
+		else:
+			screens.open(MapScreen.new())

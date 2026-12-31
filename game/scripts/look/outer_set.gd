@@ -13,9 +13,13 @@ const LAMP_EVERY := 9.0
 var _drift: Array[Dictionary] = []
 var _bridges: Array[MeshInstance3D] = []
 var _clock: float = 0.0
-## 무너질 모서리마다 그 위의 것을 모은 노드와, 무너진 뒤에 드러날 가장자리
+## 무너질 모서리와 떠도는 조각(그다음 번호)마다 그 위의 것을 모은 노드와, 무너진 뒤에 드러날 가장자리
+## 둥근 바닥 바깥 조각들이 _loose의 몇 번째부터인가, 그 끊어진 가장자리
+var _rim_from: int = 0
+var _ring_scar: Node3D = null
 var _flakes: Array[Node3D] = []
 var _cliffs: Array[Node3D] = []
+var _loose: Array[PackedVector2Array] = []
 
 
 func region() -> String:
@@ -55,7 +59,12 @@ static func rock() -> StandardMaterial3D:
 
 func build() -> void:
 	super()
-	for i in _floor.crumbles.size():
+	_loose = _floor.crumbles.duplicate()
+	for drift in _floor.drifts:
+		_loose.append(drift["area"])
+	_rim_from = _loose.size()
+	_loose.append_array(_floor.rims())
+	for i in _loose.size():
 		_flakes.append(Node3D.new())
 		add_child(_flakes[i])
 	var deck := MeshInstance3D.new()
@@ -65,6 +74,7 @@ func build() -> void:
 	_sky()
 	_skirt()
 	_rifts()
+	_seams()
 	var spare := LAMP_EVERY * 0.5
 	for loop: PackedVector2Array in [_floor.outer] + _floor.holes:
 		for i in loop.size():
@@ -73,6 +83,9 @@ func build() -> void:
 		_temple()
 	else:
 		_backdrop()
+	if _floor.island > 0.0:
+		_circle(_floor.island - 0.45, 0.13, GLYPH, 0.5)
+		_circle(_floor.island - 0.8, 0.05, GLYPH, 0.4)
 	_rocks()
 	_flush()
 	if not _floor.temple:
@@ -112,12 +125,17 @@ func _sky() -> void:
 
 ## 무너질 곳은 따로 떼어 만들고, 나머지 바닥만 돌려준다
 func _deck() -> ArrayMesh:
-	if _floor.crumbles.is_empty():
+	if _loose.is_empty():
 		return _floor.mesh(true)
+	if _floor.island > 0.0:
+		return _broken_deck()
 	var was := _floor.rifts
 	var after: Array[PackedVector2Array] = []
-	for i in _floor.crumbles.size():
-		var piece := _floor.crumbles[i]
+	# 떠도는 조각은 틈과 닿지 않으므로 원래의 틈이 그대로 남는다
+	if not _floor.drifts.is_empty():
+		after.append_array(was)
+	for i in _loose.size():
+		var piece := _loose[i]
 		after.append(_floor.fallen(piece))
 		var k := _floor.rift_in(piece)
 		for part in Geometry2D.intersect_polygons(piece, _floor.outer):
@@ -129,11 +147,28 @@ func _deck() -> ArrayMesh:
 	return out
 
 
+## 둥근 바닥이 남는 방: 모서리와 바깥 조각을 모두 떼고 둥근 바닥만 돌려준다
+func _broken_deck() -> ArrayMesh:
+	for i in _loose.size():
+		for part in Geometry2D.intersect_polygons(_loose[i], _floor.outer):
+			var chunks: Array = [part]
+			# 모서리가 먼저다. 바깥 조각은 모서리를 뺀 나머지
+			for cut: PackedVector2Array in _floor.rifts + (_floor.crumbles if i >= _rim_from else []):
+				var next: Array = []
+				for chunk: PackedVector2Array in chunks:
+					next.append_array(Geometry2D.clip_polygons(chunk, cut))
+				chunks = next
+			for chunk: PackedVector2Array in chunks:
+				if RoomFloor._size(chunk) > 0.02 and not Geometry2D.is_polygon_clockwise(chunk):
+					_flakes[i].add_child(Shapes.instance(Terrain._sheet(chunk), AltarFloor.material()))
+	return Terrain._sheet(_floor.ring_loop(_floor.island))
+
+
 func _shard_at(at: Vector3) -> int:
 	if at.y < -5.0:
 		return -1
-	for i in _floor.crumbles.size():
-		if RoomFloor.holds(Vector2(at.x, at.z), _floor.crumbles[i]):
+	for i in _loose.size():
+		if RoomFloor.holds(Vector2(at.x, at.z), _loose[i]):
 			return i
 	return -1
 
@@ -170,6 +205,10 @@ func _split() -> void:
 			var at := _shard_at((node as Node3D).position)
 			remove_child(node)
 			_flakes[at].add_child(node)
+	for i in _floor.drifts.size():
+		carry(_flakes[_floor.crumbles.size() + i])
+	if _floor.island > 0.0:
+		_cut_ring()
 	var was := _floor.rifts
 	for piece in _floor.crumbles:
 		var scar := Node3D.new()
@@ -197,6 +236,66 @@ func _split() -> void:
 	_floor.rifts = was
 
 
+## 둥근 바닥의 끊어진 가장자리. 바깥이 무너지면 드러난다
+func _cut_ring() -> void:
+	_ring_scar = Node3D.new()
+	_ring_scar.visible = false
+	add_child(_ring_scar)
+	var from := get_child_count()
+	var loop := _floor.ring_loop(_floor.island)
+	for i in loop.size():
+		var a := loop[i]
+		var b := loop[(i + 1) % loop.size()]
+		var middle := (a + b) * 0.5
+		var turn := -(b - a).angle()
+		_box(Vector3(a.distance_to(b) + 0.08, 0.1, 0.14), Vector3(middle.x, 0.0, middle.y), light(RUNE, 1.7), turn)
+		for layer in 2:
+			var into := -middle.normalized() * (0.45 + 0.6 * layer)
+			var tall := _rng.randf_range(1.2, 2.4) if layer == 0 else _rng.randf_range(2.4, 5.6)
+			_heap(Forms.crag((i + layer) % 5, 0.45), Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(a.distance_to(b) * 1.9, tall, 1.3)), Vector3(middle.x + into.x, -0.04 if layer == 0 else -1.0, middle.y + into.y)), rock(), false)
+	for node in get_children().slice(from):
+		remove_child(node)
+		_ring_scar.add_child(node)
+	super._flush(_ring_scar)
+
+
+## 떠도는 조각의 이음매: 평소에는 어두운 금과 옅은 빛으로 보이고, 벌어지면 양쪽에 깨진 바위가 드러난다
+func _seams() -> void:
+	for i in _floor.drifts.size():
+		for line: PackedVector2Array in _floor.seams(i):
+			for k in line.size() - 1:
+				var a := line[k]
+				var b := line[k + 1]
+				var length := a.distance_to(b)
+				if length < 0.1:
+					continue
+				var along := (b - a) / length
+				var out := along.orthogonal()
+				var middle := (a + b) * 0.5
+				if not RoomFloor.holds(middle + out * 0.1, _floor.drifts[i]["area"]):
+					out = -out
+				for side: float in [-1.0, 1.0]:
+					# 조각의 것은 조각과 함께 움직인다
+					var at := middle + out * side * 0.07
+					_box(Vector3(length, 0.05, 0.14), Vector3(at.x, 0.0, at.y), flat(Color(0.05, 0.05, 0.11)), -along.angle())
+					var lit := middle + out * side * 0.17
+					_box(Vector3(length, 0.05, 0.05), Vector3(lit.x, 0.0, lit.y), light(STAR, 0.7), -along.angle())
+					var count := maxi(roundi(length / 1.3), 1)
+					for layer in 2:
+						for n in count:
+							var wide := length / count
+							var tall := _rng.randf_range(1.0, 2.2) if layer == 0 else _rng.randf_range(1.8, 4.2)
+							var p := a + along * wide * (n + 0.5) + out * side * (0.62 + 0.5 * layer)
+							_heap(Forms.crag((n + layer) % 5, 0.45), Transform3D(Basis(Vector3.UP, -along.angle()) * Basis.from_scale(Vector3(wide * 1.8, tall, 1.2)), Vector3(p.x, -0.04 if layer == 0 else -1.0, p.y)), rock(), false)
+	_flush()
+
+
+func set_adrift(offsets: Array[Vector2]) -> void:
+	for i in offsets.size():
+		var at := _flakes[_floor.crumbles.size() + i]
+		at.position = Vector3(offsets[i].x, -0.12 * minf(offsets[i].length(), 1.0), offsets[i].y)
+
+
 ## 그 모서리가 흔들리다가 아래로 떨어진다
 func drop(piece: PackedVector2Array) -> void:
 	var i := _floor.crumbles.find(piece)
@@ -217,6 +316,34 @@ func drop(piece: PackedVector2Array) -> void:
 	move.chain().tween_callback(shard.hide)
 
 
+## 둥근 바닥 바깥이 모두 떨어진다. 아직 남은 모서리도 함께. 화면 뒤쪽부터 빙 돌아 잇달아 무너진다
+func shatter() -> void:
+	_ring_scar.visible = true
+	for scar in _cliffs:
+		scar.visible = false
+	for bridge in _bridges:
+		bridge.queue_free()
+	_bridges.clear()
+	for i in _flakes.size():
+		var shard := _flakes[i]
+		if not shard.visible or shard.position.y < -0.5:
+			continue
+		var middle := Vector3.ZERO
+		for p in _loose[i]:
+			middle += Vector3(p.x, 0, p.y) / _loose[i].size()
+		var out := middle.normalized()
+		var wait := 0.05 + 0.75 * absf(angle_difference(atan2(out.x, -out.z), 0.0)) / PI
+		carry(shard)
+		var fall := shard.create_tween()
+		fall.tween_property(shard, "position", Vector3(0, -0.35, 0), wait).set_trans(Tween.TRANS_BOUNCE)
+		fall.tween_callback(func() -> void:
+			for k in 3:
+				Plume.scatter(game, middle * (0.75 + 0.2 * k) + Vector3(0, 0.2, 0), 14, 1.2, Color(0.55, 0.52, 0.72), 4.5, 0.28))
+		fall.tween_property(shard, "position", out * 4.0 + Vector3(0, -36.0, 0), 2.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		fall.parallel().tween_property(shard, "rotation", Vector3(out.z, 0, -out.x) * 0.3, 2.1).set_ease(Tween.EASE_IN)
+		fall.tween_callback(shard.hide)
+
+
 # --- 섬의 옆면 ---
 
 ## 바닥 위를 지나는 부분만 남긴 테두리의 선들. 갈라진 틈에서 끊긴다
@@ -226,6 +353,13 @@ func _lines(a: Vector2, b: Vector2) -> Array:
 		var next: Array = []
 		for part: PackedVector2Array in out:
 			next.append_array(Geometry2D.clip_polyline_with_polygon(part, rift))
+		out = next
+	# 떠도는 조각의 경계에서도 끊어 따로 만든다
+	for drift in _floor.drifts:
+		var next: Array = []
+		for part: PackedVector2Array in out:
+			next.append_array(Geometry2D.clip_polyline_with_polygon(part, drift["area"]))
+			next.append_array(Geometry2D.intersect_polyline_with_polygon(part, drift["area"]))
 		out = next
 	return out
 

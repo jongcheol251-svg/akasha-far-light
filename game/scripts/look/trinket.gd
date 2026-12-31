@@ -282,6 +282,19 @@ func _upgrade(color: Color) -> void:
 	_put(rod(0.17, 0.17, 0.18, 6), paint(color, 1.8), Vector3.ZERO, Vector3(90, 0, 0))
 
 
+## 보스 러시의 선물: 유물과 톱니를 묶은 꾸러미
+func _rush_gift(color: Color) -> void:
+	for i in 3:
+		var at := Vector3((i - 1) * 0.3, 0.16 - 0.1 * absi(i - 1), 0.0)
+		_put(rod(0.0, 0.17, 0.26, 6), paint(color.lightened(0.15 * i), 1.0), at + Vector3(0, 0.13, 0))
+		_put(rod(0.17, 0.0, 0.26, 6), paint(color.darkened(0.2), 1.0), at - Vector3(0, 0.13, 0))
+	_put(rod(0.3, 0.3, 0.1, 16), paint(STEEL.lightened(0.35)), Vector3(0, -0.36, 0))
+	for i in 8:
+		var a := i * TAU / 8.0
+		_put(cube(0.13, 0.1, 0.13), paint(STEEL.lightened(0.2)), Vector3(sin(a) * 0.34, -0.36, cos(a) * 0.34), Vector3(0, rad_to_deg(a), 0))
+	_put(rod(0.34, 0.34, 0.05, 16), paint(BRASS, 0.6), Vector3(0, -0.28, 0))
+
+
 func _part(color: Color) -> void:
 	_upgrade(color)
 

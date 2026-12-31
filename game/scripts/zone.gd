@@ -5,6 +5,11 @@ extends Node3D
 ##       roam(터질 때마다 다른 자리로 옮김), foes(적을 때림), stun(때린 적을 이만큼 기절시킴. 보스는 빼고), from(막을 때의 방향. 없으면 장판의 자리), lisha(리샤를 때림), tags, status{id,power}, color, attacker, then(끝날 때 생기는 다음 장판 spec),
 ##       wide(고인 동안 이 크기까지 넓어짐), line(유물의 효과로 터짐), struck(사람이 맞을 때마다 부름), near(지뢰: 사람이 이만큼 다가올 때까지 기다렸다가 delay를 센다), life(지뢰가 저절로 꺼지기까지)
 
+## 고여 있는 장판은 너그럽다. 몸의 가운데가 이만큼 안으로 들어가 이만큼 서 있어야 다친다. 막 터지는 순간은 가장자리를 스친 것을 봐준다
+const TOE := 0.2
+const STAND := 0.3
+const GRAZE := 0.35
+
 var game: Game
 ## 깔아 놓은 사람(적이 깐 것은 그때 노리던 사람). 적에게 주는 피해는 이 사람의 유물을 따른다
 var by: Seat
@@ -19,6 +24,10 @@ var waiting: bool = false
 ## 이 장판을 깐 효과(main.gd의 credit)
 var credit: String = ""
 var _life: float = 0.0
+## 모험가 id → 이 장판 안에 서 있은 시간
+var _stood: Dictionary = {}
+## 이번에 고이고 나서 처음 때리는가
+var _first: bool = true
 var _mine: MeshInstance3D
 var _outline: MeshInstance3D
 var _fill: MeshInstance3D
@@ -65,8 +74,10 @@ func setup(owner_game: Game, at: Vector3, new_spec: Dictionary) -> void:
 		_outline = Warn.area(radius, 360.0, color, false)
 		_fill = Warn.area(radius, 360.0, color, true)
 	else:
-		_outline = Shapes.sector(radius, 360.0, Color(color, 0.22))
-		_fill = Shapes.sector(radius, 360.0, Color(color, 0.5))
+		# 우리 편의 장판은 속이 비쳐 보이고 테만 또렷하다. 밟으면 다치는 것과 헷갈리지 않는다
+		var ours: bool = spec.get("foes", false) and not spec.get("lisha", false) and Look.can_draw()
+		_outline = Shapes.sector(radius, 360.0, Color(color, 0.8), maxf(radius - 0.09, 0.0)) if ours else Shapes.sector(radius, 360.0, Color(color, 0.22))
+		_fill = Shapes.sector(radius, 360.0, Color(color, 0.2 if ours else 0.5))
 		_fill.position.y = 0.05
 	add_child(_outline)
 	add_child(_fill)
@@ -89,7 +100,20 @@ func _dress(color: Color) -> void:
 		_lob = Lob.new()
 		add_child(_lob)
 		_lob.setup((spec["attacker"] as Node3D).position - position, radius, color)
-	if not spec.has("plume") and spec.get("time", 0.0) > 0.0:
+	if spec.has("taste"):
+		_garnish(spec["taste"])
+	if spec.has("light"):
+		# 터지기 전에는 빛알이 가운데로 모여든다
+		_haze = Plume.cubes(self, 14, 0.55, radius, spec["light"], 0.1, 0.4, 0.13)
+		_haze.gravity = Vector3(0, 1.2, 0)
+		_haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		_haze.emission_ring_axis = Vector3.UP
+		_haze.emission_ring_height = 0.1
+		_haze.emission_ring_radius = radius
+		_haze.emission_ring_inner_radius = radius * 0.8
+		_haze.radial_accel_min = -radius * 9.0
+		_haze.radial_accel_max = -radius * 6.0
+	elif not spec.has("plume") and spec.get("time", 0.0) > 0.0:
 		_haze = Plume.cubes(self, clampi(int(radius * radius * 5.0), 8, 36), 0.8, radius * 0.8, color, 0.5, 1.4, 0.12)
 		_haze.gravity = Vector3.ZERO
 		_haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
@@ -98,6 +122,24 @@ func _dress(color: Color) -> void:
 		_haze.emission_ring_radius = radius * 0.9
 		_haze.emission_ring_inner_radius = 0.0
 		_haze.emitting = false
+
+
+## 플로레인의 장판: 그 맛의 재료가 바닥에 흩어져 있다
+func _garnish(taste: String) -> void:
+	for i in clampi(int(radius * radius * 1.3), 3, 14):
+		var bit: Node3D
+		match taste:
+			"spicy":
+				bit = Voxel.solid("pepper", [i % 2])
+			"sweet":
+				bit = Voxel.solid("bubble", [0.12, Color(1.0, 0.82, 0.35)])
+			_:
+				bit = Voxel.solid("leaf", [i % 2])
+		var turn := i * 2.39996
+		bit.position = Vector3(sin(turn), 0, cos(turn)) * radius * 0.88 * sqrt((i + 0.5) / clampi(int(radius * radius * 1.3), 3, 14)) + Vector3(0, 0.14, 0)
+		bit.rotation = Vector3(-0.9, turn, 0.3)
+		bit.scale = Vector3.ONE * 0.95
+		add_child(bit)
 
 
 ## 누가 다가왔는가
@@ -116,7 +158,7 @@ func tick(delta: float) -> void:
 		_tick_mine(delta)
 		return
 	if _haze != null:
-		_haze.emitting = delay <= Balance.EPS and left > 0.0 and Look.on
+		_haze.emitting = (delay > 0.12 if spec.has("light") else delay <= Balance.EPS and left > 0.0) and Look.on
 	if _plume != null:
 		_plume_time = maxf(_plume_time - delta, 0.0)
 		_plume.tick(delta, _fill.visible and delay > Balance.EPS)
@@ -131,11 +173,14 @@ func tick(delta: float) -> void:
 			return
 		delta = 0.0
 		beat = 0.0
+		_first = true
 	if spec.has("wide") and left > 0.0:
 		# 고인 독은 앞의 60% 동안 점점 넓어진다
 		radius = lerpf(spec["radius"], spec["wide"], clampf((1.0 - left / float(spec["time"])) / 0.6, 0.0, 1.0))
 		for mark: MeshInstance3D in [_outline, _fill]:
 			mark.scale = Vector3(1, 1, 1) * (radius / float(spec["radius"]))
+	if spec.get("lisha", false) and left > 0.0:
+		game.each(_stand.bind(delta))
 	left -= delta
 	beat -= delta
 	if beat <= Balance.EPS:
@@ -184,6 +229,9 @@ func _pulse() -> void:
 		if Voxel.ready():
 			game.feedback.burst(position, radius * 0.5, spec.get("color", Color.WHITE))
 		Plume.scatter(game, position + Vector3(0, 0.2, 0), 34, radius * 0.35, spec.get("color", Color.WHITE), radius * 5.5, 0.24)
+	elif spec.has("light"):
+		if Voxel.ready():
+			_shine(spec["light"])
 	elif _mine == null and _plume == null and spec.get("lisha", false) and spec.get("time", 0.0) <= 0.0 and Voxel.ready():
 		# 날아오는 것도 솟는 것도 없는 공격은 터지는 모습이라도 보인다
 		game.feedback.area(position, radius, spec.get("color", Color.WHITE))
@@ -195,7 +243,8 @@ func _pulse() -> void:
 	var attacker: Variant = spec.get("attacker")
 	var from: Object = attacker if is_instance_valid(attacker) else null
 	if spec.get("lisha", false):
-		game.each(_scald.bind(damage, status, from, tags))
+		game.each(_scald.bind(damage, status, from, tags, _first and spec.get("delay", 0.0) > 0.0 or float(spec.get("time", 0.0)) <= 0.0))
+	_first = false
 	if not spec.get("foes", false):
 		return
 	var hurt := damage
@@ -215,9 +264,25 @@ func _pulse() -> void:
 				Status.soak(enemy)
 
 
-## 원 안에 선 모험가를 때린다
-func _scald(damage: float, status: Dictionary, from: Object, tags: Array[String]) -> void:
-	if Shapes.flat_distance(position, game.hero.position) > radius + game.hero.radius:
+## 빛이 터진다: 하늘로 뻗는 빛줄기와, 바닥을 따라 퍼지는 여덟 갈래 빛살
+func _shine(tone: Color) -> void:
+	game.feedback.bloom("radiance", position, radius, tone, [], 0.55)
+	game.feedback.bloom("stars", position, radius * 1.1, Color(1.0, 1.0, 0.94), [], 0.6)
+	game.feedback.flare(position + Vector3(0, 1.0, 0), tone, radius * 3.4, 3.2)
+
+
+## 이 장판 안에 서 있은 시간을 센다. 벗어나면 금세 준다
+func _stand(delta: float) -> void:
+	var id := game.hero.get_instance_id()
+	var inside := Shapes.flat_distance(position, game.hero.position) <= radius - TOE and not game.hero.state in [Hero.State.DASH, Hero.State.LEAP]
+	_stood[id] = clampf(float(_stood.get(id, 0.0)) + (delta if inside else -2.0 * delta), 0.0, STAND + 0.2)
+
+
+## 원 안에 선 모험가를 때린다. burst는 막 터지는 순간이라 서 있은 시간을 묻지 않는다
+func _scald(damage: float, status: Dictionary, from: Object, tags: Array[String], burst: bool = true) -> void:
+	if Shapes.flat_distance(position, game.hero.position) > (radius + game.hero.radius * GRAZE if burst else radius - TOE):
+		return
+	if not burst and float(_stood.get(game.hero.get_instance_id(), 0.0)) < STAND:
 		return
 	var fight := game
 	# 결과는 조금 뒤에 정해질 수 있고 그때 이 장판은 이미 없을 수 있다. 장판의 것을 쓰지 않는다

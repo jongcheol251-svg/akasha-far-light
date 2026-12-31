@@ -115,7 +115,8 @@ func start_attack(which: FoeAttack) -> void:
 func tick(delta: float) -> void:
 	if not _placed:
 		_pick()
-		_call_tails.call_deferred()
+		# 화면 한 장이 끝날 때로 미루면(call_deferred) 밀린 틱을 한꺼번에 계산하는 컴퓨터에서만 꼬리가 늦게 나와 판이 어긋난다
+		_call_tails()
 	super.tick(delta)
 	targetable = shifting <= Balance.EPS and wards.is_empty() and (under <= 0.0 or under > UNDER - SINK * 0.5)
 

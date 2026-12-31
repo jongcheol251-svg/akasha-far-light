@@ -1,12 +1,16 @@
 class_name HazardCry
 extends Control
-## 화면 중상단의 알림판. 게임을 멈추지 않고 클릭도 막지 않는다. 모양은 AlertCard 하나다.
+## 화면 중상단의 알림판. 소식(news)과 적의 공격 예고(shout, hold)가 뜬다. 예고는 바닥의 표시와 지시선만으로 알 수 없는 것만, 짧게 적는다.
+## 설정에서 예고를 끄거나 흐릴 수 있다. 꺼도 안전한 자리로 이끄는 화살표는 남는다. 게임을 멈추지 않고 클릭도 막지 않는다. 모양은 AlertCard 하나다.
 ## shout: 잠깐 뜨는 알림("파난군의 폭격!"). 크게 나왔다가 조금 작아져 남아 있는다. 새것이 오면 앞의 것은 아래로 내려간다.
 ## hold와 release: 그 공격이 끝날 때까지 떠 있는 안내. 남은 시간의 띠, 가야 할 자리의 화살표를 함께 그린다
 
 const LEAST := 3.2
 const PER_LETTER := 0.045
 const MOST := 3
+## 공격 예고를 띄우는가, 얼마나 또렷한가(설정)
+static var on: bool = true
+static var clear: float = 1.0
 ## 크게 떠 있는 시간과, 그 뒤의 크기
 const LOUD := 1.5
 const QUIET := 0.74
@@ -38,7 +42,17 @@ static func time_for(words: String, about: String) -> float:
 	return LEAST + PER_LETTER * (words.length() + about.length())
 
 
-static func shout(owner_game: Game, words: String, color: Color, about: String = "", time: float = 0.0, sign_: String = "danger") -> void:
+static func apply(settings: Dictionary) -> void:
+	on = settings["cry"]
+	clear = clampf(1.0 - float(settings["cry_dim"]), 0.1, 1.0)
+
+
+static func shout(owner_game: Game, words: String, color: Color, about: String = "", time: float = 0.0) -> void:
+	if on:
+		_post(owner_game, words, color, about, time, "danger")
+
+
+static func _post(owner_game: Game, words: String, color: Color, about: String, time: float, sign_: String) -> void:
 	var out := board(owner_game)
 	if out == null:
 		return
@@ -54,7 +68,7 @@ static func news(owner_game: Game, text: String) -> void:
 		var at := text.find(mark)
 		if at > 3 and text.length() > 24:
 			cut = mini(cut, at + 1)
-	shout(owner_game, text.substr(0, cut).trim_suffix(":"), AlertCard.TONES["news"], text.substr(cut).strip_edges(), 0.0, "news")
+	_post(owner_game, text.substr(0, cut).trim_suffix(":"), AlertCard.TONES["news"], text.substr(cut).strip_edges(), 0.0, "news")
 
 
 static func hold(owner_game: Game, id: String, item: Dictionary) -> void:
@@ -95,7 +109,7 @@ func _draw() -> void:
 	for i in cards.size():
 		var card := cards[i]
 		var age: float = card["clock"]
-		var ink := clampf(age / 0.1, 0.0, 1.0) * clampf((float(card["total"]) - age) / 0.4, 0.0, 1.0)
+		var ink := clampf(age / 0.1, 0.0, 1.0) * clampf((float(card["total"]) - age) / 0.4, 0.0, 1.0) * (1.0 if card["sign"] == "news" else clear)
 		# 크게 튀어나와 읽힌 뒤에 작아진다. 안내가 떠 있거나 아래로 밀린 것은 처음부터 작다
 		var loud := 0.0 if i > 0 or not held.is_empty() else 1.0 - smoothstep(LOUD, LOUD + 0.4, age)
 		var grow := 1.0 + 0.35 * pow(clampf(1.0 - age / 0.18, 0.0, 1.0), 2.0)
@@ -104,18 +118,24 @@ func _draw() -> void:
 		bottom += high / grow + 8.0
 
 
+## arrows가 있으면 글 없이 화살표만 그린다
 func _draw_held(item: Dictionary) -> void:
 	var tone: Color = item["tone"]
 	var home: bool = item.has("inside") and item["inside"].call()
+	if on and not item.get("arrows", false):
+		_draw_words(item, tone, home)
+	if item.has("spots") and not home:
+		_lead(item["spots"].call(), tone)
+
+
+func _draw_words(item: Dictionary, tone: Color, home: bool) -> void:
 	var words: Array = item["calm"] if home and item.has("calm") else [item["title"], item["note"]]
 	var age: float = item["clock"]
 	var grow := 1.0 + 0.3 * pow(clampf(1.0 - age / 0.18, 0.0, 1.0), 2.0)
 	# 아직 자리에 들지 않았으면 판이 숨 쉬듯 커졌다 작아진다
 	if not home:
 		grow *= 1.0 + 0.025 * sin(_beat * 9.0)
-	bottom += AlertCard.draw(self, Vector2(size.x * 0.5, bottom), words[0], words[1], tone, item["sign"], grow, clampf(age / 0.1, 0.0, 1.0), item["left"].call()) + 12.0
-	if item.has("spots") and not home:
-		_lead(item["spots"].call(), tone)
+	bottom += AlertCard.draw(self, Vector2(size.x * 0.5, bottom), words[0], words[1], tone, item["sign"], grow, clampf(age / 0.1, 0.0, 1.0) * clear, item["left"].call()) + 12.0
 
 
 ## 발밑에서 가장 가까운 자리로 이어지는 화살표와, 화면 밖에 있는 자리의 방향과 거리

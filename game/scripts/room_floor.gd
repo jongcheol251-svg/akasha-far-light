@@ -7,6 +7,7 @@ extends RefCounted
 ## 넓은 방에서 적이 걷는 길을 다시 찾기까지의 걸음 수
 const REROUTE := 12
 const GRID := 1.5
+const RIMS := 12
 
 var outer: PackedVector2Array
 var holes: Array[PackedVector2Array] = []
@@ -16,6 +17,15 @@ var shallows: Array[PackedVector2Array] = []
 var rifts: Array[PackedVector2Array] = []
 ## 싸우다가 차례로 무너지는 곳. 오른쪽 위부터 시계 방향이고, 무너지면 rifts가 된다
 var crumbles: Array[PackedVector2Array] = []
+## 떨어져 나갔다가 다시 붙는 조각들: {piece: 바닥에서 도려낸 모양, area: 테두리 밖까지 넉넉한 모양, go: 다 벌어졌을 때 옮겨 간 거리}
+var drifts: Array[Dictionary] = []
+## 마지막에 홀로 남는 둥근 바닥의 반지름(가운데는 0, 0). 0이면 없다. 틈과 무너지는 모서리는 모두 이 바깥에 있어야 한다
+var island: float = 0.0
+## 지금 옮겨 가 있는 거리들과, 붙어 있을 때의 [테두리, 틈들, 줄인 테두리들]
+var _off: Array[Vector2] = []
+var _home: Array = []
+## 떨어져 나간 조각의 번호들(길 찾기). 비트 하나가 조각 하나
+var _away: int = 0
 ## 감싸는 직사각형의 절반
 var half: Vector2 = Vector2.ZERO
 var area: float = 0.0
@@ -43,9 +53,16 @@ static func make(shape: Dictionary, mirror: bool = false) -> RoomFloor:
 	for piece: Array in shape.get("crumbles", []):
 		out.crumbles.append(_loop(piece, mirror))
 	out.crumbles.sort_custom(func(a: PackedVector2Array, b: PackedVector2Array) -> bool: return _clock(a) < _clock(b))
+	for drift: Dictionary in shape.get("drifts", []):
+		var loop := _loop(drift["piece"], mirror)
+		var go: Vector2 = drift["go"]
+		var parts := Geometry2D.intersect_polygons(loop, out.outer)
+		out.drifts.append({"area": loop, "piece": parts[0], "go": Vector2(-go.x if mirror else go.x, go.y)})
+		out._off.append(Vector2.ZERO)
 	for p in out.outer:
 		out.half = Vector2(maxf(out.half.x, absf(p.x)), maxf(out.half.y, absf(p.y)))
 	out.temple = shape.get("temple", false)
+	out.island = shape.get("island", 0.0)
 	out.area = _size(out.outer)
 	for hole in out.holes:
 		out.area -= _size(hole)
@@ -123,6 +140,106 @@ func crumble(piece: PackedVector2Array) -> int:
 	_navs.clear()
 	_grid.clear()
 	return i
+
+
+# --- 홀로 남는 둥근 바닥 ---
+
+## 둥근 바닥의 테두리
+func ring_loop(radius: float) -> PackedVector2Array:
+	var points: Array = []
+	for i in 48:
+		points.append(Vector2.from_angle(TAU * i / 48.0) * radius)
+	return _loop(points, false)
+
+
+## 둥근 바닥 바깥을 부채꼴로 나눈 조각들. 테두리 밖의 등과 난간까지 넉넉히 품는다. 무너지는 모서리와는 겹칠 수 있다
+func rims() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	if island <= 0.0:
+		return out
+	var wide: PackedVector2Array = Geometry2D.offset_polygon(outer, 2.6, Geometry2D.JOIN_MITER)[0]
+	for i in RIMS:
+		var from := TAU * (i - 0.5) / RIMS
+		var points: Array = []
+		for k in 5:
+			points.append(Vector2.from_angle(from + TAU / RIMS * k / 4.0) * island)
+		for k in [1.0, 0.0]:
+			points.append(Vector2.from_angle(from + TAU / RIMS * k) * 60.0)
+		out.append_array(Geometry2D.intersect_polygons(_loop(points, false), wide))
+	return out
+
+
+## 둥근 바닥만 남기고 모두 무너진다
+func shrink() -> void:
+	outer = ring_loop(island)
+	holes.clear()
+	rifts.clear()
+	crumbles.clear()
+	area = _size(outer)
+	_insets.clear()
+	_navs.clear()
+	_grid.clear()
+
+
+# --- 떨어져 나가는 조각 ---
+
+static func moved(loop: PackedVector2Array, by: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in loop:
+		out.append(p + by)
+	return out
+
+
+## 조각들을 제자리에서 이만큼 옮긴다. 옮겨 간 만큼 바깥 테두리가 넓어지고, 비운 자리는 틈이 된다. 새로 생긴 틈들을 돌려준다
+func shift(to: Array[Vector2]) -> Array[PackedVector2Array]:
+	var gaps: Array[PackedVector2Array] = []
+	if _home.is_empty():
+		_home = [outer, rifts, _insets]
+	_off = to.duplicate()
+	outer = _home[0]
+	rifts = (_home[1] as Array[PackedVector2Array]).duplicate()
+	_away = 0
+	for i in drifts.size():
+		if to[i].is_zero_approx():
+			continue
+		_away |= 1 << i
+		var piece: PackedVector2Array = drifts[i]["piece"]
+		var now := moved(piece, to[i])
+		var wide := outer
+		for loop in Geometry2D.merge_polygons(outer, now):
+			if not Geometry2D.is_polygon_clockwise(loop) and _size(loop) >= _size(wide):
+				wide = loop
+		outer = wide
+		for loop in Geometry2D.clip_polygons(piece, now):
+			if not Geometry2D.is_polygon_clockwise(loop) and _size(loop) > 0.05:
+				gaps.append(loop)
+	rifts.append_array(gaps)
+	_insets = _home[2] if _away == 0 else {}
+	return gaps
+
+
+## 조각과 나머지 바닥이 맞닿은 선들(붙어 있을 때의 자리)
+func seams(i: int) -> Array:
+	var lines: Array = Geometry2D.intersect_polyline_with_polygon(_ring(drifts[i]["area"]), _home[0] if not _home.is_empty() else outer)
+	for loop: PackedVector2Array in holes + (_home[1] if not _home.is_empty() else rifts):
+		var next: Array = []
+		for line: PackedVector2Array in lines:
+			next.append_array(Geometry2D.clip_polyline_with_polygon(line, loop))
+		lines = next
+	return lines
+
+
+## 이 자리를 싣고 있는 조각의 번호. 없으면 -1
+func rider(p: Vector3) -> int:
+	for i in drifts.size():
+		if holds(_flat(p) - _off[i], drifts[i]["piece"]):
+			return i
+	return -1
+
+
+## 움직이는 조각에 걸치는 자리인가. 물건과 지형은 여기에 놓지 않는다
+func adrift(p: Vector3, reach: float = 0.0) -> bool:
+	return drifts.any(func(d: Dictionary) -> bool: return depth(d["piece"], p) > -reach)
 
 
 # --- 안과 밖 ---
@@ -236,6 +353,16 @@ func _nav(inset: float) -> Dictionary:
 	var key := roundi(inset * 100.0)
 	if _navs.has(key):
 		return _navs[key]
+	if _away != 0:
+		# 길은 언제나 붙어 있을 때의 모양으로 만든다
+		var now := _off
+		var none: Array[Vector2] = []
+		none.resize(drifts.size())
+		none.fill(Vector2.ZERO)
+		shift(none)
+		var made := _nav(inset)
+		shift(now)
+		return made
 	var nodes: Array[Vector2] = []
 	var loops := _inset(inset + 0.06)
 	for body: PackedVector2Array in loops[0]:
@@ -243,6 +370,8 @@ func _nav(inset: float) -> Dictionary:
 	for gap: PackedVector2Array in loops[1] + loops[2]:
 		nodes.append_array(_corners(gap, true))
 	var far: Array = []
+	if not drifts.is_empty():
+		return _drift_nav(key, nodes, inset)
 	for a in nodes:
 		far.append(nodes.map(func(b: Vector2) -> float: return a.distance_to(b) if _open(a, b, inset) else INF))
 	for k in nodes.size():
@@ -251,6 +380,58 @@ func _nav(inset: float) -> Dictionary:
 				far[i][j] = minf(far[i][j], far[i][k] + far[k][j])
 	_navs[key] = {"nodes": nodes, "far": far, "to": Vector2.INF, "left": []}
 	return _navs[key]
+
+
+## 조각이 떨어져 나가는 방의 길: 벌어진 틈의 모퉁이까지 넣고, 모퉁이 사이의 길마다 어느 조각이 떨어져 나가면 끊기는지를 적어 둔다
+func _drift_nav(key: int, nodes: Array[Vector2], inset: float) -> Dictionary:
+	var strips: Array = []
+	for drift in drifts:
+		var mine: Array[PackedVector2Array] = []
+		for loop in Geometry2D.clip_polygons(drift["piece"], moved(drift["piece"], drift["go"])):
+			if Geometry2D.is_polygon_clockwise(loop) or _size(loop) < 0.05:
+				continue
+			mine.append(loop)
+			for grown in Geometry2D.offset_polygon(loop, inset + 0.06, Geometry2D.JOIN_MITER):
+				for p in _corners(grown, true):
+					if contains(_up(p), inset):
+						nodes.append(p)
+		strips.append(mine)
+	var links: Array = []
+	for a in nodes:
+		links.append([])
+	for i in nodes.size():
+		for j in range(i + 1, nodes.size()):
+			if not _open(nodes[i], nodes[j], inset):
+				continue
+			var cut := 0
+			var line := PackedVector2Array([nodes[i], nodes[j]])
+			for k in strips.size():
+				if strips[k].any(func(loop: PackedVector2Array) -> bool: return not Geometry2D.intersect_polyline_with_polygon(line, loop).is_empty()):
+					cut |= 1 << k
+			var long := nodes[i].distance_to(nodes[j])
+			links[i].append([j, long, cut])
+			links[j].append([i, long, cut])
+	_navs[key] = {"nodes": nodes, "links": links, "to": Vector2.INF, "left": [], "away": 0}
+	return _navs[key]
+
+
+## 목적지에서 거꾸로 번져 가며 모퉁이마다 남은 거리를 잰다
+func _spread(nav: Dictionary, direct: Array) -> Array:
+	var out := direct.duplicate()
+	var done: Array[bool] = []
+	done.resize(out.size())
+	for turn in out.size():
+		var best := -1
+		for i in out.size():
+			if not done[i] and out[i] < INF and (best < 0 or out[i] < out[best]):
+				best = i
+		if best < 0:
+			break
+		done[best] = true
+		for link: Array in nav["links"][best]:
+			if link[2] & _away == 0:
+				out[link[0]] = minf(out[link[0]], out[best] + link[1])
+	return out
 
 
 static func _corners(loop: PackedVector2Array, hole: bool) -> Array[Vector2]:
@@ -282,8 +463,12 @@ func is_open(from: Vector3, to: Vector3, inset: float) -> bool:
 
 ## 모퉁이마다 목적지까지 남은 거리. 목적지가 반 걸음 넘게 옮겨 가면 다시 잰다
 func _left(nav: Dictionary, to: Vector2, inset: float) -> Array:
-	if (nav["to"] as Vector2).distance_to(to) > 0.5:
+	if (nav["to"] as Vector2).distance_to(to) > 0.5 or nav.get("away", 0) != _away:
 		nav["to"] = to
+		if nav.has("links"):
+			nav["away"] = _away
+			nav["left"] = _spread(nav, nav["nodes"].map(func(n: Vector2) -> float: return n.distance_to(to) if _open(n, to, inset) else INF))
+			return nav["left"]
 		var direct: Array = nav["nodes"].map(func(n: Vector2) -> float: return n.distance_to(to) if _open(n, to, inset) else INF)
 		nav["left"] = range(direct.size()).map(func(i: int) -> float:
 			var best := INF
@@ -334,7 +519,7 @@ func grid() -> Array[Vector3]:
 		for i in range(-columns, columns + 1):
 			for j in range(-rows, rows + 1):
 				var at := Vector3(i * GRID, 0, j * GRID)
-				if contains(at, 1.0):
+				if contains(at, 1.0) and not adrift(at, 0.6):
 					_grid.append(at)
 	return _grid
 

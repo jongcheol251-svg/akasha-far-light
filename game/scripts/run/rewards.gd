@@ -5,7 +5,7 @@ extends RefCounted
 
 const NAMES := {"relic": "유물", "swift": "보든의 유물", "far": "먼 빛의 유물", "resonance": "연마석", "life": "생명 유지 장치", "credits": "크레딧",
 	"upgrade": "개조 부품", "shard": "기록 조각", "part": "부품", "card": "인증 카드", "beans": "원두", "fine_beans": "특급 원두",
-	"antimatter": "반전 물질", "floatstone": "부양석", "trial": "갈림길의 시험", "heal": "회복", "call": "지원 게이지"}
+	"antimatter": "반전 물질", "floatstone": "부양석", "trial": "갈림길의 시험", "heal": "회복", "call": "지원 게이지", "rush_gift": "보스 러시의 보상"}
 const ABOUT := {"swift": "더 빠른 움직임과 공격", "resonance": "가진 유물 하나의 레벨 올리기", "life": "최대 체력 늘리기", "upgrade": "기술 하나를 크게 바꾸기"}
 ## 중도 참여한 사람도 받는 보상. 크레딧은 일행이 번 평균을 한꺼번에 주고, 영구 재화는 주지 않는다
 const KEPT: Array[String] = ["relic", "swift", "resonance", "upgrade", "life", "rarity_up"]
@@ -108,6 +108,8 @@ static func title(reward: Dictionary) -> String:
 	if type == "trial":
 		return "갈림길의 시험: %s · %s" % [Relics.short(reward["lines"][0]), Relics.short(reward["lines"][1])]
 	var text: String = NAMES.get(type, type)
+	if type == "rush_gift":
+		return "유물 %d개" % reward["relics"] + ("와 개조 부품 %d개" % reward["upgrades"] if reward["upgrades"] > 0 else "")
 	if reward.get("line", "") in Relics.LINES:
 		text = Relics.LINES[reward["line"]]["name"]
 	elif amount(reward) > 1:

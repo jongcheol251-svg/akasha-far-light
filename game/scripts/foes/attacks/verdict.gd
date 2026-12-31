@@ -87,7 +87,7 @@ func _burn() -> void:
 		var wide := cross_half(_axis)
 		for i in range(1, 5):
 			var at := _axis * (_line + _burning * _deep * (i - 0.5) / 4.0)
-			game.feedback.sweep(at - side * wide, at + side * wide, _deep / 5.0, Color(1.0, 0.78, 0.4) if i % 2 else color(1.0))
+			StrikeLine.strike(game, at - side * wide, at + side * wide, _deep / 9.0, StrikeLine.style_of(foe, spec))
 	game.feedback.shake(0.3, 0.25)
 	game.sfx.play("shock")
 	_fallen += 1

@@ -485,7 +485,7 @@ func _draw_near() -> void:
 		_text(spot + Vector2(0, 19), pick["name"], 20, tone.lightened(0.45))
 		_text(spot + Vector2(0, 56), pick["note"], 15, Color.WHITE)
 		if pick["on"]:
-			_text(spot + Vector2(0, -46), "그냥 놓으면 이 열매", 13, Chart.SOFT)
+			_text(spot + Vector2(0, -46), "%s  이 열매를 다시" % Keys.label("skill_e"), 13, Chart.SOFT)
 
 
 ## 전투 시작 전 왼쪽 위 조작 안내

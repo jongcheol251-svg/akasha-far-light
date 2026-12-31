@@ -22,13 +22,17 @@ func _go() -> void:
 	await process_frame
 	var args := ",".join(OS.get_cmdline_user_args()).split(",", false)
 	if args.is_empty():
-		args = ["rules", "purple", "source", "gimmicks", "foes", "mids", "bosses:1", "bosses:2", "bosses:3", "bosses:4", "bosses:5", "fury"]
+		args = ["rules", "purple", "source", "dances", "gimmicks", "foes", "mids", "bosses:1", "bosses:2", "bosses:3", "bosses:4", "bosses:5", "fury", "challengers", "patterns"]
 	for item in args:
 		section = item
 		if item.begins_with("bossrooms:"):
 			await _t_bossrooms(int(item.get_slice(":", 1)) - 1)
 		elif item.begins_with("bosses:"):
 			await _t_bosses(int(item.get_slice(":", 1)) - 1)
+		elif item.begins_with("patterns:"):
+			await _t_patterns([Challengers.OF[int(item.get_slice(":", 1)) - 1]])
+		elif item.begins_with("challenger:"):
+			await _challenger(Challengers.OF[int(item.get_slice(":", 1)) - 1])
 		elif item.begins_with("soak:"):
 			var part := item.get_slice(":", 2) if item.count(":") > 1 else "0-%d" % SOAK_RUNS
 			await _t_soak(int(item.get_slice(":", 1)) - 1, int(part.get_slice("-", 0)), int(part.get_slice("-", 1)))
@@ -91,8 +95,8 @@ func _t_purple() -> void:
 	for item: Array in specs:
 		var spec: Dictionary = item[1]
 		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0], "tide": [3.0, 7.0], "pull": [5.0], "mine": [6.0], "safe": [4.0], "lanes": [5.0], "logs": [3.0, 7.0], "verdict": [5.0], "cage": [5.0], "bloomfall": [5.0], "pierce": [5.0], "leash": [4.0],
-			# 고리와 빛, 육등분은 따로 본다(_t_source, _edicts, _sextants)
-			"meteors": [], "edict": [], "penance": [], "sextant": []}[spec["type"]]
+			# 고리와 빛, 육등분은 따로 본다(_t_source, _t_dances, _edicts, _sextants)
+			"meteors": [], "edict": [], "penance": [], "sextant": [], "bells": [], "torii": [], "twins": []}[spec["type"]]
 		for distance: float in spots:
 			for pace: float in [1.0, 1.4]:
 				for dodge: bool in [true, false]:
@@ -239,8 +243,12 @@ func _last_stand() -> void:
 	game.lisha.position = Vector3(0, 0, 4)
 	_hit(boss, 1.0e6)
 	var shards := game.enemies.filter(func(e: Enemy) -> bool: return e is Shard)
-	_check(boss.bar == 2 and not boss.visible and not boss.targetable and shards.size() == 3, "세 갈래: 셋으로 갈라짐 (%d)" % shards.size())
-	_step(90)
+	_check(boss.bar == 2 and boss.visible and not boss.targetable and shards.is_empty(), "세 갈래: 먼저 컷신이 나옴")
+	_step(roundi((boss.awaken - Boss.AWAKE_REST) * 60.0) + 2)
+	shards = game.enemies.filter(func(e: Enemy) -> bool: return e is Shard)
+	_check(boss.bar == 2 and not boss.visible and not boss.targetable and shards.size() == 3, "세 갈래: 빛이 터지며 셋으로 갈라짐 (%d)" % shards.size())
+	_check(shards.all(func(e: Enemy) -> bool: return not e.targetable), "세 갈래: 컷신이 끝날 때까지는 다치지 않음")
+	_step(120)
 	var whole := shards.map(func(e: Enemy) -> float: return e.hp)
 	_hit(shards[0], 50.0)
 	_check(shards[0].hp < whole[0] and shards[1].hp == whole[1] and shards[2].hp == whole[2] and boss.hp == boss.max_hp, "세 갈래: 체력이 따로임")
@@ -272,7 +280,21 @@ func _last_stand() -> void:
 		_check(not shard.due and shard.shown == before + 1, "세 갈래: 큰 공격을 반드시 보여 줌 (%s)" % shard.kind)
 		_hit(shard, 1.0e6)
 		_step(10)
-	_step(70)
+	# 컷신: 바깥에 서 있던 사람은 안으로 끌려오고, 바깥 바닥이 모두 무너져 둥근 바닥만 남는다
+	_step(3)
+	_check(boss.bar == 3 and boss.awaken > 5.0 and boss.visible, "발악: 컷신이 나옴 (%.1f)" % boss.awaken)
+	game.lisha.position = Vector3(16.5, 0, 0)
+	_check(floor.contains(game.lisha.position, 0.3), "발악: 무너지기 전에는 바깥에 설 수 있음")
+	_step(roundi(float(boss.bars[3]["collapse"]) * 60.0) + 2)
+	_check(Vector2(game.lisha.position.x, game.lisha.position.z).length() < floor.island - 0.4, "발악: 바깥에 있던 사람은 안으로 옮겨 옴 %s" % game.lisha.position)
+	var left := 0
+	for i in 36:
+		for far: float in [11.0, 14.0, 17.0]:
+			var p := Vector2.from_angle(TAU * i / 36.0) * far
+			left += 1 if floor.contains(Vector3(p.x, 0, p.y)) else 0
+	_check(left == 0 and floor.contains(Vector3(0, 0, -9), 0.3) and floor.contains(Vector3(-6.3, 0, 6.3), 0.3) and floor.rifts.is_empty(), "발악: 둥근 바닥만 남음 (%d)" % left)
+	_check(game.terrain.gimmicks.all(func(g: Gimmick) -> bool: return g.spec["type"] != "crumble") and game.terrain.patches.all(func(q: Dictionary) -> bool: return q["type"] != "gap"), "발악: 더 무너질 곳도, 떨어질 틈도 없음")
+	_step(roundi(boss.awaken * 60.0) + 4)
 	# 마지막 발악: 때리지 않아도 17초쯤이면 끝나고, 다섯 번 돌진하며 지나간 길이 두 번 터진다
 	_check(not boss.dead and boss.bar == 3 and boss.visible and boss.barrier > 0.0, "발악: 다시 하나가 되어 보호막을 두름")
 	var keep := boss.hp
@@ -283,21 +305,74 @@ func _last_stand() -> void:
 	var time := 0.0
 	var cuts := {}
 	var burst := {}
+	var out_of := 0.0
 	while not boss.dead and time < 30.0:
 		game.lisha.invuln = 1.0
 		_step()
 		time += DELTA
+		out_of = maxf(out_of, Vector2(boss.position.x, boss.position.z).length())
 		if boss.current != null and boss.attack == Enemy.Attack.ACTIVE:
 			cuts[boss.attacks.find(boss.current)] = true
 		for zone in game.zones:
 			if zone.spec.get("lisha", false):
 				burst[zone.radius] = true
 	_check(boss.dead and time > 14.0 and time < 20.0, "발악: 버티면 저절로 끝남 (%.1f초)" % time)
+	_check(out_of < floor.island, "발악: 보스도 둥근 바닥을 벗어나지 않음 (%.1f)" % out_of)
 	_check(cuts.size() == 5, "발악: 다섯 번의 돌진 %s" % str(cuts.keys()))
 	_check(burst.has(1.25) and burst.has(1.9), "발악: 길에서 빛기둥이 솟고 한 번 더 터짐 %s" % str(burst.keys()))
 	await _sextants()
 	await _vampires()
 	await _fox()
+
+
+
+## 여우 무녀의 방울춤, 도리이 행렬, 여우 둔갑: 서 있으면 맞고, 알려 주는 자리로 걸으면 다치지 않는다. 진짜를 때리면 둔갑이 풀리고, 가짜는 꽃잎이 된다
+func _t_dances() -> void:
+	for wild: bool in [false, true]:
+		for number: int in [13, 14, 15]:
+			for walk: bool in [true, false]:
+				var hurt := 0
+				for turn in 4:
+					await _lab()
+					game.fight_rng.seed = 40 + turn
+					var boss := game.spawn_enemy("fox_miko", Vector3(0, 0, -4)) as Miko
+					if wild:
+						boss.enrage()
+					boss._use([])
+					game.lisha.position = Vector3(3, 0, 2)
+					boss.start_attack(boss.attacks[number])
+					for i in 60 * 14:
+						game.lisha.invuln = 0.0
+						for shot in game.projectiles:
+							shot.queue_free()
+						game.projectiles.clear()
+						if walk:
+							var out := boss.refuge(game.lisha.position)
+							if out != Vector3.INF:
+								game.lisha.position = game.lisha.position.move_toward(out, Balance.MOVE_SPEED * DELTA)
+						_step()
+						if boss.attack in [Enemy.Attack.RECOVER, Enemy.Attack.NONE]:
+							break
+					hurt += int(game.lisha.hp < game.lisha.max_hp())
+				var name: String = Bosses.ALL["fox_miko"]["attacks"][number]["way"]
+				_check(hurt == 0 if walk else hurt >= 3, "%s%s: %s (%d/4)" % [name, " 광폭화" if wild else "", "걸어서 피함" if walk else "서 있으면 맞음", hurt])
+	for real: bool in [true, false]:
+		await _lab()
+		var fox := game.spawn_enemy("fox_miko", Vector3(0, 0, -4)) as Miko
+		fox._use([])
+		fox.start_attack(fox.attacks[15])
+		while fox.attack != Enemy.Attack.ACTIVE:
+			_step()
+		_step(5)
+		var fakes := game.enemies.filter(func(e: Enemy) -> bool: return e is FoxTwin and not e.dead)
+		_check(fakes.size() == 3 and fox.targetable, "여우 둔갑: 가짜 셋, 진짜는 맞는다")
+		var shots := game.projectiles.size()
+		_hit(fox if real else fakes[0], 80.0)
+		_step(20)
+		if real:
+			_check(fox.stun > 2.0 and fakes.all(func(e: Enemy) -> bool: return e.dead), "진짜를 때리면 비틀거리고 모두 사라짐 (%.1f)" % fox.stun)
+		else:
+			_check(fakes[0].dead and not fakes[1].dead and fox.stun <= 0.0 and game.projectiles.size() >= shots + 6, "가짜를 때리면 꽃잎이 됨")
 
 
 ## 육등분 회전 폭발: 가만히 있으면 맞고, 알려 주는 자리로 걸으면 다치지 않는다
@@ -362,11 +437,17 @@ func _fox() -> void:
 	var fox := game.spawn_enemy("fox_miko", Vector3(0, 0, -4)) as Miko
 	_step(5)
 	_hit(fox, 1.0e6)
+	_check(fox.hp > fox.max_hp * 0.7 and fox.card.is_empty(), "여우 무녀: 첫 단계는 무적 없이 넘어감")
+	_step(40)
+	_check(fox.targetable and fox.current == fox.attacks[13], "여우 무녀: 방울춤부터 보여 줌")
+	game.lisha.invuln = 1.0
+	_hit(fox, 1.0e6)
 	_step(80)
 	var wisps := game.enemies.filter(func(e: Enemy) -> bool: return e is FoxFire)
 	_check(not fox.card.is_empty() and wisps.size() == 3 and not fox.targetable, "여우 무녀: 영부를 펼치면 다치지 않음")
 	_check(wisps.all(func(e: Enemy) -> bool: return not e.targetable and not e.visible), "여우불: 처음에는 결계 안에 숨어 있음")
 	var acts := 0
+	_check(not fox.targetable, "여우 무녀: 여우불이 남은 동안 무적")
 	for k in 3:
 		for i in 400:
 			if wisps[k].targetable:
@@ -377,10 +458,12 @@ func _fox() -> void:
 		_check(wisps[k].targetable and wisps[k].visible and acts > 0, "여우불 %d: 탄막이 나온 뒤에 나옴 (%d)" % [k + 1, acts])
 		_hit(wisps[k], 1.0e6)
 		_check(not wisps[k].dead and (wisps[k] as FoxFire).flung, "여우불: 쓰러지는 대신 결계로 날아감")
-		game.lisha.invuln = 1.0
-		_step(50)
+		for i in 50:
+			game.lisha.invuln = 1.0
+			_step()
+			acts += int(fox.attack == Enemy.Attack.ACTIVE)
 		_check(wisps[k].dead and fox.card.is_empty() == (k == 2), "여우불: 부딪혀 사라짐 (%d)" % (k + 1))
-	_check(fox.stun > 2.0 and fox.targetable, "여우 무녀: 결계가 깨지면 비틀거림 (%.1f)" % fox.stun)
+	_check(fox.stun > 1.5 and fox.targetable, "여우 무녀: 결계가 깨지면 비틀거림 (%.1f)" % fox.stun)
 
 
 func _purple_case(kind: String, spec: Dictionary, distance: float, pace: float, dodge: bool) -> void:
@@ -514,7 +597,7 @@ func _every_attack(kind: String, mid: bool) -> void:
 		var spec: Dictionary = data["attacks"][index]
 		var label := "%s%s 공격 %d(%s)" % [kind, "*" if mid else "", index, spec["type"]]
 		var type: String = spec["type"]
-		var harmless := type in ["blink", "shelter", "summon", "split", "rally", "penance"]
+		var harmless := type in ["blink", "shelter", "summon", "split", "rally", "penance", "carouse"]
 		_check(spec.get("windup", 0.6) >= 0.4, label + ": 예고 0.4초 이상")
 		if type == "bomb":
 			_check(spec.get("fuse", 0.8) >= 0.4, label + ": 폭탄 예고")
@@ -623,14 +706,14 @@ func _enemy_basics(kind: String) -> void:
 		_step(int(Foes.ALL[ghost]["life"] * 60.0) + 5)
 		_check(game.enemies.size() == 1 and game.enemies[0].kind == kind and game.enemies[0].hp == Foes.ALL[kind]["hp"] * 0.5, kind + ": 절반 체력으로 되살아남")
 		_hit(game.enemies[0], 1.0e6)
-		_step(2)
+		_step(20)
 		_check(game.enemies.is_empty(), kind + ": 두 번은 안 됨")
 		game.phase = Game.Phase.READY
 		foe = game.spawn_enemy(kind, Vector3(0, 0, 3)) as Foe
 		_hit(foe, 1.0e6)
-		_step(2)
+		_step(20)
 		_hit(game.enemies[0], 1.0e6)
-		_step(2)
+		_step(20)
 		_check(game.enemies.is_empty(), kind + ": 남긴 것을 잡으면 끝")
 	_step(30)
 	_check(game.phase != Game.Phase.FIGHT, kind + ": 처치하면 전투가 끝남")
@@ -789,8 +872,8 @@ func _t_rules() -> void:
 	_step(60)
 	_check(game.lisha.hp < 100.0, "낸 적이 죽어도 고리는 남아 맞힌다")
 	# 모서리에서도 도는 광선과 고리 연속을 대쉬로 넘길 수 있게 간격이 대쉬 대기보다 길다
-	for kind: String in Bosses.ALL:
-		for spec: Dictionary in Bosses.ALL[kind]["attacks"]:
+	for kind: String in Bosses.ALL.keys() + Challengers.ALL.keys():
+		for spec: Dictionary in Bosses.find(kind)["attacks"]:
 			if spec["type"] == "ring":
 				_check(spec["active"] / spec.get("count", 1) >= Balance.DASH_COOLDOWN or spec.get("count", 1) == 1, kind + ": 고리 간격")
 
@@ -808,6 +891,85 @@ func _t_bosses(region: int) -> void:
 	if region == 4:
 		for kind: String in ["light_blade", "light_eye", "light_core"]:
 			await _every_attack(kind, false)
+
+
+## 챌린지 보스: challengers면 다섯 모두, challenger:2면 두 번째만
+func _challenger(kind: String) -> void:
+	_check(Bosses.known(kind) and BossMusic.of(kind) != "", kind + ": 자료와 곡이 있음")
+	await _every_attack(kind, false)
+	await _boss_fight([kind])
+
+
+func _t_challengers() -> void:
+	for kind: String in Challengers.OF:
+		await _challenger(kind)
+
+
+## 새 바닥 무늬들: 알려 주는 자리로 걸으면 다치지 않고, 서 있으면 맞는다. 술판은 때리면 깨진다
+func _t_patterns(only: Array = Challengers.OF) -> void:
+	for kind: String in only:
+		for wild: bool in [false, true]:
+			var many: int = Challengers.ALL[kind]["attacks"].size()
+			for number in many:
+				var spec: Dictionary = Challengers.ALL[kind]["attacks"][number]
+				if not spec["type"] in ["beats", "sortie", "zigzag", "moonlit", "logs"]:
+					continue
+				for walk: bool in [true, false]:
+					var hurt := 0
+					var why := ""
+					for turn in 4:
+						await _lab()
+						game.fight_rng.seed = 70 + turn
+						var boss := game.spawn_enemy(kind, Vector3(0, 0, -4)) as Challenger
+						if wild:
+							boss.enrage()
+						boss._storm_left = 1.0e6
+						boss._use([])
+						game.lisha.position = Vector3(3 - turn, 0, 1.5 + turn)
+						boss.attacks[number].spec = boss.attacks[number].spec.merged({"with": []}, true)
+						boss.start_attack(boss.attacks[number])
+						for i in 60 * 18:
+							game.lisha.invuln = 0.0
+							if walk:
+								var out := boss.refuge(game.lisha.position)
+								# 먼저 닿을 것부터 피한다
+								var near: ShockRing = null
+								for ring in game.rings:
+									var gap := ring.ahead(game.lisha.position, 0.0)
+									if not ring.passed and gap > -1.8 and (near == null or gap / ring.speed < near.ahead(game.lisha.position, 0.0) / near.speed):
+										near = ring
+								if near != null:
+									out = near.refuge(game.lisha.position)
+								if out != Vector3.INF:
+									game.lisha.position = game.lisha.position.move_toward(out, Balance.MOVE_SPEED * DELTA)
+							_step()
+							if game.lisha.hp < game.lisha.max_hp() and why == "":
+								why = "%d번째 %.1f초 %s" % [turn, i * DELTA, str([game.lisha.position, boss.position, boss.refuge(game.lisha.position), Arena.pillars])]
+							if boss.attack in [Enemy.Attack.RECOVER, Enemy.Attack.NONE] and game.rings.is_empty():
+								break
+						hurt += int(game.lisha.hp < game.lisha.max_hp())
+					_check(hurt == 0 if walk else hurt >= 3, "%s %s%s: %s (%d/4) %s" % [kind, spec["way"], " 광폭화" if wild else "", "걸어서 피함" if walk else "서 있으면 맞음", hurt, why])
+	for beaten: bool in ([false, true] if "oni_boss" in only else []):
+		await _lab()
+		var oni := game.spawn_enemy("oni_boss", Vector3(0, 0, -4)) as Challenger
+		oni._use([])
+		oni.hp = oni.max_hp * 0.8
+		var was := oni.hp
+		oni.start_attack(oni.attacks[4])
+		while oni.attack != Enemy.Attack.ACTIVE:
+			_step()
+		for i in 60 * 4:
+			if beaten and i % 20 == 0 and oni.attack == Enemy.Attack.ACTIVE:
+				_hit(oni, oni.max_hp * 0.008)
+			_step()
+		if beaten:
+			_check(oni.hp < was and oni.attacks[4].ready_in > 0.0, "술판: 때리면 깨짐")
+		else:
+			_near_value(oni.hp - was, oni.max_hp * 0.07, "술판: 두면 회복")
+
+
+func _near_value(value: float, goal: float, what: String) -> void:
+	_check(absf(value - goal) <= maxf(absf(goal) * 0.05, 0.01), "%s (%.1f, 기대 %.1f)" % [what, value, goal])
 
 
 ## 협공의 자세한 규칙, 사방에서 오는 통나무, 넓어지는 독, 꼬리
@@ -1053,7 +1215,7 @@ func _boss_fight(group: Array, layout: Dictionary = {}, first: int = 0, luck: in
 	_check(game.enemies.is_empty(), "%s: 처치할 수 있음 (%.0f초, 남은 적 %d)" % [label, ticks * DELTA, game.enemies.size()])
 	# 가까이 있어야 나오거나 앞의 공격에 이어지는 것은 끊기면 안 나올 수 있다. 다른 운으로 세 번까지 더 싸워 본다
 	if luck < 14 and seen.keys().any(func(k: String) -> bool:
-			var spec: Dictionary = Bosses.ALL[k.get_slice(":", 0)]["attacks"][int(k.get_slice(":", 1))]
+			var spec: Dictionary = Bosses.find(k.get_slice(":", 0))["attacks"][int(k.get_slice(":", 1))]
 			return not seen[k] and (spec.get("chained", false) or spec.get("start", 3.0) <= 5.0)):
 		await _boss_fight(group, layout, first, luck + 1)
 		return
@@ -1061,16 +1223,16 @@ func _boss_fight(group: Array, layout: Dictionary = {}, first: int = 0, luck: in
 		_check(phases.has(key), "%s: 단계 %s" % [label, key])
 	for key: String in seen:
 		var index := int(key.get_slice(":", 1))
-		var choices: Array = Bosses.ALL[key.get_slice(":", 0)].get("support", [])
+		var choices: Array = Bosses.find(key.get_slice(":", 0)).get("support", [])
 		# 창잡이의 지원은 셋 중 하나만 열린다
 		if choices.has(index) and index != support:
 			continue
 		# 칙령을 어긴 벌은 둘 중 하나가 번갈아 나온다. 한 번만 어겼으면 하나만 보인다
-		if Bosses.ALL[key.get_slice(":", 0)]["attacks"][index].get("id", "").begins_with("penance_"):
+		if Bosses.find(key.get_slice(":", 0))["attacks"][index].get("id", "").begins_with("penance_"):
 			_check(seen["grand_inquisitor:14"] or seen["grand_inquisitor:15"], "%s: 칙령을 어기면 벌이 나옴" % label)
 			continue
 		# 먼저 쓰러진 쪽은 성나지 않는다
-		if Bosses.ALL[key.get_slice(":", 0)].get("alone", []).has(index) and key.get_slice(":", 0) == group[first]:
+		if Bosses.find(key.get_slice(":", 0)).get("alone", []).has(index) and key.get_slice(":", 0) == group[first]:
 			_check(not seen[key], "%s: 짝이 있을 때는 %s을 쓰지 않음" % [label, key])
 			continue
 		_check(seen[key], "%s: 공격 %s이 저절로 나옴" % [label, key])

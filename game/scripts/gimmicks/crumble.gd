@@ -39,7 +39,7 @@ func run(delta: float, on: bool) -> void:
 
 func _warn() -> void:
 	if _next == 0:
-		HazardCry.shout(game, "제단이 무너진다!", Color(0.78, 0.5, 1.0), "보랏빛으로 물든 모서리에서 벗어나세요", 2.8)
+		HazardCry.shout(game, "제단이 무너진다!", Color(0.78, 0.5, 1.0))
 	game.sfx.play("warn")
 	for loop in Geometry2D.intersect_polygons(_pieces[_next], Arena.floor.outer):
 		var mark := Shapes.instance(Terrain._sheet(loop), Shapes.material(Color(PURPLE, 0.42), true), Vector3(0, 0.05, 0))

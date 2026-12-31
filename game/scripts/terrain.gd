@@ -14,13 +14,18 @@ const CRASH_STUN := 1.2
 const LAVA_DAMAGE := 5.0
 const LAVA_BEAT := 0.4
 const FALL_DAMAGE := 12.0
-const FALL_GRACE := 0.12
+const FALL_GRACE := 0.3
 ## 떨어졌다가 돌아온 뒤 이만큼은 맞지 않고, 틈으로 걸어 들어가지도 않는다
 const FALL_SAFE := 2.5
 const FALL_FOE := 0.6
 const FALL_STUN := 1.0
 ## 발이 가장자리에서 이만큼 안으로 들어가야 닿은 것으로 본다
 const EDGE := 0.2
+## 모험가에게는 너그럽다. 몸의 가운데가 이만큼 안으로 들어가야 밟은 것이고, 이만큼 서 있어야 다치기 시작한다
+const TOE := 0.42
+const STAND := 0.35
+## 무너지고 남은 둥근 바닥에서 기둥과 가장자리 사이에 비워 둘 폭. 이보다 좁으면 기둥도 함께 무너진다(보스와 사람이 끼지 않게)
+const AISLE := 2.4
 const WARN := 1.6
 const COLORS := {"water": Color(0.2, 0.5, 0.95, 0.5), "lava": Color(1.0, 0.32, 0.05, 0.9), "gap": Color(0.0, 0.0, 0.02, 1.0)}
 
@@ -31,6 +36,8 @@ var clock: float = 0.0
 var _safe: Dictionary = {}
 var _pillars: Array[Dictionary] = []
 var _fall: Dictionary = {}
+## 모험가 id → 용암 위에 서 있은 시간
+var _stood: Dictionary = {}
 ## 대상 id → 쇳물에 다시 닿을 때까지, 최근 밀쳐진 시간, 돌아가는 방향
 var _burn: Dictionary = {}
 var _pushed: Dictionary = {}
@@ -55,6 +62,7 @@ func build(list: Array, new_seed: int = 0, devices: Array = []) -> void:
 	_side.clear()
 	clock = 0.0
 	_fall.clear()
+	_stood.clear()
 	_safe.clear()
 	for pillar in Arena.pillars:
 		_stand(pillar)
@@ -78,6 +86,9 @@ func build(list: Array, new_seed: int = 0, devices: Array = []) -> void:
 			Look.calm(node)
 		else:
 			node = Shapes.sector(patch["radius"], 360.0, color)
+			if patch["type"] == "lava" and Look.can_draw():
+				_heat(node, patch["radius"])
+				patch["hot"] = true
 			if patch["type"] == "water":
 				Look.calm(node)
 		node.position = Vector3(0, 0.02, 0) if patch.has("poly") else Vector3(patch["at"].x, 0.02, patch["at"].z)
@@ -139,6 +150,19 @@ func raise(at: Vector3, size: float) -> void:
 	game.sfx.play("break")
 
 
+## 밟으면 다치는 용암의 겉모습
+static func _heat(node: MeshInstance3D, wide: float, tone: Color = Color(0, 0, 0, 0)) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/look/lava.gdshader")
+	mat.set_shader_parameter("noise", StageSet.noise())
+	mat.set_shader_parameter("radius", wide)
+	mat.set_shader_parameter("tone", tone)
+	node.material_override = mat
+	var sparks := Plume.cubes(node, clampi(int(wide * wide * 2.5), 5, 16), 1.1, wide * 0.7, Color(1.0, 0.6, 0.15), 1.0, 2.2, 0.09)
+	sparks.gravity = Vector3(0, -0.6, 0)
+	sparks.name = "sparks"
+
+
 static func _sheet(loop: PackedVector2Array) -> ArrayMesh:
 	var floor := RoomFloor.new()
 	floor.outer = loop
@@ -156,6 +180,38 @@ func crumble(piece: PackedVector2Array) -> void:
 			patch["poly"] = now
 			(patch["node"] as MeshInstance3D).mesh = _sheet(now)
 			return
+
+
+## 둥근 바닥만 남기고 바깥이 모두 무너진다. 바깥에 있던 것은 안으로 옮기거나 함께 사라진다
+func collapse() -> void:
+	var floor := Arena.floor
+	if floor == null or floor.island <= 0.0:
+		return
+	if game.stage != null and game.stage.active:
+		game.stage.shatter()
+	floor.shrink()
+	for device in gimmicks.duplicate():
+		if device.spec["type"] == "crumble":
+			gimmicks.erase(device)
+			device.queue_free()
+	for patch in patches.duplicate():
+		if patch["type"] == "gap" or Vector2(patch["at"].x, patch["at"].z).length() > floor.island:
+			patches.erase(patch)
+			(patch["node"] as Node3D).queue_free()
+	for i in range(_pillars.size() - 1, -1, -1):
+		if Vector2(Arena.pillars[i].x, Arena.pillars[i].z).length() > floor.island - Arena.pillars[i].y - AISLE:
+			(_pillars[i]["node"] as Node3D).queue_free()
+			_pillars.remove_at(i)
+			Arena.pillars.remove_at(i)
+	for enemy: Enemy in game.enemies:
+		enemy.position = floor.clamp_point(enemy.position, enemy.radius)
+		enemy.forget_route()
+	for seat: Seat in game.seats:
+		var hero := seat.hero
+		hero.position = floor.clamp_point(hero.position, 0.6)
+	game.feedback.shake(1.0, 1.2)
+	game.sfx.play("shock")
+	game.sfx.play("break")
 
 
 func active() -> bool:
@@ -361,6 +417,10 @@ func tick(delta: float) -> void:
 			patch["at"] = patch["home"] + patch["axis"] * sin(TAU * clock / float(patch["period"]) + float(patch["offset"])) * float(patch["travel"])
 			node.position = Vector3(patch["at"].x, 0.02, patch["at"].z)
 		elif patch["type"] == "lava":
+			if patch.get("hot", false):
+				(node.material_override as ShaderMaterial).set_shader_parameter("live", 1.0 if on else 0.0)
+				(node.get_node("sparks") as CPUParticles3D).emitting = on
+				continue
 			Look.tint(node, COLORS["lava"].darkened(0.12 + 0.12 * sin(clock * 3.0)) if on else Color(0.25, 0.14, 0.12, 0.8))
 	game.each(_tick_lisha.bind(delta, on))
 	for enemy: Enemy in game.enemies.duplicate():
@@ -380,19 +440,22 @@ func _tick_lisha(delta: float, on: bool) -> void:
 	var airborne := lisha.state in [Hero.State.DASH, Hero.State.LEAP] or lisha.dash.invuln > Balance.EPS
 	var over_gap := false
 	var near_gap := false
+	var on_lava := {}
 	var sea := flooded(lisha.position)
 	for patch in patches:
-		var touching := inside(patch, lisha.position, -EDGE)
+		var touching := inside(patch, lisha.position, -EDGE if patch["type"] == "water" else -minf(TOE, _half_of(patch) * 0.6))
 		match patch["type"]:
 			"water":
 				sea = sea or touching
 			"lava":
-				if on and touching and not airborne and _burns(lisha, delta):
-					var tags: Array[String] = ["status", "trap", "fire"]
-					game.combat.apply(lisha, LAVA_DAMAGE, "hurt", patch["at"], null, tags)
+				if touching:
+					on_lava = patch
 			"gap":
 				over_gap = over_gap or touching
 				near_gap = near_gap or inside(patch, lisha.position, 0.6)
+	_scorch(lisha, on_lava if on and not airborne else {}, delta)
+	if lisha.dead:
+		return
 	if sea and not airborne:
 		if on:
 			Status.sink(game, lisha, delta)
@@ -424,6 +487,29 @@ func _tick_lisha(delta: float, on: bool) -> void:
 		lisha.fall_safe = FALL_SAFE
 		lisha.invuln = maxf(lisha.invuln, FALL_SAFE)
 		game.sfx.play("hurt")
+
+
+## 조각의 좁은 쪽 반폭
+func _half_of(patch: Dictionary) -> float:
+	if patch.has("poly"):
+		return 1.0
+	return minf(patch["size"].x, patch["size"].y) if patch["type"] == "gap" else float(patch["radius"])
+
+
+## 스치기만 하면 다치지 않는다. 처음 닿으면 발이 지글거려 알리고, STAND초를 서 있으면 다치기 시작한다. 벗어나면 금세 식는다
+func _scorch(hero: Hero, patch: Dictionary, delta: float) -> void:
+	var id := hero.get_instance_id()
+	var before: float = _stood.get(id, 0.0)
+	if patch.is_empty():
+		_stood[id] = maxf(before - delta * 2.0, 0.0)
+		return
+	_stood[id] = minf(before + delta, STAND + 0.1)
+	if before <= Balance.EPS:
+		game.sfx.play("sizzle")
+		game.feedback.puff(hero.position, 0.7, Color(1.0, 0.7, 0.4))
+	if _stood[id] >= STAND and _burns(hero, delta):
+		var tags: Array[String] = ["status", "trap", "fire"]
+		game.combat.apply(hero, LAVA_DAMAGE, "hurt", patch["at"], null, tags)
 
 
 func _tick_enemy(enemy: Enemy, delta: float, on: bool) -> void:

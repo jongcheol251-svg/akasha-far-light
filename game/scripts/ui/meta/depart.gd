@@ -43,7 +43,7 @@ func build() -> void:
 	_art.material = ShaderMaterial.new()
 	(_art.material as ShaderMaterial).shader = load("res://scripts/ui/face_fade.gdshader")
 	add_child(_art)
-	_name_box = _column(self, Control.PRESET_TOP_LEFT, Rect2(EDGE + 6.0, 356, 520, 150), 0)
+	_name_box = _column(self, Control.PRESET_TOP_LEFT, Rect2(EDGE + 6.0, 330, 520, 176), 0)
 	_name_box.alignment = BoxContainer.ALIGNMENT_END
 	_info = _column(self, Control.PRESET_TOP_LEFT, Rect2(612, TOP, 0, 0), 8)
 	_info.anchor_right = 1.0
@@ -59,7 +59,7 @@ func build() -> void:
 	add_child(_foot)
 	resized.connect(_fit)
 	var head := _column(self, Control.PRESET_TOP_LEFT, Rect2(EDGE, 18, 400, 34), 0)
-	add_label("누구와 떠날까요?", 26, Chart.TITLE, head).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	add_label(question(), 26, Chart.TITLE, head).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var vow := app.helper_pinned()
 	if vow != "":
 		var label := add_label("고정한 조력자  %s" % Texts.NAMES[vow], 16, Portraits.color(vow).lightened(0.45), head)
@@ -91,6 +91,10 @@ func build() -> void:
 	add_button("닫기", close, line)
 	buttons.append_array(tiles.values())
 	_show()
+
+
+func question() -> String:
+	return "누구와 떠날까요?"
 
 
 func _column(parent: Control, preset: Control.LayoutPreset, area: Rect2, gap: int) -> VBoxContainer:
@@ -145,7 +149,13 @@ func _names(here: bool) -> void:
 	var note := add_label(Words.whole(data["line"]), 16, Chart.SOFT, _name_box)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 500.0
-	for label: Label in [title, big, note]:
+	var labels: Array[Label] = [title, big, note]
+	var best := MetaRules.hero_best(app.save, chosen)
+	if here:
+		var more := HeatFrame.next_words(best)
+		var rank := add_label((HeatFrame.words(best) if best >= 0 else "빛의 근원 미도달") + ("   (%s)" % more if more != "" else ""), 16, HeatFrame.color(best).lightened(0.15) if best >= 0 else Chart.DIM, _name_box)
+		labels.append(rank)
+	for label in labels:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.add_theme_color_override("font_outline_color", Color(0.015, 0.02, 0.07, 0.9))
 		label.add_theme_constant_override("outline_size", 10)
@@ -263,6 +273,10 @@ func _process(delta: float) -> void:
 	_art.size = Vector2(ART, ART)
 	_art.modulate.a = 1.0 - ease_out
 	queue_redraw()
+	# 움직이는 테두리가 있는 칸만 다시 그린다
+	for id: String in tiles:
+		if HeatFrame.step(MetaRules.hero_best(app.save, id)) >= 4:
+			tiles[id].queue_redraw()
 
 
 func _draw() -> void:
@@ -291,12 +305,14 @@ func _party() -> void:
 	if chosen in _open:
 		MetaRules.pick_hero(app.save, chosen)
 		app.save.write()
+	app.save.rushing = false
 	app.open_station("party")
 
 
 func _start() -> void:
 	MetaRules.pick_hero(app.save, chosen)
 	app.save.write()
+	app.save.rushing = false
 	app.depart()
 
 
@@ -353,14 +369,17 @@ class Tile extends Button:
 		var low := size.y + rise
 		draw_polygon(PackedVector2Array([Vector2(left + slant * 0.36, low - 42), Vector2(left + wide - slant * 0.64, low - 42), Vector2(left + wide - slant, low), Vector2(left, low)]),
 			PackedColorArray([Color(0.02, 0.03, 0.09, 0.0), Color(0.02, 0.03, 0.09, 0.0), Color(0.02, 0.03, 0.09, 0.95), Color(0.02, 0.03, 0.09, 0.95)]))
+		if open:
+			HeatFrame.draw(self, shape, MetaRules.hero_best(_home.app.save, id), _home._clock, on)
 		var edge := shape.duplicate()
 		edge.append(shape[0])
-		draw_polyline(edge, tone.lightened(0.3) if on else Color(tone, 0.45 if open else 0.2), 2.5 if on else 1.0, true)
+		if not open or MetaRules.hero_best(_home.app.save, id) < 0:
+			draw_polyline(edge, tone.lightened(0.3) if on else Color(tone, 0.45 if open else 0.2), 2.5 if on else 1.0, true)
 		var font := Chart.strong()
 		var text: String = Heroes.ALL[id]["name"]
 		var span := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
 		draw_string(font, Vector2((size.x - slant - span.x) * 0.5, low - 8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE if open else Chart.DIM)
-		if on:
+		if on and HeatFrame.step(MetaRules.hero_best(_home.app.save, id)) < 7:
 			Chart.star(self, Vector2(size.x * 0.5 + slant * 0.5, rise - 2), 9.0)
 		if not open:
 			# 자물쇠

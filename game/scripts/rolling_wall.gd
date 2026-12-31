@@ -1,10 +1,13 @@
 class_name RollingWall
 extends ShockRing
-## 한쪽 벽 끝에서 일어나 맞은편까지 곧게 밀려가는 것. 물의 벽(water)과 통나무(log). 막을 수 없고, 빈틈이나 기둥 뒤로 비키거나 대쉬로 통과한다.
+## 한쪽 벽 끝에서 일어나 맞은편까지 곧게 밀려가는 것. 물의 벽(water), 통나무(log), 달리는 떼(stag, crab). 막을 수 없고, 빈틈이나 기둥 뒤로 비키거나 대쉬로 통과한다.
 ## setup 전에 dir(축과 나란한 방향), kind, gaps(빈틈마다 [옆 자리, 반폭]), speed, damage를 정한다. reach는 방 가운데에서 잰 앞머리의 자리
 
 const COLUMNS := 64
 const LOG := 0.62
+## 달리는 떼의 수와 색 [몸, 뿔이나 집게]
+const HERD := 18
+const HERDS := {"stag": [Color(0.42, 0.66, 0.6), Color(0.85, 1.0, 0.92)], "crab": [Color(0.86, 0.32, 0.24), Color(1.0, 0.72, 0.5)]}
 
 var dir: Vector3 = Vector3.FORWARD
 var kind: String = "water"
@@ -45,6 +48,9 @@ func setup(owner_game: Game, _center: Vector3) -> void:
 		core.bottom_radius = LOG * 0.72
 		_body = Posts.make(wood, 16)
 		_trim = Posts.make(core, 16)
+	elif HERDS.has(kind):
+		_body = Posts.make(BoxMesh.new(), HERD * 4, 1.0)
+		_trim = Posts.make(BoxMesh.new(), HERD * 4, 1.0)
 	elif Look.can_draw():
 		_wave = Wave.make(_wide)
 		add_child(_wave)
@@ -54,6 +60,10 @@ func setup(owner_game: Game, _center: Vector3) -> void:
 		_body = Posts.make(BoxMesh.new(), COLUMNS * 2, 1.0)
 		_trim = Posts.make(BoxMesh.new(), COLUMNS * 2, 1.0)
 	for i in _body.multimesh.instance_count:
+		if HERDS.has(kind):
+			_body.paint(i, HERDS[kind][0].darkened(0.12 * (i % 3)))
+			_trim.paint(i, HERDS[kind][1])
+			continue
 		_body.paint(i, (Color(0.4, 0.26, 0.15) if i % 2 else Color(0.33, 0.22, 0.13)) if kind == "log" else (Color(0.3, 0.24, 0.85) if i < COLUMNS else Color(0.2, 0.42, 0.86)))
 		_trim.paint(i, Color(0.82, 0.66, 0.42) if kind == "log" else (Color(0.93, 0.96, 1.0) if i < COLUMNS else Color(0.55, 0.62, 1.0)))
 	add_child(_body)
@@ -89,6 +99,9 @@ func _draw_wall() -> void:
 	if kind == "log":
 		_draw_logs(middle)
 		return
+	if HERDS.has(kind):
+		_draw_herd(middle)
+		return
 	if _wave != null:
 		var covers: Array[Vector3] = []
 		for pillar in Arena.pillars:
@@ -115,6 +128,33 @@ func _draw_wall() -> void:
 		_trim.put(i, spot + dir * width * 0.42 + Vector3(0, tall * 0.94, 0), Vector3(step * 0.96, 0.32 * risen + 0.02, width * 0.75), turn)
 		var foam := 0.5 + 0.5 * sin(i * 2.4 + reach * 5.0)
 		_trim.put(COLUMNS + i, spot + dir * width * (0.55 + 0.25 * foam) + Vector3(0, 0.12, 0), Vector3(step * 0.8, 0.2 * risen + 0.02, 0.25 + 0.3 * foam), turn)
+
+
+## 떼 지어 달리는 것들. 한 마리는 몸, 머리, 다리 둘(body)과 뿔이나 집게 둘, 눈빛 둘(trim)로 되어 있다
+func _draw_herd(middle: Vector3) -> void:
+	var step := _wide * 2.0 / HERD
+	var turn := Shapes.yaw(dir)
+	var small := kind == "crab"
+	for i in HERD:
+		var aside := (i + 0.5) * step - _wide
+		var spot := middle + _side * aside - dir * (0.55 * float(posmod(i * 7, 5)) / 4.0)
+		if _cover(spot + dir * 0.4) >= 0 or _open(aside, 0.0):
+			for k in 4:
+				_body.hide_one(i * 4 + k)
+				_trim.hide_one(i * 4 + k)
+			continue
+		var hop := absf(sin(reach * 1.7 + i * 1.9)) * (0.12 if small else 0.38) * risen
+		var foot := sin(reach * 2.6 + i * 1.9) * 0.3
+		var up := Vector3(0, hop, 0)
+		var size := (0.62 if small else 1.0) * maxf(risen, 0.02)
+		var parts: Array = [[Vector3(1.15, 0.55, 0.8), Vector3(0, 0.45, 0)], [Vector3(0.3, 0.2, 0.25), Vector3(0, 0.8, 0.35)], [Vector3(0.2, 0.4, 0.2), Vector3(-0.65, 0.2, foot)], [Vector3(0.2, 0.4, 0.2), Vector3(0.65, 0.2, -foot)]] if small \
+			else [[Vector3(0.55, 0.6, 1.3), Vector3(0, 1.0, 0)], [Vector3(0.34, 0.5, 0.5), Vector3(0, 1.55, 0.75)], [Vector3(0.18, 0.8, 0.18), Vector3(-0.16, 0.4, 0.4 + foot)], [Vector3(0.18, 0.8, 0.18), Vector3(0.16, 0.4, -0.4 - foot)]]
+		var trims: Array = [[Vector3(0.42, 0.36, 0.42), Vector3(-0.72, 0.62, 0.55)], [Vector3(0.42, 0.36, 0.42), Vector3(0.72, 0.62, 0.55)], [Vector3(0.1, 0.1, 0.06), Vector3(-0.1, 0.95, 0.5)], [Vector3(0.1, 0.1, 0.06), Vector3(0.1, 0.95, 0.5)]] if small \
+			else [[Vector3(0.1, 0.75, 0.1), Vector3(-0.32, 2.1, 0.65)], [Vector3(0.1, 0.75, 0.1), Vector3(0.32, 2.1, 0.65)], [Vector3(0.5, 0.1, 0.1), Vector3(-0.42, 2.25, 0.65)], [Vector3(0.5, 0.1, 0.1), Vector3(0.42, 2.25, 0.65)]]
+		for k in 4:
+			for pair: Array in [[_body, parts[k]], [_trim, trims[k]]]:
+				var off: Vector3 = pair[1][1] * size
+				(pair[0] as Posts).put(i * 4 + k, spot + up - _side * off.x + dir * off.z + Vector3(0, off.y, 0), pair[1][0] * size, turn)
 
 
 ## 빈틈 사이를 통나무로 잇는다

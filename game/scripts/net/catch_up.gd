@@ -16,6 +16,9 @@ var _region: int = 0
 var _picking: bool = false
 var _wait: int = 0
 var ready: bool = false
+## 끊겼다가 돌아온 사람인가, 그때까지 받은 보상의 수
+var _back: bool = false
+var _first: int = 0
 
 
 func _init(owner_online: Online) -> void:
@@ -28,6 +31,8 @@ static func sound(info: Variant) -> bool:
 	for key: String in ["seed", "region", "index", "number", "visited", "credits"]:
 		if not info.get(key) is int:
 			return false
+	if not info.get("kit") is Dictionary or not info.get("count") is int or not info.get("had") is int or not (info["kit"].is_empty() or LateHost._sound_kit(info["kit"])):
+		return false
 	return Heroes.ALL.has(info.get("hero")) and info.get("name") is String and info.get("helpers") is Array and info.get("pinned") is String and _sound_gains(info.get("gains")) \
 		and info["region"] >= 0 and info["region"] < Regions.ALL.size()
 
@@ -42,6 +47,15 @@ func start(info: Dictionary) -> void:
 	copy.data["settings"]["lesson"] = false
 	copy.data["settings"]["skip_vs"] = true
 	var state := Loadout.new_run(copy, info["seed"], info["hero"], Contracts.sound(info.get("contracts")), "")
+	_back = not info["kit"].is_empty()
+	if _back:
+		# 끊겼다가 돌아왔다. 마지막에 지녔던 것을 그대로 이어받고, 그 뒤에 일행이 얻은 것만 고른다
+		var kit := Kit.from_dict(info["kit"])
+		kit.save = copy
+		state.kits[0] = kit
+		state.kit = kit
+		count = info["count"]
+		_first = count
 	state.kit.name = info["name"]
 	state.helpers = info["helpers"].duplicate()
 	state.pinned = info["pinned"]
@@ -49,13 +63,15 @@ func start(info: Dictionary) -> void:
 		state.set(key, info[key])
 	state.room = {"kind": "empty", "region": state.region, "index": state.index, "number": state.number, "reward": {}, "exits": []}
 	state.record["called"] = true
-	state.hp = state.mods.stat("max_hp", Balance.HP_MAX)
+	if not _back:
+		state.record["late"] = true
+		state.hp = state.mods.stat("max_hp", Balance.HP_MAX)
 	_region = state.region
 	run = RunDirector.new(state, copy, self)
 	run.set_shown_region(state.region)
 	app.open_waiting(run)
 	left = info["gains"].duplicate(true)
-	_credits = state.credits
+	_credits = info["had"] if _back else state.credits
 	_earn(info["credits"])
 
 
@@ -103,8 +119,9 @@ func tick() -> void:
 func _send() -> void:
 	var state := run.state
 	var kit := state.kit.to_dict()
-	kit["hp"] = run.game.hero.max_hp()
-	kit["over"] = 0.0
+	if not _back:
+		kit["hp"] = run.game.hero.max_hp()
+		kit["over"] = 0.0
 	kit["e_cooldown"] = 0.0
 	kit["record"] = Kit.new().record.merged({"called": true, "earned": state.credits})
 	kit["deeds"] = {}
@@ -114,7 +131,7 @@ func _send() -> void:
 # --- 선택 화면: 몇 번째 보상인지 제목에 붙인다 ---
 
 func ask(request: Dictionary) -> void:
-	request["title"] = "%s   (밀린 보상 %d / %d)" % [request["title"], count, count + left.size()]
+	request["title"] = "%s   (밀린 보상 %d / %d)" % [request["title"], count - _first, count - _first + left.size()]
 	online.app.screens.ask(request)
 
 

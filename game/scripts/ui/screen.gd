@@ -16,6 +16,8 @@ var _name: PanelContainer = null
 var _terms: TermBox = null
 ## 대화창의 오른쪽 위에 쌓이는 선택지
 var _side: VBoxContainer = null
+## 카드가 있는 대화창: 이름과 말이 창의 왼쪽 끝에서 시작해 얼굴 위까지 넓게 놓인다
+var wide: bool = false
 ## Esc로 닫을 수 있는가. 닫을 때 부를 것
 var can_cancel: bool = true
 var on_close: Callable = Callable()
@@ -27,6 +29,8 @@ const TALK_BOTTOM := 40.0
 const FACE_SIZE := 348.0
 const FACE_LEFT := 34.0
 const TALK_LEFT := 322.0
+## 카드가 있는 대화창의 왼쪽 안쪽 여백
+const WIDE_LEFT := 34.0
 
 
 func build() -> void:
@@ -103,7 +107,9 @@ func speak(who: String, mood: String, title: String, text: String) -> void:
 		var style := ChartBox.plate(Chart.GOLD.lerp(tint, 0.35), 28)
 		style.content_margin_top = 34
 		style.content_margin_bottom = 22
-		if face != null:
+		if wide:
+			style.content_margin_left = WIDE_LEFT
+		if face != null and not wide:
 			style.content_margin_left = FACE_LEFT + FACE_SIZE - TALK_SIDE + 22.0
 		_panel.add_theme_stylebox_override("panel", style)
 		box.custom_minimum_size.y = 92.0
@@ -167,7 +173,7 @@ func change_words(who: String, mood: String, title: String, text: String) -> voi
 
 ## 이름표는 창의 위쪽 선에 걸치고, 선택지는 창 위에 쌓는다
 func _settle() -> void:
-	_name.position = _panel.position + Vector2(FACE_LEFT + FACE_SIZE - TALK_SIDE + 10.0 if _face != null else 30.0, -_name.size.y * 0.62)
+	_name.position = _panel.position + Vector2(FACE_LEFT + FACE_SIZE - TALK_SIDE + 10.0 if _face != null and not wide else 30.0, -_name.size.y * 0.62)
 	_side.position = Vector2(_panel.position.x + _panel.size.x - _side.size.x, _panel.position.y - _side.size.y - 18.0)
 
 

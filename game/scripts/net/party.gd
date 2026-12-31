@@ -21,7 +21,7 @@ const SCALE := {
 ## 쓰는 값. 재 볼 때만 바꾼다(tests/run_sim.gd의 crowd=)
 static var scales: Dictionary = SCALE.duplicate(true)
 
-## [{id, name, hero, ready}]. 첫 사람이 방장이다
+## [{id, name, hero, ready, back}]. 첫 사람이 방장이다. back: 탐사 도중에 끊겼다가 돌아온 사람
 var members: Array[Dictionary] = []
 ## 방장이 고른 위험 항로 계약 {id: 단계}. 모두가 따르고, 손님은 보기만 한다
 var contracts: Dictionary = {}
@@ -51,7 +51,7 @@ func is_host(id: int) -> bool:
 func join(id: int, called: String, hero: String) -> bool:
 	if members.size() >= most or not find(id).is_empty():
 		return false
-	members.append({"id": id, "name": called.strip_edges().left(NAME_LENGTH).strip_edges(), "hero": hero if is_free(hero) else free_heroes()[0], "ready": false})
+	members.append({"id": id, "name": called.strip_edges().left(NAME_LENGTH).strip_edges(), "hero": hero if is_free(hero) else free_heroes()[0], "ready": false, "back": false})
 	return true
 
 
@@ -114,4 +114,5 @@ static func from_dict(data: Variant) -> Party:
 		if not out.is_free(item["hero"]) or not out.join(item["id"], item["name"], item["hero"]):
 			return null
 		out.set_ready(item["id"], item["ready"])
+		out.find(item["id"])["back"] = item.get("back") == true
 	return out

@@ -531,6 +531,54 @@ func _m_honors() -> void:
 	for id: String in Cafe.BREWS.keys() + Cafe.KITS.keys():
 		_check(CafeScreen.TASTE.has(id) and (Cafe.KITS.has(id) or (CafeScreen.SERVED.has(id) and CafeScreen.Counter.COFFEE.has(id))), "메뉴마다 말과 빛깔: " + id)
 
+	# 정비대: 부양석 2개로 들이고, 부품을 내고 하나를 붙인다
+	var forge := _fresh()
+	forge.gain("part", 1000)
+	var pick: String = Bench.options("lisha")[0]
+	_check(not Bench.order(forge, "lisha", pick), "정비대를 들이기 전에는 맡길 수 없음")
+	forge.gain("floatstone", 1)
+	_check(not Works.build(forge, "bench"), "부양석 1개로는 모자람")
+	forge.gain("floatstone", 1)
+	_check(Works.build(forge, "bench") and forge.data["money"]["floatstone"] == 0, "부양석 2개로 들임")
+	_check(not Bench.order(forge, "lisha", Bench.options("robin")[0]), "다른 모험가의 부품은 붙일 수 없음")
+	_check(Bench.order(forge, "lisha", pick) and not Bench.order(forge, "lisha", Bench.options("lisha")[1]) and forge.data["money"]["part"] == 1000 - Bench.PRICE["part"], "하나만, 값은 한 번")
+	_check(Bench.order(forge, "robin", Bench.options("robin")[0]), "다른 모험가의 장비는 따로 맡김")
+	var fitted := Loadout.new_run(forge, 5)
+	_check(fitted.mods.of_source("upgrade").size() == 1 and not fitted.mods.find("upgrade", pick).is_empty(), "맡긴 개조 부품을 붙이고 떠남")
+	_check(Bench.chosen(forge, "lisha") == "" and Bench.chosen(forge, "robin") != "" and Loadout.new_run(forge, 6).mods.of_source("upgrade").is_empty(), "한 번 쓰면 비고, 다른 모험가의 것은 남음")
+	_check(not RunState.from_dict(fitted.to_dict()).mods.find("upgrade", pick).is_empty(), "이어하기에도 남음")
+	for id: String in Heroes.ALL:
+		_check(Bench.options(id).size() >= 8 and Bench.options(id).all(func(one: String) -> bool: return not Upgrades.ALL[one].get("party", false)), "%s: 고를 개조 부품 %d가지" % [id, Bench.options(id).size()])
+		_check(WeaponDots.SHAPES.has(id) and BenchScreen.HELLO.has(id), "%s: 모루에 올릴 무기와 인사" % id)
+	words = BenchScreen.MUTTER + BenchScreen.EYEING + BenchScreen.DONE + [BenchScreen.WORKING, BenchScreen.POOR, BenchScreen.TAKEN]
+	for lines: Array in BenchScreen.HELLO.values():
+		words.append_array(lines)
+	for line: Array in words:
+		_check(Portraits.face("louis", line[0]) != null and line[1].length() < 60, "루이의 한마디: " + line[1])
+
+	# 주크박스: 들은 곡만 꽂히고, 탐사선의 곡을 바꿀 수 있다
+	var box := _fresh()
+	_check(Songs.lobby(box) == ["ship", 0] and not Songs.known(box, "akitsu_2"), "처음에는 탐사선의 곡 하나")
+	Songs.set_lobby(box, "akitsu_2", 1)
+	_check(Songs.lobby(box) == ["ship", 0], "찾지 못한 곡은 틀어 둘 수 없음")
+	_check(Songs.hear(box, "akitsu_2") and not Songs.hear(box, "akitsu_2") and not Songs.hear(box, "없는 곡"), "처음 들은 때만 새 곡")
+	Songs.set_lobby(box, "akitsu_2", 1)
+	_check(Songs.lobby(box) == ["akitsu_2", 1], "찾은 곡의 전투 갈래를 틀어 둠")
+	for title: String in Songs.ALL:
+		_check(Music.stream_of(title) != null, "곡의 파일이 있음: " + title)
+		_check(Songs.parts(title).size() == (2 if Songs.ALL[title]["kind"] == "field" else (0 if BossMusic.stages(title) == 1 else BossMusic.stages(title))), "갈래의 수: " + title)
+	for region: String in Music.SONGS:
+		for number in range(1, Music.SONGS[region] + 1):
+			_check(Songs.ALL.has(region if number == 1 else "%s_%d" % [region, number]), "지역의 곡이 모두 주크박스에 있음")
+	for title: String in BossMusic.ALL:
+		_check(Songs.ALL.has(title), "보스의 곡이 주크박스에 있음: " + title)
+	var past := Save.defaults()
+	past["stats"]["runs"] = 4
+	past["totals"]["boss0"] = 1
+	past["album"]["foes"]["fox_miko"] = 1
+	Songs.remember(past)
+	_check(past["songs"].has("starfall_3") and past["songs"].has("ohsone") and not past["songs"].has("mutulus") and past["songs"].has("boss_v_fox") and not past["songs"].has("boss_v_final"), "예전 저장: 다녀온 곳과 만난 보스의 곡은 찾은 것으로")
+
 	# 카페: 한 잔, 한 상자. 다음 탐사 한 번에만
 	var cup := _fresh()
 	_check(not Cafe.order(cup, "brew", "latte"), "원두가 없으면 못 내림")
@@ -877,13 +925,19 @@ func _m_money() -> void:
 	save.gain("shard", -5)  # 오류를 남기고 거부해야 한다
 	_check(save.data["money"]["shard"] == 0, "음수 지급은 거부")
 
-	_check(Goals.ALL.size() == 21, "목표 21개")
+	_check(Goals.ALL.size() == 39, "목표 39개 (%d)" % Goals.ALL.size())
+	_check(Goals.ALL.values().all(func(g: Dictionary) -> bool: return not g.get("hard", false) or g["reward"].keys() == ["antimatter"]), "도전 목표의 보상은 반전 물질")
 	for id: String in Goals.ALL:
 		_check(Goals.progress(save, id) >= 0 and not Goals.claim(save, id), "처음에는 받을 수 없음: " + id)
 	var totals: Dictionary = save.data["totals"]
-	totals.merge({"boss0": 1, "boss1": 1, "boss2": 1, "boss3": 1, "forms_won": {"a": 1, "b": 1, "c": 1, "d": 1}, "heat": 16, "kills": 10000,
+	totals.merge({"boss0": 1, "boss1": 1, "boss2": 1, "boss3": 1, "forms_won": {"a": 1, "b": 1, "c": 1, "d": 1}, "heat": 32, "kills": 10000, "hero_heat": {}, "clean": {0: true, 1: true, 2: true, 3: true, 4: true}, "flawless": 12, "swift": 1, "tough": 1, "steady": 1, "frugal": 1, "rush": 4000, "chain": 300, "together": 1,
 		"lines": {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1}, "relics": 100, "upgrades": 10, "egg": 1}, true)
 	save.data["stats"]["wins"] = 10
+	save.data["rush"]["clears"]["lisha"] = 900.0
+	for kind: String in Challengers.OF:
+		save.data["rush"]["won"][kind] = 1
+	for id: String in Heroes.ALL:
+		totals["hero_heat"][id] = 8
 	for id: String in Keepsakes.ALL:
 		save.data["keepsakes"][id] = {"battles": 0, "level": 1}
 	for id: String in Heroes.FORMS:
@@ -911,6 +965,24 @@ func _m_money() -> void:
 	totals = save.data["totals"]
 	_check(totals["kills"] == 7 and totals["boss0"] == 1 and totals["boss1"] == 1 and totals["relics"] == 1 and totals["lines"].has("storm") and totals["forms_won"].has("lisha_basic")
 		and save.data["stats"]["runs"] == 1, "판이 끝날 때 한 번만 누적: %s" % totals)
+	_check(totals["hero_heat"] == {"lisha": 0} and totals["swift"] == 1 and totals["tough"] == 1 and totals["frugal"] == 1 and not totals.has("steady") and not totals.has("together"), "도전 기록: 낮은 위험도의 혼자 탐사 %s" % totals)
+	# 느리고, 많이 맞고, 사고, 다시 일어선 탐사. 모험가마다의 기록은 내려가지 않는다
+	save = _fresh()
+	save.data["totals"]["hero_heat"] = {"lisha": 9}
+	await _start(2, null, save)
+	run.state.heat = 6
+	run.state.record.merge({"time": 14.5 * 60.0, "taken": 900.0, "bought": true, "revived": true, "clean": [1], "perfects": 13}, true)
+	run.finished(true)
+	totals = save.data["totals"]
+	_check(MetaRules.hero_best(save, "lisha") == 9 and MetaRules.hero_best(save, "luis") == -1, "모험가마다 가장 높은 위험도를 지킴")
+	_check(totals["clean"].has(1) and totals["flawless"] == 13 and not ["swift", "tough", "frugal", "steady", "together"].any(func(key: String) -> bool: return totals.has(key)), "도전 기록: 조건을 못 채우면 남지 않음 %s" % totals)
+	_check(HeatFrame.step(-1) == -1 and HeatFrame.step(0) == 0 and HeatFrame.step(9) == 2 and HeatFrame.step(40) == 7, "위험도마다 테두리의 단계")
+	# 기록이 없던 저장은 마지막 보스의 첫 보상에서 되짚는다
+	save.data["totals"].erase("hero_heat")
+	save.data["boss_first"] = {"boden:4:3": true, "boden:4:12": true, "boden:3:15": true, "lisha:0:2": true}
+	save.write()
+	save.read()
+	_check(save.data["totals"]["hero_heat"] == {"boden": 12}, "예전 저장: 모험가마다의 기록을 되짚음 %s" % save.data["totals"].get("hero_heat"))
 
 	# 보스 첫 보상은 위험도마다 한 번
 	await _room(_fresh())
@@ -974,12 +1046,13 @@ func _m_save() -> void:
 	save.data["goals"] = {"first_city": true}
 	save.data["boss_first"] = {"lisha:0:0": true}
 	save.data["assist_deaths"] = 4
-	save.data["settings"] = {"volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "numbers": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "skip_vs": true, "lesson": false, "fx": false, "fx_dim": 0.5, "mate_fx": false, "mate_fx_dim": 0.8, "name": "별지기", "room_title": "별 보러 가는 방", "room_most": 3, "room_listed": false, "pads": {"dash": ["b", 1], "attack": ["a", 4]}, "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
+	save.data["settings"] = {"mouse_lock": false, "cry": false, "cry_dim": 0.5, "volume": 0.3, "music": 0.4, "sfx": 0.5, "shake": 0.0, "flash": false, "numbers": false, "assist": true, "dots": false, "light": true, "low_camera": false, "easy_timing": true, "open_all": true, "chat": false, "skip_vs": true, "lesson": false, "fx": false, "fx_dim": 0.5, "mate_fx": false, "mate_fx_dim": 0.8, "name": "별지기", "room_title": "별 보러 가는 방", "room_most": 3, "room_listed": false, "pads": {"dash": ["b", 1], "attack": ["a", 4]}, "keys": {"dash": ["key", 86], "attack": ["mouse", 3]}}
 	save.data["album"] = {"foes": {"robot": 12}, "relics": {"storm_attack": 2}, "links": {"resonance:storm_bond": 1}}
 	save.data["totals"] = {"shard": 9, "lines": {"storm": true}, "forms_won": {"lisha_basic": true}}
 	_check(save.write() and save.write(), "저장")
 	var again := Save.new(save.path)
-	_check(again.read() and again.data == save.data, "모두 그대로 불러옴")
+	var got := again.read()
+	_check(got and again.data == save.data, "모두 그대로 불러옴: %s" % str(save.data.keys().filter(func(key: String) -> bool: return again.data.get(key) != save.data[key])))
 	var file := FileAccess.open(save.path, FileAccess.WRITE)
 	file.store_string("깨진 파일")
 	file.close()
@@ -1485,11 +1558,34 @@ func _nothing_left() -> void:
 	var save := _fresh()
 	save.data["stats"]["runs"] = 3
 	await _room(save, 3)
-	run.state.mods.attach("relic", "storm_attack", {"rarity": 2})
 	run.enter(run._spec("story", 3))
 	run.state.credits = 200
 	var options := _story_options()
 	_check(options.size() >= 3 and not options[1]["enabled"] and options[1]["note"].contains("등급을 올릴 유물이 없습니다"), "오를 유물이 없으면 고를 수 없음: %s" % [options.map(func(o: Dictionary) -> Array: return [o["title"], o["enabled"], o["note"]])])
+	# 모두 영웅이면 신화로 오르고, 등급이 없는 유물뿐이면 레벨이 오른다
+	var mods := run.state.mods
+	mods.attach("relic", "storm_attack", {"rarity": 2})
+	run.enter(run._spec("story", 3))
+	_check(_story_options()[1]["enabled"], "영웅 유물뿐이어도 고를 수 있음")
+	run.give({"type": "rarity_up", "amount": 1}, Callable())
+	_check(mods.find("relic", "storm_attack")["rarity"] == 3, "영웅 유물뿐이면 신화로 오름")
+	var odd: String = Relics.ALL.keys().filter(func(id: String) -> bool: return Relics.ALL[id].get("tier", 1) == 2 and Relics.ALL[id].get("levels", true) and Offers.fits(run.state.hero, Relics.ALL[id]))[0]
+	mods.detach("relic", "storm_attack")
+	mods.attach("relic", odd, {})
+	run.give({"type": "rarity_up", "amount": 1}, Callable())
+	_check(mods.find("relic", odd)["level"] == 2, "등급이 없는 유물뿐이면 레벨이 오름: " + odd)
+	mods.attach("relic", "storm_attack", {"rarity": 2})
+	mods.attach("relic", "storm_q", {"rarity": 0})
+	run.give({"type": "rarity_up", "amount": 1}, Callable())
+	_check(mods.find("relic", "storm_q")["rarity"] == 1 and mods.find("relic", "storm_attack")["rarity"] == 2, "낮은 유물이 있으면 그것부터 오름")
+	# 개조 부품도 다시 뽑는다
+	run.state.pick_dice = 1
+	run.give({"type": "upgrade"}, Callable())
+	var first: Array = ui.asked[-1]["options"].map(func(o: Dictionary) -> String: return o["title"])
+	_check(ui.asked[-1].has("reroll"), "개조 부품에도 다시 뽑기가 있음")
+	ui.asked[-1]["reroll"].call()
+	var next: Array = ui.asked[-1]["options"].map(func(o: Dictionary) -> String: return o["title"])
+	_check(run.state.pick_dice == 0 and next != first and not ui.asked[-1].has("reroll") and not next.any(func(n: String) -> bool: return n in first), "다시 뽑으면 다른 부품이 나옴 %s → %s" % [first, next])
 
 
 func _story_options() -> Array:
@@ -1791,7 +1887,7 @@ func _m_screens() -> void:
 	app.go_ship()
 	await process_frame
 	var opened := 0
-	var spots: Array = (Ship.STATIONS + Harbor.STATIONS).filter(func(spot: Dictionary) -> bool: return not spot["id"] in ["depart", "leave", "board", "training"])
+	var spots: Array = (Ship.STATIONS + Harbor.STATIONS).filter(func(spot: Dictionary) -> bool: return not spot["id"] in ["depart", "rush", "leave", "board", "training"])
 	for person: Dictionary in Home.PEOPLE.slice(1):
 		spots.append({"id": "talk", "who": person["who"], "name": person["name"]})
 	for station: Dictionary in spots:
@@ -1820,7 +1916,15 @@ func _m_screens() -> void:
 		_press(&"pause")
 		await process_frame
 		_check(app.screens.current == null, title + ": Esc로 닫기")
-	_check(opened == spots.size() and opened == 21, "화면 21곳: %d" % opened)
+	_check(opened == spots.size() and opened == 23, "화면 23곳: %d" % opened)
+	# 모험가를 고르는 칸이 뒤에 더 있는 두 화면
+	for id: String in ["depart", "rush"]:
+		app.open_station(id, {})
+		await process_frame
+		await process_frame
+		_check(root.gui_get_focus_owner() != null and app.screens.current.is_ancestor_of(root.gui_get_focus_owner()), id + ": 처음부터 초점")
+		await _click(app.screens.current.buttons.filter(func(b: Button) -> bool: return b.text == "닫기")[0])
+		_check(app.screens.current == null and not app.game.frozen, id + ": 마우스로 닫기")
 	# 출발 장치: 얼굴을 가리키면 그림이 바뀌고, 형태를 갈아 끼고, 파티 모집소로 바로 간다
 	app.save.data["settings"]["open_all"] = true
 	app.open_station("depart", {})
@@ -2010,10 +2114,10 @@ func _m_home() -> void:
 	for count in range(1, 31):
 		var ends: Array = [ShipSet.slot(0, count, ShipSet.FORM_WALL.x, ShipSet.FORM_WALL.y), ShipSet.slot(count - 1, count, ShipSet.FORM_WALL.x, ShipSet.FORM_WALL.y)]
 		_check(is_equal_approx(ends[0][0] - ends[0][1] * 0.5, -14.0) and is_equal_approx(ends[1][0] + ends[1][1] * 0.5, -5.6), "모험가 %d명의 장비 칸이 벽 안에 있음: %s" % [count, ends])
-	for i in Works.ALL.size() - 1:
+	for i in Works.ALL.size() - Works.AWAY.size():
 		var at := Ship.work_spot(i)
 		_check(Ship.BLOCKS.any(func(b: Array) -> bool: return absf(at.x - b[0]) <= b[2] * 0.5 and absf(at.z - b[1]) <= b[3] * 0.5), "공사 %d번의 자리가 벽 쪽 단 위" % i)
-	_check(Works.ALL.size() == 22 and Works.ALL.keys()[-1] == "cafe", "공사 스물두 가지. 카페는 휴게실에 서서 기관실의 자리 스물한 곳을 쓰지 않음")
+	_check(Works.ALL.size() == 23 and Works.ALL.keys().slice(-2) == Works.AWAY, "공사 스물세 가지. 카페와 정비대는 다른 방에 서서 기관실의 자리 스물한 곳을 쓰지 않음")
 
 	# 가벼운 화면
 	_check(not app.save.data["settings"]["light"] and root.scaling_3d_scale == 1.0, "가벼운 화면은 꺼진 채로 시작")

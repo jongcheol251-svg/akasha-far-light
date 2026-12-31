@@ -45,7 +45,13 @@ func during(_delta: float) -> void:
 		foe.body.position.y = 0.0
 		if Voxel.ready() and not _landed:
 			_landed = true
-			foe.game.feedback.area(foe.position, spec["radius"], color(1.0))
+			var fight := foe.game
+			fight.feedback.area(foe.position, spec["radius"], color(1.0))
+			fight.feedback.shockwave(foe.position, float(spec["radius"]) * 1.15, color(1.0).lightened(0.2))
+			fight.feedback.puff(foe.position, float(spec["radius"]) * 0.8, Color(0.85, 0.82, 0.8))
+			Plume.scatter(fight, foe.position + Vector3(0, 0.2, 0), 36, float(spec["radius"]) * 0.5, color(1.0).lightened(0.2), float(spec["radius"]) * 4.0, 0.22)
+			fight.feedback.shake(0.26, 0.24)
+			fight.sfx.play("shock")
 		foe.game.each(_land)
 
 

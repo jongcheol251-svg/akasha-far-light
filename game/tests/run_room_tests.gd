@@ -46,6 +46,8 @@ func _go() -> void:
 				_bodies(floor, title)
 			if shape.has("rifts"):
 				_rifts(shape)
+			if shape.has("drifts"):
+				_drifts(shape)
 	if only.is_empty() or only.has("ohsone") or only.has("extra"):
 		_flight()
 		_channels()
@@ -261,6 +263,119 @@ func _rifts(shape: Dictionary) -> void:
 				_check(near < 6.6, "%s: %s가 돌아서 다가옴 %.1f" % [title, kind, near])
 				_check(not dropped, "%s: %s가 틈을 밟지 않음" % [title, kind])
 	game.phase = Game.Phase.READY
+
+
+## 떠도는 조각: 위에 선 사람을 싣고 떠났다가 돌아와 붙고, 벌어진 틈은 대쉬로 건너며, 적은 돌아서 온다
+func _drifts(shape: Dictionary) -> void:
+	for mirror: bool in [false, true]:
+		var floor := RoomFloor.make(shape, mirror)
+		var title := "%s%s" % [shape["name"], " 뒤집음" if mirror else ""]
+		_check(floor.drifts.size() >= 2 and not floor.adrift(floor.center, 1.0) and not floor.adrift(floor.start, 1.0), title + ": 보상과 시작 자리는 움직이지 않음")
+		for i in floor.drifts.size():
+			var drift: Dictionary = floor.drifts[i]
+			_check(RoomFloor._size(drift["piece"]) > 24.0, "%s: 조각 %d의 넓이 %.0f" % [title, i, RoomFloor._size(drift["piece"])])
+			for rift in floor.rifts:
+				_check(Geometry2D.intersect_polygons(rift, drift["piece"]).is_empty(), "%s: 조각 %d이 틈에 걸치지 않음" % [title, i])
+			for hole in floor.holes:
+				_check(Geometry2D.intersect_polygons(hole, drift["piece"]).is_empty(), "%s: 조각 %d이 뚫린 곳에 걸치지 않음" % [title, i])
+			for rest in Geometry2D.clip_polygons(floor.outer, drift["piece"]):
+				var hit := 0.0
+				for part in Geometry2D.intersect_polygons(rest, RoomFloor.moved(drift["piece"], drift["go"])):
+					hit += RoomFloor._size(part)
+				_check(hit < 0.05, "%s: 조각 %d이 떠나며 다른 바닥과 겹치지 않음 %.2f" % [title, i, hit])
+			for other in i:
+				_check(Geometry2D.intersect_polygons(floor.drifts[other]["piece"], drift["piece"]).is_empty(), "%s: 조각 %d과 %d은 따로" % [title, other, i])
+		# 하나가 떠나도, 모두 떠나도 남은 바닥은 이어져 있다
+		var spots := floor.grid().duplicate()
+		var home := floor.outer.duplicate()
+		var wide: Array[Vector2] = []
+		wide.assign(floor.drifts.map(func(d: Dictionary) -> Vector2: return d["go"]))
+		floor.shift(wide)
+		for inset: float in [0.4, 1.0]:
+			var cut_off := spots.filter(func(p: Vector3) -> bool:
+				if not floor.contains(p, inset):
+					return false
+				var goal: Vector3 = floor.route(p, floor.start, inset)["goal"]
+				return not floor._open(RoomFloor._flat(p), RoomFloor._flat(goal), inset))
+			_check(cut_off.is_empty(), "%s: 모두 떠나도 걸어서 이어짐 %.1f %s" % [title, inset, cut_off.slice(0, 4)])
+		var none: Array[Vector2] = []
+		none.assign(floor.drifts.map(func(_d: Dictionary) -> Vector2: return Vector2.ZERO))
+		floor.shift(none)
+		_check(floor.outer == home and floor.rifts.size() == shape.get("rifts", []).size(), title + ": 돌아오면 원래의 바닥")
+		# 실제로 움직여 본다
+		var layout := {"floor": floor, "half": floor.half, "start": floor.start, "patches": [], "gimmicks": [{"type": "drift", "first": 1.0}]}
+		game.load_room(layout)
+		game.host = null
+		game.phase = Game.Phase.FIGHT
+		var device: Gimmick = game.terrain.gimmicks[0]
+		for i in floor.drifts.size():
+			var drift: Dictionary = floor.drifts[i]
+			var middle := Vector2.ZERO
+			for p: Vector2 in drift["piece"]:
+				middle += p / drift["piece"].size()
+			for n in 60 * 20:
+				if float(device.get("_out")[i]) > 0.0:
+					break
+				game.terrain.tick(DELTA)
+			var on := RoomFloor._up(middle)
+			_ready_lisha(on)
+			var foe := game.spawn_enemy("guard", on + Vector3(0.6, 0, 0))
+			foe.cooldown = 1.0e6
+			for n in 60 * 2:
+				game.terrain.tick(DELTA)
+			var gone: Vector2 = drift["go"]
+			_check(Shapes.flat_distance(game.lisha.position, on + RoomFloor._up(gone)) < 0.1 and Shapes.flat_distance(foe.position, on + Vector3(0.6, 0, 0) + RoomFloor._up(gone)) < 0.8, "%s: 조각 %d이 사람과 적을 싣고 감 %s %s" % [title, i, game.lisha.position - on, foe.position - on])
+			foe.position = floor.start
+			# 틈을 건너 돌아온다. 가운데에 서면 떨어진다
+			var gaps: Array = device.get("_patches")
+			_check(not gaps.is_empty(), "%s: 조각 %d이 떠나 틈이 생김" % [title, i])
+			var away := -RoomFloor._up(gone).normalized()
+			if gone.x != 0.0 and gone.y != 0.0:
+				away = Vector3(-signf(gone.x), 0, 0)
+			var from := on + RoomFloor._up(gone)
+			for n in 80:
+				if game.terrain.patches.any(func(p: Dictionary) -> bool: return game.terrain.inside(p, from + away * 0.5, 0.0)):
+					break
+				from += away * 0.1
+			_ready_lisha(from)
+			game.terrain.tick(DELTA)
+			game.lisha.dash.start(from, away, game.mods)
+			game.lisha._enter(Lisha.State.DASH)
+			for n in 40:
+				game.lisha.tick(DELTA)
+				game.terrain.tick(DELTA)
+			_check(game.lisha.hp == game.lisha.max_hp() and floor.rider(game.lisha.position) != i and floor.contains(game.lisha.position, 0.2), "%s: 조각 %d에서 대쉬로 건너옴 %s → %s" % [title, i, from, game.lisha.position])
+			_ready_lisha(from)
+			game.terrain.tick(DELTA)
+			game.lisha.position = from + away * 1.5
+			for n in 40:
+				game.terrain.tick(DELTA)
+			_check(is_equal_approx(game.lisha.max_hp() - game.lisha.hp, Terrain.FALL_DAMAGE) and floor.contains(game.lisha.position, 0.2), "%s: 조각 %d의 틈에 떨어져 봄 %.0f %s" % [title, i, game.lisha.hp, game.lisha.position])
+			game.enemies.erase(foe)
+			foe.queue_free()
+		# 적은 틈을 밟지 않고 다가온다
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		for kind: String in ["robot", "guard"]:
+			_ready_lisha(spots[rng.randi_range(0, spots.size() - 1)])
+			game.lisha.invuln = 1000.0
+			var enemy := game.spawn_enemy(kind, spots[rng.randi_range(0, spots.size() - 1)])
+			enemy.cooldown = 1.0e6
+			var near := INF
+			for n in 60 * 25:
+				enemy.tick(DELTA)
+				game.terrain.tick(DELTA)
+				near = minf(near, Shapes.flat_distance(enemy.position, game.lisha.position))
+				if near < 6.5:
+					break
+			_check(near < 6.6 and enemy.hp == enemy.max_hp, "%s: %s가 다가옴 %.1f" % [title, kind, near])
+			game.enemies.erase(enemy)
+			enemy.queue_free()
+		# 싸움이 끝나면 다시 붙는다
+		game.phase = Game.Phase.READY
+		for n in 60 * 2:
+			game.terrain.tick(DELTA)
+		_check(floor.outer == home and (device.get("_patches") as Array).is_empty(), title + ": 싸움이 끝나면 붙어 있음")
 
 
 func _ready_lisha(at: Vector3) -> void:

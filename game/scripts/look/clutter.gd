@@ -61,7 +61,8 @@ func _ground(theme: String) -> void:
 	for i in int(floor.area / 100.0 * MARKS):
 		for k in 8:
 			at = Vector3(rng.randf_range(-floor.half.x, floor.half.x), 0, rng.randf_range(-floor.half.y, floor.half.y))
-			if floor.contains(at, 1.0) and not floor.is_wet(at, 1.0):
+			# 떠도는 조각의 이음매에는 걸치지 않는다
+			if floor.contains(at, 1.0) and not floor.is_wet(at, 1.0) and not floor.drifts.any(func(d: Dictionary) -> bool: return absf(RoomFloor.depth(d["piece"], at)) < 1.1):
 				turn = rng.randi_range(0, 3) * PI * 0.5
 				if i % 2 == 0:
 					var parts: Array = MapParts.FLOOR[theme]

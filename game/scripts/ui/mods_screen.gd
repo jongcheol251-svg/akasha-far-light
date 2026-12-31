@@ -44,7 +44,8 @@ func build() -> void:
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	add_button("능력치 (C)", _open_stats, head)
-	add_button("지도 (M)", _open_map, head)
+	if app.run == null or not Rush.on(app.run.state):
+		add_button("지도 (M)", _open_map, head)
 	for button in buttons:
 		button.add_theme_font_size_override("font_size", 16)
 	var people: Array = app.game.seats.filter(func(one: Seat) -> bool: return not one.away and one.hero != null)
@@ -442,6 +443,8 @@ func _open_stats() -> void:
 
 
 func _open_map() -> void:
+	if app.run != null and Rush.on(app.run.state):
+		return
 	screens.open(MapScreen.new())
 
 

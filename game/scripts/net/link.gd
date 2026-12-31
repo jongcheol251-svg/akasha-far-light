@@ -81,6 +81,7 @@ var _hero: String = "lisha"
 ## 고른 모험가가 먼저 온 사람과 겹쳐 다른 모험가를 받았는가. 직접 고르면 풀린다
 var moved: bool = false
 var _token: int = 0
+var token_path: String = ""
 ## 방장이 내보낸 사람들의 표
 var _banned: Array = []
 var _setup: Dictionary = {}
@@ -116,6 +117,10 @@ var _host_peer: ENetPacketPeer = null
 var _guests: Dictionary = {}
 var _new: Dictionary = {}
 var _tokens: Dictionary = {}
+## 번호 → 이 방에 들어왔던 사람의 표. 나간 뒤에도 남는다
+var _seen_tokens: Dictionary = {}
+## 이 탐사에 있다가 끊긴 사람: 표 → 하던 모험가. 돌아오면 배에 세워 둔 모험가가 아니라 이것으로 앉는다
+var past: Dictionary = {}
 var _next: int = 2
 var _place: int = 0
 var _at: Vector3 = Vector3.ZERO
@@ -155,6 +160,14 @@ func join_room(text: String, title: String, hero: String) -> bool:
 	hosting = false
 	_key = found["key"]
 	_target = found
+	if _token == 0 and token_path != "":
+		# 게임을 껐다 켜도 같은 사람임을 알아볼 수 있게 이 컴퓨터에만 적어 둔다. 아무 뜻이 없는 숫자다
+		_token = maxi(int(FileAccess.get_file_as_string(token_path)), 0) if FileAccess.file_exists(token_path) else 0
+		if _token == 0:
+			_token = randi_range(1, 1 << 30)
+			var file := FileAccess.open(token_path, FileAccess.WRITE)
+			if file != null:
+				file.store_string(str(_token))
 	if _token == 0:
 		_token = randi_range(1, 1 << 30)
 	_begin(title, hero)
@@ -356,7 +369,7 @@ func stop() -> void:
 	_call_at = 0
 	for list: Array in [_asks, _seen, _knocks, _late, _more, _bursts, _sprays]:
 		list.clear()
-	for table: Dictionary in [_guests, _new, _tokens, mates, delays]:
+	for table: Dictionary in [_guests, _new, _tokens, _seen_tokens, past, mates, delays]:
 		table.clear()
 	party = Party.new()
 	word = ""
@@ -775,6 +788,9 @@ func _lost(peer: ENetPacketPeer, data: int) -> void:
 ## 탐사가 끝났다. 끝내 돌아오지 않은 사람의 자리를 치우고 다시 준비부터 한다
 func rest() -> void:
 	playing = false
+	past.clear()
+	for member in party.members:
+		member["back"] = false
 	open_late = false
 	if not hosting:
 		return
@@ -815,7 +831,8 @@ func _hear_guest(peer: ENetPacketPeer, what: String, value: Variant) -> void:
 		return
 	match what:
 		"pick":
-			if value is String and party.pick(id, value):
+			# 돌아온 사람은 하던 모험가 그대로이고, 끊긴 사람의 모험가는 비워 둔다
+			if value is String and not (playing and (party.find(id).get("back", false) or value in past.values())) and party.pick(id, value):
 				_share()
 		"ready":
 			if value is bool:
@@ -852,10 +869,18 @@ func _welcome(peer: ENetPacketPeer, value: Variant) -> void:
 		_next += 1
 		# 이 사람의 길을 찾던 것은 그만둔다. 다른 사람을 찾는 중이면 그대로 둔다
 		_sprays = _sprays.filter(func(spray: Dictionary) -> bool: return spray["ip"] != peer.get_remote_address())
-		party.join(id, _unused(clean(value["name"])), value["hero"])
+		var hero: String = value["hero"]
+		var back: bool = playing and party.is_free(past.get(value["token"], ""))
+		if back:
+			hero = past[value["token"]]
+		elif playing and hero in past.values():
+			hero = party.free_heroes().filter(func(one: String) -> bool: return not one in past.values())[0]
+		party.join(id, _unused(clean(value["name"])), hero)
+		party.find(id)["back"] = back
 	peer.set_timeout(32, 4000, 10000)
 	_guests[id] = peer
 	_tokens[id] = value["token"]
+	_seen_tokens[id] = value["token"]
 	problem = ""
 	warning = ""
 	_say(peer, ["in", id])

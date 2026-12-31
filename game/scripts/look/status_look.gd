@@ -2,16 +2,20 @@ class_name StatusLook
 extends Node3D
 ## 상태 이상과 모험가가 남긴 표식의 겉모습. 하나마다 모양이 달라 무엇에 걸렸는지 멀리서도 안다. 규칙은 건드리지 않는다.
 ## 매운맛 머리 위를 도는 고추와 비틀거림 / 가시 몸에 박힌 검은 가시 / 정령꼬임 몸을 맴도는 세 빛깔의 정령, 붙들리면 바람과 물의 막 / 매혹 피어오르는 하트 / 채무 도는 금화와 줄어드는 고리
-## 약화 가라앉는 보랏빛 화살촉 / 표적 붉은 조준틀 / 노출 등 뒤의 깨진 판 / 감전 몸을 튀는 번개 / 균열 바닥의 금 / 젖음 물방울과 웅덩이 / 독 초록 거품
+## 약화 가라앉는 보랏빛 화살촉 / 표적 붉은 조준틀 / 노출 등 뒤의 깨진 판 / 감전 몸을 튀는 번개 / 균열 바닥의 금 / 젖음 물방울과 웅덩이 / 독 초록 거품 / 맛 배임 피어오르는 세 가지 맛의 김
 
-const KINDS := ["hangover", "charm", "thorn", "chill", "debt", "weak", "marked", "exposed", "jolt", "rupture", "wet", "sunk", "mire", "venom", "bill"]
+const KINDS := ["hangover", "charm", "thorn", "chill", "debt", "weak", "marked", "exposed", "jolt", "rupture", "wet", "sunk", "mire", "venom", "bill", "steeped"]
 const TONES := {"hangover": Color(1.0, 0.36, 0.2), "chill": Color(0.5, 0.95, 0.88), "charm": Color(1.0, 0.45, 0.75), "debt": Color(1.0, 0.78, 0.25), "weak": Color(0.82, 0.5, 1.0), "marked": Color(1.0, 0.24, 0.24),
 	"exposed": Color(1.0, 0.6, 0.25), "jolt": Color(1.0, 0.92, 0.35), "rupture": Color(0.95, 0.16, 0.2), "wet": Color(0.35, 0.7, 1.0), "venom": Color(0.5, 0.9, 0.3),
-	"sunk": Color(0.2, 0.5, 0.95), "mire": Color(1.0, 0.45, 0.1)}
+	"sunk": Color(0.2, 0.5, 0.95), "mire": Color(1.0, 0.45, 0.1), "steeped": Color(1.0, 0.62, 0.3)}
 ## 정령꼬임: 샐러맨더, 실프, 운디네
 const SPIRITS: Array[Color] = [Color(1.0, 0.52, 0.22), Color(0.6, 1.0, 0.62), Color(0.35, 0.72, 1.0)]
 ## 비틀거리는 그림의 기울기
 const LEAN := 0.05
+## 이 사람으로 각성한 모험가가 건 것은 더 화려하다. 상태마다 그 사람
+const RICH := {"hangover": "venom", "chill": "frost", "debt": "debt", "charm": "mirage", "weak": "mirage", "jolt": "storm"}
+## 화려한 것은 모양의 번호에 이만큼을 더해 가린다
+const EXTRA := 100
 
 var actor: Actor
 ## 종류마다 {node, count}
@@ -50,7 +54,43 @@ static func _wanted(who: Actor) -> Dictionary:
 			out["thorn"] = int(marks["thorn"]["count"])
 		if marks.has("bill") and float(marks["bill"]["sum"]) >= 1.0:
 			out["bill"] = clampi(int(float(marks["bill"]["sum"]) / 25.0) + 1, 1, 4)
+		for id: String in out:
+			if RICH.has(id) and _by_woken(who as Enemy, id):
+				out[id] += EXTRA
 	return out
+
+
+static func _by_woken(foe: Enemy, id: String) -> bool:
+	var by: Seat = foe.statuses.get(id, {}).get("by", foe.striker)
+	return by != null and not by.mods.find("awaken", RICH[id]).is_empty()
+
+
+## 각성한 사람이 건 상태: 발밑에 빛의 고리가 돌고, 몸에서 그 힘이 피어오른다
+func _enrich(id: String, node: Node3D, low: Node3D) -> void:
+	var tone: Color = TONES[id]
+	var wide := _wide()
+	var tall := _tall()
+	var rise := Plume.cubes(low, 14, 0.8, wide * 0.8, tone, 1.2, 2.4, 0.09)
+	rise.gravity = Vector3.ZERO
+	match id:
+		"hangover":
+			Plume.cubes(low, 18, 0.5, wide * 0.9, Color(1.0, 0.45, 0.1), 1.6, 3.0, 0.12).gravity = Vector3.ZERO
+		"chill":
+			for spirit in SPIRITS:
+				Plume.cubes(low, 5, 0.9, wide, spirit, 0.9, 1.9, 0.07).gravity = Vector3.ZERO
+			for i in 6:
+				var turn := TAU * i / 6.0
+				_put(low, "ice", [4 + i % 3 * 2], Vector3(sin(turn), 0, cos(turn)) * (wide + 0.15))
+		"debt":
+			low.add_child(Voxel.steady("band", [snappedf(wide + 0.45, 0.2), 6], RelicFx.GOLD))
+			Plume.cubes(node, 10, 0.7, wide * 0.6, RelicFx.GOLD, 1.0, 1.8, 0.07).position.y = tall
+		"charm", "weak":
+			low.add_child(Voxel.steady("wreath", [snappedf(wide + 0.4, 0.2)], RelicFx.INK))
+			var fall := Plume.cubes(node, 10, 1.4, wide, tone.lightened(0.3), 0.1, 0.4, 0.09)
+			fall.position.y = tall + 0.5
+			fall.gravity = Vector3(0.4, -1.4, 0)
+		"jolt":
+			low.add_child(Voxel.steady("crackle", [snappedf(wide + 0.8, 0.4)], tone))
 
 
 func _show(want: Dictionary) -> void:
@@ -65,12 +105,17 @@ func _show(want: Dictionary) -> void:
 			var low := Node3D.new()
 			add_child(node)
 			add_child(low)
-			_on[id] = {"node": node, "low": low, "count": _shape(id, want[id])}
-			_build(id, node, low, _on[id]["count"])
+			var shape := _shape(id, want[id])
+			_on[id] = {"node": node, "low": low, "count": shape}
+			_build(id, node, low, shape % EXTRA)
+			if shape >= EXTRA:
+				_enrich(id, node, low)
 
 
 ## 겹친 수에 따라 달라지는 모양의 번호
 static func _shape(id: String, count: int) -> int:
+	if count >= EXTRA:
+		return EXTRA + _shape(id, count - EXTRA)
 	match id:
 		"hangover", "thorn", "bill":
 			return mini(count, 8)
@@ -147,6 +192,9 @@ func _build(id: String, node: Node3D, low: Node3D, count: int) -> void:
 		"bill":
 			for i in count:
 				_put(node, "slip", [])
+		"steeped":
+			for i in count + 2:
+				_put(node, "bubble", [0.08 + 0.03 * (i % 3), Florain.TINTS[Florain.TASTES[i % 3]]])
 
 
 ## 인물 그림은 깊이를 카메라 쪽으로 당겨 그리므로(dot_actor.gdshader의 nudge), 몸에 붙는 것도 그만큼 당겨야 가려지지 않는다
@@ -219,7 +267,7 @@ func _move(delta: float, want: Dictionary) -> void:
 				for i in parts.size():
 					var fall := fposmod(_clock * 1.3 + i * 0.27, 1.0)
 					parts[i].position = Vector3(sin(i * 2.4) * wide * 0.8, lerpf(tall * 0.8, 0.05, fall * fall), cos(i * 2.4) * wide * 0.8)
-			"venom", "sunk", "mire":
+			"venom", "sunk", "mire", "steeped":
 				for i in parts.size():
 					var rise := fposmod(_clock * 0.8 + i * 0.21, 1.0)
 					parts[i].position = Vector3(sin(i * 2.4 + _clock) * wide * 0.8, 0.3 + rise * tall, cos(i * 2.4) * wide * 0.7)

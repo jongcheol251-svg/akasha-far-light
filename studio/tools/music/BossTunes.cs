@@ -10,12 +10,14 @@ using System.Linq;
 
 static class BossTune
 {
-    public static readonly string[] All = { "boss_v_starfall", "boss_v_ohsone", "boss_v_treant", "boss_v_inquisitor", "boss_v_vampires_1", "boss_v_vampires_2", "boss_v_fox", "boss_v_final_1", "boss_v_final_2", "boss_v_final_3", "boss_v_final_4" };
+    public static readonly string[] All = { "boss_v_starfall", "boss_v_ohsone", "boss_v_treant", "boss_v_inquisitor", "boss_v_vampires_1", "boss_v_vampires_2", "boss_v_fox", "boss_v_final_1", "boss_v_final_2", "boss_v_final_3", "boss_v_final_4", "boss_c_trinity", "boss_c_crab", "boss_c_stag", "boss_c_oni", "boss_c_void" };
 
     public static void Bake(string name, string folder)
     {
         string path = Path.Combine(folder, name + ".wav"); Score q; Stats s; int stage = name[name.Length - 1] - '0';
-        if (name == "boss_v_starfall") { q = Starfall(name); s = q.S.Finish(path, .2, .82, .24, 1, .3); }
+        // 챌린지 보스의 곡은 ChallengeTunes.cs에 있다
+        if (name.StartsWith("boss_c_")) { q = ChallengeTune.Make(name); s = q.S.Finish(path, .2, .86, .25, 1.05, .32, .2); }
+        else if (name == "boss_v_starfall") { q = Starfall(name); s = q.S.Finish(path, .2, .82, .24, 1, .3); }
         else if (name == "boss_v_ohsone") { q = Ohsone(name); s = q.S.Finish(path, .2, .9, .3, 1.15, .25); }
         else if (name == "boss_v_treant") { q = Treant(name); s = q.S.Finish(path, .2, .78, .2, .9, .3); }
         else if (name == "boss_v_inquisitor") { q = Inquisitor(name); s = q.S.Finish(path, .2, .92, .26, 1.2, .35, .6); }

@@ -22,6 +22,8 @@ const DIP_TIME := 350.0
 static var _found: Dictionary = {}
 
 var app: App
+## 주크박스에서 골라 듣는 중인 곡 [곡, 갈래]. 비어 있으면 있는 곳에 맞는 곡이 흐른다
+var trial: Array = []
 var _players: Array[AudioStreamPlayer] = []
 var _title: String = ""
 var _heat: float = 0.0
@@ -107,9 +109,9 @@ func _process(delta: float) -> void:
 		return
 	for player in _players:
 		player.volume_db += _dip
-	var want := choose(app.run, app.game)
+	var want := _want()
 	if want[0] != _title:
-		_start(want[0])
+		_start(want[0], want[2])
 	_heat = move_toward(_heat, 1.0 if want[1] else 0.0, delta / (RISE if want[1] else CALM))
 	var now := _players[0]
 	now.volume_db = move_toward(now.volume_db, LOUD, delta * (LOUD - QUIET) / SWAP)
@@ -124,16 +126,29 @@ func _process(delta: float) -> void:
 		player.volume_db -= _dip
 	if now.stream is AudioStreamSynchronized:
 		if BossMusic.ALL.has(_title):
-			_stage = stage_of(_title, app.game, _stage)
+			_stage = want[2] if want[2] >= 0 else stage_of(_title, app.game, _stage)
 			turn(_shares, _stage, delta)
 			mix(now.stream, _shares)
 		else:
 			mix(now.stream, [1.0 - _heat, _heat])
 
 
-func _start(title: String) -> void:
+## [곡, 전투인가, 단계]. 단계가 -1이면 싸움을 따라간다
+func _want() -> Array:
+	var song := trial
+	if song.is_empty() and app.run == null and app.game != null and app.game.host is Ship:
+		song = Songs.lobby(app.save)
+	if not song.is_empty():
+		return [song[0], song[1] == 1 and not BossMusic.ALL.has(song[0]), song[1]]
+	return choose(app.run, app.game) + [-1]
+
+
+func _start(title: String, part: int = -1) -> void:
 	_title = title
-	_stage = stage_of(title, app.game)
+	# 탐사하며 들은 곡은 주크박스에 꽂힌다
+	if app.run != null:
+		Songs.hear(app.save, title)
+	_stage = part if part >= 0 else stage_of(title, app.game)
 	_shares.clear()
 	for i in BossMusic.stages(title):
 		_shares.append(1.0 if i == _stage else 0.0)

@@ -28,7 +28,7 @@ static func defaults() -> Dictionary:
 	for id: String in CURRENCIES:
 		money[id] = 0
 	return {"version": VERSION, "money": money,
-		"settings": {"volume": 0.8, "music": 0.8, "sfx": 1.0, "shake": 1.0, "flash": true, "numbers": true, "assist": false, "dots": true, "light": false, "low_camera": true, "easy_timing": false, "open_all": false, "chat": true, "lesson": true, "skip_vs": false, "fx": true, "fx_dim": 0.0, "mate_fx": true, "mate_fx_dim": 0.3, "name": "", "room_title": "", "room_most": 4, "room_listed": true, "keys": {}, "pads": {}},
+		"settings": {"volume": 0.8, "music": 0.8, "sfx": 1.0, "shake": 1.0, "flash": true, "numbers": true, "assist": false, "dots": true, "light": false, "low_camera": true, "easy_timing": false, "open_all": false, "chat": true, "lesson": true, "skip_vs": false, "fx": true, "fx_dim": 0.0, "mate_fx": true, "mate_fx_dim": 0.3, "cry": true, "cry_dim": 0.0, "mouse_lock": true, "name": "", "room_title": "", "room_most": 4, "room_listed": true, "keys": {}, "pads": {}},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "last": {}},
 		# 목표를 재는 누적값(shard는 지금까지 모은 기록 조각), 도움 모드를 켠 채 쓰러진 수
 		"totals": {}, "assist_deaths": 0,
@@ -40,10 +40,20 @@ static func defaults() -> Dictionary:
 		"forms": {"lisha_basic": 1}, "form": "lisha_basic", "form_by": {},
 		# 다음에 출발할 모험가, 이야기 구역마다 마지막에 고른 것
 		"hero": "lisha", "choices": {},
-		"tales": {}, "contracts": {}, "looks": {"trail": "", "ring": ""}, "cafe": {"brew": "", "kit": ""}, "works": {}, "bonds": {}, "deeds": {}, "helped": {}, "crew": {}, "requests": {}, "reserve": "", "pinned": "", "early_pact": "", "early_offer": [], "goals": {}, "seen": {}, "album": {"foes": {}, "relics": {}, "links": {}}, "peaks": {}, "voyage": {"seen": 0, "reached": 0, "source": 0},
+		"tales": {}, "contracts": {}, "looks": {"trail": "", "ring": ""}, "cafe": {"brew": "", "kit": ""}, "bench": {}, "rush": {"runs": 0, "best": {}, "clears": {}, "won": {}}, "songs": {}, "ship_song": {"title": "ship", "part": 0}, "works": {}, "bonds": {}, "deeds": {}, "helped": {}, "crew": {}, "requests": {}, "reserve": "", "pinned": "", "early_pact": "", "early_offer": [], "goals": {}, "seen": {}, "album": {"foes": {}, "relics": {}, "links": {}}, "peaks": {}, "voyage": {"seen": 0, "reached": 0, "source": 0},
 		# 받은 보스 첫 보상: "인물:지역:위험도"
 		"boss_first": {},
 		"run": null}
+
+
+## 판의 규칙이 되는 설정. 함께하는 탐사에서는 떠날 때의 것으로 굳힌다(Online.outgoing).
+## 도중에 바꾼 것을 곧바로 따르면 내 컴퓨터의 판만 달라진다
+const RULES: Array[String] = ["assist", "easy_timing", "open_all"]
+var fixed: Dictionary = {}
+
+
+func rule(key: String) -> bool:
+	return fixed.get(key, data["settings"][key])
 
 
 func exists() -> bool:
@@ -61,6 +71,15 @@ func gain(id: String, amount: int) -> void:
 	data["money"][id] += amount
 	if id == "shard":
 		data["totals"]["shard"] = int(data["totals"].get("shard", 0)) + amount
+
+
+## 다음 출발이 보스 러시인가. 저장하지 않는다
+var rushing: bool = false
+
+
+## 다음 탐사가 따를 계약
+func pledged() -> Dictionary:
+	return {Contracts.RUSH: 1} if rushing else data["contracts"]
 
 
 ## 모자라면 쓰지 않고 false
@@ -85,7 +104,19 @@ func read() -> bool:
 		_make_room(found)
 	if int(found.get("version", 0)) < 3 and found.get("run") is Dictionary:
 		_renumber(found["run"])
+	var old: bool = not found.has("songs")
 	data = _fill(found, defaults())
+	if old:
+		Songs.remember(data)
+	if not data["totals"].has("hero_heat"):
+		# 모험가마다의 기록이 없던 저장: 마지막 보스의 첫 보상에서 되짚는다(위험도 20까지)
+		var best := {}
+		for key: String in data["boss_first"]:
+			var parts := key.split(":")
+			if parts.size() == 3 and int(parts[1]) == Regions.LAST:
+				best[parts[0]] = maxi(int(best.get(parts[0], 0)), int(parts[2]))
+		if not best.is_empty():
+			data["totals"]["hero_heat"] = best
 	data["version"] = maxi(int(found.get("version", 0)), VERSION)
 	return true
 

@@ -31,7 +31,7 @@ const ALL: Array[Dictionary] = [
 	# 외우주: 중앙과 통로 5개. rooms는 쓰지 않는다
 	{"id": "outer", "name": "외우주", "first": 45, "rooms": 0, "budget": 2.0, "elite": 0.5, "elite_from": 1,
 		"widths": [1, 1], "blue": 0.0, "first_empty": false, "color": Color(0.1, 0.1, 0.2),
-		"sizes": [Vector2(11, 8), Vector2(12, 8)], "cuts": [2.0, 3.0], "terrain": {"pillars": [0, 2], "sets": [["gaps", "echo"], ["wells", "echo"], ["echo", "echo"], ["gaps", "wells"]], "boss": [[]]},
-		"tips": ["중력 우물은 주변의 적도 끌어당깁니다. 적이 모이면 한꺼번에 공격하고, 터지기 전에 대쉬로 빠져나오세요.", "갈라진 틈은 대쉬로 건널 수 있습니다. 적을 밀어 떨어뜨릴 수도 있습니다.", "항로 좌표를 찾으면 남은 통로를 지나지 않고도 빛의 근원으로 갈 수 있습니다.", "빛의 근원은 한 번 쓰러진 뒤에도 다시 일어섭니다. 마지막까지 방심하지 마세요."],
+		"sizes": [Vector2(11, 8), Vector2(12, 8)], "cuts": [2.0, 3.0], "terrain": {"pillars": [0, 2], "sets": [["echo"], ["wells", "echo"], ["echo", "echo"], ["wells"]], "boss": [[]]},
+		"tips": ["중력 우물은 주변의 적도 끌어당깁니다. 적이 모이면 한꺼번에 공격하고, 터지기 전에 대쉬로 빠져나오세요.", "갈라진 틈은 대쉬로 건널 수 있습니다. 적을 밀어 떨어뜨릴 수도 있습니다.", "바닥의 이음매가 빛나면 그 조각이 떨어져 나갑니다. 위에 서 있으면 함께 실려 가고, 잠시 뒤 다시 돌아와 붙습니다.", "항로 좌표를 찾으면 남은 통로를 지나지 않고도 빛의 근원으로 갈 수 있습니다.", "빛의 근원은 한 번 쓰러진 뒤에도 다시 일어섭니다. 마지막까지 방심하지 마세요."],
 		"mids": ["priest", "angel"], "bosses": [["light_source"]], "boss_shard": 250, "boss_part": 50, "boss_first": "antimatter"},
 ]

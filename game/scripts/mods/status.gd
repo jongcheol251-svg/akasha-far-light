@@ -41,6 +41,8 @@ const DEFS := {
 	# 용암 위에 서면 걸린다
 	"mire": {"name": "쇳물에 발이 묶임", "mode": "none", "time": 0.7, "max": 1, "stats": {"speed": -0.35}},
 	"venom": {"name": "독", "mode": "tick", "time": 5.0, "interval": 1.0, "max": 1},
+	# 플로레인의 화살과 요리가 배어든 맛. 겹칠수록 오래 아프다(heroes/florain.gd)
+	"steeped": {"name": "맛 배임", "mode": "tick", "time": 5.0, "interval": 0.5, "max": 6},
 	# 보든의 초월(effects/timeslip.gd)
 	"late": {"name": "느려진 시간", "mode": "none", "time": 2.5, "max": 1, "stats": {"speed": -0.6, "pace": -0.55}},
 }

@@ -55,6 +55,8 @@ var mods: Mods:
 	set(value):
 		seat.mods = value
 var zones: Array[Zone] = []
+## 맵 전체 공격이 올 때의 안전지대
+var shelters: Shelters = Shelters.new(self)
 ## 지금 일하는 효과("relic:storm_attack"). 장판과 상태 이상도 이것을 이어받아, 결산에서 누가 낸 피해인지 안다
 var credit: String = ""
 ## 지금 다치게 할 수 있는 것: 움직이는 적 하나 또는 [이름, 공격]. 탄과 장판과 고리는 태어날 때 이것을 이어받아, 쓰러졌을 때 누구의 공격이었는지 안다(run/harm.gd)
@@ -223,6 +225,7 @@ func clear_hostile() -> void:
 	for ring in rings:
 		ring.queue_free()
 	rings.clear()
+	shelters.clear()
 	for zone: Zone in zones.duplicate():
 		if zone.spec.get("lisha", false):
 			zones.erase(zone)
@@ -410,6 +413,8 @@ func world_stat(title: String, base: float, ctx: Dictionary = {}) -> float:
 	var out := seats[0].mods.stat(title, base, ctx)
 	for i in range(1, seats.size()):
 		out *= seats[i].mods.stat(title, 1.0, ctx) / float(seats[i].mods.scale.get(title, 1.0))
+	if host is RunDirector:
+		out *= Rush.hard((host as RunDirector).state, title)
 	return out
 
 
@@ -614,6 +619,7 @@ func _tick(delta: float) -> void:
 	take(seats[0])
 	_separate_enemies()
 	turns.tick(delta)
+	shelters.tick(delta)
 	for shot: Projectile in projectiles.duplicate():
 		cause = shot.cause
 		shot.tick(delta)
@@ -686,7 +692,8 @@ func _tick_phase(delta: float) -> void:
 		host.tick(delta)
 		stats["wave"] = waves.wave
 		if all_down():
-			_finish(false)
+			if not (host.has_method("spares") and host.spares(delta)):
+				_finish(false)
 			return
 		var here := room_root
 		for who in seats:

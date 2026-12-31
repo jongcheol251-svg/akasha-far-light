@@ -6,11 +6,7 @@ extends Duet
 
 const MOVES: Array[String] = ["dark", "dance", "glass", "stage", "embrace"]
 const CALLS := {
-	"dark": ["불이 꺼집니다", "세검이 지나갈 길이 어둠 속에서 빛납니다. 빛나는 선에서 비켜서세요"],
-	"dance": ["죽음의 무도", "가운데의 피 웅덩이에서 물러나 탄 사이로 피하세요. 춤이 끝나면 둘 다 비틀거립니다"],
-	"glass": ["피의 건배", "공중에 뜬 잔을 세검이 차례로 깹니다. 깨진 잔에서 조각이 사방으로 튑니다"],
-	"stage": ["피의 무대", "바닥의 반씩 피가 차오릅니다. 비어 있는 쪽으로 넘어가세요"],
-	"embrace": ["피의 포옹", "묶이면 실의 주인 뒤로 도세요. 돌진이 주인을 치면 둘 다 넘어집니다"],
+	"embrace": ["피의 포옹", "실에 묶이면 실의 주인 뒤로 도세요"],
 }
 const BLOOD := Color(0.85, 0.08, 0.2)
 ## 무도의 피 웅덩이: 크기, 다시 다치기까지. 도는 거리와 빠르기, 세검이 튀어나오는 간격
@@ -66,8 +62,9 @@ func _begin() -> void:
 		clock = 0.0
 	else:
 		super()
-	var words: Array = CALLS[now]
-	HazardCry.shout(lead.game, words[0], Color(1.0, 0.3, 0.38), words[1])
+	# 다른 춤은 바닥의 표시만 보고 피할 수 있다
+	if CALLS.has(now):
+		HazardCry.shout(lead.game, CALLS[now][0], Color(1.0, 0.3, 0.38), CALLS[now][1])
 	lead.game.sfx.play("warn")
 
 

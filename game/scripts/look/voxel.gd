@@ -132,30 +132,51 @@ func _build_blast(radius: float, angle: float) -> void:
 			_put(way * radius * far * 0.92 + Vector3(0, U * j, 0), U, 0.95 - 0.28 * j, way * 0.25, far * 0.3, 0.55, lift)
 
 
-## 두 점을 잇는 번개. +Z로 length만큼. variety로 서로 다른 모양을 만든다
+## 두 점을 잇는 번개. +Z로 length만큼. 가늘고 날카롭게 꺾인 줄기에서 더 가는 가지가 갈라진다. 한 번 치고, 조금 비낀 길로 한 번 더 친다
 func _build_bolt(length: float, _variety: int) -> void:
-	const U := 0.16
-	var here := Vector3.ZERO
-	var joints := maxi(int(length / 0.55), 1)
+	for strike in 2:
+		_channel(Vector3.ZERO, Vector3(0, 0, length), 0.062 if strike == 0 else 0.048, 0.3, length, 0.24 * strike, 0.6)
+
+
+## 번개 한 줄기. 큰 꺾임 안에 작은 꺾임이 있고, 셋에 하나는 앞으로 기운 가지를 낸다
+func _channel(from: Vector3, to: Vector3, size: float, sway: float, length: float, late: float, life: float, fork: bool = true) -> void:
+	var span := from.distance_to(to)
+	var way := (to - from).normalized()
+	var joints := maxi(int(span / (0.46 if span > 3.0 else 0.3)), 2)
+	var here := from
+	var side := 1.0 if _rng.randf() < 0.5 else -1.0
 	for i in joints:
-		var next := Vector3(_rng.randf_range(-0.42, 0.42), _rng.randf_range(-0.3, 0.4), length * (i + 1) / joints)
-		if i == joints - 1:
-			next = Vector3(0, 0, length)
-		_strand(here, next, U, 1.6, length)
-		if _rng.randf() < 0.45:
-			_strand(next, next + Vector3(_rng.randf_range(-0.7, 0.7), _rng.randf_range(-0.6, 0.5), _rng.randf_range(0.1, 0.5)), U * 0.75, 0.6, length)
+		var next := from.lerp(to, (i + 1.0) / joints)
+		if i < joints - 1:
+			side = -side if _rng.randf() < 0.75 else side
+			var out := way.rotated(Vector3.UP, PI * 0.5) if absf(way.y) < 0.9 else Vector3.RIGHT
+			next += out * side * _rng.randf_range(0.3, 1.0) * sway + out.cross(way) * _rng.randf_range(-0.6, 0.6) * sway
+		_strand(here, next, size, length, late, life, 1.0 - 0.45 * i / joints)
+		if fork and i > 0 and i < joints - 1 and _rng.randf() < 0.24:
+			var tip := next + ((next - here).normalized() + way * 0.4) * _rng.randf_range(0.35, 0.8) + Vector3(0, _rng.randf_range(-0.2, 0.25), 0)
+			_channel(next, tip, size * 0.68, sway * 0.42, length, late, life * 0.72, false)
 		here = next
 
 
-func _strand(from: Vector3, to: Vector3, size: float, heat: float, length: float) -> void:
-	var cells := maxi(int(from.distance_to(to) / size), 1)
+## 흰 심과 그 옆에 드문드문 붙은 제 색의 빛. 심은 끝으로 갈수록 가늘다
+func _strand(from: Vector3, to: Vector3, size: float, length: float, late: float, life: float, thick: float) -> void:
+	var cells := maxi(int(from.distance_to(to) / (size * 0.95)), 1)
 	for i in cells:
 		var at := from.lerp(to, float(i) / cells)
-		var birth := clampf(at.z / maxf(length, 0.1), 0.0, 1.0) * 0.2
-		_put(at, size, heat, Vector3.ZERO, birth, 0.8)
-		if heat > 0.9:
-			_put(at + Vector3(size * (1 if i % 2 else -1), 0, 0), size, 0.75, Vector3.ZERO, birth, 0.7)
-			_put(at + Vector3(0, size * (1 if (i / 2) % 2 else -1), 0), size, 0.5, Vector3.ZERO, birth, 0.6)
+		var birth := late + clampf(at.z / maxf(length, 0.1), 0.0, 1.0) * 0.12
+		_put(at, size * lerpf(0.75, 1.25, thick), 1.7, Vector3.ZERO, birth, life)
+		if i % 2 == 0:
+			_put(at + Vector3(size * (1 if i % 4 else -1), size * 0.35, 0), size * 0.8, 0.75, Vector3.ZERO, birth, life * 0.8)
+		if _rng.randf() < 0.1:
+			# 튀는 불똥
+			_put(at, size * 0.7, 1.2, Vector3(_rng.randf_range(-0.5, 0.5), _rng.randf_range(-0.2, 0.5), _rng.randf_range(-0.5, 0.5)), birth, life, 0.2)
+
+
+## 번개가 꽂힌 바닥을 타고 퍼지는 전류
+func _build_crackle(radius: float) -> void:
+	for i in 7:
+		var way := _way(TAU * (i + _rng.randf() * 0.6) / 7.0)
+		_channel(way * 0.1 + Vector3(0, 0.12, 0), way * radius * _rng.randf_range(0.7, 1.0) + Vector3(0, 0.12, 0), 0.055, 0.26, radius, 0.04 * (i % 3), 0.65)
 
 
 ## 줄, 덩굴, 사슬: 살짝 늘어진 두 겹의 매듭
@@ -729,12 +750,163 @@ func _build_stars(radius: float) -> void:
 				_put(at + way4 * U * k, U * (1.1 - 0.25 * k), 1.2 if k == 1 else 0.85, go, birth, 0.66)
 
 
+## 빛의 폭발. 가운데의 빛줄기가 곧게 솟고, 여덟 갈래 빛살이 바닥을 따라 뻗은 뒤 고리로 퍼진다
+func _build_radiance(radius: float) -> void:
+	const U := 0.15
+	var tall := 3.0 + radius * 0.9
+	for i in int(tall / U):
+		var up := i * U
+		var wide := maxf(radius * 0.26 * (1.0 - up / tall), 0.05)
+		var birth := 0.16 * up / tall
+		for way4: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			_put(way4 * wide + Vector3(0, up, 0), U * 1.25, 1.5 if i % 5 != 0 else 1.0, way4 * wide * 0.4 + Vector3(0, 0.5, 0), birth, 0.62 - 0.2 * up / tall)
+		if i % 2 == 0:
+			_put(Vector3(0, up, 0), U * 1.9, 1.9, Vector3(0, 0.7, 0), birth, 0.7 - 0.25 * up / tall)
+	for ray in 8:
+		var way := _way(TAU * ray / 8.0 + 0.2)
+		var reach := radius * (1.05 if ray % 2 == 0 else 0.72)
+		var count := int(reach / U)
+		for k in range(1, count):
+			var t := float(k) / count
+			_put(way * reach * t + Vector3(0, 0.12, 0), U * (1.7 - 1.1 * t), 1.7 - 0.9 * t, way * reach * 0.22, 0.12 * t, 0.6)
+			if t < 0.55:
+				for side: float in [-1.0, 1.0]:
+					_put(way * reach * t + way.rotated(Vector3.UP, PI * 0.5) * side * U * (1.2 - t) + Vector3(0, 0.1, 0), U * (1.2 - t), 0.95, way * reach * 0.2, 0.12 * t, 0.5)
+	# 가슴 높이의 한 점에서 사방으로 터져 나가는 빛살
+	var heart := Vector3(0, 0.9, 0)
+	for i in 22:
+		var lift := 1.0 - (i + 0.5) / 22.0 * 1.1
+		var turn := i * 2.39996
+		var way := Vector3(cos(turn) * sqrt(maxf(1.0 - lift * lift, 0.0)), lift, sin(turn) * sqrt(maxf(1.0 - lift * lift, 0.0)))
+		var reach := radius * _rng.randf_range(0.75, 1.15)
+		for k in 6:
+			var t := (k + 1) / 6.0
+			_put(heart + way * reach * t * 0.45, U * (1.9 - 1.2 * t), 1.9 - 0.9 * t, way * reach * (0.35 + 0.5 * t), 0.05 * t, 0.5 + 0.15 * t)
+	for i in 26:
+		var way := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.4, 1), _rng.randf_range(-1, 1)).normalized()
+		_put(heart + way * radius * 0.2, U * 2.4, 1.9, way * radius * 0.25, 0.0, 0.34)
+	var beads := int(TAU * radius / 0.24)
+	for i in beads:
+		var way := _way(TAU * i / beads)
+		_put(way * radius * 0.45 + Vector3(0, 0.1, 0), 0.13 if i % 2 == 0 else 0.09, 1.3 if i % 3 == 0 else 0.8, way * radius * 0.5, 0.1, 0.7, 0.35 if i % 4 == 0 else 0.0)
+
+
 ## 얇은 고리 하나
 func _build_hoop(radius: float) -> void:
 	var count := int(TAU * radius / 0.26)
 	for i in count:
 		var way := _way(TAU * i / count)
 		_put(way * radius * 0.8 + Vector3(0, 0.45, 0), 0.1, 1.3 if i % 4 == 0 else 0.85, way * radius * 0.2 + way.rotated(Vector3.UP, PI * 0.5) * 0.4, 0.0, 0.9)
+
+
+# --- 각성이 터질 때의 모습 ---
+
+## 검이나 방패가 꽂힌 자리에서 튀는 돌 부스러기
+func _build_chips() -> void:
+	for i in 14:
+		var way := _way(_rng.randf() * TAU)
+		_put(way * 0.1 + Vector3(0, 0.08, 0), _rng.randf_range(0.05, 0.1), _rng.randf_range(0.5, 1.2), way * _rng.randf_range(0.25, 0.7), 0.0, _rng.randf_range(0.6, 1.0), _rng.randf_range(0.2, 0.7))
+
+
+## 몸을 감아 하늘로 오르는 한 줄기. phase로 여럿을 엇갈리게 놓는다
+func _build_helix(radius: float, high: float, phase: float) -> void:
+	for i in 90:
+		var t := i / 90.0
+		var way := _way(phase + t * TAU * 1.4)
+		for k in 2:
+			_put(way * radius * lerpf(1.0, 0.35, t) + Vector3(0, 0.1 + t * high - 0.09 * k, 0), lerpf(0.13, 0.05, t), 1.5 - 0.7 * k, way * 0.25, t * 0.42, 0.5, 0.1)
+
+
+## 물기둥: 바닥에서 솟아 위에서 벌어진다
+func _build_geyser(radius: float, high: float) -> void:
+	for i in 130:
+		var way := _way(_rng.randf() * TAU)
+		var far := _rng.randf()
+		_put(way * radius * 0.22 * far + Vector3(0, 0.1, 0), _rng.randf_range(0.08, 0.17), _rng.randf_range(0.5, 1.4), way * radius * _rng.randf_range(0.15, 0.95), _rng.randf() * 0.32, 0.66, high * (1.0 - 0.55 * far) * _rng.randf_range(0.6, 1.0))
+
+
+## 불꽃: 갈래마다 휘며 타오른다
+func _build_flame(radius: float) -> void:
+	for i in 11:
+		var way := _way(i * 2.39996)
+		var foot := way * radius * sqrt((i + 0.5) / 11.0) * 0.8
+		var tall := _rng.randf_range(0.9, 1.9)
+		for j in 13:
+			var t := j / 13.0
+			_put(foot + Vector3(sin(t * 5.0 + i) * 0.16, t * tall, cos(t * 4.0 + i) * 0.12), lerpf(0.22, 0.06, t), 1.5 - 1.1 * t, Vector3(0, 0.55, 0), 0.03 * (i % 4) + t * 0.18, 0.6)
+
+
+## 바닥에 찍히는 금화의 인장: 두 겹의 테와 가운데의 네모, 눈금
+func _build_seal(radius: float) -> void:
+	const U := 0.1
+	for ring: Array in [[1.0, 1.3], [0.82, 0.8]]:
+		var count := int(TAU * radius * ring[0] / (U * 1.2))
+		for i in count:
+			_put(_way(TAU * i / count) * radius * ring[0] + Vector3(0, 0.08, 0), U, ring[1], Vector3.ZERO, 0.16 * i / count, 0.8)
+	var half := radius * 0.34
+	for i in 40:
+		var t := (i % 10) / 5.0 - 1.0
+		var at: Vector3 = [Vector3(t, 0, -1), Vector3(1, 0, t), Vector3(-t, 0, 1), Vector3(-1, 0, -t)][i / 10]
+		_put(at * half + Vector3(0, 0.08, 0), U * 1.2, 1.4, Vector3.ZERO, 0.1, 0.8)
+	for i in 16:
+		_put(_way(TAU * i / 16.0) * radius * 0.91 + Vector3(0, 0.08, 0), U * 1.3, 1.5, Vector3(0, 0.9, 0) if i % 2 else Vector3.ZERO, 0.12, 0.75)
+
+
+## 장미: 다섯 겹의 꽃잎이 안에서 밖으로 벌어진다
+func _build_rose(radius: float) -> void:
+	for ring in 5:
+		var many := 5 + ring * 3
+		for i in many:
+			var turn := TAU * (i + 0.5 * (ring % 2)) / many
+			var way := _way(turn)
+			var side := way.rotated(Vector3.UP, PI * 0.5)
+			var far := radius * (0.14 + 0.19 * ring)
+			for x in range(-2, 3):
+				for y in 3 - absi(x) / 2:
+					_put(way * far * 0.35 + side * x * 0.1 * (1.0 + 0.15 * ring) + Vector3(0, 0.55 - 0.09 * ring + 0.1 * y, 0), 0.12, 1.3 - 0.3 * y - 0.12 * absi(x), way * far * 0.65, 0.07 * ring, 0.72)
+
+
+## 육각 방패로 짠 벽이 둘레에 솟는다
+func _build_hexes(radius: float) -> void:
+	const U := 0.08
+	var many := maxi(int(TAU * radius / 1.05), 5)
+	for row in 2:
+		for i in many:
+			var way := _way(TAU * (i + 0.5 * row) / many)
+			var side := way.rotated(Vector3.UP, PI * 0.5)
+			var middle := way * radius + Vector3(0, 0.55 + 0.8 * row, 0)
+			for k in 24:
+				var turn := TAU * k / 24.0
+				var far := 0.42 * cos(PI / 6.0) / cos(fposmod(turn, PI / 3.0) - PI / 6.0)
+				_put(middle + side * cos(turn) * far + Vector3(0, sin(turn) * far, 0), U, 1.3 if k % 4 == 0 else 0.9, way * 0.12, 0.12 * row + 0.02 * (i % 4), 0.75)
+			_put(middle, U * 1.6, 1.5, way * 0.12, 0.12 * row, 0.75)
+
+
+## 카드가 회오리처럼 솟는다
+func _build_flurry(radius: float) -> void:
+	for i in 16:
+		var t := i / 16.0
+		var way := _way(t * TAU * 2.0)
+		var side := way.rotated(Vector3.UP, PI * 0.5)
+		_card(way * radius * lerpf(0.75, 0.35, t) + Vector3(0, 0.25 + t * 1.6, 0), side, (Vector3.UP + way * 0.5).normalized(), way * 0.6 + side * 0.9 + Vector3(0, 0.7, 0), 0.07, t * 0.36, 0.56, 0.15)
+
+
+## 큰 하트가 부풀며 터진다. 카메라를 본다
+func _build_passion(size: float) -> void:
+	for ring in 3:
+		for i in 44:
+			var a := TAU * i / 44.0
+			var at := Vector3(16.0 * pow(sin(a), 3.0), 13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a), 0) / 17.0 * size
+			_put(at * 0.35 + Vector3(0, 1.2, 0.3), 0.1, 1.4 - 0.35 * ring, at * (0.65 - 0.17 * ring), 0.05 * ring, 0.8)
+
+
+## 바람의 고리: 여러 줄기가 낮게 돌며 퍼진다
+func _build_cyclone(radius: float) -> void:
+	for arm in 6:
+		for i in 34:
+			var t := i / 34.0
+			var way := _way(TAU * arm / 6.0 + t * 2.4)
+			_put(way * radius * (0.25 + 0.6 * t) + Vector3(0, 0.25 + 0.22 * (arm % 3), 0), lerpf(0.13, 0.04, t), 1.4 - 0.8 * t, way.rotated(Vector3.UP, PI * 0.5) * 1.1, t * 0.3, 0.5)
 
 
 # --- 이어지는 것 ---
@@ -763,6 +935,37 @@ func _build_ring(radius: float) -> void:
 		if i % 8 == 0:
 			for j in 3:
 				_put(way * radius + Vector3(0, 0.22 + 0.13 * j, 0), 0.1 - 0.02 * j, 0.95 - 0.2 * j, Vector3.ZERO, 0, 1, 0, i * 0.12)
+
+
+## 몸을 두르는 물결 띠: 높낮이가 출렁이고 마루가 희다
+func _build_band(radius: float, waves: int) -> void:
+	var count := int(TAU * radius / 0.085)
+	for i in count:
+		var turn := TAU * i / count
+		var rise := sin(turn * waves)
+		for k in 2:
+			_put(_way(turn) * radius + Vector3(0, 0.1 * rise - 0.08 * k, 0), 0.09 - 0.02 * k, 1.05 + 0.3 * rise - 0.4 * k, Vector3.ZERO, 0, 1, 0, turn * 2.0)
+
+
+## 발밑을 두르는 가시덩굴
+func _build_wreath(radius: float) -> void:
+	var count := int(TAU * radius / 0.09)
+	for i in count:
+		var turn := TAU * i / count
+		for s in 2:
+			var at := _way(turn) * (radius + 0.09 * sin(turn * 9.0 + PI * s)) + Vector3(0, 0.1 + 0.07 * cos(turn * 9.0 + PI * s), 0)
+			_put(at, 0.1, 0.5 if i % 3 else 0.8, Vector3.ZERO, 0, 1, 0, turn)
+		if i % 6 == 0:
+			for j in 3:
+				_put(_way(turn) * (radius + 0.1 + 0.05 * j) + Vector3(0, 0.16 + 0.09 * j, 0), 0.08 - 0.018 * j, 0.7 + 0.35 * j, Vector3.ZERO, 0, 1, 0, turn)
+
+
+## 발밑에서 도는 바람 줄기 셋
+func _build_gale(radius: float) -> void:
+	for arm in 3:
+		for i in 22:
+			var t := i / 22.0
+			_put(_way(TAU * arm / 3.0 + t * 1.5) * radius * (1.0 + 0.12 * arm) + Vector3(0, 0.15 + 0.45 * arm, 0), lerpf(0.1, 0.035, t), 1.3 - 0.7 * t, Vector3.ZERO, 0, 1, 0, t)
 
 
 ## 몸을 감싸는 보호막
@@ -964,6 +1167,21 @@ func _solid_bubble(radius: float, tone: Color) -> void:
 					_dot(Vector3(x, y, z) * U, U, Color.WHITE if x < 0 and y > 0 and Vector2(x + wide * 0.4, y - wide * 0.4).length() < 1.1 else tone.lerp(Color.WHITE, 0.15 * z / wide))
 
 
+## 육각 방패 한 장. +Z를 본다
+func _solid_hexagon(tone: Color) -> void:
+	const U := 0.062
+	for x in range(-6, 7):
+		for y in range(-6, 7):
+			var at := Vector2(x + 0.5 * (y % 2), y * 0.9)
+			var far := maxf(absf(at.y), absf(at.y) * 0.5 + absf(at.x) * 0.866)
+			if far > 5.2:
+				continue
+			if far > 4.1:
+				_dot(Vector3(at.x, at.y, 0) * U, U * 1.1, tone.lerp(Color.WHITE, 0.55))
+			elif far < 1.3 or (x + y) % 3 == 0:
+				_dot(Vector3(at.x, at.y, 0) * U, U * 0.9, tone if far >= 1.3 else Color.WHITE)
+
+
 ## 작은 고추. variety 1은 뒤집힌 모양
 func _solid_pepper(variety: int) -> void:
 	const U := 0.06
@@ -976,6 +1194,16 @@ func _solid_pepper(variety: int) -> void:
 				_dot(Vector3((side + k * 0.7) * U, item[1] * U, U), U, red.lightened(0.15))
 	for k in 3:
 		_dot(Vector3((0.5 + k * 0.3) * U, (4 + k) * U, 0), U, Color(0.35, 0.75, 0.25))
+
+
+## 쌉쌀한 풀잎 한 장
+func _solid_leaf(variety: int) -> void:
+	const U := 0.06
+	var green := Color(0.38, 0.72, 0.36) if variety == 0 else Color(0.5, 0.8, 0.42)
+	for y in range(-4, 5):
+		var wide := [0, 1, 2, 3, 3, 2, 2, 1, 0][y + 4] as int
+		for x in range(-wide, wide + 1):
+			_dot(Vector3(x, y, 0) * U, U * 1.1, green.lightened(0.4) if x == 0 else green.darkened(0.1 * absi(x)))
 
 
 ## 꼬리를 끄는 작은 정령: 밝은 알맹이와 흐려지는 꼬리

@@ -50,12 +50,14 @@ static func _owned(state: RunState, line: String) -> Array[Dictionary]:
 	return state.mods.of_source("relic").filter(func(e: Dictionary) -> bool: return line == "" or e["data"]["line"] == line)
 
 
-## 레벨을 올릴 수 있는 유물
-## 등급을 더 올릴 수 있는 유물
+## 등급을 더 올릴 수 있는 유물. 영웅까지 다 오른 뒤에는 영웅을 신화로 올린다
 static func raisable(state: RunState) -> Array[Dictionary]:
-	return state.mods.of_source("relic").filter(func(e: Dictionary) -> bool: return e["rarity"] < 2 and e["data"].get("tier", 1) == 1 and e["data"]["line"] != "far")
+	var able := state.mods.of_source("relic").filter(func(e: Dictionary) -> bool: return e["rarity"] < RARITY_NAMES.size() - 1 and e["data"].get("tier", 1) == 1 and e["data"]["line"] != "far")
+	var low := able.filter(func(e: Dictionary) -> bool: return e["rarity"] < 2)
+	return able if low.is_empty() else low
 
 
+## 레벨을 올릴 수 있는 유물
 static func levelable(state: RunState) -> Array[Dictionary]:
 	return _owned(state, "").filter(func(e: Dictionary) -> bool: return e["data"].get("levels", true))
 
@@ -226,7 +228,7 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "kind": data["line"], "icon": icon(state.hero, data), "links": links_of(state, offer)}
 
 
-## 이 유물을 고르면 켜지거나 꺼지는 공명과 각성: [[글, 색], …]. 켜 본 적 없는 공명은 이름을 감춘다
+## 이 유물을 고르면 켜지거나 꺼지는 공명과 각성, 그 효과: [[글, 색], …]. 켜 본 적 없는 공명은 이름만 감춘다
 static func links_of(state: RunState, offer: Dictionary) -> Array:
 	var out: Array = []
 	if offer["replace"] == offer["id"]:
@@ -247,9 +249,11 @@ static func links_of(state: RunState, offer: Dictionary) -> Array:
 			for entry in state.mods.of_source("relic"):
 				if not offer["id"] in group and entry["id"] in group and mates.is_empty():
 					mates.append(entry["data"]["name"])
-		out.append(["공명 '%s'이(가) 켜집니다. 가진 '%s'과(와) 맞물립니다." % [data["name"], mates[0]] if seen else "공명: 가진 '%s'과(와) 반응합니다." % mates[0], Links.color(data)])
+		out.append(["%s 켜짐 (+ %s): %s" % ["공명 '%s'" % data["name"] if seen else "새 공명", mates[0], Mods.describe(data, {"data": data})], Links.color(data)])
 	for item: Array in change["off"]:
-		out.append(["%s '%s'이(가) 꺼집니다." % [Links.kind_of(item[0]), Links.find(item[0], item[1])["name"]], Color(1.0, 0.62, 0.55)])
+		var gone := Links.find(item[0], item[1])
+		var title: String = gone["name"] if item[0] == "step" else "%s '%s'" % [Links.kind_of(item[0]), gone["name"]]
+		out.append(["%s 꺼짐: %s" % [title, Mods.describe(gone, {"data": gone})], Color(1.0, 0.62, 0.55)])
 	# 다음 단계까지 몇 개가 모였는지 알려 준다
 	var ids: Array = state.mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
 	ids.erase(offer["replace"])
@@ -259,7 +263,7 @@ static func links_of(state: RunState, offer: Dictionary) -> Array:
 		var count := Links.count_of(ids, line)
 		var next := Links.next_of(ids, line)
 		if Links.count_of([offer["id"]], line) > 0 and not next.is_empty() and not change["on"].any(func(item: Array) -> bool: return item[0] != "resonance" and String(item[1]).get_slice("_", 0) == line):
-			out.append(["%s의 %s까지 유물 %d / %d" % [Relics.short(line), Links.kind_of(next[1]) if next[1] != "step" else "다음 단계", count, next[0]], Relics.LINES[line]["color"]])
+			out.append(["%s의 %s까지 유물 %d/%d" % [Relics.short(line), Links.kind_of(next[1]) if next[1] != "step" else "다음 단계", count, next[0]], Relics.LINES[line]["color"]])
 	return out
 
 
@@ -336,7 +340,8 @@ static func icon(hero: String, data: Dictionary) -> String:
 
 ## 아직 가지지 않은 개조 부품 최대 3개
 ## without: 방금 떼어 낸 부품. 다른 후보가 둘보다 적을 때만 다시 나온다
-static func upgrades(state: RunState, rng: RandomNumberGenerator, without: String = "") -> Array[String]:
+## seen: 앞에서 이미 보여 준 것. 다른 것이 모자랄 때만 다시 나온다
+static func upgrades(state: RunState, rng: RandomNumberGenerator, without: String = "", seen: Array = []) -> Array[String]:
 	var pool: Array[String] = []
 	for id: String in Upgrades.ALL:
 		var data: Dictionary = Upgrades.ALL[id]
@@ -347,7 +352,12 @@ static func upgrades(state: RunState, rng: RandomNumberGenerator, without: Strin
 		pool.append(id)
 	if pool.size() > 2:
 		pool.erase(without)
+	var late: Array[String] = []
+	for id: String in seen:
+		if id in pool:
+			pool.erase(id)
+			late.append(id)
 	var out: Array[String] = []
-	while out.size() < 3 and not pool.is_empty():
-		out.append(_pop(pool, rng))
+	while out.size() < 3 and not (pool.is_empty() and late.is_empty()):
+		out.append(_pop(late if pool.is_empty() else pool, rng))
 	return out
