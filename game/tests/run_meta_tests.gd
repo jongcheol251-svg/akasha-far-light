@@ -1832,6 +1832,13 @@ func _m_screens() -> void:
 	for id: String in Heroes.ALL:
 		leaving.tiles[id].grab_focus()
 		_check(leaving.chosen == id and leaving._start_button.text.contains(Heroes.ALL[id]["name"]) and not leaving._start_button.disabled, "출발 장치에서 고름: " + id)
+		# 설명이 형태를 고르는 줄에 닿지 않고, 그 줄은 얼굴 칸에 가려지지 않는다
+		await process_frame
+		await process_frame
+		var low := leaving._info.get_global_rect().end.y
+		var row := leaving._foot.get_global_rect()
+		var letters: int = leaving._words[0].get_theme_font_size("font_size")
+		_check(low <= row.position.y and row.end.y <= leaving.size.y - 200.0 and row.end.x <= leaving.size.x and letters >= 13, "출발 장치의 글이 넘치지 않음: %s 글자 %d, 설명 끝 %.0f, 형태 줄 %s" % [id, letters, low, row])
 	app.save.data["forms"]["cheshire_dealer"] = 1
 	leaving.tiles["lisha"].grab_focus()
 	leaving.tiles["cheshire"].grab_focus()

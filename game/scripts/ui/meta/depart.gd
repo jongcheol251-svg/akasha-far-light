@@ -6,6 +6,10 @@ extends Screen
 const TILE := Vector2(100, 118)
 const EDGE := 44.0
 const ART := 560.0
+## 설명이 시작하는 높이와, 얼굴 줄의 선에서 형태 줄까지의 거리. 설명은 그 사이에 들어가도록 글자와 사이를 줄인다
+const TOP := 56.0
+const FOOT := 40.0
+const FITS: Array[Array] = [[14, 8], [14, 4], [13, 6], [13, 3], [12, 3], [11, 2]]
 ## 다루기의 점 수
 const LEVELS := {"쉬움": 1, "보통": 2, "어려움": 3}
 
@@ -15,6 +19,9 @@ var _open: Array[String] = []
 var _art: TextureRect
 var _name_box: VBoxContainer
 var _info: VBoxContainer
+var _foot: HBoxContainer
+## 크기를 맞출 설명 글
+var _words: Array[Label] = []
 var _start_button: Button
 var _swap_button: Button
 var _clock: float = 0.0
@@ -38,9 +45,19 @@ func build() -> void:
 	add_child(_art)
 	_name_box = _column(self, Control.PRESET_TOP_LEFT, Rect2(EDGE + 6.0, 356, 520, 150), 0)
 	_name_box.alignment = BoxContainer.ALIGNMENT_END
-	_info = _column(self, Control.PRESET_TOP_LEFT, Rect2(612, 62, 0, 0), 8)
+	_info = _column(self, Control.PRESET_TOP_LEFT, Rect2(612, TOP, 0, 0), 8)
 	_info.anchor_right = 1.0
 	_info.offset_right = -EDGE
+	# 형태를 고르는 줄은 설명의 길이와 상관없이 언제나 얼굴 줄 바로 위에 있다
+	_foot = HBoxContainer.new()
+	_foot.add_theme_constant_override("separation", 8)
+	_foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_foot.offset_left = 612
+	_foot.offset_right = -EDGE
+	_foot.offset_top = -206 - FOOT
+	_foot.offset_bottom = -206 - 8
+	add_child(_foot)
+	resized.connect(_fit)
 	var head := _column(self, Control.PRESET_TOP_LEFT, Rect2(EDGE, 18, 400, 34), 0)
 	add_label("누구와 떠날까요?", 26, Chart.TITLE, head).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var vow := app.helper_pinned()
@@ -98,7 +115,8 @@ func pick(id: String) -> void:
 
 
 func _show() -> void:
-	for column: VBoxContainer in [_name_box, _info]:
+	_words.clear()
+	for column: BoxContainer in [_name_box, _info, _foot]:
 		for child in column.get_children():
 			column.remove_child(child)
 			child.queue_free()
@@ -113,6 +131,7 @@ func _show() -> void:
 	_art.self_modulate = Color.WHITE if here else Color(0.3, 0.32, 0.46)
 	_names(here)
 	_skills(here)
+	_fit()
 	_start_button.text = Words.josa("%s(으)로 출발하기" % Heroes.ALL[chosen]["name"])
 	_start_button.disabled = not here
 	_swap_button.disabled = not here or chosen == app.save.data["hero"]
@@ -156,17 +175,14 @@ func _skills(here: bool) -> void:
 		add_label("%s   %s" % [skill[1], skill[2]], 18, Chart.TITLE, texts).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_text(skill[3], 14, Chart.SOFT, texts)
 	if data.has("timing"):
-		_text("박자   " + data["timing"], 14, Color(0.72, 0.9, 1.0), _info)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 8)
-	_info.add_child(foot)
+		_text(data["timing"], 14, Color(0.72, 0.9, 1.0), _info)
 	var dots := int(LEVELS.get(data["level"], 2))
-	add_label("다루기 %s %s" % ["◆".repeat(dots) + "◇".repeat(3 - dots), data["level"]], 15, tone.lightened(0.35), foot)
+	add_label("다루기 %s %s" % ["◆".repeat(dots) + "◇".repeat(3 - dots), data["level"]], 15, tone.lightened(0.35), _foot)
 	if not here:
 		return
-	add_label("   장비 형태", 15, Chart.DIM, foot)
+	add_label("   장비 형태", 15, Chart.DIM, _foot)
 	for form: String in data["forms"]:
-		foot.add_child(_form(form, tone))
+		_foot.add_child(_form(form, tone))
 
 
 func _text(text: String, size_value: int, color: Color, parent: Container) -> void:
@@ -174,6 +190,36 @@ func _text(text: String, size_value: int, color: Color, parent: Container) -> vo
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = 200.0
+	_words.append(label)
+
+
+## 설명이 형태 줄에 닿지 않는 가장 큰 글자를 고른다
+func _fit() -> void:
+	if _words.is_empty():
+		return
+	var room := maxf(size.y, 720.0) - 206.0 - FOOT - TOP - 6.0
+	for pair: Array in FITS:
+		_info.add_theme_constant_override("separation", pair[1])
+		for label in _words:
+			label.add_theme_font_size_override("font_size", pair[0])
+		if _tall(pair[0], pair[1]) <= room:
+			return
+
+
+func _tall(letters: int, gap: int) -> float:
+	var out := 0.0
+	var wide := maxf(size.x, 1280.0) - 612.0 - EDGE
+	for label in _words:
+		var skill := label.get_parent() != _info
+		var font := label.get_theme_font("font")
+		var high := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, wide - (72.0 if skill else 0.0), letters, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
+		var lines := roundf(high / font.get_height(letters))
+		high += (lines - 1.0) * label.get_theme_constant("line_spacing")
+		if skill:
+			var title := label.get_parent().get_child(0) as Label
+			high = maxf(58.0, high + 1.0 + title.get_minimum_size().y)
+		out += high + gap
+	return out - gap
 
 
 ## 열어 둔 형태는 여기서 바로 갈아 낀다
