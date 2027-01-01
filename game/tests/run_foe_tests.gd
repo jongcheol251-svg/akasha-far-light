@@ -469,11 +469,13 @@ func _t_signs() -> void:
 			var signs: Dictionary = boss.data["signs"]
 			for spec: Dictionary in boss.bars:
 				for list: Array in [spec["open"]] + spec["phases"].map(func(p: Dictionary) -> Array: return p.get("attacks", [])):
+					# 이어 쓰는 것(목록)에 든 공격은 평소에 하나씩 나와도 된다
 					_check(not list.any(func(n: int) -> bool: return n in signs["order"]), "%s 대표 공격: 평소에는 쓰지 않음 %s" % [kind, str(list)])
 			var at: Array[float] = []
 			var which: Array[int] = []
 			var fought := 0.0
 			var last := -1
+			var acting := false
 			while is_instance_valid(boss) and not boss.dead and fought < (25.0 if quick else 170.0):
 				if boss.shifting <= 0.0:
 					fought += DELTA
@@ -488,15 +490,22 @@ func _t_signs() -> void:
 				if not is_instance_valid(boss):
 					break
 				var now := boss.attacks.find(boss.current) if boss.attack != Enemy.Attack.NONE else -1
-				if now != last and now in signs["order"]:
-					at.append(fought)
+				if boss._acting and (now != last or not acting):
+					if boss._link == 0:
+						at.append(fought)
 					which.append(now)
 				last = now
+				acting = boss._acting
 			if quick:
 				_check(at.is_empty(), "%s 대표 공격: 빨리 쓰러뜨리면 나오지 않음 %s" % [kind, str(at)])
 				continue
 			_check(at.size() == 3 and at[0] >= 30.0 and at[0] < 42.0 and at[1] - at[0] >= 60.0 and at[1] - at[0] < 72.0 and at[2] - at[1] >= 60.0 and at[2] - at[1] < 72.0, "%s 대표 공격: 30초, 그 뒤 1분마다 %s" % [kind, str(at)])
-			_check(which == [signs["order"][0], signs["order"][1], signs["order"][2 % signs["order"].size()]], "%s 대표 공격: 차례로 돌아가며 나옴 %s" % [kind, str(which)])
+			var due: Array[int] = []
+			for i in 3:
+				var one: Variant = signs["order"][i % signs["order"].size()]
+				due.append_array(one if one is Array else [one])
+			# 마지막 것은 다 이어 쓰기 전에 재는 시간이 끝난다
+			_check(which.size() > due.size() - 4 and which == due.slice(0, which.size()), "%s 대표 공격: 차례로 돌아가며 나옴 %s, %s" % [kind, str(which), str(due)])
 	# 빈틈: 보이악크는 대표 공격을 마치면 멈춰 서고 더 아프게 맞는다
 	await _lab()
 	var god := game.spawn_enemy("void_god", Vector3(0, 0, -5)) as Boss
@@ -555,27 +564,41 @@ func _fox() -> void:
 	_check(fox.targetable and fox.current == fox.attacks[13], "여우 무녀: 방울춤부터 보여 줌")
 	game.lisha.invuln = 1.0
 	_hit(fox, 1.0e6)
-	_step(80)
+	for i in 200:
+		if not fox.card.is_empty():
+			break
+		game.lisha.invuln = 1.0
+		_step()
 	var wisps := game.enemies.filter(func(e: Enemy) -> bool: return e is FoxFire)
-	_check(not fox.card.is_empty() and wisps.size() == 3 and not fox.targetable, "여우 무녀: 영부를 펼치면 다치지 않음")
-	_check(wisps.all(func(e: Enemy) -> bool: return not e.targetable and not e.visible), "여우불: 처음에는 결계 안에 숨어 있음")
+	_check(not fox.card.is_empty() and wisps.size() == 15 and not fox.targetable, "여우 무녀: 영부를 펼치면 여우불 15마리가 흩어지고 다치지 않음 (%d)" % wisps.size())
+	_check(wisps.all(func(e: Enemy) -> bool: return not e.targetable and not e.visible), "여우불: 처음에는 보이지 않음")
+	var near := INF
+	for one: Enemy in wisps:
+		for other: Enemy in wisps:
+			if one != other:
+				near = minf(near, Shapes.flat_distance(one.position, other.position))
+	_check(near > 1.5, "여우불: 서로 떨어져 있음 (%.1f)" % near)
+	for i in 120:
+		game.lisha.invuln = 1.0
+		_step()
+	_check(wisps.all(func(e: Enemy) -> bool: return e.targetable and e.visible), "여우불: 2초 안에 모두 나타남")
 	var acts := 0
-	_check(not fox.targetable, "여우 무녀: 여우불이 남은 동안 무적")
-	for k in 3:
-		for i in 400:
-			if wisps[k].targetable:
+	for i in 400:
+		game.lisha.invuln = 1.0
+		_step()
+		acts += int(fox.attack == Enemy.Attack.ACTIVE)
+	_check(acts > 60 and not fox.targetable, "여우 무녀: 여우불이 남은 동안 무적으로 탄막을 뿌림 (%d)" % acts)
+	_check(wisps.all(func(e: Enemy) -> bool: return e.attack == Enemy.Attack.NONE), "여우불: 스스로 공격하지 않음")
+	for k in wisps.size():
+		_hit(wisps[k], 1.0e6)
+		_check(not wisps[k].dead and (wisps[k] as FoxFire).flung, "여우불: 쓰러지는 대신 결계로 날아감")
+		for i in 90:
+			if wisps[k].dead:
 				break
 			game.lisha.invuln = 1.0
 			_step()
-			acts += int(fox.attack == Enemy.Attack.ACTIVE)
-		_check(wisps[k].targetable and wisps[k].visible and acts > 0, "여우불 %d: 탄막이 나온 뒤에 나옴 (%d)" % [k + 1, acts])
-		_hit(wisps[k], 1.0e6)
-		_check(not wisps[k].dead and (wisps[k] as FoxFire).flung, "여우불: 쓰러지는 대신 결계로 날아감")
-		for i in 50:
-			game.lisha.invuln = 1.0
-			_step()
-			acts += int(fox.attack == Enemy.Attack.ACTIVE)
-		_check(wisps[k].dead and fox.card.is_empty() == (k == 2), "여우불: 부딪혀 사라짐 (%d)" % (k + 1))
+		_check(wisps[k].dead and (k == wisps.size() - 1 or not fox.card.is_empty()), "여우불: 부딪혀 사라짐 (%d)" % (k + 1))
+	_step(2)
 	_check(fox.stun > 1.5 and fox.targetable, "여우 무녀: 결계가 깨지면 비틀거림 (%.1f)" % fox.stun)
 
 
@@ -693,7 +716,7 @@ func _attack_run(kind: String, index: int, mid: bool, guard: bool, dash_at: int)
 		_step()
 		game.input.pressed.clear()
 		if not foe.dead and foe.attack == Enemy.Attack.WINDUP:
-			out["marked"] = out["marked"] or foe.current.marks.any(func(m: MeshInstance3D) -> bool: return m.visible)
+			out["marked"] = out["marked"] or foe.current.marks.any(func(m: MeshInstance3D) -> bool: return m.visible) or foe.current.has_method("tells") and foe.current.call("tells")
 		if game.lisha.hp + game.lisha.over < before - 0.01 and out["first"] < 0 and (not guard or game.lisha.hp < 100.0):
 			out["first"] = i
 		if game.lisha.hp < 30.0:
@@ -1021,14 +1044,14 @@ func _t_challengers() -> void:
 		await _challenger(kind)
 
 
-## 새 바닥 무늬들: 알려 주는 자리로 걸으면 다치지 않고, 서 있으면 맞는다. 술판은 때리면 깨진다
+## 새 바닥 무늬들: 알려 주는 자리로 걸으면 다치지 않고, 서 있으면 맞는다
 func _t_patterns(only: Array = Challengers.OF) -> void:
 	for kind: String in only:
 		for wild: bool in [false, true]:
 			var many: int = Challengers.ALL[kind]["attacks"].size()
 			for number in many:
 				var spec: Dictionary = Challengers.ALL[kind]["attacks"][number]
-				if not spec["type"] in ["beats", "sortie", "zigzag", "moonlit", "logs", "trine", "airs", "antler"]:
+				if not spec["type"] in ["beats", "sortie", "zigzag", "moonlit", "logs", "trine", "airs", "antler", "maw", "boulder", "rampage", "stride", "hundred", "tag", "night", "parade", "hands", "orrery", "stasis", "rewind", "spiral", "devour", "tears"]:
 					continue
 				for walk: bool in [true, false]:
 					var hurt := 0
@@ -1070,37 +1093,6 @@ func _t_patterns(only: Array = Challengers.OF) -> void:
 								break
 						hurt += int(game.lisha.hp < game.lisha.max_hp())
 					_check(hurt == 0 if walk else hurt >= 3, "%s %s%s: %s (%d/4) %s" % [kind, spec["way"], " 광폭화" if wild else "", "걸어서 피함" if walk else "서 있으면 맞음", hurt, why])
-	for wild: bool in ([false, true] if "void_god" in only else []):
-		await _lab()
-		var god := game.spawn_enemy("void_god", Vector3(0, 0, -4)) as Challenger
-		if wild:
-			god.enrage()
-		god._use([])
-		god._storm_left = 1.0e6
-		game.input.cursor_override = Vector3(0, 0, 9)
-		god.attacks[11].spec = god.attacks[11].spec.merged({"with": []}, true)
-		god.start_attack(god.attacks[11])
-		for i in 60 * 7:
-			game.lisha.invuln = 0.0
-			_step()
-		_check(game.lisha.hp >= game.lisha.max_hp(), "공허의 응시: 등지면 다치지 않음 (%.0f)" % game.lisha.hp)
-	for beaten: bool in ([false, true] if "oni_boss" in only else []):
-		await _lab()
-		var oni := game.spawn_enemy("oni_boss", Vector3(0, 0, -4)) as Challenger
-		oni._use([])
-		oni.hp = oni.max_hp * 0.8
-		var was := oni.hp
-		oni.start_attack(oni.attacks[4])
-		while oni.attack != Enemy.Attack.ACTIVE:
-			_step()
-		for i in 60 * 4:
-			if beaten and i % 20 == 0 and oni.attack == Enemy.Attack.ACTIVE:
-				_hit(oni, oni.max_hp * 0.008)
-			_step()
-		if beaten:
-			_check(oni.hp < was and oni.attacks[4].ready_in > 0.0, "술판: 때리면 깨짐")
-		else:
-			_near_value(oni.hp - was, oni.max_hp * 0.07, "술판: 두면 회복")
 
 
 func _near_value(value: float, goal: float, what: String) -> void:

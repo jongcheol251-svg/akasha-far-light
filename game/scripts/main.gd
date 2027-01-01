@@ -572,7 +572,8 @@ func aim(keys: PlayerInput) -> void:
 		keys.cursor = keys.cursor_override
 	elif Keys.pad:
 		keys.read_pad()
-		keys.cursor = keys.pad_cursor(me.hero.position, me.hero.facing, enemies)
+		var reach := me.hero.placing()
+		keys.cursor = keys.glide(me.hero.position, reach, get_physics_process_delta_time()) if reach > 0.0 else keys.pad_cursor(me.hero.position, me.hero.facing, enemies)
 	else:
 		keys.stick = Vector2.ZERO
 		var mouse := get_viewport().get_mouse_position()

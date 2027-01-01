@@ -2,12 +2,14 @@ class_name Miko
 extends Boss
 ## 여우 무녀. 영부를 펼치면 결계 안에서 방을 채우는 탄막을 부르고, 그동안은 다치지 않는다(단계 자료의 card, wisps, after).
 ## 체력 막대에서 한 번뿐이다. 다른 단계는 무적 없이 새 공격(first)으로 시작한다: 방울춤, 도리이 행렬, 여우 둔갑.
-## 주위를 도는 여우불(fox_fire.gd)을 때리면 결계로 날아가 부딪힌다. 모두 되돌려 보내면 결계가 깨지고 크게 비틀거린다
+## 그동안 방 곳곳에 여우불(fox_fire.gd)이 한꺼번에 풀려나고, 때리면 결계로 날아가 부딪힌다. 모두 되돌려 보내면 결계가 깨지고 크게 비틀거린다
 
 const WEARY := 2.8
-## 영부를 펼친 뒤 첫 여우불이 결계 밖으로 나오기까지와 그다음 것까지. 탄막을 보여 주기 전에 한꺼번에 쓸어 버리지 못하게 한다
-const FIRST := 4.4
-const NEXT := 2.2
+## 영부를 펼친 뒤 첫 여우불이 나타나기까지와 그다음 것까지, 여우불끼리와 무녀에게서 떨어지는 거리
+const FIRST := 0.9
+const NEXT := 0.05
+const APART := 3.2
+const CLEAR := 4.2
 const HOME := 6.0
 const TONE := Color(1.0, 0.72, 0.3)
 
@@ -34,16 +36,37 @@ func _shift(spec: Dictionary) -> void:
 func _cast(spec: Dictionary) -> void:
 	card = spec
 	game.clear_hostile()
-	HazardCry.shout(game, "영부 「%s」" % spec["card"], TONE, "여우불을 때려 결계로 되돌려 보내세요", 2.6)
+	HazardCry.shout(game, "영부 「%s」" % spec["card"], TONE, "흩어진 여우불을 모두 때려 결계로 되돌려 보내세요", 2.6)
 	var many: int = spec["wisps"]
+	var spots := _scatter(many)
 	for i in many:
-		var wisp := game.spawn_enemy("fox_fire", Shapes.clamp_room(position + Vector3(sin(TAU * i / many), 0, cos(TAU * i / many)) * 2.0, 0.6)) as FoxFire
+		var wisp := game.spawn_enemy("fox_fire", spots[i]) as FoxFire
 		wisp.caller = self
+		wisp.home = spots[i]
 		wisp.turn = TAU * i / many
-		wisp.cooldown = 1.2
 		wisp.hide_for(FIRST + NEXT * i)
 		wards.append(wisp)
 	_draw_seal()
+
+
+## 방 곳곳에 고르게 흩어진 자리. 서로 멀리 떨어진 자리부터 고른다
+func _scatter(many: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var home := awake_home()
+	while out.size() < many:
+		var best := home
+		var room := -INF
+		for k in 14:
+			var at := Shapes.clamp_room(Vector3(game.fight_rng.randf_range(-1.0, 1.0) * Arena.half.x, 0, game.fight_rng.randf_range(-1.0, 1.0) * Arena.half.y), 1.0)
+			at = game.terrain.push_out(at, 0.6)
+			var gap := Shapes.flat_distance(at, home) - (CLEAR - APART)
+			for other in out:
+				gap = minf(gap, Shapes.flat_distance(at, other))
+			if gap > room:
+				room = gap
+				best = at
+		out.append(Vector3(best.x, 0, best.z))
+	return out
 
 
 func tick(delta: float) -> void:

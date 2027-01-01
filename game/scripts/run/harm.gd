@@ -9,7 +9,8 @@ const WAYS := {"beam": "광선", "beats": "바닥 치기", "sortie": "삼기 출
 	"crumble": "무너지는 제단", "edict": "칙령", "explode": "자폭", "fan": "휘두르기", "lanes": "줄지어 떨어지는 공격", "leap": "뛰어들기", "leash": "사슬", "link": "빛줄기", "logs": "통나무",
 	"march": "바닥에서 솟는 공격", "meteors": "빛의 유성우", "mine": "지뢰", "penance": "벌", "pierce": "꿰뚫는 나무 기둥", "planet": "거대한 행성", "pull": "끌어당기는 별", "raise": "떨어지는 바위", "ricochet": "튕기는 도끼",
 	"ring": "퍼지는 고리", "sextant": "돌아가는 심판", "safe": "방 전체를 덮는 공격", "shot": "탄", "slam": "내리찍기", "snake": "물뱀", "split": "분신", "tide": "해일", "torii": "도리이 행렬", "twins": "분신", "vanish": "기습", "verdict": "심판의 저울",
-	"volley": "주고받는 망치", "whirl": "회전 공격"}
+	"antler": "솟는 뿔", "maw": "귀면", "boulder": "던진 바위", "rampage": "난동", "stride": "거대한 발자국", "hundred": "도깨비불", "tag": "귀신 술래", "night": "밤의 발톱", "parade": "요괴 행렬",
+	"hands": "공허의 손", "orrery": "도는 별", "stasis": "멈춘 어둠", "rewind": "되감기는 발자취", "spiral": "나선 팔", "devour": "빨려 드는 잔해", "tears": "찢어진 틈", "volley": "주고받는 망치", "whirl": "회전 공격"}
 const LOOKS := {"spear": "던진 창", "disc": "고리칼"}
 ## 지형의 장치(gimmicks/)와 함정(TerrainMaker.TRAPS)
 const PLACES := {"giant": "지즈 기체의 로켓 주먹", "flood": "밀물", "bombing": "폭격", "planetfall": "떨어지는 행성", "wrath": "가시 기둥", "eruption": "용암 분출", "bloom": "비명꽃", "root": "큰 나무의 뿌리", "well": "중력 우물",

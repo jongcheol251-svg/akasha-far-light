@@ -27,6 +27,8 @@ const DEAD := 0.3
 const PAD_REACH := 11.0
 const PAD_NARROW := 16.0
 const PAD_WIDE := 60.0
+## 바닥의 자리를 고를 때 오른쪽 스틱이 자리를 옮기는 빠르기
+const PAD_GLIDE := 15.0
 
 
 func handle(event: InputEvent) -> void:
@@ -84,6 +86,15 @@ func pad_cursor(from: Vector3, facing: Vector3, foes: Array[Enemy]) -> Vector3:
 		best = away
 		out = Vector3(enemy.position.x, 0, enemy.position.z)
 	return out
+
+
+## 바닥의 자리를 고르는 동안: 겨누던 자리에서 시작해 오른쪽 스틱을 민 만큼 옮겨 간다. 손을 떼면 그 자리에 머문다
+func glide(from: Vector3, reach: float, delta: float) -> Vector3:
+	var at := cursor
+	if aim.length() > DEAD:
+		at += Vector3(aim.x, 0, aim.y) * PAD_GLIDE * delta
+	var out := from + ((at - from) * Vector3(1, 0, 1)).limit_length(reach)
+	return Vector3(out.x, 0, out.z)
 
 
 func end_tick() -> void:

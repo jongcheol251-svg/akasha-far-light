@@ -248,7 +248,7 @@ const ALL := {
 			{"hp": 2350.0, "awaken": 4.4, "quiet": true, "grow": 1.25, "sheet": "vamp_lord_beast", "pace_mul": 1.04, "speed_mul": 1.12, "open": [0, 1, 2, 3, 4], "phases": [{"at": 0.75}, {"at": 0.5, "rage": true}, {"at": 0.3}]}]},
 
 	# 여우 무녀(miko.gd). card: 펼치는 영부의 이름, wisps: 결계를 받치는 여우불의 수, after: 결계가 깨진 뒤에 쓰는 공격, first: 단계가 바뀌고 먼저 보여 줄 공격, shift: 단계가 바뀌는 동안의 무적. 막대 자료의 attacks는 영부를 펼친 동안의 것이다
-	"fox_miko": {"strike": "fox", "title": "쇳물 위의 신사를 지키는 무녀", "name": "여우 무녀 쿠즈하", "script": "res://scripts/foes/miko.gd", "ward_note": "여우불을 때려 결계로 되돌려 보내세요", "hp": 5200.0, "speed": 3.3, "radius": 0.75, "keep": 6.0, "rest": 0.7, "height": 2.4,
+	"fox_miko": {"strike": "fox", "title": "쇳물 위의 신사를 지키는 무녀", "name": "여우 무녀 쿠즈하", "script": "res://scripts/foes/miko.gd", "ward_note": "흩어진 여우불을 모두 때려 결계로 되돌려 보내세요", "hp": 5200.0, "speed": 3.3, "radius": 0.75, "keep": 6.0, "rest": 0.7, "height": 2.4,
 		"stand_in": "spirit", "tint": Color(0.95, 0.75, 0.35), "color": Color(0.95, 0.78, 0.4), "shape": "capsule", "tags": [],
 		"parts": [{"s": "box", "size": Vector3(0.1, 1.2, 0.1), "at": Vector3(-0.8, 1.6, 0.4), "c": Color(0.95, 0.92, 0.8)}],
 		"attacks": [{"type": "shot", "start": 16.0, "windup": 0.7, "active": 0.5, "recovery": 0.8, "interval": 2.6, "count": 5, "spread": 56.0, "volley": 2, "speeds": [8.5, 6.0], "speed": 8.0, "damage": 10.0, "way": "부적", "rage": {"count": 7, "spread": 78.0}}, # 자체
@@ -259,10 +259,10 @@ const ALL := {
 			{"type": "blink", "chained": true, "windup": 0.42, "active": 0.1, "recovery": 0.5, "interval": 0.5, "distance": 7.5},
 			# 느리게 떠다니는 등롱이 길을 막는다
 			{"type": "shot", "start": 16.0, "windup": 0.8, "active": 0.1, "recovery": 0.9, "interval": 9.0, "count": 9, "spread": 360.0, "speed": 2.4, "size": 0.42, "range": 13.0, "damage": 11.5, "way": "떠다니는 등롱"}, # 자체
-			# 6~9: 큰 공격. 천 개의 등롱, 여우비와 벚꽃 결계(결계 안에서), 구미호의 행렬
+			# 6~9: 큰 공격. 천 개의 등롱, 여우비 두 가지(결계 안에서 뿌리는 탄막), 구미호의 행렬
 			{"type": "shot", "start": 40.0, "windup": 0.9, "active": 6.4, "recovery": 0.7, "interval": 0.6, "count": 5, "spread": 360.0, "volley": 20, "twist": 13.0, "speeds": [6.4, 3.4], "speed": 5.0, "size": 0.28, "range": 19.0, "damage": 10.0, "way": "천 개의 등롱"}, # 자체
-			{"type": "lanes", "start": 40.0, "windup": 1.0, "active": 0.2, "recovery": 0.8, "interval": 0.6, "width": 0.7, "step": 3.8, "count": 4, "beat": 1.2, "turn": 28.0, "damage": 16.0, "unblockable": true, "way": "여우비", "with": [[0.2, 10], [2.0, 10]]}, # 자체
-			{"type": "safe", "start": 40.0, "windup": 1.6, "active": 0.2, "recovery": 0.9, "interval": 6.0, "count": 2, "radius": 1.9, "damage": 18.0, "unblockable": true, "way": "여우비"}, # 자체
+			{"type": "shot", "start": 40.0, "windup": 0.6, "active": 5.0, "recovery": 0.3, "interval": 0.4, "count": 3, "spread": 360.0, "volley": 32, "twist": 11.0, "speed": 4.8, "size": 0.28, "range": 20.0, "damage": 10.0, "way": "여우비", "with": [[0.9, 10], [2.4, 10], [3.9, 10]]}, # 자체
+			{"type": "shot", "start": 40.0, "windup": 0.6, "active": 4.4, "recovery": 0.3, "interval": 0.4, "count": 11, "spread": 360.0, "volley": 9, "twist": 16.0, "speeds": [5.6, 3.8], "speed": 5.0, "size": 0.3, "range": 20.0, "damage": 10.0, "way": "여우비"}, # 자체
 			{"type": "beam", "start": 40.0, "windup": 1.1, "recovery": 1.0, "interval": 5.0, "length": 40.0, "width": 0.3, "arms": 6, "turns": [[26.0, 2.2], [0.0, 0.6], [-26.0, 2.2]], "again": 0.9, "damage": 15.0, "unblockable": true, "way": "구미호의 행렬"}, # 자체
 			# 10, 11: 곁들이는 것. 흩날리는 꽃잎, 떨어지는 불씨
 			{"type": "shot", "chained": true, "count": 8, "spread": 360.0, "speed": 4.2, "size": 0.26, "range": 14.0, "damage": 9.0, "way": "흩날리는 꽃잎"}, # 자체
@@ -270,13 +270,13 @@ const ALL := {
 			# 12: 아홉 꼬리가 바닥을 뚫고 사방으로 뻗는다
 			{"type": "march", "start": 14.0, "windup": 0.9, "active": 0.1, "recovery": 1.1, "interval": 9.0, "count": 7, "gap": 1.6, "step": 0.12, "radius": 0.95, "arms": 9, "spread": 320.0, "damage": 14.5, "plume": Color(1.0, 0.7, 0.3, 0.9), "way": "아홉 꼬리"}, # 자체
 			# 13: 신악 방울춤. 방울이 짚어 준 차례대로 친다
-			{"type": "bells", "start": 40.0, "calls": 4, "show": 0.55, "beat": 1.0, "radius": 4.4, "active": 0.2, "recovery": 1.3, "interval": 15.0, "damage": 17.0, "unblockable": true, "way": "신악 방울춤", "rage": {"calls": 5, "beat": 0.88, "with": [[1.7, 10]]}}, # 자체
+			{"type": "bells", "start": 40.0, "calls": 4, "show": 0.4, "beat": 0.8, "radius": 4.4, "active": 0.2, "recovery": 1.3, "interval": 15.0, "damage": 17.0, "unblockable": true, "way": "신악 방울춤", "rage": {"calls": 5, "show": 0.36, "beat": 0.72, "with": [[1.4, 10]]}}, # 자체
 			# 14: 도리이 행렬. 모험가가 선 곳을 지나는 길이 차례로 열리고 여우 떼가 지나간다
-			{"type": "torii", "start": 40.0, "count": 4, "beat": 0.55, "lead": 1.5, "width": 0.9, "active": 0.2, "recovery": 1.0, "interval": 12.0, "damage": 15.5, "unblockable": true, "way": "도리이 행렬", "rage": {"count": 6, "beat": 0.48}}, # 자체
+			{"type": "torii", "start": 40.0, "count": 4, "beat": 0.44, "lead": 1.15, "width": 0.9, "active": 0.2, "recovery": 1.0, "interval": 12.0, "damage": 15.5, "unblockable": true, "way": "도리이 행렬", "rage": {"count": 6, "beat": 0.38}}, # 자체
 			# 15: 여우 둔갑. 그림자가 있는 진짜를 때리면 비틀거린다
 			{"type": "twins", "start": 40.0, "kind": "fox_twin", "count": 3, "distance": 5.6, "hold": 3.0, "width": 0.8, "stagger": 2.4, "windup": 0.9, "recovery": 1.2, "interval": 20.0, "damage": 19.5, "unblockable": true, "way": "여우 둔갑", "rage": {"count": 4, "hold": 2.7}}], # 자체
 		"storm": [9.6, 11], "open": [0, 1, 3, 5, 14], "phases": [{"at": 0.75, "shift": 0.35, "first": 13, "attacks": [0, 1, 3, 6, 13, 14]},
-			{"at": 0.5, "rage": true, "card": "여우비", "wisps": 3, "attacks": [7, 8], "after": [0, 1, 3, 5, 12, 13, 15]},
+			{"at": 0.5, "rage": true, "card": "여우비", "wisps": 15, "attacks": [7, 8], "after": [0, 1, 3, 5, 12, 13, 15]},
 			{"at": 0.25, "shift": 0.35, "first": 15, "attacks": [0, 2, 3, 9, 12, 13, 14, 15]}]},
 
 	"light_source": {"title": "돌아가고 싶은 마음이 모여 태어난 빛", "name": "빛의 근원", "halo": true, "signs": {"first": 7.0, "every": 60.0, "order": [27], "bar": 1}, "script": "res://scripts/foes/source.gd", "hp": 3100.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.6, "height": 2.6,

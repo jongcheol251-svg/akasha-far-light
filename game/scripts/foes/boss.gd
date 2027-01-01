@@ -3,6 +3,7 @@ extends Foe
 ## 단계와 무적이 있는 적. 공격 차례를 기다리지 않고 스스로 공격한다.
 ## 체력 막대가 둘 이상이면 data["bars"]에 막대마다 {hp, open, phases}를 적는다. 없으면 data 자체가 막대 하나다.
 ## signs(대표 공격): {first(싸움을 시작하고 처음 나올 때까지의 초), every(그 뒤로 다시 나올 때까지), order([공격 번호, …] 차례로 돌아가며), bar(적으면 그 막대에서만 잰다)}
+##   번호 대신 [번호, 번호, …]를 적으면 그것들을 쉬지 않고 이어 쓴다. 여기에 든 공격은 평소에 하나씩 써도 된다
 ##   때가 되면 하던 공격을 마치는 대로 쓴다. 그 전에 쓰러뜨리면 나오지 않는다. 여기에 적은 공격은 다른 때에는 쓰지 않는다
 ## gash(초): 대표 공격을 마치면 이만큼 빈틈이 벌어져 가만히 있고, 그동안 더 아프게 맞는다
 ## storm, pace(막대 자료): 그 막대부터의 곁들이는 공격과 행동의 빠르기
@@ -12,7 +13,8 @@ const SHIFT_TIME := 1.0
 const FURY_PACE := 1.05
 const FURY_REST := 0.75
 ## 이 공격을 하는 동안에는 storm을 섞지 않는다(피할 자리가 없어진다)
-const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "penance", "meteors", "sextant", "bells", "torii", "twins", "beats", "sortie", "moonlit", "carouse", "trine", "airs", "antler", "sake", "gaze", "planet"]
+const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "penance", "meteors", "sextant", "bells", "torii", "twins", "beats", "sortie", "moonlit", "carouse", "trine", "airs", "antler", "sake", "gaze", "planet",
+	"maw", "boulder", "rampage", "stride", "hundred", "tag", "night", "parade", "hands", "orrery", "stasis", "rewind", "spiral", "devour", "tears"]
 ## 빈틈에 맞는 피해의 배율
 const GASH_HURT := 1.3
 
@@ -44,6 +46,9 @@ var sign_left: float = INF
 var _sign: int = 0
 var _acting: bool = false
 var _struck: bool = false
+## 이어 쓰는 대표 공격의 몇 번째인가
+var _link: int = 0
+var _wait: float = 0.0
 var gash: float = 0.0
 var _crack: MeshInstance3D = null
 
@@ -78,6 +83,10 @@ func _open(spec: Dictionary) -> void:
 	next_phase = 0
 	_use(spec.get("open", range(attacks.size())))
 	_acting = false
+	if _link > 0:
+		_link = 0
+		_sign += 1
+		sign_left = maxf(_wait, 1.0)
 	pace *= float(spec.get("pace", 1.0))
 	if spec.has("storm"):
 		data = data.duplicate()
@@ -234,13 +243,20 @@ func _follow_sign(delta: float) -> void:
 	if signs.is_empty():
 		return
 	var order: Array = signs["order"]
-	var which := attacks[order[_sign % order.size()]]
+	var line: Array = order[_sign % order.size()] if order[_sign % order.size()] is Array else [order[_sign % order.size()]]
+	var which := attacks[line[_link]]
 	if _acting:
 		if attack == Attack.NONE or current != which:
 			_acting = false
 			# 때려 보지도 못하고 끊겼으면 다시 한다
-			if _struck:
+			if _struck and _link + 1 < line.size():
+				_link += 1
+				sign_left = 0.0
+				return
+			elif _struck:
 				_sign += 1
+				_link = 0
+				sign_left = _wait
 				_tear()
 			else:
 				sign_left = 0.0
@@ -249,11 +265,15 @@ func _follow_sign(delta: float) -> void:
 	if shifting > 0.0 or is_warded() or bars[bar].has("drain") or signs.has("bar") and bar != int(signs["bar"]):
 		return
 	sign_left = maxf(sign_left - delta, 0.0)
+	_wait = maxf(_wait - delta, 0.0)
 	if sign_left > 0.0 or _acting or attack != Attack.NONE or stun > 0.0 or stagger > 0.0 or gash > 0.0 or not game.sees(position):
 		return
 	_acting = true
 	_struck = false
-	sign_left = float(signs["every"])
+	# 이어 쓰는 동안에도 다음 대표 공격까지의 시간은 첫 기술부터 잰다
+	if _link == 0:
+		_wait = float(signs["every"])
+	sign_left = _wait
 	which.set_meta("used", true)
 	start_attack(which)
 

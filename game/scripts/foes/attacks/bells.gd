@@ -6,7 +6,7 @@ enum Part { NEAR, FAR, LEFT, RIGHT }
 
 const GOLD := Color(1.0, 0.8, 0.35)
 ## 다 짚어 준 뒤 첫 박까지는 치는 간격보다 이만큼 더 길다
-const BREATH := 0.35
+const BREATH := 0.2
 
 var _calls: Array[int] = []
 var _home: Vector3 = Vector3.ZERO

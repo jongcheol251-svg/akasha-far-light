@@ -191,6 +191,11 @@ func _fire_e() -> void:
 	pass
 
 
+## 지금 바닥의 자리를 고르는 중이면 닿는 거리, 아니면 0. 게임패드의 겨눈 자리가 적에게 붙지 않는다
+func placing() -> float:
+	return 0.0
+
+
 ## 이어지는 E가 끝났다
 func _end_e() -> void:
 	pass

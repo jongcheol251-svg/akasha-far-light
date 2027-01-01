@@ -76,76 +76,58 @@ const ALL := {
 			{"type": "shot", "chained": true, "count": 8, "spread": 360.0, "speed": 3.6, "size": 0.28, "range": 13.0, "damage": 8.0, "way": "흩날리는 꽃가루"},
 			{"type": "shot", "chained": true, "count": 12, "spread": 360.0, "speed": 5.5, "range": 14.0, "damage": 8.5, "way": "튀는 나뭇잎"},
 			{"type": "bomb", "chained": true, "count": 3, "scatter": 5.0, "radius": 1.5, "fuse": 1.1, "damage": 11.0, "way": "떨어지는 열매"},
-			# 12: 땅속의 뿔이 모험가 쪽으로 갈라지며 자란다. 가지 사이에 선다
-			{"type": "antler", "start": 40.0, "windup": 1.3, "recovery": 1.1, "interval": 9.4, "rounds": 3, "lead": 1.35, "step": 0.34, "long": [4.2, 4.2, 4.6], "fork": 27.0, "width": 0.75, "damage": 13.0, "unblockable": true, "way": "뿔이 자라는 길", "rage": {"with": [[1.0, 11], [3.6, 11]], "trunks": 3, "rounds": 3, "lead": 1.25}}],
+			# 12: 땅속의 뿔이 마디마다 꺾이고 갈라진다. 다음 마디는 앞 마디가 솟을 때에야 보인다
+			{"type": "antler", "start": 40.0, "windup": 1.3, "recovery": 1.0, "interval": 9.4, "rounds": 2, "lead": 1.25, "step": 0.56, "long": [3.0, 2.7, 2.4, 2.2, 2.0, 1.9, 1.8, 1.7], "fork": 34.0, "loose": 16.0, "turn": 62.0, "most": 6, "width": 0.6, "damage": 10.1, "unblockable": true, "way": "뿔이 자라는 길", "rage": {"with": [[1.0, 11], [4.4, 11]], "trunks": 3, "most": 5, "lead": 1.15, "step": 0.52}}],
 		"storm": [9.0, 11], "bars": [{"open": [0, 2, 7, 12], "phases": [{"at": 0.6, "attacks": [0, 2, 4, 7, 12]}]},
 			{"hp": 4900.0, "name": "케르누스 · 만월의 뿔", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "forest_stag_2", "open": [0, 2, 6, 7, 12], "phases": [{"at": 0.4, "attacks": [0, 2, 4, 6, 7, 12]}]}]},
 
 	# 아키츠: 북소리에 맞춰 안과 밖을 친다. 술을 마시기 시작하면 때려서 막는다
-	"oni_boss": {"title": "술과 싸움으로 산을 차지한 오니의 대두목", "name": "오니 대두목 슈텐", "script": "res://scripts/foes/challenger.gd", "strike": "earth", "patience": 2.0, "signs": {"first": 30.0, "every": 60.0, "order": [3, 4]}, "hp": 4500.0, "speed": 3.3, "radius": 1.4, "keep": 2.8, "rest": 0.4, "height": 4.0,
+	"oni_boss": {"title": "술과 싸움으로 산을 차지한 오니의 대두목", "name": "오니 대두목 슈텐", "script": "res://scripts/foes/challenger.gd", "strike": "earth", "patience": 2.0, "signs": {"first": 30.0, "every": 60.0, "order": [[7, 8, 9, 10], [11, 12, 13, 14]]}, "hp": 4500.0, "speed": 3.3, "radius": 1.4, "keep": 2.8, "rest": 0.4, "height": 4.0,
 		"color": Color(0.78, 0.26, 0.2), "shape": "capsule", "tags": [],
 		"attacks": [{"type": "slam", "start": 7.0, "windup": 0.8, "active": 0.2, "recovery": 0.3, "interval": 3.0, "length": 7.5, "width": 1.6, "damage": 17.0, "then": 1, "way": "쇠몽둥이"},
 			{"type": "fan", "chained": true, "windup": 0.65, "active": 0.15, "recovery": 1.2, "interval": 0.5, "range": 5.0, "angle": 200.0, "damage": 16.0, "way": "쇠몽둥이 휘두르기", "rage": {"then": 2, "recovery": 0.3}},
 			{"type": "ring", "chained": true, "windup": 0.8, "active": 0.3, "recovery": 1.4, "interval": 0.5, "damage": 13.0, "limit": 20.0, "unblockable": true, "way": "땅울림"},
-			# 3: 큰북. 둥은 안쪽, 딱은 바깥쪽
-			{"type": "beats", "start": 40.0, "home": true, "windup": 0.9, "active": 0.2, "recovery": 1.3, "interval": 10.1, "beat": 0.78, "teach": 0.5, "damage": 14.0, "unblockable": true, "way": "큰북 장단", "cry": ["큰북 장단", "먼저 들려주는 장단을 외웠다가 그대로 피하세요"],
-				"sets": [[["disc", 0.0, 4.6], ["disc", 4.6, 30.0], ["disc", 0.0, 4.6], ["disc", 4.6, 30.0]], [["disc", 4.6, 30.0], ["disc", 0.0, 4.6], ["disc", 0.0, 4.6], ["disc", 4.6, 30.0]]],
-				"rage": {"beat": 0.8, "teach": 0.44, "sets": [[["disc", 0.0, 4.6], ["disc", 4.6, 30.0], ["half", 0.0], ["half", 180.0], ["disc", 0.0, 4.6]], [["half", 90.0], ["half", 270.0], ["disc", 4.6, 30.0], ["disc", 0.0, 4.6], ["disc", 4.6, 30.0]]]}},
-			# 4: 술판. 마시는 동안 때리면 비틀거린다
-			{"type": "carouse", "start": 40.0, "windup": 0.9, "hold": 3.6, "heal": 0.07, "limit": 0.03, "stagger": 2.6, "recovery": 0.6, "interval": 22.0, "damage": 0.0, "way": "술판"},
-			# 5: 불 뿜기. 부채꼴 불길을 훑는다
+			# 3: 불 뿜기. 부채꼴 불길을 훑는다
 			{"type": "beam", "start": 14.0, "windup": 1.0, "active": 1.8, "recovery": 1.2, "interval": 8.0, "length": 9.0, "width": 1.1, "sweep": 60.0, "again": 0.8, "damage": 13.0, "unblockable": true, "way": "술기운의 불길", "rage": {"length": 13.0}},
 			{"type": "leap", "start": 18.0, "min": 4.0, "windup": 1.0, "active": 0.5, "recovery": 1.1, "interval": 8.0, "radius": 3.6, "damage": 18.0, "unblockable": true, "way": "천지 짓밟기", "rage": {"then": 2, "recovery": 0.3}},
 			{"type": "charge", "start": 18.0, "min": 4.0, "windup": 0.85, "active": 0.6, "recovery": 1.1, "interval": 7.0, "speed": 18.0, "width": 1.4, "damage": 16.0, "wall_stun": 1.8, "way": "들소 돌진", "rage": {"trail": {"radius": 0.9, "time": 2.4, "interval": 0.5, "damage": 3.0}}},
-			{"type": "raise", "start": 40.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 14.0, "count": 2, "scatter": 6.0, "radius": 1.7, "fuse": 1.1, "size": 1.0, "damage": 13.0, "way": "바위 던지기"},
 			{"type": "bomb", "chained": true, "count": 3, "scatter": 4.5, "radius": 1.5, "fuse": 1.1, "damage": 11.0, "way": "튀는 불씨"},
-			# 10: 술독을 던져 웅덩이를 만들고 불을 붙인다. 가까운 웅덩이부터 차례로 터진다
-			{"type": "sake", "start": 40.0, "windup": 0.9, "recovery": 1.1, "interval": 9.4, "count": 6, "radius": 2.5, "lead": 1.5, "step": 0.5, "damage": 15.0, "unblockable": true, "way": "술독과 불", "rage": {"with": [[1.2, 9]], "count": 8, "step": 0.42}}],
-		"storm": [9.0, 9], "bars": [{"open": [0, 5, 6, 7, 10], "phases": [{"at": 0.6, "attacks": [0, 5, 6, 7, 8, 10]}]},
-			{"hp": 5100.0, "name": "슈텐 · 만취의 귀신", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "oni_boss_2", "open": [0, 5, 6, 10], "phases": [{"at": 0.45, "attacks": [0, 5, 6, 7, 8, 10]}]}]},
+			# 7~10: 괴력난신. 평소에는 한 글자씩, 대표 공격 때는 네 글자를 이어서 쓴다
+			{"type": "maw", "start": 40.0, "glyph": "怪", "lead": 1.25, "count": 4, "beat": 0.95, "width": 1.35, "over": 4.0, "fire": 2.6, "recovery": 0.5, "interval": 11.0, "damage": 11.5, "unblockable": true, "way": "괴", "about": "귀면이 물고 지나간 길에 불이 남습니다", "rage": {"count": 5, "beat": 0.86, "fire": 3.2}},
+			{"type": "boulder", "start": 40.0, "glyph": "力", "lead": 1.2, "sizes": [2.4, 3.0, 3.6], "beat": 0.95, "swell": 0.6, "burst": 0.4, "recovery": 0.5, "interval": 11.0, "damage": 11.0, "unblockable": true, "way": "력", "about": "박힌 바위가 던진 차례대로 터집니다", "rage": {"sizes": [2.4, 2.8, 3.2, 3.8], "beat": 0.84}},
+			{"type": "rampage", "start": 40.0, "glyph": "亂", "lead": 1.1, "count": 5, "swing": 0.64, "step": 0.2, "stride": 3.0, "range": 4.4, "angle": 170.0, "recovery": 0.9, "interval": 11.0, "damage": 10.5, "unblockable": true, "way": "난", "about": "번갈아 휘두르며 다가옵니다. 마지막은 한 바퀴 돕니다", "rage": {"count": 7, "swing": 0.6, "stride": 3.0}},
+			{"type": "stride", "start": 40.0, "glyph": "神", "lead": 1.25, "rounds": 2, "steps": 7, "stride": 2.9, "beat": 0.36, "ahead": 1.0, "radius": 2.3, "fist": 4.2, "recovery": 0.9, "interval": 13.0, "damage": 13.0, "unblockable": true, "way": "신", "about": "거대한 발자국이 지나간 뒤 주먹이 떨어집니다", "rage": {"beat": 0.31, "fist": 4.6}},
+			# 11~14: 백귀야행. 만취하면 쓰기 시작한다
+			{"type": "hundred", "start": 40.0, "glyph": "百", "lead": 1.1, "many": 100, "gap": 0.022, "fuse": 1.1, "radius": 0.85, "apart": 1.12, "rounds": 2, "recovery": 0.5, "interval": 12.0, "damage": 11.0, "unblockable": true, "way": "백", "about": "가운데에서 바깥으로, 다시 바깥에서 가운데로 터집니다"},
+			{"type": "tag", "start": 40.0, "glyph": "鬼", "lead": 1.2, "span": 4.6, "speed": [4.0, 5.3], "more": 0, "radius": 0.75, "blast": 2.9, "recovery": 0.5, "interval": 13.0, "damage": 11.0, "unblockable": true, "way": "귀", "about": "귀신 술래가 쫓아옵니다. 잡히지 말고 달아나세요", "rage": {"more": 1}},
+			{"type": "night", "start": 40.0, "glyph": "夜", "lead": 1.1, "waves": 3, "eyes": 3, "beat": 1.4, "fuse": 1.3, "step": 0.22, "angle": 23.0, "recovery": 0.5, "interval": 12.0, "damage": 11.0, "unblockable": true, "way": "야", "about": "눈이 바라보는 곳에서 벗어나세요", "rage": {"waves": 5, "beat": 1.2, "step": 0.18, "angle": 24.0}},
+			{"type": "parade", "start": 40.0, "glyph": "行", "lead": 1.2, "waves": 2, "later": 2.2, "lines": 3, "apart": 5.6, "many": 11, "gap": 1.45, "speed": 9.0, "sway": 1.5, "recovery": 0.8, "interval": 14.0, "damage": 11.5, "unblockable": true, "way": "행", "about": "요괴들의 행렬 사이로 비켜서세요", "rage": {"speed": 9.6}}],
+		"storm": [9.0, 6], "bars": [{"open": [0, 3, 4, 7, 8], "phases": [{"at": 0.6, "attacks": [0, 3, 5, 7, 8, 9, 10]}]},
+			{"hp": 5100.0, "name": "슈텐 · 만취의 귀신", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "oni_boss_2", "open": [0, 4, 11, 12, 13, 14], "phases": [{"at": 0.45, "attacks": [0, 4, 5, 9, 11, 12, 13, 14]}]}]},
 
 	# 외우주: 위키의 공허 신 보이악크. 공간을 반으로, 부챗살로 가른다. 제거된 기록이 없는 존재라 쓰러지는 것이 아니라 물러간다(마지막 막대는 저절로 준다)
-	"void_god": {"title": "블랙홀을 찢고 내우주로 들어온 존재", "name": "공허 신 보이악크", "script": "res://scripts/foes/challenger.gd", "strike": "light", "patience": 4.0, "signs": {"first": 30.0, "every": 60.0, "order": [10, 13, 14]}, "gash": 2.6, "hp": 12000.0, "speed": 3.0, "radius": 1.4, "keep": 5.0, "rest": 0.15, "height": 4.4,
+	# 그의 기술은 모두 그만의 것이다. 다른 보스의 무늬를 빌려 쓰지 않는다
+	"void_god": {"title": "블랙홀을 찢고 내우주로 들어온 존재", "name": "공허 신 보이악크", "script": "res://scripts/foes/challenger.gd", "strike": "light", "patience": 3.0, "signs": {"first": 30.0, "every": 60.0, "order": [6, 7, [3, 1, 4, 2]]}, "gash": 2.6, "hp": 5500.0, "speed": 3.0, "radius": 1.4, "keep": 5.0, "rest": 0.15, "height": 4.4,
 		"color": Color(0.3, 0.2, 0.5), "shape": "capsule", "tags": [],
-		"attacks": [{"type": "shot", "start": 20.0, "windup": 0.8, "active": 1.8, "recovery": 0.5, "interval": 5.0, "count": 4, "spread": 360.0, "volley": 9, "twist": 14.0, "speed": 6.0, "range": 18.0, "damage": 9.0, "way": "해독되지 않는 말", "rage": {"count": 5, "twist": 11.0, "speed": 6.4}},
-			# 1: 시선. 눈이 바라보는 부챗살이 돌아간다
-			{"type": "beats", "start": 40.0, "windup": 1.1, "active": 0.2, "recovery": 0.7, "interval": 7.0, "beat": 0.78, "damage": 15.0, "unblockable": true, "way": "공허의 시선",
-				"sets": [[["fans", 3, 60.0, 0.0, 30.0], ["fans", 3, 60.0, 60.0, 30.0], ["fans", 3, 60.0, 0.0, 30.0], ["fans", 3, 60.0, 60.0, 30.0]]], "rage": {"beat": 0.72, "with": [[1.1, 8]], "sets": [[["fans", 3, 60.0, 0.0, 30.0], ["fans", 3, 60.0, 60.0, 30.0], ["fans", 5, 36.0, 0.0, 30.0], ["fans", 5, 36.0, 36.0, 30.0]]]}},
-			# 2: 반전. 공간의 반이 차례로 지워진다
-			{"type": "beats", "start": 40.0, "home": true, "aloft": true, "windup": 1.2, "active": 0.2, "recovery": 0.8, "interval": 9.0, "beat": 1.1, "damage": 15.0, "unblockable": true, "way": "휘어지는 반전세계",
-				"sets": [[["half", 0.0], ["half", 180.0], ["half", 90.0], ["half", 270.0]]], "rage": {"beat": 0.95, "sets": [[["half", 0.0], ["half", 180.0], ["disc", 0.0, 3.8], ["half", 90.0], ["half", 270.0], ["half", 90.0]], [["half", 45.0], ["half", 135.0], ["half", 225.0], ["half", 315.0], ["disc", 0.0, 3.8], ["half", 135.0]]]}},
-			# 3: 찢어지는 공간. 방을 가로질러 줄지어 갈라진다
-			{"type": "lanes", "start": 40.0, "windup": 1.1, "active": 0.2, "recovery": 0.7, "interval": 7.5, "width": 0.9, "step": 4.0, "count": 4, "beat": 1.0, "turn": 60.0, "damage": 14.0, "unblockable": true, "way": "찢어지는 공간", "rage": {"count": 6, "turn": 45.0, "beat": 0.9}},
-			{"type": "pull", "start": 40.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 12.0, "damage": 13.0, "tone": Color(0.6, 0.35, 1.0), "unblockable": true, "way": "블랙홀"},
-			{"type": "meteors", "start": 40.0, "windup": 0.9, "recovery": 0.8, "interval": 12.0, "count": 4, "beat": 1.8, "speed": 6.4, "damage": 14.0, "unblockable": true, "way": "별의 장례", "rage": {"count": 5, "with": [[2.6, 8], [5.6, 8]]}},
-			{"type": "fan", "start": 4.0, "windup": 0.7, "active": 0.15, "recovery": 1.1, "interval": 2.5, "range": 4.6, "angle": 360.0, "damage": 15.0, "way": "손아귀"},
-			# 7: 정신 파동. 빛의 원 안에서만 버틴다
-			{"type": "safe", "start": 40.0, "windup": 1.7, "active": 0.2, "recovery": 1.4, "interval": 17.0, "count": 2, "radius": 1.9, "damage": 18.0, "unblockable": true, "way": "정신 파동"},
+		"attacks": [{"type": "fan", "start": 4.0, "windup": 0.7, "active": 0.15, "recovery": 0.9, "interval": 3.0, "range": 4.6, "angle": 360.0, "damage": 15.0, "way": "손아귀"},
+			# 1: 하늘의 틈에서 내려오는 손
+			{"type": "hands", "start": 40.0, "lead": 1.2, "moves": ["slam", "slam", "rake", "slam", "rake"], "beat": 0.62, "ahead": 1.0, "palm": 2.5, "claw": 0.42, "apart": 2.3, "recovery": 0.6, "interval": 6.0, "damage": 13.0, "unblockable": true, "way": "공허의 손", "rage": {"moves": ["slam", "rake", "slam", "slam", "rake", "slam", "rake"], "beat": 0.58}},
+			# 2: 별들이 겹겹이 도는 고리
+			{"type": "orrery", "start": 40.0, "lead": 1.5, "hold": 6.0, "size": 0.62, "sway": 0.8, "rings": [[2.9, 2, 74.0], [5.0, 4, -52.0], [7.2, 6, 40.0], [9.6, 8, -31.0], [12.0, 10, 25.0], [14.4, 12, -20.0]], "recovery": 0.7, "interval": 13.0, "damage": 12.0, "unblockable": true, "way": "중력의 고리", "about": "별과 함께 돌다가, 방향이 뒤집히면 따라 돌아서세요", "rage": {"hold": 6.6, "rings": [[2.9, 3, 70.0], [5.0, 5, -52.0], [7.2, 7, 42.0], [9.6, 9, -33.0], [12.0, 11, 26.0], [14.4, 13, -21.0]]}},
+			# 3: 허공에서 멎었다가 쏟아지는 어둠
+			{"type": "stasis", "start": 40.0, "lead": 1.0, "rounds": 1, "arms": 5, "volley": 9, "twist": 17.0, "speed": 6.4, "flow": 1.3, "still": 0.95, "rush": 9.5, "fly": 1.7, "size": 0.3, "recovery": 0.5, "interval": 9.0, "damage": 11.0, "unblockable": true, "way": "멈춘 시간", "about": "멎은 동안 보이는 길을 읽고 비켜서세요", "rage": {"rounds": 2, "arms": 6, "volley": 8}},
+			# 4: 지나온 자리가 거꾸로 터진다
+			{"type": "rewind", "start": 40.0, "rounds": 1, "watch": 2.2, "every": 0.14, "fuse": 0.75, "step": 0.09, "radius": 1.35, "recovery": 0.5, "interval": 10.0, "damage": 15.0, "unblockable": true, "way": "되감기는 발자취", "about": "걸어온 길로 되돌아가지 마세요", "rage": {"rounds": 2, "watch": 1.9, "fuse": 0.68, "step": 0.075}},
+			# 5: 닫히지 않는 금이 방을 가른다
+			{"type": "tears", "start": 40.0, "lead": 1.2, "count": 4, "beat": 0.85, "ahead": 1.15, "width": 0.42, "hold": 1.5, "recovery": 0.6, "interval": 10.0, "damage": 12.0, "unblockable": true, "way": "찢어지는 공간", "about": "벌어진 금은 한동안 닫히지 않습니다", "rage": {"count": 5, "beat": 0.78, "width": 0.5}},
+			# 6, 7: 대표 공격. 나선 팔과 함께 돌기, 빨려 드는 잔해 사이로 버티기
+			{"type": "spiral", "start": 40.0, "lead": 1.7, "pull": 0.9, "arms": 3, "width": 0.75, "bend": 0.16, "core": 1.9, "turns": [[26.0, 3.4], [-26.0, 3.4]], "recovery": 0.8, "interval": 16.0, "damage": 14.0, "unblockable": true, "way": "사건의 지평선", "about": "나선 팔 사이에서 함께 돌며 끌려가지 않게 버티세요", "rage": {"pull": 1.2, "turns": [[30.0, 2.8], [-30.0, 3.0], [32.0, 2.8]]}},
+			{"type": "devour", "start": 40.0, "lead": 1.5, "pull": 1.2, "rings": 5, "beat": 1.0, "pieces": 20, "gap": 84.0, "speed": 5.6, "size": 0.55, "blast": 6.6, "fuse": 1.7, "recovery": 0.9, "interval": 16.0, "damage": 15.0, "unblockable": true, "way": "블랙홀을 찢는 손", "about": "밀려드는 잔해의 빈틈으로 빠져나가세요", "rage": {"pull": 1.5, "rings": 7, "beat": 0.9, "pieces": 22, "gap": 78.0}},
 			{"type": "bomb", "chained": true, "count": 3, "scatter": 5.0, "radius": 1.6, "fuse": 1.2, "damage": 12.0, "way": "떨어지는 어둠"},
-			# 9: 마지막 발악에서만 쓴다. 바둑판과 부챗살이 쉬지 않고 이어진다
-			{"type": "beats", "start": 40.0, "home": true, "aloft": true, "windup": 1.0, "active": 0.2, "recovery": 0.6, "interval": 0.3, "beat": 0.76, "damage": 13.0, "unblockable": true, "way": "마지막 사념",
-				"sets": [[["checker", 4.0, 0], ["checker", 4.0, 1], ["fans", 4, 45.0, 0.0, 30.0], ["fans", 4, 45.0, 45.0, 30.0], ["disc", 0.0, 4.2]], [["fans", 4, 45.0, 0.0, 30.0], ["fans", 4, 45.0, 45.0, 30.0], ["checker", 4.0, 1], ["checker", 4.0, 0], ["fans", 4, 45.0, 0.0, 30.0]]]},
-			# 10: 블랙홀을 찢는 손. 가운데로 빨려 들면서 도는 부챗살을 피하다가, 마지막에는 찢어진 틈 안에서만 산다
-			{"type": "beats", "start": 40.0, "home": true, "aloft": true, "pull": 1.5, "windup": 1.4, "active": 0.2, "recovery": 0.9, "interval": 13.0, "beat": 1.05, "damage": 15.0, "unblockable": true, "way": "블랙홀을 찢는 손", "with": [[1.6, 8]], "cry": ["블랙홀을 찢는 손", "끌려가지 않게 버티다가, 마지막에는 벌어진 틈 안으로 들어가세요"],
-				"sets": [[["hole", 3.2, 3, 62.0, 0.0], ["hole", 3.2, 3, 62.0, 60.0], ["hole", 3.2, 3, 62.0, 0.0], ["rift", 30.0, 1.5]], [["hole", 3.2, 3, 62.0, 0.0], ["hole", 3.2, 3, 62.0, 60.0], ["rift", 0.0, 1.5]]],
-				"rage": {"with": [[1.2, 8], [3.4, 8]], "pull": 1.9, "beat": 0.95, "sets": [[["hole", 3.4, 4, 48.0, 0.0], ["hole", 3.4, 4, 48.0, 45.0], ["hole", 3.4, 4, 48.0, 0.0], ["rift", 45.0, 1.4], ["rift", 90.0, 1.4], ["rift", 45.0, 1.4]], [["hole", 3.4, 4, 48.0, 0.0], ["rift", 45.0, 1.4], ["hole", 3.4, 4, 48.0, 0.0], ["hole", 3.4, 4, 48.0, 45.0], ["rift", 0.0, 1.4]]]}},
-			# 11: 공허의 응시. 바라보지 않는다
-			{"type": "gaze", "start": 40.0, "windup": 1.4, "recovery": 1.0, "interval": 11.5, "hold": 2.6, "beat": 0.85, "wide": 150.0, "damage": 13.0, "unblockable": true, "way": "공허의 응시", "with": [[0.5, 8]], "rage": {"with": [[0.3, 8], [1.9, 8]], "hold": 3.5}},
-			# 12: 뒤집힌 시간. 보여 준 차례가 거꾸로 돌아온다. 마지막에 본 것부터 피한다
-			{"type": "beats", "start": 40.0, "home": true, "aloft": true, "rewind": true, "windup": 1.0, "active": 0.2, "recovery": 0.8, "interval": 12.0, "beat": 1.0, "teach": 0.62, "damage": 15.0, "unblockable": true, "way": "뒤집힌 시간", "cry": ["뒤집힌 시간", "보여 준 차례가 거꾸로 돌아옵니다. 마지막에 본 것부터 피하세요"],
-				"sets": [[["half", 0.0], ["disc", 0.0, 4.6], ["half", 180.0]], [["disc", 0.0, 4.6], ["half", 90.0], ["half", 270.0]]],
-				"rage": {"beat": 0.92, "teach": 0.55, "sets": [[["half", 0.0], ["half", 180.0], ["disc", 0.0, 4.6], ["half", 90.0]], [["disc", 0.0, 4.6], ["half", 90.0], ["half", 270.0], ["half", 0.0]], [["half", 180.0], ["disc", 0.0, 4.6], ["half", 0.0], ["disc", 0.0, 4.6]]]}},
-			# 13: 사건의 지평선. 고리가 안에서 밖으로, 밖에서 안으로 무너지는 동안 가운데로 끌려간다
-			{"type": "beats", "start": 40.0, "home": true, "aloft": true, "pull": 1.1, "windup": 1.1, "active": 0.2, "recovery": 0.8, "interval": 11.0, "beat": 0.95, "damage": 14.0, "unblockable": true, "way": "사건의 지평선",
-				"sets": [[["disc", 0.0, 3.2], ["disc", 3.2, 6.4], ["disc", 6.4, 30.0], ["disc", 3.2, 6.4], ["disc", 0.0, 3.2]]],
-				"rage": {"beat": 0.85, "pull": 1.4, "sets": [[["disc", 0.0, 3.2], ["disc", 3.2, 6.4], ["disc", 6.4, 30.0], ["disc", 3.2, 6.4], ["disc", 0.0, 3.2], ["disc", 3.2, 6.4], ["disc", 6.4, 30.0]], [["disc", 6.4, 30.0], ["disc", 3.2, 6.4], ["disc", 0.0, 3.2], ["disc", 3.2, 6.4], ["disc", 6.4, 30.0], ["disc", 3.2, 6.4], ["disc", 0.0, 3.2]]]}},
-			# 14: 끝없는 밤. 지금까지의 무늬가 쉬지 않고 이어지는 가장 긴 춤
-			{"type": "beats", "start": 40.0, "home": true, "aloft": true, "windup": 1.4, "active": 0.2, "recovery": 1.0, "interval": 16.0, "beat": 0.9, "damage": 15.0, "unblockable": true, "way": "끝없는 밤", "with": [[2.6, 8], [6.2, 8]], "cry": ["끝없는 밤", "무늬가 쉬지 않고 이어집니다. 다음 자리를 미리 보세요"],
-				"sets": [[["checker", 4.0, 0], ["checker", 4.0, 1], ["checker", 4.0, 0], ["fans", 4, 45.0, 0.0, 30.0], ["fans", 4, 45.0, 45.0, 30.0], ["disc", 3.8, 30.0], ["half", 0.0], ["half", 180.0], ["rift", 90.0, 1.5]],
-					[["fans", 3, 60.0, 0.0, 30.0], ["fans", 3, 60.0, 60.0, 30.0], ["disc", 3.8, 30.0], ["half", 90.0], ["half", 270.0], ["disc", 0.0, 3.6], ["fans", 4, 45.0, 0.0, 30.0], ["fans", 4, 45.0, 45.0, 30.0], ["rift", 0.0, 1.5]]],
-				"rage": {"beat": 0.86}}],
-		"storm": [9.0, 8], "bars": [{"open": [0, 1, 3, 6], "phases": [{"at": 0.6, "attacks": [0, 1, 3, 4, 6, 7, 11]}]},
-			{"hp": 14000.0, "name": "보이악크 · 블랙홀을 찢는 손", "pace": 1.08, "storm": [7.5, 8], "awaken": 2.8, "quiet": true, "rage": true, "sheet": "void_god_2", "open": [0, 1, 2, 6, 12], "phases": [{"at": 0.45, "attacks": [0, 1, 2, 3, 6, 11, 12]}]},
-			{"hp": 16000.0, "name": "보이악크 · 끝없는 밤", "pace": 1.1, "storm": [5.5, 8], "awaken": 2.8, "quiet": true, "sheet": "void_god_2", "open": [0, 1, 2, 3, 5, 12], "phases": [{"at": 0.6, "attacks": [0, 1, 2, 3, 5, 7, 11, 12]}]},
-			{"hp": 4000.0, "name": "보이악크 · 멀어지는 사념", "awaken": 2.8, "quiet": true, "sheet": "void_god_2", "drain": 16.0, "shield": 0.3, "open": [9], "phases": []}]},
+			# 9: 마지막 발악에서만 쓴다
+			{"type": "hands", "start": 40.0, "lead": 1.1, "moves": ["rake", "slam", "rake", "slam", "slam", "rake"], "beat": 0.5, "ahead": 1.0, "palm": 2.5, "claw": 0.42, "apart": 2.3, "recovery": 0.3, "interval": 0.3, "damage": 13.0, "unblockable": true, "way": "마지막 사념"}],
+		"storm": [9.0, 8], "bars": [{"open": [0, 1, 2], "phases": [{"at": 0.55, "attacks": [0, 1, 2, 4]}]},
+			{"hp": 6500.0, "name": "보이악크 · 블랙홀을 찢는 손", "pace": 1.08, "storm": [7.5, 8], "awaken": 2.8, "quiet": true, "rage": true, "sheet": "void_god_2", "open": [0, 3, 5, 1], "phases": [{"at": 0.5, "attacks": [0, 3, 5, 4, 1]}]},
+			{"hp": 7500.0, "name": "보이악크 · 끝없는 밤", "pace": 1.1, "storm": [5.5, 8], "awaken": 2.8, "quiet": true, "sheet": "void_god_2", "open": [0, 2, 4, 5, 3], "phases": [{"at": 0.55, "attacks": [0, 1, 2, 3, 4, 5]}]},
+			{"hp": 3000.0, "name": "보이악크 · 멀어지는 사념", "awaken": 2.8, "quiet": true, "sheet": "void_god_2", "drain": 14.0, "shield": 0.3, "open": [9, 3], "phases": []}]},
 }

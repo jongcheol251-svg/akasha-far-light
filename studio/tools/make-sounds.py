@@ -159,11 +159,15 @@ SOUNDS.update({
     "swing_chain": whoosh(1100, 5200, .16, 500, .035, 14) + [bell(2050 + 330 * (i * 2 % 3), .07, .1, 45, at=.012 + i * .026) for i in range(5)],
     "swing_chain_big": whoosh(600, 3800, .24, 240, .045, 11) + [bell(1700 + 290 * (i * 2 % 3), .08, .13, 38, at=.012 + i * .03) for i in range(7)],
 })
+# 한자 도장: 손바닥으로 치는 짝, 가슴에 오는 쿵, 나무 도장의 딱, 큰북의 여운
+SOUNDS.update({
+    "stamp": [noise(9500, 1400, .07, 1.5, 42, floor=500, rng=random.Random(9)), tone(260, 46, .34, 1.9, 10, glide=34), tone(760, 300, .05, 1.0, 55, "tri", glide=60), noise(1300, 220, .2, 1.3, 15, at=.008, rng=random.Random(10)), tone(74, 52, .75, .8, 4.6, attack=.01, at=.02), noise(420, 120, .4, .5, 7, at=.03, rng=random.Random(11))],
+})
 # 크기를 정할 기준: 박자 소리는 예전보다 조금 크게, 알림은 작게
 BOOST = {"swing_big": .46, "swing_fist_big": .46, "swing_chain_big": .46, "swing_": .38, "perfect_": 1.2, "tick_lisha": .62, "tick_rubelia": .62, "tick_baekha": .62, "tick_": .42}
 
 # 예전 소리의 크기: [모양, 길이]
-OLD = {**{name: ("sine", .1) for name in SOUNDS if name.startswith("swing_")}, "brew": ("sine", .12), "charm": ("sine", .12), "spirit": ("sine", .12), "sizzle": ("noise", .08), "resonate": ("sine", .25), "awaken": ("sine", .4), "blaze": ("sine", .2), "reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
+OLD = {"stamp": ("noise_sine", .5), **{name: ("sine", .1) for name in SOUNDS if name.startswith("swing_")}, "brew": ("sine", .12), "charm": ("sine", .12), "spirit": ("sine", .12), "sizzle": ("noise", .08), "resonate": ("sine", .25), "awaken": ("sine", .4), "blaze": ("sine", .2), "reinforce": ("sine", .14), "slash": ("square", .06), "heavy": ("square", .10), "kill": ("noise", .15), "block": ("tri", .08), "hurt": ("saw", .15), "shock": ("noise_sine", .5),
     "throw": ("sine", .12), "catch": ("sine", .12), "fail": ("square", .08), "effect": ("tri", .05), "perfect": ("sine", .18), "shot_hit": ("square", .03),
     "gun": ("noise", .04), "bow": ("tri", .07), "zap": ("saw", .12), "swish": ("sine", .1), "versus_in": ("sine", .2), "versus": ("noise_sine", .5), "launch_hum": ("sine", .3), "launch_go": ("noise_sine", .5), "bell": ("sine", .25), "reward": ("sine", .25), "break": ("noise", .2), "dive": ("noise_sine", .3), "cleared": ("sine", .35), "arrive": ("noise_sine", .4)}
 LEVEL = {"square": .5, "noise": .404, "tri": .577, "saw": .577, "sine": .707, "noise_sine": .483}

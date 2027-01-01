@@ -1,11 +1,13 @@
 extends FoeAttack
-## 뿔이 자라는 길: 보스의 발밑에서 모험가 쪽으로 땅속의 뿔이 줄기를 뻗고, 갈래마다 둘로 갈라지며 자란다. 자란 차례대로 솟아오르므로 가지와 가지 사이에 선다.
-## rounds(되풀이), trunks(한 번에 뻗는 줄기), long(줄기와 가지의 길이들), fork(갈라지는 각도), width(반폭), lead(보이고 나서 첫 줄기가 솟기까지), step(다음 마디까지)
+## 뿔이 자라는 길: 보스의 발밑에서 모험가 쪽으로 땅속의 뿔이 뻗고, 마디마다 꺾이고 갈라지며 프랙탈처럼 퍼진다.
+## 다음 마디는 앞 마디가 솟는 순간에야 보인다. 어디로 꺾일지 미리 알 수 없고, 가지 하나는 언제나 모험가 쪽으로 꺾인다.
+## rounds(되풀이), trunks(한 번에 뻗는 줄기), long(마디의 길이들), fork와 loose(꺾이는 각도와 그 들쭉날쭉함), turn(모험가 쪽으로 꺾이는 최대 각도),
+## most(한 줄기에서 한꺼번에 자라는 가지의 수), width(반폭), lead(보이고 나서 첫 마디가 솟기까지), step(다음 마디까지)
 
 const REST := 0.55
 const BONE := Color(0.72, 0.92, 0.78)
 
-## {from, to, dir, level}
+## 지금 땅속에서 자라는 마디들: {from, to, dir, trunk}
 var _limbs: Array[Dictionary] = []
 var _round: int = -1
 var _level: int = 0
@@ -18,7 +20,7 @@ func _levels() -> int:
 
 
 func build() -> void:
-	for i in int(spec.get("trunks", 1)) * (int(pow(2, _levels())) - 1):
+	for i in int(spec.get("trunks", 1)) * int(spec["most"]):
 		add_filling(float(spec["width"]) * 2.0)
 
 
@@ -26,7 +28,7 @@ func begin() -> void:
 	_round = -1
 	_limbs.clear()
 	_open(0)
-	HazardCry.shout(foe.game, "뿔이 자라는 길", BONE, "갈라지는 가지와 가지 사이에 서세요")
+	HazardCry.shout(foe.game, "뿔이 자라는 길", BONE, "솟을 때마다 가지가 새로 꺾입니다. 보이는 가지에서 비켜서세요")
 
 
 func windup() -> float:
@@ -54,65 +56,74 @@ func cue(_on: bool) -> void:
 	pass
 
 
+## n번째 줄기가 쫓는 사람의 자리
+func _prey(n: int) -> Vector3:
+	var at: Array[Vector3] = []
+	foe.game.each(func() -> void: at.append(foe.game.hero.position))
+	return at[n % at.size()] if not at.is_empty() else foe.game.hero.position
+
+
 func _open(n: int) -> void:
 	_round = n
 	_level = 0
 	_limbs.clear()
 	_spots.clear()
-	var game := foe.game
 	var root := Vector3(foe.position.x, 0, foe.position.z)
-	var goal := game.hero.position
-	if game.seats.size() > 1:
-		var at: Array = []
-		game.each(func() -> void: at.append(game.hero.position))
-		goal = at[n % at.size()]
-	var dir := Shapes.flat_dir(root, goal, Vector3.BACK)
-	# 모험가는 늘 어느 가지의 길 위에 선다
-	dir = dir.rotated(Vector3.UP, -_lean(Shapes.flat_distance(root, goal)))
-	for i in int(spec.get("trunks", 1)):
-		_grow(root, dir.rotated(Vector3.UP, TAU * i / int(spec.get("trunks", 1))), 0)
-	game.sfx.play("ring")
+	var dir := Shapes.flat_dir(root, _prey(n), Vector3.BACK)
+	var many := int(spec.get("trunks", 1))
+	for i in many:
+		_sprout(root, dir.rotated(Vector3.UP, TAU * i / many), i)
+	foe.game.sfx.play("ring")
 
 
-## 갈래마다 한쪽을 골라 따라갔을 때, 뿌리에서 far만큼 떨어진 곳이 줄기에서 벗어난 각도
-func _lean(far: float) -> float:
-	var at := Vector3.ZERO
-	var dir := Vector3.BACK
-	for level in _levels():
-		for i in 20:
-			at += dir * float(spec["long"][level]) / 20.0
-			if at.length() >= far:
-				return Shapes.yaw(at.normalized())
-		dir = dir.rotated(Vector3.UP, deg_to_rad(float(spec["fork"])) * (1.0 if foe.game.fight_rng.randf() < 0.5 else -1.0))
-	return Shapes.yaw(at.normalized())
+func _sprout(from: Vector3, dir: Vector3, trunk: int) -> void:
+	_limbs.append({"from": from, "to": from + dir * float(spec["long"][_level]), "dir": dir, "trunk": trunk})
 
 
-func _grow(from: Vector3, dir: Vector3, level: int) -> void:
-	var to := from + dir * float(spec["long"][level])
-	_limbs.append({"from": from, "to": to, "dir": dir, "level": level})
-	if level + 1 < _levels():
-		for side: float in [-1.0, 1.0]:
-			_grow(to, dir.rotated(Vector3.UP, deg_to_rad(float(spec["fork"])) * side), level + 1)
+## 방금 솟은 마디의 끝마다 꺾이고 갈라진다. 모험가에게 가장 가까운 끝은 모험가 쪽으로 꺾인다
+func _branch() -> void:
+	var was := _limbs.duplicate()
+	_limbs.clear()
+	_spots.clear()
+	var rng := foe.game.fight_rng
+	for trunk in int(spec.get("trunks", 1)):
+		var tips := was.filter(func(limb: Dictionary) -> bool: return limb["trunk"] == trunk and Shapes.flat_distance(Arena.clamp_point(limb["to"], 0.0), limb["to"]) < 0.3)
+		if tips.is_empty():
+			continue
+		var goal := _prey(_round + trunk)
+		tips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Shapes.flat_distance(a["to"], goal) < Shapes.flat_distance(b["to"], goal))
+		# 갈라질 수 있는 만큼만 갈라지고, 나머지는 꺾이기만 한다
+		var spare := int(spec["most"]) - tips.size()
+		for i in mini(tips.size(), int(spec["most"])):
+			var dir: Vector3 = tips[i]["dir"]
+			var side := 1.0 if rng.randf() < 0.5 else -1.0
+			var bend := deg_to_rad(float(spec["fork"]) + rng.randf_range(-1.0, 1.0) * float(spec["loose"])) * side
+			if i == 0:
+				var most := deg_to_rad(float(spec["turn"]))
+				bend = clampf(dir.signed_angle_to(Shapes.flat_dir(tips[i]["to"], goal, dir), Vector3.UP), -most, most)
+				side = 1.0 if bend >= 0.0 else -1.0
+			_sprout(tips[i]["to"], dir.rotated(Vector3.UP, bend), trunk)
+			if spare > 0:
+				spare -= 1
+				_sprout(tips[i]["to"], dir.rotated(Vector3.UP, minf(bend * side, 0.35) * side - deg_to_rad(float(spec["fork"]) * 1.5 + rng.randf() * float(spec["loose"])) * side), trunk)
 
 
-## 이 마디가 솟기까지
-func _due(level: int) -> float:
-	return _span() * _round + windup() + _step() * level - _clock()
+## 지금 보이는 마디가 솟기까지
+func _due() -> float:
+	return _span() * _round + windup() + _step() * _level - _clock()
 
 
 func place_marks(_progress: float) -> void:
+	var full := windup() if _level == 0 else _step()
 	for i in int(marks.size() * 0.5):
-		var on := i < _limbs.size() and int(_limbs[i]["level"]) >= _level
+		var on := i < _limbs.size()
 		for k in 2:
 			marks[i * 2 + k].visible = on
 		if not on:
 			continue
-		var limb := _limbs[i]
-		var long: float = spec["long"][limb["level"]]
-		var full := windup() + _step() * int(limb["level"])
-		place_band(i, limb["from"], limb["dir"], long, 1.0 - clampf(_due(limb["level"]) / full, 0.0, 1.0))
+		place_band(i, _limbs[i]["from"], _limbs[i]["dir"], Shapes.flat_distance(_limbs[i]["from"], _limbs[i]["to"]), 1.0 - clampf(_due() / full, 0.0, 1.0))
 		for k in 2:
-			marks[i * 2 + k].material_overlay = glow() if _due(limb["level"]) <= PURPLE_CUE * foe.pace else null
+			marks[i * 2 + k].material_overlay = glow() if _due() <= 0.16 * foe.pace else null
 
 
 func fire() -> void:
@@ -126,23 +137,29 @@ func during(_delta: float) -> void:
 		else:
 			return
 	place_marks(0.0)
-	if _level < _levels() and _due(_level) <= Balance.EPS:
+	if _due() <= Balance.EPS:
 		_rise()
 
 
 func _rise() -> void:
 	var game := foe.game
-	var now := _limbs.filter(func(limb: Dictionary) -> bool: return limb["level"] == _level)
 	game.each(func() -> void:
-		if now.any(func(limb: Dictionary) -> bool: return _off(limb, game.hero.position) <= float(spec["width"]) + game.hero.radius * 0.6):
+		if _limbs.any(func(limb: Dictionary) -> bool: return _off(limb, game.hero.position) <= float(spec["width"]) + game.hero.radius * 0.6):
 			hurt(foe.position))
-	_level += 1
-	game.feedback.shake(0.22, 0.18)
+	game.feedback.shake(0.2, 0.16)
 	game.sfx.play("shock")
 	if Voxel.ready():
-		for limb: Dictionary in now:
+		for limb: Dictionary in _limbs:
 			StrikeLine.strike(game, limb["from"], limb["to"], spec["width"], "earth", BONE, 1.25)
-			Tine.raise(game, limb["from"], limb["to"])
+			# 꺾인 모양이 보이도록 한동안 서 있는다
+			Tine.raise(game, limb["from"], limb["to"], 1.1)
+	_level += 1
+	if _level < _levels():
+		_branch()
+		place_marks(0.0)
+	else:
+		_limbs.clear()
+		stop()
 
 
 static func _off(limb: Dictionary, p: Vector3) -> float:
@@ -151,24 +168,19 @@ static func _off(limb: Dictionary, p: Vector3) -> float:
 
 
 func _danger(at: Vector3) -> bool:
-	return _limbs.any(func(limb: Dictionary) -> bool: return int(limb["level"]) >= _level and _off(limb, at) <= float(spec["width"]) + 0.2)
+	return _limbs.any(func(limb: Dictionary) -> bool: return _off(limb, at) <= float(spec["width"]) + 0.2)
 
 
 func beat_no() -> int:
-	return _round
+	return _round * 20 + _level
 
 
 func lands_in() -> float:
-	var out := INF
-	for limb in _limbs:
-		if int(limb["level"]) >= _level and _off(limb, foe.game.hero.position) <= float(spec["width"]) + foe.game.hero.radius:
-			out = minf(out, maxf(_due(limb["level"]), 0.0))
-	return out
+	var p := foe.game.hero.position
+	return maxf(_due(), 0.0) if _limbs.any(func(limb: Dictionary) -> bool: return _off(limb, p) <= float(spec["width"]) + foe.game.hero.radius) else INF
 
 
 func refuge(p: Vector3) -> Vector3:
-	if _level >= _levels():
-		return Vector3.INF
 	# 고른 자리를 지킨다. 걸을 때마다 다시 고르면 두 자리 사이에서 머뭇거린다
 	var id := foe.game.hero.get_instance_id()
 	if _spots.has(id) and not _danger(_spots[id]) and Shapes.flat_distance(_spots[id], p) > 0.15:
@@ -181,7 +193,7 @@ func refuge(p: Vector3) -> Vector3:
 
 ## 땅에서 솟은 뿔 한 마디. 잠깐 서 있다가 가라앉는다. 보이기만 한다
 class Tine extends Node3D:
-	static func raise(game: Game, from: Vector3, to: Vector3) -> void:
+	static func raise(game: Game, from: Vector3, to: Vector3, stay: float = 0.35) -> void:
 		var out := Tine.new()
 		game.add_child(out)
 		var long := Shapes.flat_distance(from, to)
@@ -195,7 +207,7 @@ class Tine extends Node3D:
 		out.position.y = -1.8
 		var move := out.create_tween()
 		move.tween_property(out, "position:y", 0.0, 0.1)
-		move.tween_interval(0.35)
+		move.tween_interval(stay)
 		move.tween_property(out, "position:y", -2.2, 0.35)
 		move.tween_callback(out.queue_free)
 

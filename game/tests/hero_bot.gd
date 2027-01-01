@@ -244,7 +244,15 @@ func tick(delta: float) -> void:
 					game.input.cursor_override = me.stuck[-1]["at"]
 					_tap(&"skill_q")
 		"louis":
-			if hero.state == Hero.State.ATTACK and hero.attack_step == 3:
+			if hero.state != Hero.State.E_WINDUP:
+				_hold(&"skill_e", false)
+			if hero.state == Hero.State.E_WINDUP:
+				# 전하를 쏟는 동안 누르고 있는다. 서툴수록 일찍 놓는다
+				if once:
+					once = false
+					release_at = clock + Louis.POUR_TIME * (1.0 if rng.randf() < 0.4 + profile["skill"] else 0.5)
+				_hold(&"skill_e", clock < release_at and (hero as Louis).charge > 0.0)
+			elif hero.state == Hero.State.ATTACK and hero.attack_step == 3:
 				if once:
 					once = false
 					release_at = clock + 0.25 + rng.randfn(0.0, profile["react"] * 0.25) if rng.randf() < profile["skill"] else -1.0

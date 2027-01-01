@@ -46,7 +46,10 @@ func build() -> void:
 		add_label("탐사선에 가져온 것   " + Rush.pay_text(paid), 17, Color(1.0, 0.85, 0.45))
 	var honors: Array = run.game.me.kit.record.get("honors", [])
 	if not honors.is_empty():
-		add_label("새 훈장  " + ",  ".join(honors.map(func(id: String) -> String: return "%s (%s)" % [Honors.find(id)["name"], Honors.KINDS[Honors.find(id)["kind"]]])), 18, Color(1.0, 0.85, 0.45))
+		# 한꺼번에 여럿을 받아도 화면을 넘지 않는다
+		var said := add_label("새 훈장  " + ",  ".join(honors.map(func(id: String) -> String: return "%s (%s)" % [Honors.find(id)["name"], Honors.KINDS[Honors.find(id)["kind"]]] if honors.size() <= 3 else Honors.find(id)["name"])), 18 if honors.size() <= 3 else 16, Color(1.0, 0.85, 0.45))
+		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		said.custom_minimum_size.x = WIDE
 	shown = maxi(run.state.kits.find(run.game.me.kit), 0)
 	add_button("탐사선으로 돌아가기", close)
 	var home: Button = buttons[0]

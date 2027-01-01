@@ -233,7 +233,7 @@ const ALL := {
 		"color": Color(0.35, 0.55, 0.95), "shape": "cylinder", "height": 1.4, "tags": ["machine"],
 		"parts": [{"s": "ring", "size": Vector3(0.7, 0, 0), "at": Vector3(0, 1.5, 0), "c": Color(0.5, 0.9, 1.0)}],
 		"attacks": [{"type": "link", "start": 30.0, "windup": 1.0, "active": 4.0, "recovery": 0.8, "interval": 3.5, "reach": 40.0, "most": 1, "width": 0.3, "tone": Color(0.4, 0.85, 1.0), "drift": 1.3, "again": 0.9, "damage": 12.0}]}, # 자체
-	"fox_fire": {"name": "여우불", "regions": [], "hp": 130.0, "speed": 2.0, "radius": 0.5, "rest": 1.0, "immovable": true, "steady": true, "ranged": true, # 자체
+	"fox_fire": {"name": "여우불", "regions": [], "hp": 34.0, "speed": 2.0, "radius": 0.5, "rest": 1.0, "immovable": true, "steady": true, "ranged": true, # 자체
 		"color": Color(1.0, 0.6, 0.25), "shape": "sphere", "height": 1.4, "tags": [], "script": "res://scripts/foes/fox_fire.gd", "sheet": "starfire", "tint": Color(1.0, 0.55, 0.2),
 		"attacks": [{"type": "shot", "start": 16.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 4.5, "speed": 6.0, "size": 0.3, "damage": 6.5, "way": "여우불"}]}, # 자체
 	# 여우 무녀의 가짜 모습(attacks/twins.gd). 건드리면 사라진다

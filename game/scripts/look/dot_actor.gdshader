@@ -14,6 +14,8 @@ uniform float rise = 0.0;
 // 강화 적: 윤곽을 두르는 빛. a가 0이면 없다
 uniform vec4 rim : source_color = vec4(0.0);
 uniform float rim_wide = 2.0;
+// 비치는 허깨비: 0이면 또렷하고 1에 가까울수록 도트가 성기게 빠진다
+uniform float veil = 0.0;
 varying vec2 spot;
 
 void vertex() {
@@ -46,6 +48,11 @@ void fragment() {
 		}
 		if (near < 0.5) { discard; }
 		c = vec4(rim.rgb, 1.0);
+	}
+	if (veil > 0.0) {
+		vec2 dot = mod(floor(UV * size * 0.5), 4.0);
+		float order = mod(dot.x * 5.0 + dot.y * 7.0 + mod(dot.x + dot.y, 2.0) * 8.0, 16.0);
+		if ((order + 0.5) / 16.0 < veil) { discard; }
 	}
 	vec3 tone = c.rgb;
 	float edge = 0.0;

@@ -1185,12 +1185,60 @@ func _own(id: String) -> void:
 			louis.charge = 100.0
 			hero.position = Vector3(0, 0, -1)
 			game.input.cursor_override = foe.position
+			# 짧게 누르면 전하가 거의 들지 않고 작은 벼락, 길게 누르면 커지고 세진다
 			_tap(&"skill_e")
 			_step(20)
-			_check(louis.storms.size() == 1 and louis.charge < 5.0, "모든 톱니 뒤에 벼락이 다가옴")
+			_check(louis.storms.size() == 1 and louis.charge > 85.0 and louis.storms[0]["wide"] < 3.0, "짧은 모든 톱니: 작은 벼락 (전하 %.0f)" % louis.charge)
+			var small := hp - foe.hp
+			_step(40)
+			small = hp - foe.hp
+			hero.e_cooldown = 0.0
+			louis.charge = 100.0
+			foe.hp = foe.max_hp
+			hp = foe.hp
+			_hold(&"skill_e")
+			_step(40)
+			_check(hero.state == Hero.State.E_WINDUP and louis.poured > 30.0 and louis.poured < 60.0 and louis.storm_wide() > 3.0, "누르고 있으면 전하를 쏟아 커짐: %.0f, %.1f" % [louis.poured, louis.storm_wide()])
+			var spot := Vector3(6, 0, 2)
+			game.input.cursor_override = spot
+			_step(2)
+			_check(Shapes.flat_distance(louis.storm_at(), spot) < 0.1 and Shapes.flat_distance(louis._spot.global_position, spot) < 0.2, "쏟는 동안 떨어질 곳을 옮김")
+			hero.invuln = 0.0
+			var nick := Combat.Hit.new()
+			nick.amount = 5.0
+			nick.source = Vector3(0, 0, -2)
+			var health := hero.hp + hero.over
+			hero.receive(nick)
+			_check(hero.hp + hero.over < health and hero.state == Hero.State.E_WINDUP and louis.poured > 30.0, "쏟다가 맞아도 끊기지 않음")
+			game.input.cursor_override = foe.position
+			_step(70)
+			_check(louis.charge <= 0.01 and louis.poured > 99.0, "가득 쏟음")
+			_hold(&"skill_e", false)
+			_step(3)
+			_check(louis.storms.size() == 1 and louis.charge < 5.0 and louis.storms[0]["wide"] > 5.0, "모든 톱니 뒤에 벼락이 다가옴")
 			var linked := hp - foe.hp
 			_step(40)
-			_check(louis.storms.is_empty() and hp - foe.hp > linked + 100.0, "겨눈 곳에 큰 벼락: %.0f, %.0f" % [linked, hp - foe.hp])
+			_check(louis.storms.is_empty() and hp - foe.hp > linked + 100.0 and hp - foe.hp > small * 1.6, "겨눈 곳에 큰 벼락: %.0f, %.0f (짧게 누르면 %.0f)" % [linked, hp - foe.hp, small])
+			# 대쉬로 그만두면 쏟던 전하가 돌아온다
+			hero.e_cooldown = 0.0
+			louis.charge = 80.0
+			_hold(&"skill_e")
+			_step(50)
+			_tap(&"dash")
+			_step(2)
+			_check(hero.state == Hero.State.DASH and louis.charge > 78.0 and louis.storms.is_empty() and hero.e_cooldown <= 0.0, "대쉬로 그만두면 전하가 돌아옴: %.0f" % louis.charge)
+			_hold(&"skill_e", false)
+			_step(40)
+			# 게임패드: 오른쪽 스틱을 민 만큼 자리를 옮기고, 놓으면 머문다
+			var pad := PlayerInput.new()
+			pad.cursor = Vector3(2, 0, 0)
+			pad.aim = Vector2(0, 1)
+			for i in 12:
+				pad.cursor = pad.glide(Vector3.ZERO, 11.0, DELTA)
+			_check(absf(pad.cursor.z - 3.0) < 0.1 and absf(pad.cursor.x - 2.0) < 0.01, "오른쪽 스틱으로 자리 옮기기: %s" % pad.cursor)
+			pad.aim = Vector2.ZERO
+			_check(pad.glide(Vector3.ZERO, 11.0, DELTA) == pad.cursor, "스틱을 놓으면 머묾")
+			hero.position = Vector3(0, 0, -1)
 			# 번개의 창: 짧게 누르면 반격 자세, 길게 누르면 세 겹까지
 			var last := 0.0
 			for hold: Array in [[36, 1], [66, 2], [100, 3]]:

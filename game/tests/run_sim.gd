@@ -1,6 +1,6 @@
 extends SceneTree
 ## 한 판 전체를 자동으로 여러 번 돌려 판마다 JSON 한 줄을 적는다. sim.gd(훈련실)의 한 판 버전.
-## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1] [parts=개조 부품,…] [bond=1: 브린이 동료와 계약] [form=장비 형태] [pin=고정한 조력자] [rush=1: 보스 러시. 챌린지 보스에는 늘 도전한다] [deals=rush_hand:2,rush_clock:1 보스 러시의 계약]
+## 실행: ... --headless --path game --script res://tests/run_sim.gd -- <수준> <첫 시드> <판 수> <출력 파일> [progress=standard] [hero=boden] [mates=robin,bryn: 함께하는 자동 플레이] [enemy_hp=1.1] [boss_hp=1] [enemy_damage=0.9] [enemy_count=1] [parts=개조 부품,…] [bond=1: 브린이 동료와 계약] [form=장비 형태] [pin=고정한 조력자] [rush=1: 보스 러시. 챌린지 보스에는 늘 도전한다] [jump=3: 그 지역의 챌린지 보스만 제대로 싸우고, 앞은 다치지 않고 지나간다] [deals=rush_hand:2,rush_clock:1 보스 러시의 계약]
 
 const DELTA := 1.0 / 60.0
 const LIMIT := 5400.0
@@ -19,6 +19,8 @@ var bond: bool = false
 var form: String = ""
 var pin: String = ""
 var rush: bool = false
+## 잴 챌린지 보스의 지역. -1이면 처음부터 끝까지 싸운다
+var jump: int = -1
 var deals: Dictionary = {}
 var taken: Dictionary = {}
 var last_hit: String = ""
@@ -30,6 +32,12 @@ class Meter extends Combat:
 	var sim: SceneTree
 
 	func apply(target: Actor, amount: float, kind: String, source: Vector3, attacker: Object = null, tags: Array[String] = [], after: Callable = Callable()) -> String:
+		var state: RunState = (game.host as RunDirector).state
+		var goal: bool = sim.jump >= 0 and state.region == sim.jump and state.room.get("challenge", false)
+		if sim.jump >= 0 and not goal:
+			if target is Hero:
+				return ""
+			amount *= 25.0
 		var before: float = game.stats["taken"]
 		var result := super.apply(target, amount, kind, source, attacker, tags, after)
 		var hurt := float(game.stats["taken"]) - before
@@ -48,6 +56,8 @@ class Meter extends Combat:
 				from = "drown"
 			var room: Dictionary = (game.host as RunDirector).state.room
 			var spot := "%d%s:%s" % [(game.host as RunDirector).state.region, "b" if room.get("kind", "") == "boss" else "", from]
+			if goal and attacker is Foe and (attacker as Foe).current != null:
+				spot += "/" + String((attacker as Foe).current.spec.get("way", (attacker as Foe).current.spec["type"]))
 			sim.where[spot] = sim.where.get(spot, 0.0) + hurt
 		return result
 
@@ -98,6 +108,8 @@ func _go() -> void:
 			pin = pair[1]
 		elif pair[0] == "rush":
 			rush = pair[1] == "1"
+		elif pair[0] == "jump":
+			jump = int(pair[1])
 		elif pair[0] == "deals":
 			for item in pair[1].split(",", false):
 				deals[item.get_slice(":", 0)] = int(item.get_slice(":", 1))
@@ -200,7 +212,7 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 	# 방이 바뀌면 횟수가 0으로 돌아갈 수 있어 늘어난 만큼 더한다
 	var perfect := 0
 	var counted := 0
-	while not run.over and problem == "":
+	while not run.over and problem == "" and not (jump >= 0 and (state.rush["won"] + state.rush["lost"]).has(jump)):
 		var record: Dictionary = state.record
 		if game.phase == Game.Phase.FIGHT:
 			for i in bots.size():
@@ -247,6 +259,8 @@ func _play(profile: String, seed_value: int, path: String) -> Dictionary:
 			problem = "시간 초과"
 		if ticks % 120 == 0:
 			await process_frame
+	if room_time > 0.0:
+		fights.append([state.region, Rush.kinds(state.room)[0] if Rush.on(state) and state.room["kind"] == "boss" else state.room["kind"], snappedf(room_time, 0.1)])
 	var relics: Array = state.mods.of_source("relic").map(func(e: Dictionary) -> String: return e["id"])
 	var result := {"profile": profile, "seed": seed_value, "won": run.over and game.won, "problem": problem, "region": state.region, "number": state.number,
 		"room": state.room["kind"], "time": snappedf(state.record["time"], 0.1), "taken_total": roundi(state.record["taken"]), "dealt": roundi(state.record["dealt"]),

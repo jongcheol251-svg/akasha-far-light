@@ -158,7 +158,7 @@ const FEEDBACK := {
 const SOUNDS := {
 	"slash": ["square", 220.0, 220.0, 0.06], "heavy": ["square", 160.0, 160.0, 0.10],
 	"kill": ["noise", 0.0, 0.0, 0.15], "block": ["triangle", 880.0, 880.0, 0.08],
-	"hurt": ["saw", 110.0, 110.0, 0.15], "shock": ["noise_sine", 60.0, 60.0, 0.50],
+	"hurt": ["saw", 110.0, 110.0, 0.15], "shock": ["noise_sine", 60.0, 60.0, 0.50], "stamp": ["noise_sine", 70.0, 50.0, 0.40],
 	"throw": ["sine", 500.0, 300.0, 0.12], "catch": ["sine", 300.0, 600.0, 0.12],
 	"fail": ["square", 90.0, 90.0, 0.08],
 	"warn": ["triangle", 330.0, 247.0, 0.22], "cue": ["triangle", 1320.0, 1320.0, 0.07],

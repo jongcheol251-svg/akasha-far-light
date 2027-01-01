@@ -1,16 +1,18 @@
 class_name FoxFire
 extends Foe
-## 여우 무녀의 결계를 받치는 여우불. 무녀의 주위를 돌며 이따금 불씨를 쏜다.
+## 여우 무녀의 결계를 받치는 여우불. 방 곳곳에 흩어져 제자리를 맴돈다. 공격은 하지 않는다.
 ## 체력이 다하면 쓰러지는 대신 결계로 날아가 부딪히고 사라진다
 
-const FLIGHT := 15.0
-const NEAR := 4.6
-const PACE := 0.55
+const FLIGHT := 26.0
+## 맴도는 반지름과 빠르기
+const NEAR := 0.9
+const PACE := 1.3
 
-## 무녀에게서 본 방향
+## 맴도는 가운데와 지금 방향
+var home: Vector3 = Vector3.ZERO
 var turn: float = 0.0
 var flung: bool = false
-## 결계 안에 숨어 있는 시간. 그동안은 보이지도 맞지도 않는다
+## 나타나기까지. 그동안은 보이지도 맞지도 않는다
 var hidden: float = 0.0
 
 
@@ -27,8 +29,6 @@ func tick(delta: float) -> void:
 		return
 	if hidden > 0.0:
 		hidden -= delta
-		turn += PACE * delta
-		position = Shapes.clamp_room(Vector3(master.position.x + sin(turn) * 1.8, 0, master.position.z + cos(turn) * 1.8), radius)
 		if hidden <= 0.0:
 			_come_out()
 		return
@@ -58,9 +58,11 @@ func _leave() -> void:
 
 func roam(delta: float) -> void:
 	turn += PACE * delta
-	var master := caller
-	var far := NEAR + 1.2 * sin(turn * 2.0)
-	position = position.move_toward(Shapes.clamp_room(Vector3(master.position.x + sin(turn) * far, 0, master.position.z + cos(turn) * far), radius), 6.0 * delta)
+	position = position.move_toward(Shapes.clamp_room(home + Vector3(sin(turn), 0, cos(turn * 2.0) * 0.6) * NEAR, radius), 3.0 * delta)
+
+
+func wants_attack() -> bool:
+	return false
 
 
 func receive(hit: Combat.Hit) -> void:
