@@ -463,6 +463,16 @@ func event(title: String, ctx: Dictionary) -> void:
 	feedback.by = painter
 
 
+## 정말로 일어난 것은 아니지만 일어난 셈 치는 사건. 유물과 공명만 듣고 진행자(도전 목표와 기록)에게는 알리지 않는다
+func sham(title: String, ctx: Dictionary) -> void:
+	ctx["game"] = self
+	ctx["sham"] = true
+	var painter := feedback.by
+	feedback.by = seat
+	mods.emit(title, ctx)
+	feedback.by = painter
+
+
 func set_frozen(value: bool) -> void:
 	frozen = value
 	if net != null:

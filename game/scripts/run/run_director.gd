@@ -359,6 +359,8 @@ func finished(won: bool) -> void:
 	if over:
 		return
 	over = true
+	if Rush.on(state):
+		Rush.note(self, "left" if returning else "lost")
 	all_seats(_close_book.bind(won))
 	_keep()
 	game.take(game.me)
@@ -772,6 +774,8 @@ func _roll_extras(kind: String) -> Dictionary:
 func _fight(plan: Array) -> void:
 	game.phase = Game.Phase.FIGHT
 	_fight_from = state.record["time"]
+	if Rush.on(state):
+		Rush.mark(self)
 	game.waves.begin(plan, RunRules.WAVE_BREAK, game.fight_rng.randi())
 
 
@@ -1605,7 +1609,22 @@ func _dress_rush(door: Prop, spec: Dictionary) -> void:
 		_:
 			door.label = "대기 구역"
 			door.sub = "보상을 고르고 다음 행성으로 갈 채비를 합니다."
-	door.action = _leave.bind(spec)
+	door.action = _dare.bind(door, spec) if spec.get("challenge", false) else _leave.bind(spec)
+
+
+## 챌린지 보스의 문: 어렵고 꼭 가지 않아도 되는 싸움임을 한 번 알리고 들어간다. 함께할 때는 고르는 사람마다 본다
+func _dare(door: Prop, spec: Dictionary) -> void:
+	if owes(game.seat) or net != null and (net.leaving or net.votes.get(game.seat.index) == door):
+		_leave(spec)
+		return
+	ui.ask({"title": "챌린지 보스", "body": "이 컨텐츠는 어려운 컨텐츠이며, 필수가 아닙니다.\n들어가지 않아도, 도전했다가 져도 보스 러시는 이어집니다.", "options": [{"title": "도전하기"}], "cancel": "돌아가기",
+		"on_pick": func(_i: int) -> void:
+			if not is_instance_valid(door) or not door.enabled:
+				return
+			if net != null:
+				net.choose_door(game.seat, door)
+			else:
+				_leave(spec)})
 
 
 func _reroll(door: Prop) -> void:

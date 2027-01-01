@@ -165,8 +165,8 @@ func _t_relics() -> void:
 	await _far()
 	await _parts()
 	section = "relics"
-	# 다른 모험가의 개조는 run_hero_tests.gd가 본다
-	for id: String in Relics.ALL.keys() + Upgrades.ALL.keys().filter(func(up: String) -> bool: return Upgrades.ALL[up]["hero"] == "lisha"):
+	# 다른 모험가의 개조는 run_hero_tests.gd가 보고, 함께할 때만 나오는 것은 run_party_tests.gd가 본다
+	for id: String in Relics.ALL.keys() + Upgrades.ALL.keys().filter(func(up: String) -> bool: return Upgrades.ALL[up]["hero"] == "lisha" and not Upgrades.ALL[up].get("party", false)):
 		_check(tested.has(id), "시험이 없는 항목: " + id)
 	var lines := {}
 	var count := {"slot": 0, "support": 0, "legend": 0, "duo": 0, "swift": 0, "curse": 0, "bless": 0}
@@ -186,9 +186,9 @@ func _t_relics() -> void:
 			key = "slot"
 		count[key] += 1
 		_check(not Mods.describe(data, {"level": 1, "data": data}).contains("{"), "설명에 빈칸: " + id)
-	_check(count == {"slot": 60, "support": 92, "legend": 10, "duo": 47, "swift": 18, "curse": 10, "bless": 12} and lines.size() == 47, "개수: %s, 이중 짝 %d" % [count, lines.size()])
+	_check(count == {"slot": 60, "support": 96, "legend": 10, "duo": 50, "swift": 27, "curse": 10, "bless": 12} and lines.size() == 50, "개수: %s, 이중 짝 %d" % [count, lines.size()])
 	var own := Upgrades.ALL.keys().filter(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == "lisha")
-	_check(own.size() == 12, "개조 12개")
+	_check(own.size() == 14, "개조 14개")
 	print("  유물 %d (%s), 개조 %d" % [Relics.ALL.size(), count, Upgrades.ALL.size()])
 
 
@@ -608,6 +608,76 @@ func _debt() -> void:
 	_hurt(10.0, a)
 	_secs(1.3)
 	_near(_lost(a), 45.0, "되갚음")
+	# 보험 처리: 9초마다 맞은 셈 쳐서 맞아야 나가는 유물이 나간다. 체력은 그대로다
+	await _arm("debt_claim", ["storm_retort", "debt_vengeance"])
+	a = _foe(3)
+	a.max_hp = 9999.0
+	a.hp = 9999.0
+	var whole := game.lisha.hp
+	_secs(8.8)
+	_near(9999.0 - a.hp, 0.0, "아직")
+	_secs(1.8)
+	_check(9999.0 - a.hp >= 36.0 + 45.0 - 0.5, "맞은 셈: 번개 36, 채무 45 (%.1f)" % (9999.0 - a.hp))
+	_near(game.lisha.hp, whole, "체력은 잃지 않음")
+	a.targetable = false
+	a.position = Vector3(0, 0, 40)
+	_secs(0.1)
+	var waited: float = game.mods.find("relic", "debt_claim")["memory"]["wait"]
+	_secs(2.0)
+	_near(game.mods.find("relic", "debt_claim")["memory"]["wait"], waited, "적이 없으면 시간이 멈춤")
+	# 대쉬로 흘려도 맞아야 나가는 유물이 나간다. 2.5초에 한 번, 체력과 이어진 것은 빼고
+	await _arm("storm_retort")
+	a = _foe(3)
+	a.hp = 9999.0
+	for i in 2:
+		game.lisha.invuln = 0.0
+		game.lisha.dash.invuln = 0.2
+		game.combat.apply(game.lisha, 10.0, "hurt", Vector3(0, 0, 5), a)
+		_near(9999.0 - a.hp, 36.0, "흘린 공격 %d" % i)
+		game.lisha.dash.invuln = 0.0
+		_secs(0.7)
+	# 막기를 키우는 유물들. 공격하는 도중에는 나가지 않는다
+	await _arm("bond_strap")
+	_near(game.hero.guard_most(), 150.0, "막기 게이지 +50%")
+	game.hero.guard_gauge = 150.0
+	var spent := [0.0, 0.0]
+	for i in 2:
+		var full: float = game.hero.guard_gauge
+		game.hero._wear(20.0)
+		spent[i] = full - game.hero.guard_gauge
+		game.mods.detach("relic", "bond_strap")
+	_near(spent[0], spent[1] * 0.85, "15% 덜 줄어듦")
+	await _arm("bond_vigor")
+	a = _foe(2)
+	a.hp = 9999.0
+	_attack()
+	_near(9999.0 - a.hp, 11.0, "공격만으로는 그대로")
+	_guard()
+	_near(game.mods.stat("damage", 1.0), 1.2, "막으면 +20%")
+	_secs(5.2)
+	_near(game.mods.stat("damage", 1.0), 1.0, "5초 뒤 끝남")
+	await _arm("bond_eye")
+	_near(game.hero._just(0.35), 0.49, "저스트 가드 +40%")
+	_guard()
+	_check(game.hero.over >= 3.0, "막으면 보호막 %.1f" % game.hero.over)
+	await _arm("swift_shutter")
+	game.input.pressed[&"dash"] = true
+	_secs(0.05)
+	_check(game.hero.dash.invuln > 0.24 * 1.35 - 0.06, "흘리는 시간 %.2f" % game.hero.dash.invuln)
+	game.combat.apply(game.lisha, 5.0, "hurt", Vector3(0, 0, 5), null, ["melee"] as Array[String])
+	_near(game.mods.stat("move_speed", 1.0), 1.2, "흘리면 빨라짐")
+	# 막지 않아도 기본 공격이 맞으면 막기 유물이 6초에 한 번 나간다
+	await _arm("storm_magic")
+	a = _foe(2)
+	a.hp = 9999.0
+	_attack()
+	var first := 9999.0 - a.hp
+	_check(first > 11.5, "첫 타에 함께 나감 %.1f" % first)
+	_secs(2.0)
+	a.hp = 9999.0
+	_attack()
+	_near(9999.0 - a.hp, 11.0, "곧바로는 나가지 않음")
+	_check(game.hero.reply_wait > 2.0, "기다리는 중 %.1f" % game.hero.reply_wait)
 	await _arm("debt_urge")
 	a = _foe(3)
 	_near(_hit(a, 10.0, ["attack"]), 11.0, "공격 +10%")
@@ -1506,6 +1576,17 @@ func _duos_soul() -> void:
 	_near(game.mods.stat("crit", 0.0, {"game": game}), 0.12, "절반 아래")
 	game.lisha.hp = 20.0
 	_near(game.mods.stat("crit", 0.0, {"game": game}), 0.24, "25% 아래")
+	await _arm("duo_swift_storm")
+	a = _foe(3)
+	_dash()
+	_secs(0.5)
+	_near(_lost(a), 3 * 10.8, "대쉬 뒤 번개 세 번")
+	await _arm("duo_swift_edge")
+	game.event("evade", {"pos": game.lisha.position})
+	_near(game.mods.stat("attack_crit", game.mods.stat("crit", 0.0)), 0.25, "피하면 치명타 +25%")
+	await _arm("duo_swift_bond")
+	_dash()
+	_near(game.lisha.over, 4.0, "대쉬 뒤 보호막")
 	await _arm("duo_swift_soul")
 	a = _foe(2)
 	game.event("evade", {"pos": Vector3.ZERO})
@@ -1622,6 +1703,46 @@ func _swift() -> void:
 	await _arm("swift_delivery", ["swift_haste"])
 	_step()
 	_near(_hit(_foe(3), 10.0), 11.0, "이속 20%의 50%")
+	# 희귀보다 낮게는 나오지 않는 여섯 개
+	await _arm("swift_scoop")
+	_check(game.mods.find("relic", "swift_scoop")["rarity"] == 1, "가장 낮은 등급이 희귀")
+	game.event("room_start", {"kind": "fight"})
+	_near(_hit(_foe(3), 10.0), 12.5, "들어선 뒤 +25%")
+	_secs(10.1)
+	_near(_hit(_foe(3), 10.0), 10.0, "10초 뒤에는 끝남")
+	await _arm("swift_follow")
+	game.lisha.q_cooldown = 4.0
+	game.lisha.e_cooldown = 9.0
+	game.event("kill", {"target": _foe(3), "pos": Vector3.ZERO})
+	_check(is_equal_approx(game.lisha.q_cooldown, 3.4) and is_equal_approx(game.lisha.e_cooldown, 8.4), "쓰러뜨리면 0.6초")
+	await _arm("swift_double")
+	var twice := 0
+	var soft := _foe(3)
+	for i in 1000:
+		soft.hp = 1000.0
+		twice += int(_hit(soft, 10.0, ["attack"]) > 15.0)
+	_between(twice / 1000.0, 0.11, 0.19, "한 번 더 들어갈 확률")
+	await _arm("swift_flash")
+	var near := _foe(1.5)
+	_dash()
+	_near(_lost(near), 18.0, "떠난 자리의 플래시")
+	_check(near.stun > 0.0, "멈춤")
+	await _arm("swift_relay")
+	_dash()
+	_near(_hit(_foe(3), 10.0, ["attack"]), 13.0, "대쉬 뒤 기본 공격 +30%")
+	_near(_hit(_foe(3), 10.0, ["q"]), 10.0, "다른 기술은 그대로")
+	await _arm("swift_source")
+	_near(_hurt(10.0), 10.0, "처음 맞은 것은 그대로")
+	_near(_hurt(10.0), 7.0, "그 뒤 3초 동안 -30%")
+	await _arm("swift_marathon_legend")
+	_near(game.mods.stat("attack_speed", 1.0), 1.25, "공격 속도 +25%")
+	_near(game.mods.stat("e_cooldown", 10.0), 8.0, "E 대기 -20%")
+	await _arm("swift_shot_legend")
+	game.event("evade", {"pos": game.lisha.position})
+	_near(game.mods.stat("attack_crit", 0.0), 1.0, "다음 공격은 치명타")
+	for i in 4:
+		game.event("swing", {"step": 1, "dir": Vector3.FORWARD})
+	_near(game.mods.stat("attack_crit", 0.0), 0.0, "세 번을 쓰면 끝남")
 	await _arm("swift_recall_legend")
 	_press_key(&"skill_q", 7.0 / 60.0)
 	_near(game.lisha.q_cooldown, 3.5, "대기 -30%", 0.03)
@@ -1953,7 +2074,7 @@ func _t_offers() -> void:
 				_check(offer["rarity"] == 3, "영웅의 교환은 전승")
 				i = 400
 	# 등급 확률 1만 번
-	for item: Array in [["storm", 0.10, 0.05], ["swift", 0.06, 0.03]]:
+	for item: Array in [["storm", 0.10, 0.05], ["swift", 0.10, 0.05]]:
 		var seen := [0, 0, 0]
 		state = _fresh(7)
 		for i in 10000:

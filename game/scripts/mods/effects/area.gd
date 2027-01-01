@@ -10,9 +10,16 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 		var target := ctx.get("target") as Enemy
 		at = target.position if target != null else ctx.get("pos", at)
 	elif spec.get("at", "") == "shield":
-		if not game.hero.is_out():
-			return
-		at = game.hero.away_point()
+		# 꽂힌 검처럼 나가 있는 것이 여럿이면 자리마다 터진다
+		if game.hero.is_out():
+			for spot in game.hero.away_points():
+				_burst(mods, entry, spec, ctx, spot)
+		return
+	_burst(mods, entry, spec, ctx, at)
+
+
+func _burst(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary, at: Vector3) -> void:
+	var game: Game = ctx["game"]
 	var facing := aim_of(game, spec, ctx)
 	var radius := num(spec, "radius", entry, 3.0)
 	if spec.has("size"):

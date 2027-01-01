@@ -507,7 +507,8 @@ func _tips() -> void:
 				_check(home in SkillInfo.touches(hero, data), "%s: %s" % [hero, data["name"]])
 		# 개조 부품과 장비 형태는 어딘가의 기술에 붙는다
 		for id: String in Upgrades.ALL:
-			if Upgrades.ALL[id]["hero"] == hero:
+			# 곁을 지키는 원혼은 어느 기술과도 상관없이 저절로 감싼다
+			if Upgrades.ALL[id]["hero"] == hero and id != "iskazena_vigil":
 				_check(not SkillInfo.touches(hero, Upgrades.ALL[id]).is_empty() or SkillInfo._lifts_all(Upgrades.ALL[id]), "%s: 개조 부품 %s" % [hero, Upgrades.ALL[id]["name"]])
 				mods.attach("upgrade", id)
 		for id: String in ["storm_attack", "storm_q"]:

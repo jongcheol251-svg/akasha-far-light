@@ -509,6 +509,23 @@ func route(from: Vector3, to: Vector3, inset: float) -> Dictionary:
 	return {"goal": _up(goal), "length": least if least < INF else a.distance_to(b)}
 
 
+
+## from에서 걸어서 to를 쓸 수 있는 곳(reach 안)까지 갈 수 있는가
+func reaches(from: Vector3, to: Vector3, reach: float, inset: float) -> bool:
+	var stand := clamp_point(to, inset, true)
+	if _flat(stand).distance_to(_flat(to)) > reach:
+		return false
+	var at := clamp_point(from, inset, true)
+	for i in 80:
+		var goal: Vector3 = route(at, stand, inset)["goal"]
+		if not _open(_flat(at), _flat(goal), inset):
+			return false
+		if _flat(goal).distance_to(_flat(stand)) < 0.05:
+			return true
+		at = goal
+	return false
+
+
 # --- 자리 고르기 ---
 
 ## 고르게 흩어진 바닥의 점들

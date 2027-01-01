@@ -43,6 +43,7 @@ func tick(delta: float) -> void:
 			_tap(&"support")
 	super.tick(delta)
 	_obey()
+	_avert()
 	if game.seats.size() > 1:
 		_help()
 
@@ -62,6 +63,23 @@ func _obey() -> void:
 			for action: StringName in [&"attack", &"skill_q", &"skill_e"]:
 				_hold(action, false)
 				game.input.pressed.erase(action)
+
+
+## 공허의 응시: 알아챘으면 눈이 닫힐 때까지 손을 멈추고 등을 돌린다
+func _avert() -> void:
+	for enemy: Enemy in game.enemies:
+		if not enemy is Foe or (enemy as Foe).current == null or (enemy as Foe).current.spec["type"] != "gaze":
+			continue
+		var foe := enemy as Foe
+		var id := "gaze%d" % foe.get_instance_id()
+		if not foe.attack in [Enemy.Attack.WINDUP, Enemy.Attack.ACTIVE]:
+			seen.erase(id)
+		elif foe.current.call("averts") and _ready_for(id):
+			for action: StringName in [&"attack", &"skill_q", &"skill_e"]:
+				_hold(action, false)
+				game.input.pressed.erase(action)
+			var p := game.hero.position
+			game.input.cursor_override = p + Shapes.flat_dir(foe.position, p, Vector3.BACK) * 4.0
 
 
 ## 함께일 때: 쓰러진 동료에게 가장 가까운 사람이 가서 일으킨다
@@ -279,10 +297,14 @@ func _avoid_walk(p: Vector3) -> bool:
 			continue
 		var foe := enemy as Foe
 		var id := "walk%d" % foe.get_instance_id()
+		if foe.current != null and foe.current.beat_no() > 0:
+			id += "_%d" % foe.current.beat_no()
 		var goal := foe.refuge(p)
 		if goal == Vector3.INF:
 			if not foe.attack in [Enemy.Attack.WINDUP, Enemy.Attack.ACTIVE]:
-				seen.erase(id)
+				for old: String in seen.keys():
+					if old == id or old.begins_with("walk%d_" % foe.get_instance_id()):
+						seen.erase(old)
 			continue
 		if not _ready_for(id):
 			continue
@@ -322,7 +344,7 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	match spec["type"]:
 		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally", "logs", "snake", "pierce", "bloomfall", "meteors":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
-		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley", "edict", "bells", "torii", "twins", "beats", "sortie", "zigzag", "moonlit", "carouse":
+		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley", "edict", "bells", "torii", "twins", "beats", "sortie", "zigzag", "moonlit", "carouse", "trine", "airs", "antler", "sake", "gaze":
 			return false  # 비켜설 자리를 보고 걸어서 피한다(_avoid_walk)
 		"leap", "leash":
 			return distance < maxf(spec.get("start", 0.0), spec.get("range", 0.0)) + 1.0
@@ -449,6 +471,9 @@ func explore() -> bool:
 
 
 func _use(prop: Prop) -> void:
+	# 사람은 걸어가야 한다. 바닥이 끊겨 닿지 않는 문은 순간이동으로 가리지 않고 알린다
+	if prop.data.get("role", "") == "door" and Arena.floor != null and not Arena.floor.reaches(game.lisha.position, prop.position, prop.reach, game.lisha.radius):
+		printerr("실패: 걸어서 닿지 않는 문 %s %s" % [run.state.room["kind"], prop.position])
 	game.lisha.position = Vector3(prop.position.x, 0, prop.position.z)
 	prop.use()
 

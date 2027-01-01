@@ -453,7 +453,43 @@ func _tick_own(delta: float) -> void:
 		_boost(1.0, 1.0)
 
 
+## 나눠 켜는 램프와 곁을 지키는 원혼
+const SHARE_REACH := 7.0
+const VIGIL_HP := 0.35
+const VIGIL_COST := 3
+const VIGIL_REST := 10.0
+var _share: float = 0.0
+var _vigil: Dictionary = {}
+
+
+func _tick_company(delta: float) -> void:
+	_share -= delta
+	for index: int in _vigil.keys():
+		_vigil[index] -= delta
+		if _vigil[index] <= 0.0:
+			_vigil.erase(index)
+	if _share > 0.0:
+		return
+	_share = 0.3
+	if imbued > 0.0 and has("iskazena_share"):
+		for mate in mates(SHARE_REACH):
+			for_mate(mate, mate.set_boon.bind("iskazena_share", [{"stat": "damage", "add": 0.18}], 0.5))
+			if game.feedback.calm("share_%d" % game.seat_of(mate).index, 2.0):
+				hand_over(mate, "나눠 켜는 램프")
+	if has("iskazena_vigil"):
+		for mate in mates():
+			var index := game.seat_of(mate).index
+			if souls < VIGIL_COST or _vigil.has(index) or mate.hp / mate.max_hp() > VIGIL_HP:
+				continue
+			souls -= VIGIL_COST
+			_vigil[index] = VIGIL_REST
+			for_mate(mate, mate.gain_over.bind(12.0))
+			hand_over(mate, "곁을 지키는 원혼")
+
+
 func _tick_props(delta: float) -> void:
+	if game.seats.size() > 1:
+		_tick_company(delta)
 	_tick_treats(delta)
 	_tick_souls(delta)
 	_tick_axe(delta)

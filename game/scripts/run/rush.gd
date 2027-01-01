@@ -14,7 +14,7 @@ const AFTER_LOSS := 0.6
 const DOWN := 1.8
 ## 유물이 여느 탐사보다 훨씬 빨리 쌓이므로 보스도 그만큼 세다: 지역마다의 보스, 지역마다의 챌린지 보스. 자동 플레이로 맞췄다(balance.md)
 const HARD := {"boss_hp": [1.15, 1.15, 1.2, 1.25, 1.3], "enemy_damage": [1.0, 1.0, 1.05, 1.1, 1.15]}
-const HARDER := {"boss_hp": [1.7, 1.7, 1.8, 1.8, 1.8], "enemy_damage": [1.9, 1.9, 2.1, 2.1, 2.1]}
+const HARDER := {"boss_hp": [1.85, 1.9, 2.0, 2.0, 2.0], "enemy_damage": [2.2, 2.3, 2.5, 2.6, 2.6]}
 ## 탐사선에 가져가는 것: 보스마다, 챌린지 보스마다, 처음 이긴 챌린지 보스, 모험가마다의 첫 완주
 const PAY_BOSS := {"shard": 20, "part": 4}
 const PAY_CHALLENGE := {"shard": 120, "part": 25}
@@ -100,11 +100,55 @@ static func names(room: Dictionary) -> String:
 	return ", ".join(kinds(room).map(func(kind: String) -> String: return Bosses.find(kind)["name"]))
 
 
+# --- 정산에 쓸 기록. 사람마다 record["rush_fights"]에 쌓는다. 규칙에는 영향이 없다 ---
+
+## 저장에 남기는 지난 도전의 수, 보스마다 적는 유물의 수, 도전 전체에서 적는 유물의 수
+const RECENT := 5
+const TOP := 5
+const TOP_ALL := 10
+
+
+## 보스와 맞서기 직전의 장부를 적어 둔다
+static func mark(run: RunDirector) -> void:
+	for kit in run.state.kits:
+		kit.record["rush_from"] = {"time": float(kit.record["time"]), "taken": float(kit.record["taken"]), "dealt": Ledger.of(kit.record)["dealt"].duplicate()}
+
+
+## 그 보스와의 싸움이 끝났다. how: won, lost, left(싸우다 돌아옴)
+static func note(run: RunDirector, how: String) -> void:
+	for kit in run.state.kits:
+		var from: Dictionary = kit.record.get("rush_from", {})
+		if from.is_empty():
+			continue
+		kit.record.erase("rush_from")
+		var dealt: Dictionary = Ledger.of(kit.record)["dealt"]
+		var all := 0.0
+		var list: Array = []
+		for key: String in dealt:
+			var gain: float = dealt[key] - float(from["dealt"].get(key, 0.0))
+			all += gain
+			if key.begins_with("relic:") and gain >= 1.0 and Relics.ALL.has(key.get_slice(":", 1)):
+				list.append([key.get_slice(":", 1), gain])
+		list.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1] if a[1] != b[1] else a[0] < b[0])
+		(kit.record.get_or_add("rush_fights", []) as Array).append({"kinds": kinds(run.state.room).duplicate(), "region": run.state.region, "challenge": bool(run.state.room.get("challenge", false)), "how": how,
+			"time": float(kit.record["time"]) - float(from["time"]), "taken": float(kit.record["taken"]) - float(from["taken"]), "dealt": all, "relics": list.slice(0, TOP)})
+
+
+## 정산 화면이 읽는 것. 저장에도 이대로 남아, 판이 사라진 뒤에도 다시 볼 수 있다
+static func summary(kit: Kit, won: bool) -> Dictionary:
+	var relics: Array = []
+	for item in Ledger.relics(kit).slice(0, TOP_ALL):
+		relics.append([item["id"], item["dealt"], item["mend"], item["uses"], item["rarity"], item["level"]])
+	return {"hero": kit.hero, "won": won, "returned": bool(kit.record.get("returned", false)), "time": float(kit.record["time"]), "kills": int(kit.record["kills"]), "taken": float(kit.record["taken"]),
+		"dealt": Ledger.total(Ledger.of(kit.record)), "fights": kit.record.get("rush_fights", []).duplicate(true), "relics": relics, "pay": kit.record.get("rush_pay", {}).duplicate()}
+
+
 # --- 이기고 짐 ---
 
 static func beaten(run: RunDirector) -> void:
 	var state := run.state
 	var room := state.room
+	note(run, "won")
 	if room.get("challenge", false):
 		state.rush["won"].append(room["region"])
 		run.tell("챌린지 보스를 쓰러뜨렸습니다! 유물 2개를 더 고를 수 있습니다.")
@@ -134,6 +178,7 @@ static func spares(run: RunDirector, delta: float) -> bool:
 		return true
 	state.rush["time"] = 0.0
 	state.rush["lost"].append(state.region)
+	note(run, "lost")
 	var spare: Array = state.rush["spare"]
 	for i in run.game.seats.size():
 		run.as_seat(run.game.seats[i], func() -> void:
@@ -170,6 +215,10 @@ static func close_book(save: Save, state: RunState, won: bool) -> void:
 	for money: String in got:
 		save.gain(money, got[money])
 	state.record["rush_pay"] = got
+	if not state.record.get("rush_fights", []).is_empty():
+		var recent: Array = book.get_or_add("recent", [])
+		recent.push_front(summary(state.kit, won))
+		recent.resize(mini(recent.size(), RECENT))
 	var totals: Dictionary = save.data["totals"]
 	totals["kills"] = int(totals.get("kills", 0)) + int(state.record.get("kills", 0))
 	totals["relics"] = int(totals.get("relics", 0)) + int(state.record.get("picked", 0))

@@ -548,6 +548,8 @@ func _ready_attack(kind: String, index: int, mid: bool) -> Foe:
 		# 짝이 모험가를 사이에 두고 선다
 		var mate := game.spawn_enemy(spec.get("kind", kind), Vector3(0, 0, distance))
 		mate.stun = 1.0e6
+	if spec["type"] == "gaze":
+		game.input.cursor_override = Vector3(0, 0, -9)
 	foe.start_attack(foe.attacks[index])
 	return foe
 
@@ -561,7 +563,7 @@ func _attack_run(kind: String, index: int, mid: bool, guard: bool, dash_at: int)
 		_step(20)
 	var foe := _ready_attack(kind, index, mid)
 	var spec: Dictionary = foe.attacks[index].spec
-	if spec.get("chained", false) or spec.has("then"):
+	if spec.get("chained", false) or spec.has("then") or spec.has("with"):
 		# 이어지는 공격은 따로 시험하므로 여기서는 끊는다
 		foe.current.spec = spec.duplicate()
 		foe.current.spec.erase("then")
@@ -665,6 +667,7 @@ func _dodge_check(kind: String, index: int, mid: bool, first: int, label: String
 	var foe := _ready_attack(kind, index, mid)
 	foe.current.spec = foe.current.spec.duplicate()
 	foe.current.spec.erase("then")
+	foe.current.spec.erase("with")
 	for i in first + 3:
 		if i == maxi(first - 5, 0):
 			game.input.pressed[&"dash"] = true
@@ -912,7 +915,7 @@ func _t_patterns(only: Array = Challengers.OF) -> void:
 			var many: int = Challengers.ALL[kind]["attacks"].size()
 			for number in many:
 				var spec: Dictionary = Challengers.ALL[kind]["attacks"][number]
-				if not spec["type"] in ["beats", "sortie", "zigzag", "moonlit", "logs"]:
+				if not spec["type"] in ["beats", "sortie", "zigzag", "moonlit", "logs", "trine", "airs", "antler"]:
 					continue
 				for walk: bool in [true, false]:
 					var hurt := 0
@@ -932,6 +935,11 @@ func _t_patterns(only: Array = Challengers.OF) -> void:
 							game.lisha.invuln = 0.0
 							if walk:
 								var out := boss.refuge(game.lisha.position)
+								# 발밑에 떨어지는 포탄부터 비켜선다
+								for zone in game.zones:
+									if zone.delay > 0.0 and zone.delay < 1.15 and Shapes.flat_distance(zone.position, game.lisha.position) < zone.radius + 0.7:
+										var safe := boss.current.clear_spot(game.lisha.position, func(at: Vector3) -> bool: return Shapes.flat_distance(zone.position, at) < zone.radius + 0.5 or boss.current.has_method("_danger") and boss.current.call("_danger", at)) if boss.current != null else Vector3.INF
+										out = safe if safe != Vector3.INF else out
 								# 먼저 닿을 것부터 피한다
 								var near: ShockRing = null
 								for ring in game.rings:
@@ -949,6 +957,20 @@ func _t_patterns(only: Array = Challengers.OF) -> void:
 								break
 						hurt += int(game.lisha.hp < game.lisha.max_hp())
 					_check(hurt == 0 if walk else hurt >= 3, "%s %s%s: %s (%d/4) %s" % [kind, spec["way"], " 광폭화" if wild else "", "걸어서 피함" if walk else "서 있으면 맞음", hurt, why])
+	for wild: bool in ([false, true] if "void_god" in only else []):
+		await _lab()
+		var god := game.spawn_enemy("void_god", Vector3(0, 0, -4)) as Challenger
+		if wild:
+			god.enrage()
+		god._use([])
+		god._storm_left = 1.0e6
+		game.input.cursor_override = Vector3(0, 0, 9)
+		god.attacks[11].spec = god.attacks[11].spec.merged({"with": []}, true)
+		god.start_attack(god.attacks[11])
+		for i in 60 * 7:
+			game.lisha.invuln = 0.0
+			_step()
+		_check(game.lisha.hp >= game.lisha.max_hp(), "공허의 응시: 등지면 다치지 않음 (%.0f)" % game.lisha.hp)
 	for beaten: bool in ([false, true] if "oni_boss" in only else []):
 		await _lab()
 		var oni := game.spawn_enemy("oni_boss", Vector3(0, 0, -4)) as Challenger
@@ -1558,7 +1580,9 @@ func _pyres() -> void:
 
 func _check_inside(enemy: Enemy, label: String) -> void:
 	# 벽 밖이나 기둥 속
-	var inside := Shapes.flat_distance(enemy.position, Shapes.clamp_room(enemy.position, enemy.radius)) <= 0.05
+	# 제멋대로 세운 두 기둥의 틈이 몸보다 좁으면 그 사이에서 조금 겹친다
+	var squeezed := Arena.pillars.filter(func(pillar: Vector3) -> bool: return Vector2(enemy.position.x - pillar.x, enemy.position.z - pillar.z).length() < pillar.y + enemy.radius + 0.3).size() > 1
+	var inside := Shapes.flat_distance(enemy.position, Shapes.clamp_room(enemy.position, enemy.radius)) <= (0.3 if squeezed else 0.05)
 	# 도약 중에는 기둥 위를 넘는다
 	if enemy.body.position.y > 0.0:
 		return

@@ -182,6 +182,18 @@ func add_doubt(enemy: Enemy, amount: int = 1) -> void:
 			lines.say("doubt")
 
 
+## 합동 취재: 이미 의혹이 붙은 적이면 동료의 타격도 취재로 친다
+func mate_landed(_hit: Combat.Hit, enemy: Enemy, _dealt: float) -> void:
+	if not has("boden_joint") or enemy.dead or doubts(enemy) <= 0:
+		return
+	var mark: Dictionary = enemy.marks["doubt"]
+	mark["time"] = DOUBT_TIME
+	mark["hits"] += 1
+	if mark["hits"] >= DOUBT_HITS and mark["count"] < DOUBT_MAX:
+		mark["hits"] = 0
+		add_doubt(enemy)
+
+
 func doubts(enemy: Enemy) -> int:
 	return enemy.marks.get("doubt", {}).get("count", 0)
 
@@ -395,6 +407,10 @@ func _fire_e() -> void:
 	_spend_e(_m("e_radius", E_RADIUS))
 	if has("boden_part2") and hit.size() >= 3:
 		e_cooldown *= 0.7
+	if has("boden_cheer") and not hit.is_empty():
+		for mate in mates():
+			for_mate(mate, mate.set_boon.bind("boden_cheer", [{"stat": "attack_speed", "add": 0.06 * mini(hit.size(), 4) + 0.06}], 6.0))
+			hand_over(mate, "시청자 응원 쇄도")
 
 
 # --- 시청자와 후원 ---

@@ -308,6 +308,13 @@ func away_point() -> Vector3:
 	return stuck[-1]["at"] if not stuck.is_empty() else position
 
 
+func away_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for sword in stuck:
+		out.append(sword["at"])
+	return out
+
+
 func q_windup() -> float:
 	return 0.0
 
@@ -518,7 +525,25 @@ func _tick_own(delta: float) -> void:
 		stain = maxf(stain - CALM * delta, 0.0)
 
 
+## 빌려주는 검: 꽂힌 검 곁에 선 동료가 강해진다
+var _lend: float = 0.0
+const LEND_REACH := 3.5
+
+
+func _tick_lend(delta: float) -> void:
+	_lend -= delta
+	if _lend > 0.0 or not has("baekha_lend"):
+		return
+	_lend = 0.3
+	for mate in mates():
+		if stuck.any(func(item: Dictionary) -> bool: return Shapes.flat_distance(item["at"], mate.position) <= LEND_REACH):
+			for_mate(mate, mate.set_boon.bind("baekha_lend", [{"stat": "damage", "add": 0.18}], 0.5))
+			if game.feedback.calm("lend_%d" % game.seat_of(mate).index, 2.0):
+				hand_over(mate, "빌려주는 검")
+
+
 func _tick_props(delta: float) -> void:
+	_tick_lend(delta)
 	for item: Dictionary in stuck.duplicate():
 		item["left"] -= delta
 		item["age"] += delta

@@ -35,6 +35,11 @@ static func scene(region: String, part: String) -> Node3D:
 	return (_scenes[key] as PackedScene).instantiate() as Node3D
 
 
+## 보스의 공격에 나오는 물건(studio/modeling/bosses-v26.md). 아직 그림이 없으면 null이고, 부르는 쪽이 간단한 모양으로 대신한다
+static func extra(region: String, part: String) -> Node3D:
+	return scene(region, part) if ResourceLoader.exists("res://assets/map/%s/%s.glb" % [region, part]) else null
+
+
 ## 조각이 나뉜 물건의 한 조각에 다른 재질을 입힌다
 static func wear(whole: Node3D, piece: String, m: Material) -> void:
 	(whole.find_child(piece, true, false) as MeshInstance3D).material_override = m

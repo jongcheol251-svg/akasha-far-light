@@ -75,6 +75,7 @@ func build() -> void:
 		var pick_grade := Grade.new(i)
 		pick_grade.pressed.connect(_set_grade.bind(i))
 		grades.add_child(pick_grade)
+		GradeTip.watch(pick_grade, {}, i).name = "Tip"
 	_page_side = ScrollContainer.new()
 	_page_side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_page_side.custom_minimum_size.x = RelicSheet.WIDTH + 14
@@ -324,14 +325,16 @@ func _show_relic() -> void:
 	var by_grade := mine and RelicSheet.graded(data)
 	grades.visible = by_grade
 	for button: Grade in grades.get_children():
-		button.open = button.rarity == grade
+		button.visible = button.rarity >= data.get("least", 0)
+		button.open = button.rarity == maxi(grade, data.get("least", 0))
+		(button.get_node("Tip") as GradeTip).about(data)
 		button.queue_redraw()
 	sheet.clear()
 	_page_side.scroll_vertical = 0
 	sheet.say(data["name"], 22, RelicCell.kind_color(data).lightened(0.35))
 	sheet.say(RelicSheet.about(data), 13, Chart.DIM)
 	if mine:
-		sheet.tell(Mods.describe(data, {"rarity": grade if by_grade else 0, "level": 1}), 16)
+		sheet.tell(Mods.describe(data, {"rarity": maxi(grade, data.get("least", 0)) if by_grade else 0, "level": 1}), 16)
 		if by_grade and grade == 3:
 			sheet.say("신화 등급은 같은 칸의 영웅 유물을 바꿀 때만 나옵니다.", 13, Chart.DIM)
 	else:

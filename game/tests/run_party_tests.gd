@@ -32,7 +32,7 @@ func _go() -> void:
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame
-	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_harm, _t_eyes, _t_mates, _t_rewards, _t_shared_rewards, _t_sealed, _t_tales, _t_doors, _t_save, _t_pact, _t_parts, _t_veil, _t_home]:
+	for test: Callable in [_t_alone, _t_own, _t_prey, _t_strikes, _t_statuses, _t_world, _t_crowd, _t_down, _t_harm, _t_eyes, _t_mates, _t_rewards, _t_shared_rewards, _t_sealed, _t_tales, _t_doors, _t_save, _t_pact, _t_parts, _t_gifts, _t_veil, _t_home]:
 		section = test.get_method().trim_prefix("_t_")
 		if not OS.get_cmdline_user_args().is_empty() and not section in OS.get_cmdline_user_args():
 			continue
@@ -783,7 +783,8 @@ func _t_parts() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var extra := Upgrades.ALL.keys().filter(func(id: String) -> bool: return Upgrades.ALL[id].get("party", false))
-	_check(extra == ["bryn_favor", "bryn_fee"], "함께할 때만 나오는 부품: %s" % [extra])
+	_check(extra.size() == 2 * Heroes.ALL.size() and Heroes.ALL.keys().all(func(hero: String) -> bool: return extra.filter(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == hero).size() == 2), "함께할 때만 나오는 부품은 모험가마다 둘: %d" % extra.size())
+	extra = extra.filter(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == "bryn")
 	for heroes: Array in [["bryn"], ["bryn", "robin"], ["robin", "bryn"]]:
 		var state := _party(heroes)
 		state.kit = state.kits[heroes.find("bryn")]
@@ -795,6 +796,113 @@ func _t_parts() -> void:
 		_check(Rewards._upgrades_left(state).size() == seen.size(), "남은 부품의 수도 같음")
 	var other := _party(["robin", "bryn"])
 	_check(Offers.upgrades(other, rng).all(func(id: String) -> bool: return Upgrades.ALL[id]["hero"] == "robin"), "다른 모험가에게는 나오지 않음")
+
+
+## 함께할 때만 나오는 부품: 저마다 동료에게 정말 닿고, 나에게는 붙지 않는다
+func _t_gifts() -> void:
+	var cases := {
+		"lisha_shelter": func(_me: Hero, _foe: Enemy) -> void: game.event("guard", {}),
+		"lisha_relay": func(_me: Hero, _foe: Enemy) -> void: game.event("catch", {}),
+		"boden_cheer": func(me: Hero, _foe: Enemy) -> void: me._fire_e(),
+		"sirius_dividend": func(me: Hero, foe: Enemy) -> void:
+			me.raid = {"foe": foe, "left": 0, "paid": true}
+			me._raid_over(true),
+		"baekha_lend": func(me: Hero, _foe: Enemy) -> void:
+			me._plant(Vector3(2, 0, 0))
+			me._tick_lend(1.0),
+		"baekha_back": func(_me: Hero, _foe: Enemy) -> void: game.event("guard", {}),
+		"rubelia_errand": func(me: Hero, _foe: Enemy) -> void:
+			game.phase = Game.Phase.FIGHT
+			me.spirit = "pebbles"
+			me._fire_q(),
+		"rubelia_share": func(_me: Hero, _foe: Enemy) -> void: game.event("e_start", {}),
+		"louis_supply": func(_me: Hero, _foe: Enemy) -> void: game.event("e_start", {}),
+		"robin_trail": func(_me: Hero, _foe: Enemy) -> void: game.event("throw", {}),
+		"florain_table": func(_me: Hero, _foe: Enemy) -> void: game.event("e_start", {}),
+		"cheshire_vanish": func(_me: Hero, _foe: Enemy) -> void: game.event("throw", {}),
+		"cheshire_deal": func(me: Hero, _foe: Enemy) -> void: me._shuffle_deck(true),
+		"iskazena_share": func(me: Hero, _foe: Enemy) -> void:
+			me.imbued = 3.0
+			me._tick_company(1.0),
+		"iskazena_vigil": func(me: Hero, _foe: Enemy) -> void:
+			me.souls = 9
+			game.seats[1].hero.hp = 10.0
+			me._tick_company(1.0),
+	}
+	var look := func(who: Hero) -> Array:
+		return [who.over, who.veil_time, who.q_cooldown, who.e_cooldown, game.seat_of(who).mods.of_source("temp").map(func(e: Dictionary) -> String: return e["id"])]
+	for id: String in cases:
+		var hero: String = Upgrades.ALL[id]["hero"]
+		var seen := {}
+		for with: bool in [false, true]:
+			await _start([hero, "lisha" if hero != "lisha" else "robin"])
+			_place([Vector3.ZERO, Vector3(3, 0, 0)])
+			var mate: Hero = game.seats[1].hero
+			mate.q_cooldown = 9.0
+			mate.e_cooldown = 9.0
+			var foe := game.spawn_enemy("robot", Vector3(0, 0, 2))
+			foe.targetable = true
+			foe.stun = 99.0
+			_as(0, func() -> void:
+				if with:
+					game.mods.attach("upgrade", id)
+				cases[id].call(game.hero, foe))
+			seen[with] = look.call(mate)
+		_check(seen[true] != seen[false], "%s: 동료에게 닿음 %s" % [id, seen[true]])
+		_check(game.seat == game.seats[0], "%s: 차례가 제자리로 돌아옴" % id)
+	# 동료의 타격을 듣는 것
+	for item: Array in [["boden_joint", func(me: Hero, foe: Enemy) -> void: me.add_doubt(foe), func(me: Hero, foe: Enemy) -> float: return me.doubts(foe)],
+			["sirius_joint", func(_me: Hero, _foe: Enemy) -> void: pass, func(me: Hero, foe: Enemy) -> float: return me.debt_of(foe)],
+			["robin_kindle", func(me: Hero, foe: Enemy) -> void: me._mark(foe, "ember", {"time": 5.0, "beat": 1.0}, Color.RED), func(_me: Hero, foe: Enemy) -> float: return -foe.hp]]:
+		var got := {}
+		for with: bool in [false, true]:
+			await _start([Upgrades.ALL[item[0]]["hero"], "lisha"])
+			_place([Vector3.ZERO, Vector3(3, 0, 0)])
+			var foe := game.spawn_enemy("robot", Vector3(0, 0, 2))
+			foe.targetable = true
+			foe.stun = 99.0
+			foe.max_hp = 1000.0
+			foe.hp = 1000.0
+			var me: Hero = game.seats[0].hero
+			_as(0, func() -> void:
+				if with:
+					game.mods.attach("upgrade", item[0])
+				item[1].call(me, foe))
+			_as(1, func() -> void:
+				for i in 12:
+					game.combat.apply(foe, 10.0, "slash", Vector3.ZERO, game.hero, ["attack"]))
+			got[with] = item[2].call(me, foe)
+		_check(got[true] > got[false], "%s: 동료가 때리면 %.1f → %.1f" % [item[0], got[false], got[true]])
+	# 배달 요리: 동료의 발밑에 한 그릇 더
+	var bowls := []
+	for with: bool in [false, true]:
+		await _start(["florain", "lisha"])
+		_place([Vector3.ZERO, Vector3(7, 0, 0)])
+		_as(0, func() -> void:
+			if with:
+				game.mods.attach("upgrade", "florain_deliver")
+			game.hero.notes.assign(["sweet", "sweet", "sweet"])
+			game.hero._fire_e())
+		bowls.append(game.seats[0].hero.treats.size())
+	_check(bowls[1] == bowls[0] + 1, "배달 요리 %s" % [bowls])
+	# 공동 배선: 루이와 동료 사이에 선 적이 지져진다
+	var left := []
+	for with: bool in [false, true]:
+		await _start(["louis", "lisha"])
+		_place([Vector3.ZERO, Vector3(8, 0, 0)])
+		var foe := game.spawn_enemy("robot", Vector3(4, 0, 0))
+		foe.targetable = true
+		foe.stun = 99.0
+		_as(0, func() -> void:
+			if with:
+				game.mods.attach("upgrade", "louis_wire")
+			game.hero.volt_out = true
+			game.hero.volt_time = 5.0
+			game.hero._volt.global_position = Vector3(0, 0, -5)
+			game.hero._arc_beat = 0.0
+			game.hero._tick_props(0.05))
+		left.append(foe.hp)
+	_check(left[1] < left[0], "공동 배선 %s" % [left])
 
 
 ## 함께할 때의 귀환: 모두가 동의해야 하고, 거둘 수 있고, 나간 사람은 기다리지 않는다

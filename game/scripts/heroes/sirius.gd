@@ -198,6 +198,12 @@ func landed_hit(hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
 		_pass_on(enemy)
 
 
+## 공동 명의: 동료가 때린 것도 조금은 외상으로 달린다
+func mate_landed(_hit: Combat.Hit, enemy: Enemy, dealt: float) -> void:
+	if has("sirius_joint") and not enemy.dead:
+		add_debt(enemy, dealt * 0.15)
+
+
 ## 못 받은 외상은 옆 사람에게 넘어간다
 func _pass_on(enemy: Enemy) -> void:
 	if not has("sirius_heir") or debt_of(enemy) <= 0.0:
@@ -465,6 +471,13 @@ func _raid_over(paid: bool) -> void:
 	_spend_e(3.0)
 	if paid:
 		e_cooldown = 0.0
+	if has("sirius_dividend"):
+		for mate in mates():
+			for_mate(mate, func() -> void:
+				mate.gain_over(5.0)
+				if paid:
+					mate.heal(2.0))
+			hand_over(mate, "배당금")
 
 
 func pose() -> Array:

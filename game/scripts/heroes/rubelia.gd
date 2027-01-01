@@ -297,6 +297,11 @@ func _fire_q() -> void:
 	game.event("catch", {"pos": position})
 	if game.phase == Game.Phase.FIGHT and care <= 0.0:
 		_care()
+	if has("rubelia_errand") and game.phase == Game.Phase.FIGHT:
+		var gentle: bool = sent["title"] == "onyx"
+		for mate in mates(INF, "weak"):
+			for_mate(mate, mate.heal.bind(1.5) if gentle else mate.gain_over.bind(5.0))
+			hand_over(mate, "심부름하는 정령")
 
 
 # --- Q를 다시: 자리바꿈 ---

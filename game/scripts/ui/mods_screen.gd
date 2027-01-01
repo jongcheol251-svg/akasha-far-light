@@ -367,6 +367,25 @@ func _show() -> void:
 	board.queue_redraw()
 
 
+## 이번 탐사에서 이 유물이 해낸 일. 좋은지 아닌지 그 자리에서 알 수 있게 한다
+func _worked(id: String) -> String:
+	var run := app.game.host as RunDirector
+	var at := app.game.seats.find(who)
+	if run == null or at < 0 or at >= run.state.kits.size():
+		return ""
+	var out: PackedStringArray = []
+	for item: Dictionary in Ledger.relics(run.state.kits[at]):
+		if item["id"] != id:
+			continue
+		if item["dealt"] >= 1.0:
+			out.append("피해 %s" % ResultScreen.comma(item["dealt"]))
+		if item["mend"] >= 1.0:
+			out.append("회복 %s" % ResultScreen.comma(item["mend"]))
+		if item["uses"] > 0:
+			out.append("발동 %d번" % item["uses"])
+	return "이번 탐사에서 " + ", ".join(out) if not out.is_empty() else ""
+
+
 func _show_relic(id: String) -> Dictionary:
 	var entry := who.mods.find("relic", id)
 	var data: Dictionary = entry["data"]
@@ -374,8 +393,16 @@ func _show_relic(id: String) -> Dictionary:
 	sheet.say(data["name"], 22, tone_of(entry).lightened(0.35))
 	sheet.say(RelicSheet.about(data), 13, Chart.DIM)
 	var rank := "" if data.get("tier", 1) >= 3 else "%s 등급    " % Offers.RARITY_NAMES[entry["rarity"]]
-	sheet.say(rank + "레벨 %d" % entry["level"] + ("    전투 %d번 남음" % entry["left"] if entry["left"] > 0 else ""), 15, tone_of(entry).lightened(0.2)).add_theme_font_override("font", Chart.strong())
+	var graded := sheet.say(rank + "레벨 %d" % entry["level"] + ("    전투 %d번 남음" % entry["left"] if entry["left"] > 0 else ""), 15, tone_of(entry).lightened(0.2))
+	graded.add_theme_font_override("font", Chart.strong())
+	if rank != "":
+		GradeTip.watch(graded, data, entry["rarity"])
 	sheet.tell(Mods.describe(data, entry), 16)
+	if Offers.replies(data):
+		sheet.say(Offers.READY % roundi(Hero.REPLY_WAIT), 14, Chart.SOFT)
+	var done := _worked(id)
+	if done != "":
+		sheet.say(done, 15, Color(0.62, 0.88, 1.0)).add_theme_font_override("font", Chart.strong())
 	if data.get("levels", true):
 		var next := entry.merged({"level": entry["level"] + 1}, true)
 		if Mods.describe(data, next) != Mods.describe(data, entry):

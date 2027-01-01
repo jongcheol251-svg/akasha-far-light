@@ -21,6 +21,16 @@ func _skills(here: bool) -> void:
 		line = "이 모험가의 기록   보스 %d / %d" % [best, Rush._people()]
 	if here:
 		add_label(line, 16, tone.lightened(0.4), _info).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if not book["recent"].is_empty():
+		var old := add_button("지난 도전 다시 보기", _look_back, _foot)
+		old.set_meta("form", true)
+		old.add_theme_font_size_override("font_size", 15)
+
+
+func _look_back() -> void:
+	var screen := RushRecordScreen.new()
+	screen.on_close = app.open_station.bind("rush")
+	screens.open(screen)
 
 
 func _show() -> void:

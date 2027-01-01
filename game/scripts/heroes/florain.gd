@@ -449,6 +449,10 @@ func _serve(count: int, gain: float, title: String, eat: Callable, far: float = 
 	for i in count:
 		var way := Vector3.BACK.rotated(Vector3.UP, turn + TAU * i / count)
 		drop_treat(position + way * 2.2 * far, tint, _m("dish_time", FOOD_TIME), served)
+	if has("florain_deliver"):
+		for mate in mates(INF, "far"):
+			drop_treat(mate.position + facing * 0.4, tint, _m("dish_time", FOOD_TIME), served)
+			hand_over(mate, "배달 요리")
 
 
 func _spend_e(reach: float) -> void:

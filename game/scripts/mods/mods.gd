@@ -45,6 +45,7 @@ func attach_data(source: String, id: String, data: Dictionary, options: Dictiona
 	entry["left"] = data.get("encounters", -1)
 	entry["time"] = data.get("time", -1.0)
 	entry.merge(options, true)
+	entry["rarity"] = maxi(entry["rarity"], data.get("least", 0))
 	if source == "relic":
 		_settle()
 	_rebuild()
@@ -305,6 +306,11 @@ static func _written(spec: Variant, number: float) -> String:
 
 # --- 사건 ---
 
+## 이 사건을 듣는 유물이나 공명이 있는가
+func listens(event: String) -> bool:
+	return _events.get(event, []).any(func(item: Array) -> bool: return not item[1].get("real", false) and not item[1].get("quiet", false) and (item[0]["source"] == "relic" or item[0]["source"] in Links.SOURCES))
+
+
 func emit(event: String, ctx: Dictionary) -> void:
 	# 효과가 다시 사건을 부르는 되풀이를 막는다
 	if not _events.has(event) or _depth >= 6:
@@ -316,6 +322,12 @@ func emit(event: String, ctx: Dictionary) -> void:
 		if entry["ready"].get(item[2], 0.0) > clock:
 			continue
 		if spec.has("when") and not Conditions.passes(spec["when"], ctx):
+			continue
+		# 맞은 셈 치는 것(effects/claim.gd)은 유물과 공명만 듣는다
+		if ctx.has("sham") and entry["source"] != "relic" and not entry["source"] in Links.SOURCES:
+			continue
+		# real: 정말로 맞거나 막아야 나가는 것. 대쉬로 흘리거나 공격하는 도중에는 나가지 않는다
+		if ctx.has("near") and spec.get("real", false):
 			continue
 		# 지원 게이지를 가득 채워 부를 때만
 		if spec.get("full_only", false) and ctx.get("charge", 1) < 4:
@@ -340,14 +352,14 @@ func emit(event: String, ctx: Dictionary) -> void:
 			if game != null:
 				game.credit = was
 			if event in SPOKEN and not spec.get("quiet", false):
-				_speak(entry, ctx)
+				speak(entry, ctx)
 	_depth -= 1
 
 
 ## 막거나 피하거나 맞은 순간 저절로 나가는 유물은, 나갔다는 것을 머리 위에 이름으로 알린다
 const SPOKEN := ["guard", "evade", "hurt", "before_hurt", "perfect"]
 
-func _speak(entry: Dictionary, ctx: Dictionary) -> void:
+func speak(entry: Dictionary, ctx: Dictionary) -> void:
 	if entry["source"] != "relic" or entry["ready"].get("said", -9.0) > clock:
 		return
 	entry["ready"]["said"] = clock + 1.2

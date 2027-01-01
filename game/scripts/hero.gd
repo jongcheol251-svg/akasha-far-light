@@ -53,6 +53,12 @@ var combo_time: float = 0.0
 ## 이번 휘두름이나 돌진에서 이미 맞은 적
 var hit_list: Array = []
 var guard_cooldown: float = 0.0
+## 막기 유물이 기본 공격에도 나갈 수 있을 때까지, 대쉬로 흘린 공격을 다시 맞은 셈 칠 때까지
+const REPLY_WAIT := 6.0
+const NEAR_WAIT := 2.5
+const NEAR_AMOUNT := 10.0
+var reply_wait: float = 0.0
+var near_wait: float = 0.0
 ## 방패를 드는 사람의 게이지, 다시 차기까지 쉬는 시간, 바닥나서 들 수 없는가
 var guard_gauge: float = Balance.GUARD_FULL
 var guard_rest: float = 0.0
@@ -157,6 +163,11 @@ func away_point() -> Vector3:
 	return position
 
 
+## 나가 있는 자리가 여럿이면 모두(꽂힌 검, 분신)
+func away_points() -> Array[Vector3]:
+	return [away_point()]
+
+
 func q_ready() -> bool:
 	return q_cooldown <= Balance.EPS
 
@@ -211,7 +222,7 @@ func _guard_least() -> float:
 
 ## 맞기 직전에 누르는 기술이 있으면, 맞기 몇 초 전에 알릴지. 지금 쓸 수 없으면 0
 func parry_lead() -> float:
-	return timing(COUNTER_LEAD) if counters() and guard_cooldown <= 0.1 and state in [State.FREE, State.ATTACK, State.THROW_RECOVER] else 0.0
+	return timing(_m("counter_window", COUNTER_LEAD)) if counters() and guard_cooldown <= 0.1 and state in [State.FREE, State.ATTACK, State.THROW_RECOVER] else 0.0
 
 
 # --- 반격 ---
@@ -500,7 +511,7 @@ static func _beat(time: float, full: float, count: int) -> int:
 func slots() -> Array[Dictionary]:
 	return [
 		{"key": "좌클릭", "name": "공격", "icon": "attack", "left": 0.0, "full": 1.0},
-		{"key": "우클릭", "name": "막기", "icon": "guard", "left": guard_cooldown if counters() else _guard_left(), "full": _guard_wait() if counters() else Balance.GUARD_BACK / Balance.GUARD_REGEN + Balance.GUARD_REST, "active": is_blocking(), "charge": -1.0 if counters() else guard_gauge / Balance.GUARD_FULL},
+		{"key": "우클릭", "name": "막기", "icon": "guard", "left": guard_cooldown if counters() else _guard_left(), "full": _guard_wait() if counters() else Balance.GUARD_BACK / Balance.GUARD_REGEN + Balance.GUARD_REST, "active": is_blocking(), "charge": -1.0 if counters() else guard_gauge / guard_most()},
 		{"key": "Q", "name": "", "icon": "q", "left": q_cooldown, "full": _m("throw_cooldown", Balance.THROW_COOLDOWN)},
 		{"key": "E", "name": "", "icon": "e", "left": e_cooldown, "full": _m("e_cooldown", Balance.E_COOLDOWN), "active": e_time > 0.0, "sub": "지속 %.1f" % e_time if e_time > 0.0 else ""},
 		{"key": "SPACE", "name": "대쉬", "icon": "dash", "left": dash.cooldown, "full": _m("dash_cooldown", Balance.DASH_COOLDOWN)},
@@ -581,6 +592,58 @@ func set_boon(title: String, stats: Array, seconds: float = 0.0) -> void:
 		if seconds > 0.0:
 			data["time"] = seconds
 		game.mods.attach_data("temp", title, data)
+
+
+# --- 동료 ---
+
+## 서 있는 동료들, 가까운 차례로. 나는 넣지 않는다. who가 있으면 그 한 사람만(near, far, weak), all이면 모두
+func mates(reach: float = INF, who: String = "all") -> Array[Hero]:
+	var out: Array[Hero] = []
+	if game.seats.size() == 1:
+		return out
+	for item in game.standing():
+		if item.hero != self and not item.away and Shapes.flat_distance(item.hero.position, position) <= reach:
+			out.append(item.hero)
+	var far := func(a: Hero) -> float: return Shapes.flat_distance(a.position, position)
+	var left := func(a: Hero) -> float: return a.hp / a.max_hp()
+	var by: Callable = left if who == "weak" else far
+	# 값이 같아도 차례가 정해져 있어야 모두의 화면이 같다
+	out.sort_custom(func(a: Hero, b: Hero) -> bool: return by.call(a) < by.call(b) if by.call(a) != by.call(b) else game.seat_of(a).index < game.seat_of(b).index)
+	if who == "all" or out.size() <= 1:
+		return out
+	return [out[-1] if who == "far" else out[0]]
+
+
+## 동료의 차례에서 일한다. 그 사람의 유물과 보정이 듣게 하기 위해서다
+func for_mate(mate: Hero, work: Callable) -> void:
+	var was := game.seat
+	game.take(game.seat_of(mate))
+	work.call()
+	game.take(was)
+
+
+## Q와 E의 재사용 대기를 줄인다
+func hasten(seconds: float) -> void:
+	q_cooldown = maxf(q_cooldown - seconds, 0.0)
+	e_cooldown = maxf(e_cooldown - seconds, 0.0)
+
+
+## 힘을 나눈 것이 보이게 두 사람을 잇고, 받은 사람의 머리 위에 이름을 띄운다
+func hand_over(mate: Hero, title: String) -> void:
+	game.feedback.line(position, mate.position, tone(), "cord")
+	if game.feedback.calm("mate_%s_%d" % [title, game.seat_of(mate).index], 1.5):
+		game.feedback.hoop(mate.position, 1.1, tone())
+		mate.say(title, tone().lightened(0.35), 17)
+
+
+## 동료의 타격이 적에게 들어갔을 때(상태 이상과 유물의 추가 피해는 빼고)
+func mate_landed(_hit: Combat.Hit, _enemy: Enemy, _dealt: float) -> void:
+	pass
+
+
+## 막기 게이지의 한도
+func guard_most() -> float:
+	return _m("guard_full", Balance.GUARD_FULL)
 
 
 ## 박자를 맞추는 시간. 설정 '넉넉하게'면 길어진다
@@ -741,7 +804,7 @@ func reset() -> void:
 	combo_time = 0.0
 	hit_list.clear()
 	guard_cooldown = 0.0
-	guard_gauge = Balance.GUARD_FULL
+	guard_gauge = guard_most()
 	guard_rest = 0.0
 	guard_broken = false
 	q_cooldown = 0.0
@@ -766,7 +829,7 @@ func reset() -> void:
 ## 전투 전에 연습으로 쓴 기술은 전투에 영향을 주지 않는다
 func ready_for_fight() -> void:
 	guard_cooldown = 0.0
-	guard_gauge = Balance.GUARD_FULL
+	guard_gauge = guard_most()
 	guard_rest = 0.0
 	guard_broken = false
 	q_cooldown = 0.0
@@ -853,6 +916,8 @@ func _tick_timers(delta: float) -> void:
 	counter_safe = maxf(counter_safe - delta, 0.0)
 	dash.tick(delta)
 	guard_cooldown = maxf(guard_cooldown - delta, 0.0)
+	reply_wait = maxf(reply_wait - delta, 0.0)
+	near_wait = maxf(near_wait - delta, 0.0)
 	_tick_shield(delta)
 	q_cooldown = maxf(q_cooldown - delta, 0.0)
 	veil_time = maxf(veil_time - delta, 0.0)
@@ -884,7 +949,7 @@ func _tick_shield(delta: float) -> void:
 	guard_rest = maxf(guard_rest - delta, 0.0)
 	if guard_rest > 0.0:
 		return
-	guard_gauge = minf(guard_gauge + Balance.GUARD_REGEN / guard_wait_scale() * delta, Balance.GUARD_FULL)
+	guard_gauge = minf(guard_gauge + Balance.GUARD_REGEN / guard_wait_scale() * delta, guard_most())
 	if guard_broken and guard_gauge >= Balance.GUARD_BACK:
 		guard_broken = false
 
@@ -897,7 +962,7 @@ func guard_wait_scale() -> float:
 ## 게이지가 닳는다. 바닥나면 방패가 밀려나고 한동안 들 수 없다
 func _wear(amount: float) -> void:
 	guard_rest = Balance.GUARD_REST
-	guard_gauge = maxf(guard_gauge - amount, 0.0)
+	guard_gauge = maxf(guard_gauge - _m("guard_wear", amount), 0.0)
 	if guard_gauge > 0.0 or guard_broken:
 		return
 	guard_broken = true
@@ -1003,6 +1068,24 @@ func _end_attack(input: PlayerInput) -> void:
 ## 탄이 떨어지는 등 공격할 수 없는 때가 있는 모험가용
 func _may_attack() -> bool:
 	return true
+
+
+## 막기 유물은 막아 낼 때마다 나가고, 막지 않아도 기본 공격이 맞으면 REPLY_WAIT초에 한 번 나간다.
+## 막으려고 공격을 멈추지 않아도 쓸모가 있게 하려는 것이다
+func press_on(struck: Enemy) -> void:
+	if reply_wait > Balance.EPS or struck.dead or not game.mods.listens("guard"):
+		return
+	reply_wait = REPLY_WAIT
+	game.sham("guard", {"attacker": struck, "source": struck.position, "pos": position, "amount": 0.0, "dealt": 0.0, "near": true})
+
+
+## 맞아야 나가는 유물은 공격을 대쉬로 흘려도 나간다. 잘 피하는 사람에게도 쓸모가 있게 하려는 것이다
+func _near_miss(hit: Combat.Hit) -> void:
+	if near_wait > Balance.EPS or not game.mods.listens("hurt"):
+		return
+	near_wait = NEAR_WAIT
+	var foe := hit.attacker as Enemy
+	game.sham("hurt", {"attacker": foe if foe != null and not foe.dead else null, "source": hit.source, "pos": position, "amount": NEAR_AMOUNT, "dealt": 0.0, "near": true})
 
 
 ## 지금 동작을 벗어날 때의 뒤처리
@@ -1428,6 +1511,7 @@ func receive(hit: Combat.Hit) -> Dictionary:
 		return _drain(hit)
 	if dash.invuln > Balance.EPS and not dead:
 		game.event("evade", {"attacker": hit.attacker, "pos": position})
+		_near_miss(hit)
 		_evaded(hit)
 	if dead or invuln > Balance.EPS or dash.invuln > Balance.EPS or state == State.E_WINDUP or state == State.LEAP:
 		return {"result": "ignored", "dealt": 0.0}

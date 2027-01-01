@@ -44,6 +44,11 @@ func _check(ok: bool, text: String) -> void:
 func _go() -> void:
 	await process_frame
 	var only := OS.get_cmdline_user_args()
+	if only.is_empty() or "guards" in only:
+		section = "guards"
+		for id: String in Heroes.ALL:
+			await _guards(id)
+		print("[guards] 끝")
 	for id: String in Heroes.ALL:
 		if id == "lisha" or (not only.is_empty() and not id in only):
 			continue
@@ -334,6 +339,88 @@ func _ruby_moves(ruby: Rubelia, foe: Enemy) -> void:
 			dealt.append(life - foe.hp)
 			_check(ruby.armed() == "" and ruby.e_cooldown > 0.0 and ruby.position.x > -0.5, "%s: 해방하면 무장이 끝나고 커서 쪽으로 몸을 던짐 %s" % [title, ruby.position])
 		_check(dealt[1] > dealt[0] * 1.5, "%s: 오래 참을수록 강함 %s" % [title, dealt])
+
+
+## 막기와 회피를 키우는 유물: 나오는 모험가에게는 정말로 듣고, 듣지 않는 모험가에게는 나오지 않는다
+func _guards(id: String) -> void:
+	var works := {"bond_strap": _lasting, "bond_eye": _late_guard, "bond_vigor": _after_guard, "swift_shutter": _late_dash}
+	for relic: String in works:
+		var seen: Array[float] = []
+		for has: bool in [false, true]:
+			await _open(id)
+			game.load_room({"half": Vector2(14, 10)})
+			game.hero.position = Vector3.ZERO
+			game.input.cursor_override = Vector3(0, 0, 5)
+			if has:
+				game.mods.attach("relic", relic, {"rarity": 0})
+			_step(5)
+			seen.append((works[relic] as Callable).call())
+		var fits := Offers.fits(id, Relics.ALL[relic])
+		_check((seen[1] > seen[0] + 0.001) == fits, "%s: %s → %s (%s)" % [id, Relics.ALL[relic]["name"], seen, "나옴" if fits else "나오지 않음"])
+	# 막으면 나가는 유물은 누구에게 나오든 그 사람의 막기나 반격으로 나간다
+	await _open(id)
+	game.hero.position = Vector3.ZERO
+	game.input.cursor_override = Vector3(0, 0, 5)
+	game.mods.attach_data("test", "ear", {"on": [{"event": "guard", "real": true, "do": "grant", "data": {"time": 9.0, "stats": [{"stat": "move_speed", "add": 1.0}]}}]})
+	var held := _block_one(12)
+	_check(held and game.mods.stat("move_speed", 1.0) > 1.9, "%s: 막으면 유물이 나감" % id)
+	for relic: String in Relics.ALL:
+		for spec: Dictionary in Relics.ALL[relic].get("stats", []):
+			if spec["stat"] in ["guard_full", "guard_wear"]:
+				_check(Offers.fits(id, Relics.ALL[relic]) != game.hero.counters(), "%s: 게이지 유물 %s" % [id, relic])
+			elif spec["stat"] == "counter_window":
+				_check(Offers.fits(id, Relics.ALL[relic]) == (game.hero.counters() or id == "lisha"), "%s: 때를 맞추는 유물 %s" % [id, relic])
+
+
+## 막기를 누르고 wait틱 뒤에 맞는다. 막았는가
+func _block_one(wait: int) -> bool:
+	var hero := game.hero
+	_hold(&"guard")
+	game.input.pressed[&"guard"] = true
+	_step(wait)
+	hero.invuln = 0.0
+	hero.hitstop = 0.0
+	var hp := hero.hp
+	game.combat.apply(hero, 10.0, "hurt", Vector3(0, 0, 3), null, ["melee"] as Array[String])
+	_hold(&"guard", false)
+	return hero.hp >= hp
+
+
+## 들고 버티는 시간
+func _lasting() -> float:
+	_hold(&"guard")
+	for i in 60 * 30:
+		if i % 20 == 10:
+			game.hero.invuln = 0.0
+			game.combat.apply(game.hero, 10.0, "hurt", Vector3(0, 0, 3), null, ["melee"] as Array[String])
+			game.hero.hp = game.hero.max_hp()
+		_step()
+		if game.hero.guard_broken or game.hero.counters() and i > 120:
+			return i / 60.0 if game.hero.guard_broken else 0.0
+	return 30.0
+
+
+## 조금 일찍 누르고도 맞춰 막았는가
+func _late_guard() -> float:
+	var lisha := game.hero.id == "lisha"
+	_block_one(25 if lisha else 37)
+	if lisha or not game.hero.counters():
+		return float(game.hero.get("just") == true)
+	return float(game.hero.hp >= game.hero.max_hp())
+
+
+func _after_guard() -> float:
+	_block_one(12)
+	return game.mods.stat("damage", 1.0)
+
+
+## 대쉬한 뒤 늦게 온 공격도 흘렸는가
+func _late_dash() -> float:
+	game.input.pressed[&"dash"] = true
+	_step(17)
+	game.hero.invuln = 0.0
+	game.combat.apply(game.hero, 10.0, "hurt", Vector3(0, 0, 3), null, ["melee"] as Array[String])
+	return float(game.hero.hp >= game.hero.max_hp())
 
 
 func _walls(id: String) -> void:

@@ -341,6 +341,10 @@ func _landed(_blocker: Enemy) -> void:
 		blast(position, 3.0, 26.0, "heavy", ["q", "leap", "lightning"])
 
 
+## 공동 배선: 이 거리 안의 동료에게도 번개를 잇는다
+const WIRE_REACH := 12.0
+
+
 func _call_back() -> void:
 	volt_out = false
 	game.event("catch", {"pos": position})
@@ -460,6 +464,9 @@ func _tick_props(delta: float) -> void:
 		if _arc_beat <= 0.0:
 			_arc_beat = ARC_BEAT
 			_arc(position, away_point(), _m("arc_damage", ARC_DAMAGE), ["q", "lightning", "light"])
+			if has("louis_wire"):
+				for mate in mates(WIRE_REACH):
+					_arc(position, mate.position, _m("arc_damage", ARC_DAMAGE), ["q", "lightning", "light"])
 	elif volt_flying:
 		for shot in shots:
 			if shot.spec.get("look", "") == "orb":

@@ -284,6 +284,11 @@ func hurt_once(from: Vector3) -> void:
 		_met.append(foe.game.hero)
 
 
+## 여러 번 이어지는 공격의 몇 번째 차례인가. 자동 플레이는 차례마다 새로 알아챈다
+func beat_no() -> int:
+	return 0
+
+
 ## p가 위험하면 걸어서 갈 수 있는 가장 가까운 안전한 자리, 이미 안전하면 INF. 안전한 자리는 몸의 둘레까지 비어 있어야 한다
 func clear_spot(p: Vector3, danger: Callable) -> Vector3:
 	var room := foe.game.hero.radius + 0.1

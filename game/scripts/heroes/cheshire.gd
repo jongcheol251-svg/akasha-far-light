@@ -188,6 +188,9 @@ func _bounce(enemy: Enemy, damage: float, left: int, done: Array) -> void:
 
 # --- 우클릭: 셔플 ---
 
+## 나눠 주는 패: 켜진 문양에 따라 동료가 얻는 것
+const DEAL := {"spade": {"stat": "damage", "add": 0.15}, "clover": {"stat": "move_speed", "add": 0.2}, "heart": {"stat": "damage_taken", "add": -0.15}, "diamond": {"stat": "attack_speed", "add": 0.15}}
+
 ## 패링 자세를 잡으며 덱을 새로 섞는다. 방금 쓰던 문양은 다시 나오지 않는다
 func _guard_began() -> void:
 	if cards > 0 and cards <= int(_m("last_cards", LAST)):
@@ -207,6 +210,10 @@ func _shuffle_deck(lucky: bool) -> void:
 		var pool := SUITS.filter(func(what: String) -> bool: return what != suit)
 		suit = pool[game.fight_rng.randi_range(0, pool.size() - 1)]
 		say(TITLES[suit], TINTS[suit].lightened(0.35))
+		if has("cheshire_deal"):
+			for mate in mates():
+				for_mate(mate, mate.set_boon.bind("cheshire_deal", [DEAL[suit]], 5.0))
+				hand_over(mate, TITLES[suit])
 		game.feedback.bloom("petals", position, 1.8, TINTS[suit], [], 0.4)
 	else:
 		suit = ""
@@ -273,6 +280,13 @@ func is_out() -> bool:
 
 func away_point() -> Vector3:
 	return twins[0]["at"] if not twins.is_empty() else position
+
+
+func away_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for twin in twins:
+		out.append(twin["at"])
+	return out
 
 
 func _tick_twins(delta: float) -> void:

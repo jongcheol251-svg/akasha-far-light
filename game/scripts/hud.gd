@@ -170,13 +170,13 @@ func _text(pos: Vector2, text: String, size: int = 20, color: Color = Color.WHIT
 ## 닳은 방패 게이지는 인물 곁에도 보인다. 가득하면 사라진다
 func _draw_shield() -> void:
 	var hero := game.eye().hero
-	if hero.dead or hero.counters() or hero.guard_gauge >= Balance.GUARD_FULL - 0.5 or game.host is Home:
+	if hero.dead or hero.counters() or hero.guard_gauge >= hero.guard_most() - 0.5 or game.host is Home:
 		return
 	var at := _screen_pos(hero.position + Vector3(0, -0.1, 0)) + Vector2(-34, 16)
 	var broken := hero.guard_broken
-	_bar(Rect2(at, Vector2(68, 6)), hero.guard_gauge / Balance.GUARD_FULL, Color(1.0, 0.45, 0.35, 0.6 + 0.4 * absf(sin(Time.get_ticks_msec() * 0.012))) if broken else Color(0.5, 0.88, 1.0))
+	_bar(Rect2(at, Vector2(68, 6)), hero.guard_gauge / hero.guard_most(), Color(1.0, 0.45, 0.35, 0.6 + 0.4 * absf(sin(Time.get_ticks_msec() * 0.012))) if broken else Color(0.5, 0.88, 1.0))
 	if broken:
-		_canvas.draw_rect(Rect2(at + Vector2(68.0 * Balance.GUARD_BACK / Balance.GUARD_FULL - 1.0, -2), Vector2(2, 10)), Color.WHITE)
+		_canvas.draw_rect(Rect2(at + Vector2(68.0 * Balance.GUARD_BACK / hero.guard_most() - 1.0, -2), Vector2(2, 10)), Color.WHITE)
 
 
 func _bar(rect: Rect2, ratio: float, color: Color) -> void:
@@ -291,7 +291,7 @@ func _draw_body(size: Vector2) -> void:
 	Chart.star(_canvas, Vector2(bar.end.x + 3, bar.get_center().y), 7.0)
 	var at := Vector2(right - 2, bar.position.y - 9)
 	at.x += _text(at, str(ceili(hero.hp)), 24, Color.WHITE, Chart.strong(), -1) + 6.0
-	at.x += _text(at, "/ %d" % int(hero.max_hp()), 15, Chart.SOFT, null, -1) + 14.0
+	at.x += _text(at, "/ %d" % ceili(hero.max_hp()), 15, Chart.SOFT, null, -1) + 14.0
 	if hero.over > 0.0:
 		_text(at, "보호막 %d" % ceili(hero.over), 15, Color(0.6, 0.86, 1.0), null, -1)
 	if not hero.statuses.is_empty():

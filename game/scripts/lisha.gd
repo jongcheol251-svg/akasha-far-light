@@ -93,15 +93,20 @@ func _guard_command() -> bool:
 	return true
 
 
+## 맞춰 막을 수 있는 시간. 유물이 늘려 준다
+func _just(seconds: float) -> float:
+	return timing(_m("counter_window", seconds))
+
+
 ## 신호를 보고 누르면 성공할 수 있을 때만 알린다
 func parry_lead() -> float:
 	var ready := game.shield.in_hand() and guard_ready(0.1) and not state in [State.GUARD_WINDUP, State.GUARD_HOLD, State.HURT, State.DASH, State.LEAP, State.E_WINDUP]
-	return timing(JUST_LEAD) if ready else 0.0
+	return _just(JUST_LEAD) if ready else 0.0
 
 
 ## 저스트 가드가 되는 동안에는 방패를 드는 중에도, 어느 쪽에서 온 공격이든 막는다
 func _fresh_guard() -> bool:
-	return not just and guard_age <= timing(JUST) + Balance.EPS and state in [State.GUARD_WINDUP, State.GUARD_HOLD]
+	return not just and guard_age <= _just(JUST) + Balance.EPS and state in [State.GUARD_WINDUP, State.GUARD_HOLD]
 
 
 func is_blocking() -> bool:
@@ -113,7 +118,7 @@ func _covers(source: Vector3) -> bool:
 
 
 func _guard_least() -> float:
-	return 0.0 if just else timing(JUST)
+	return 0.0 if just else _just(JUST)
 
 
 func _can_guard(open: bool) -> bool:
@@ -134,7 +139,7 @@ func _guard_began() -> void:
 
 ## 저스트 가드: 보호막을 더 얻고, 근접 공격한 적은 공격이 끊겨 비틀거린다. 보스와 방어구가 남은 적은 버틴다
 func _blocked(hit: Combat.Hit) -> void:
-	if just or guard_age > timing(JUST) + Balance.EPS:
+	if just or guard_age > _just(JUST) + Balance.EPS:
 		return
 	just = true
 	facing = Shapes.flat_dir(position, hit.source, facing)
@@ -152,8 +157,8 @@ func _blocked(hit: Combat.Hit) -> void:
 
 ## 저스트 가드로 막은 것은 게이지를 쓰지 않고 오히려 조금 채운다
 func _wear_of(hit: Combat.Hit) -> float:
-	if just and guard_age <= timing(JUST) + 0.1:
-		guard_gauge = minf(guard_gauge + JUST_BACK, Balance.GUARD_FULL)
+	if just and guard_age <= _just(JUST) + 0.1:
+		guard_gauge = minf(guard_gauge + JUST_BACK, guard_most())
 		return 0.0
 	return super(hit)
 

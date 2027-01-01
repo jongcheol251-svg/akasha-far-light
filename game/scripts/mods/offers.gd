@@ -10,10 +10,12 @@ const LEGEND_COLOR := Color(1.0, 0.75, 0.2)
 ## 비어 있으면 먼저 채워 주는 칸(차례는 뜻이 없다). 부름은 여기에 없다
 const PRIORITY: Array[String] = ["attack", "q", "dash", "e", "magic"]
 ## 계열별 [희귀, 영웅] 기본 확률. 없으면 base
-const CHANCES := {"base": [0.10, 0.05], "swift": [0.06, 0.03]}
+const CHANCES := {"base": [0.10, 0.05]}
 ## 전설과 이중이 선택지에 끼는 확률
-const LEGEND := {"base": 0.12, "swift": 0.01}
+const LEGEND := {"base": 0.12, "swift": 0.06}
 const EXCHANGE := 0.1
+## 막기 유물의 카드에 붙는 말(Hero.press_on)
+const READY := "막지 않아도, 기본 공격이 맞으면 %d초에 한 번 나갑니다."
 
 
 ## 지금 보상으로 나올 수 있는 계열(신속과 먼 빛 제외)
@@ -151,7 +153,7 @@ static func _pop(pool: Array[String], rng: RandomNumberGenerator) -> String:
 static func _offer(state: RunState, id: String, boost: bool, rng: RandomNumberGenerator) -> Dictionary:
 	var data: Dictionary = Relics.ALL[id]
 	var rarity := 0 if data.get("tier", 1) >= 3 else roll_rarity(state, boost, rng, data["line"])
-	return {"id": id, "rarity": rarity, "level": 1, "replace": ""}
+	return {"id": id, "rarity": maxi(rarity, data.get("least", 0)), "level": 1, "replace": ""}
 
 
 ## 이 모험가에게 통하는 유물인가. 다른 모험가의 기술에만 듣는 것은 나오지 않는다
@@ -201,6 +203,11 @@ static func apply(state: RunState, offer: Dictionary) -> void:
 			state.mods.detach(entry["source"], entry["id"])
 
 
+## 막아 냈을 때 나가는 유물인가
+static func replies(data: Dictionary) -> bool:
+	return data.get("on", []).any(func(spec: Dictionary) -> bool: return spec["event"] == "guard" and not spec.get("quiet", false) and not spec.get("real", false))
+
+
 static func card(state: RunState, offer: Dictionary) -> Dictionary:
 	var data: Dictionary = Relics.ALL[offer["id"]]
 	var note := "%s · %s" % [Relics.LINES[data["line"]]["name"], RARITY_NAMES[offer["rarity"]]]
@@ -223,9 +230,11 @@ static func card(state: RunState, offer: Dictionary) -> Dictionary:
 		text += "\n지금 가진 '%s'을(를) 대신합니다." % Relics.ALL[offer["replace"]]["name"]
 	if data.get("slot", "") == "call" and in_slot(state, "call").is_empty():
 		text += "\n지금 비어 있는 R 칸이 열립니다. 게이지는 적과 싸우는 동안 찹니다."
+	if replies(data):
+		text += "\n" + READY % roundi(Hero.REPLY_WAIT)
 	if offer["level"] > 1:
 		text += "\n레벨 %d" % offer["level"]
-	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "kind": data["line"], "icon": icon(state.hero, data), "links": links_of(state, offer)}
+	return {"title": data["name"], "note": note, "text": text, "color": color, "line": Relics.LINES[data["line"]]["color"], "kind": data["line"], "icon": icon(state.hero, data), "links": links_of(state, offer), "relic": data, "rarity": offer["rarity"]}
 
 
 ## 이 유물을 고르면 켜지거나 꺼지는 공명과 각성, 그 효과: [[글, 색], …]. 켜 본 적 없는 공명은 이름만 감춘다

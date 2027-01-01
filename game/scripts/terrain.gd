@@ -182,6 +182,9 @@ func crumble(piece: PackedVector2Array) -> void:
 			return
 
 
+## 남은 둥근 바닥의 테두리에서 문이 서는 곳까지
+const DOOR_IN := 1.8
+
 ## 둥근 바닥만 남기고 바깥이 모두 무너진다. 바깥에 있던 것은 안으로 옮기거나 함께 사라진다
 func collapse() -> void:
 	var floor := Arena.floor
@@ -203,6 +206,15 @@ func collapse() -> void:
 			(_pillars[i]["node"] as Node3D).queue_free()
 			_pillars.remove_at(i)
 			Arena.pillars.remove_at(i)
+	# 바깥에 서 있던 문과 장치도 남은 바닥으로 옮긴다. 문은 숨었다가 이긴 뒤에 나타난다
+	var outside := game.props.filter(func(prop: Prop) -> bool: return Vector2(prop.position.x, prop.position.z).length() > floor.island - DOOR_IN)
+	for i in outside.size():
+		var prop: Prop = outside[i]
+		var at := Vector2(0, -(floor.island - DOOR_IN)).rotated((i - (outside.size() - 1) * 0.5) * 0.7)
+		prop.position = Arena.clamp_point(Vector3(at.x, 0, at.y), 1.3)
+		if prop.data.get("role", "") == "door":
+			prop.rotation.y = 0.0
+			prop.visible = prop.enabled
 	for enemy: Enemy in game.enemies:
 		enemy.position = floor.clamp_point(enemy.position, enemy.radius)
 		enemy.forget_route()

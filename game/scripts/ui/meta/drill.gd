@@ -373,15 +373,16 @@ func _show_relic() -> void:
 	var known := Drill.found(save, picked)
 	var by_grade := known and RelicSheet.graded(data)
 	var by_level: bool = known and data.get("levels", true)
-	var now := {"rarity": drill.relics[picked]["rarity"] if mine else (grade if by_grade else 0), "level": drill.relics[picked]["level"] if mine else (level if by_level else 1), "data": data}
+	var now := {"rarity": maxi(drill.relics[picked]["rarity"] if mine else (grade if by_grade else 0), data.get("least", 0)), "level": drill.relics[picked]["level"] if mine else (level if by_level else 1), "data": data}
 	var made: Array[Button] = []
 	if by_grade:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 4)
 		_tools.add_child(row)
-		for i in 4:
+		for i in range(data.get("least", 0), 4):
 			var button := Codex.Grade.new(i)
 			button.open = i == now["rarity"]
+			GradeTip.watch(button, data, i)
 			button.pressed.connect(_tune.bind("rarity", i))
 			row.add_child(button)
 			made.append(button)

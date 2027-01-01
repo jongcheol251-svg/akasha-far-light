@@ -114,6 +114,10 @@ func _apply_to_enemy(hit: Hit) -> String:
 	game.feedback.shake(data["shake"], data["shake_time"])
 	var dealt := maxf(before - enemy.hp - enemy.armor - enemy.barrier, 0.0)
 	game.hero.landed_hit(hit, enemy, dealt)
+	if game.seats.size() > 1 and dealt > 0.0 and not (hit.tags.has("status") or hit.tags.has("effect")):
+		var striker := game.hero
+		for mate in striker.mates():
+			striker.for_mate(mate, mate.mate_landed.bind(hit, enemy, dealt))
 	game.numbers.add(enemy, dealt, hit, ledger_key(hit), game.seat == game.me)
 	if watched:
 		if game.host != null and dealt > 0.0:
@@ -122,6 +126,8 @@ func _apply_to_enemy(hit: Hit) -> String:
 		# light: 연사하는 탄. 몇 발에 한 번만 유물을 부른다
 		if not hit.tags.has("light"):
 			game.event("effect_hit" if hit.tags.has("effect") else "hit", ctx)
+			if hit.tags.has("attack") and not hit.tags.has("effect"):
+				game.hero.press_on(enemy)
 		if hit.crit:
 			if game.host != null:
 				game.host.pop_crit(enemy, dealt)

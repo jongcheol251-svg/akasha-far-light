@@ -310,6 +310,8 @@ func _add_option(option: Dictionary, index: int, card: bool, holder: Container) 
 		var label := add_label(Words.whole(part[0]), part[1], part[2] * dim, inner)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if part[0] == option.get("note", "") and option.get("relic", {}).get("tier", 3) < 3:
+			GradeTip.watch(label, option["relic"], option["rarity"], button)
 	# 카드의 높이를 글에 맞춘다
 	button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, _height(parts, button.custom_minimum_size.x - CARD_MARGIN * 2.0) + CARD_MARGIN * 2.0 + (155.0 if relic else 0.0))
 

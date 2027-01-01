@@ -157,6 +157,22 @@ func _gust(enemy: Enemy) -> void:
 		_mark(enemy, "wind", {"time": 4.0}, TONES["sylph"])
 
 
+const KINDLE_REST := 0.5
+
+
+## 함께 지피는 불: 동료가 불씨 붙은 적을 때리면 불길이 한 번 더 인다
+func mate_landed(_hit: Combat.Hit, enemy: Enemy, _dealt: float) -> void:
+	if not has("robin_kindle") or enemy.dead or not enemy.marks.has("ember"):
+		return
+	var mark: Dictionary = enemy.marks["ember"]
+	if float(mark.get("kindled", 0.0)) < float(mark["time"]) + KINDLE_REST and mark.has("kindled"):
+		return
+	# 불씨의 남은 시간으로 잰다. 시간은 줄어들므로 다음에는 이만큼 줄어야 다시 인다
+	mark["kindled"] = float(mark["time"])
+	game.feedback.bloom("splash", enemy.position, 1.2, TONES["sala"], [], 0.3)
+	game.combat.apply(enemy, _m("ember_damage", 3.0) * 2.0, "effect", enemy.position, null, ["status", "effect", "fire"])
+
+
 ## 정령의 표식. 몸에서 그 정령의 빛깔 조각이 피어오른다
 func _mark(enemy: Enemy, title: String, data: Dictionary, tone_of: Color) -> void:
 	var old: Dictionary = enemy.marks.get(title, {})

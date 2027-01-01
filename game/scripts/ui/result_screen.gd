@@ -19,6 +19,9 @@ var shown: int = 0
 var _body: HBoxContainer
 var _scroll: ScrollContainer
 var _tabs: Array[Button] = []
+## 보스 러시: 보스 기록과 유물·피해를 번갈아 본다
+var _pages: Array[Button] = []
+var page: int = 0
 
 
 func _init(director: RunDirector = null, victory: bool = false) -> void:
@@ -56,11 +59,20 @@ func build() -> void:
 			var kit: Kit = run.state.kits[i]
 			var who: String = Heroes.ALL[kit.hero]["name"]
 			_tabs.append(add_button("%s · %s" % [who, kit.name] if kit.name != "" else who, _turn.bind(i), row))
+	if rush:
+		var flip := HBoxContainer.new()
+		flip.alignment = BoxContainer.ALIGNMENT_CENTER
+		flip.add_theme_constant_override("separation", 10)
+		box.add_child(flip)
+		for i in 2:
+			_pages.append(add_button(["보스 기록", "유물과 피해"][i], _flip.bind(i), flip))
 	_body = HBoxContainer.new()
 	_body.add_theme_constant_override("separation", 22)
 	box.add_child(_body)
 	_fill()
-	add_label("TIP  " + Texts.tip(run.save, run.state.region), 15, Chart.SOFT)
+	# 함께한 보스 러시는 단추 줄이 하나 더 있어 자리가 모자란다
+	if not rush or _tabs.is_empty():
+		add_label("TIP  " + Texts.tip(run.save, run.state.region), 15, Chart.SOFT)
 	box.move_child(home, -1)
 	home.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
@@ -70,7 +82,15 @@ func _turn(index: int) -> void:
 	_fill()
 
 
+func _flip(index: int) -> void:
+	page = index
+	_fill()
+
+
 func _fill() -> void:
+	for i in _pages.size():
+		_pages[i].modulate = Color.WHITE if i == page else Color(0.72, 0.72, 0.82)
+	_scroll = null
 	for i in _tabs.size():
 		_tabs[i].modulate = Color.WHITE if i == shown else Color(0.72, 0.72, 0.82)
 	for child in _body.get_children():
@@ -78,6 +98,9 @@ func _fill() -> void:
 		child.queue_free()
 	var kit: Kit = run.state.kits[shown]
 	_draw_side(kit)
+	if not _pages.is_empty() and page == 0:
+		_body.add_child(RushLog.new(Rush.summary(kit, won), WIDE - SIDE - 22.0, 58.0 if _tabs.is_empty() else 50.0))
+		return
 	_draw_main(kit)
 
 
@@ -149,7 +172,7 @@ func _draw_main(kit: Kit) -> void:
 		add_label("  가장 빛난 유물  %s" % list[0]["data"]["name"], 18, Relics.LINES[list[0]["data"]["line"]]["color"].lightened(0.4), head)
 	column.add_child(Share.new([["내 기술", mine, MINE], ["유물", relics, RELIC], ["공명과 각성", linked, LINK], ["개조와 그 밖", all - mine - relics - linked, EXTRA]]))
 	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size.y = LIST_HIGH - (46.0 if not _tabs.is_empty() else 0.0)
+	_scroll.custom_minimum_size.y = LIST_HIGH - (46.0 if not _tabs.is_empty() else 0.0) - (46.0 if not _pages.is_empty() else 0.0)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
 	var rows := VBoxContainer.new()
@@ -310,7 +333,10 @@ static func comma(value: float) -> String:
 
 func _input(event: InputEvent) -> void:
 	super(event)
-	if _scroll == null or guard > 0.0:
+	if guard > 0.0:
+		return
+	if _scroll == null:
+		walk(event)
 		return
 	var way := int(event.is_action_pressed(&"ui_down", true) or event.is_action_pressed(&"move_down", true)) - int(event.is_action_pressed(&"ui_up", true) or event.is_action_pressed(&"move_up", true))
 	if way != 0:

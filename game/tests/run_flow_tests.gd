@@ -170,7 +170,7 @@ func _beat() -> int:
 
 ## 전투를 끝내고 보상까지 받는다
 func _finish_fight() -> void:
-	for i in 60 * 120:
+	for i in 60 * 240:
 		if game.phase != Game.Phase.FIGHT:
 			break
 		# 쉬지 않고 때리면 타격의 멈칫함 때문에 시간이 흐르지 않는다
@@ -1352,7 +1352,18 @@ func _t_rush() -> void:
 			door.use()
 			_secs(1.5)
 			break
-		door.use()
+		if next.get("challenge", false):
+			# 챌린지의 문은 한 번 알리고, 돌아서면 들어가지 않는다
+			run.ui.hold = true
+			door.use()
+			var told: Dictionary = run.ui.asked[-1]
+			_check(told["body"].contains("어려운 컨텐츠") and told["body"].contains("필수가 아닙니다") and told.has("cancel") and run.state.room["kind"] == "camp", "챌린지 앞의 경고창")
+			run.ui.hold = false
+			told["on_pick"].call(0)
+		else:
+			var asked_before: int = run.ui.asked.size()
+			door.use()
+			_check(run.ui.asked.size() == asked_before, "보통 보스의 문은 묻지 않음")
 		_check(run.state.room["kind"] == next["kind"], "문이 가리킨 구역")
 		if next["kind"] == "boss":
 			var dare: bool = next.get("challenge", false)
@@ -1378,6 +1389,9 @@ func _t_rush() -> void:
 				continue
 			await _finish_fight()
 			_check(run.doors.size() == 1, "이기면 문이 열림")
+			if order[-1] == "light_source":
+				_check(Arena.floor.outer == Arena.floor.ring_loop(Arena.floor.island), "마지막 보스전에서 바깥 바닥이 무너짐")
+			_check(run.doors[0].visible and run.doors[0].enabled and (Arena.floor == null or Arena.floor.reaches(game.lisha.position, run.doors[0].position, run.doors[0].reach, game.lisha.radius)), "%s 뒤의 문까지 걸어갈 수 있음 %s" % [order[-1], run.doors[0].position])
 			continue
 		var before: int = relics.call()
 		if not run.state.room["gift"].is_empty():
@@ -1386,6 +1400,12 @@ func _t_rush() -> void:
 	_check(order == ["raider_red", "raider_blue", "raider_green", "trinity", "leviathan", "serpent_mystic", "emperor_crab", "elder_treant", "grand_inquisitor", "forest_stag", "vamp_lady", "fox_miko", "oni_boss", "light_source", "void_god"] or _order_ok(order), "보스의 순서 %s" % str(order))
 	_check(lost and run.over, "끝까지 마침")
 	var book: Dictionary = run.save.data["rush"]
+	# 정산: 만난 보스가 차례대로 모두 적히고, 진 챌린지도 남는다
+	var fights: Array = state.record.get("rush_fights", [])
+	_check(fights.map(func(fight: Dictionary) -> String: return fight["kinds"][0]) == order, "정산에 적힌 보스 %s" % str(fights.map(func(fight: Dictionary) -> String: return fight["kinds"][0])))
+	_check(fights.all(func(fight: Dictionary) -> bool: return fight["how"] == ("lost" if fight["kinds"][0] == "emperor_crab" else "won") and fight["time"] > 0.0), "보스마다 이기고 진 것과 시간")
+	_check(fights.any(func(fight: Dictionary) -> bool: return not fight["relics"].is_empty()) and not state.record.has("rush_from"), "보스마다 활약한 유물")
+	_check(book["recent"].size() == 1 and book["recent"][0]["won"] and book["recent"][0]["fights"] == fights and not book["recent"][0]["relics"].is_empty(), "지난 도전이 저장에 남음")
 	_check(book["runs"] == 1 and book["clears"].has("lisha") and book["won"].size() == 4 and not book["won"].has("emperor_crab"), "기록: 완주와 챌린지 보스 넷 %s" % str(book))
 	_check(run.save.data["stats"]["wins"] == 0 and run.save.data["money"]["antimatter"] >= 4 * 3 + 2, "보통 탐사의 승리로 세지 않고, 반전 물질을 얻음")
 	# 보통 보스에게 지면 끝난다
@@ -1399,6 +1419,8 @@ func _t_rush() -> void:
 	game.combat.apply(game.lisha, 9999.0, "hurt", Vector3.ZERO)
 	_secs(1.5)
 	_check(run.over and run.save.data["rush"]["runs"] == 1 and run.save.data["rush"]["clears"].is_empty(), "보통 보스에게 지면 끝남")
+	var lost_log: Array = run.save.data["rush"]["recent"]
+	_check(lost_log.size() == 1 and not lost_log[0]["won"] and lost_log[0]["fights"][-1]["how"] == "lost", "진 보스도 정산에 남음")
 
 
 func _take_gift() -> void:

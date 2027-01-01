@@ -14,6 +14,9 @@ func run(mods: Mods, entry: Dictionary, spec: Dictionary, ctx: Dictionary) -> vo
 	var at: Vector3 = lisha.position + way * num(spec, "ahead", entry)
 	if spec.get("at", "") == "target":
 		at = ctx.get("pos", at)
+	# 막지 않고 공격하다 나간 막기 유물은 멀리 쏘는 사람의 것도 맞은 적에게 닿는다(Hero.press_on)
+	if ctx.has("sham") and ctx.get("attacker") is Enemy and Shapes.flat_distance(ctx["attacker"].position, at) > num(spec, "radius", entry, 1.5):
+		at = ctx["attacker"].position
 	var slot: String = spec.get("slot", "")
 	var radius := num(spec, "radius", entry, 1.5)
 	var time := num(spec, "time", entry, 1.0)

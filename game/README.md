@@ -42,13 +42,14 @@
 - 적에게: `hit`·`kill`·`crit`(target, hit, slot, dealt), `effect_hit`(추가 피해), `armor_break`, `status`(target, status), `spawn`, `boss_phase`
 - 리샤: `swing`(step, dir), `throw`, `catch`, `leap_end`, `dash_start`, `dash_end`(from), `guard`(attacker, amount), `evade`(대쉬로 피함. 닿아 있는 틱마다 오므로 `cooldown`을 쓴다), `dodge`, `before_hurt`(`ctx["cancel"] = true`면 무효), `hurt`(dealt), `death`(`ctx["revive"]`에 체력을 넣으면 일어남), `e_start`, `e_end`, `call`(charge 1 또는 4), `tick`(delta)
 - 상태: `peak`(target, status: 겹침이 가득 참), `jolted`(감전이 터짐), `shove`(밀쳐 냄)
+- 막거나 맞지 않아도 나가는 것: `Hero.press_on`(기본 공격이 맞으면 `guard`), `_near_miss`(대쉬로 흘리면 `hurt`). 이때의 사건은 `Mods.sham`으로 유물에만 간다. 정말로 막거나 맞아야 하는 것에는 `"real": true`를 적는다(`studio/design/relics-guard.md`)
 - 판: `room_start`, `room_end`(kind, hurt), `room_exit`, `relic`(id)
 
-**효과(do)**: `mods/effects/`나 `meta/effects/`에 `extends ModEffect` 파일을 두면 파일 이름이 곧 `do`다. 있는 것: `chain`, `area`, `call_area`, `status`, `heal`, `stack`, `shield`(보호막), `pass_on`(상태 옮기기), `stun`, `grant`(잠깐 붙는 보정). 피해는 `strike()`, 고정 피해는 `flat()`(0.45배), 장판은 `game.add_zone()`(zone.gd 첫머리).
+**효과(do)**: `mods/effects/`나 `meta/effects/`에 `extends ModEffect` 파일을 두면 파일 이름이 곧 `do`다. 있는 것: `chain`, `area`, `call_area`, `status`, `heal`, `stack`, `shield`(보호막), `pass_on`(상태 옮기기), `stun`, `grant`(잠깐 붙는 보정), `mates`(동료에게 나눠 줌), `claim`(맞은 것으로 침). 피해는 `strike()`, 고정 피해는 `flat()`(0.45배), 장판은 `game.add_zone()`(zone.gd 첫머리).
 
 **상태 이상**: `Status.DEFS`에 한 줄. `burst`(늦게 터짐), `tick`(지속 피해), `none`. `stats`의 `dealt, taken, speed, pace`는 겹침마다 더해진다.
 
-**유물**: `Relics.ALL`에 `line`, `slot`, `tier`, `needs`(선행 묶음들), `pickable`, `levels`. 선택지 규칙은 `mods/offers.gd`. 유물이 한 개라도 있는 계열만 문에 나온다. 계열의 주인은 `Relics.LINES`의 `who`, 호감도로 열리는 것은 `Relics.LOCKS`, 건네는 말은 `data/aid_lines.gd`, 영구 지원은 `Companions.AIDS`.
+**유물**: `Relics.ALL`에 `line`, `slot`, `tier`, `needs`(선행 묶음들), `pickable`, `levels`. 선택지 규칙은 `mods/offers.gd`. 유물이 한 개라도 있는 계열만 문에 나온다. `heroes`(이 사람들에게만 나옴. 효과가 없는 모험가를 반드시 뺀다), `least`(이 등급부터 나옴). 계열의 주인은 `Relics.LINES`의 `who`, 호감도로 열리는 것은 `Relics.LOCKS`, 건네는 말은 `data/aid_lines.gd`, 영구 지원은 `Companions.AIDS`.
 
 **조력 단계와 초월**: `data/steps.gd`. 단계의 수는 `AT`, 각성하는 수는 `Links.WAKE`, 초월은 `TOP`과 `ZENITH`. 초월에만 쓰는 효과는 `mods/effects/`의 `stride, surge, deflect, turncoat, audit, blades, feast, familiar, joker, wisps, timeslip`.
 
@@ -57,6 +58,10 @@
 **유물의 그림**: `assets/icons/relic/<id>.png`를 두면 저절로 쓴다. 공명과 각성의 상징은 `assets/icons/link/<resonance|awaken>_<id>.png`. 받은 그림은 `tools/bring_art.gd`로 옮긴다. 없으면 기술이나 하는 일의 그림.
 
 **유물 화면**: 도감 `ui/meta/album.gd`(모든 유물과 얻는 법), 유물 현황 `ui/mods_screen.gd`(지금 든 것, 함께하면 모두의 것), 훑어보기 `ui/peek.gd`(V를 누르는 동안). 셋이 `RelicCell`, `RelicSheet`, `LinkChip`을 함께 쓴다.
+
+**보스 러시의 정산**: `run/rush.gd`의 `mark`(싸움 시작)와 `note`(끝)가 사람마다 `record["rush_fights"]`에 쌓고, `summary`가 화면과 저장(`rush.recent`)이 함께 읽는 자료를 만든다. 그리는 것은 `ui/rush_log.gd`, 지난 도전은 `ui/meta/rush_record.gd`.
+
+**바닥이 무너지는 방**: `terrain.collapse()`는 적과 사람뿐 아니라 문과 장치도 남은 바닥으로 옮긴다. 시험과 자동 플레이는 `RoomFloor.reaches()`로 문까지 걸어갈 수 있는지 본다.
 
 ## 적과 보스
 - `Foes.ALL`에 넣고 `cost`와 `regions`를 적으면 편성에 나온다: `hp, radius, speed, keep(거리), rest, color, shape(box/sphere/cylinder/capsule), height, ranged, light(약한 공격에도 경직), steady(경직 없음), immovable, front(정면 피해 배율), tags, from(지역 안 순번), max(물결마다), mid(중간 보스의 추가 공격), attacks`. tags의 `machine`은 E에 정지한다.
