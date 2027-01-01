@@ -2269,9 +2269,6 @@ func _m_versus() -> void:
 	for region: Dictionary in Regions.ALL:
 		for kinds: Array in region["bosses"]:
 			_check(Bosses.find(kinds[0]).get("title", "") != "" and DotActor.sheet_for(kinds[0], Bosses.find(kinds[0])) != "", "%s: 소개 글과 그림" % kinds[0])
-			for kind: String in kinds:
-				var art := Portraits.boss(kind)
-				_check(art == null or art.get_size() == Vector2(1024, 1024), "보스의 초상화 크기: " + kind)
 	var app: App = (load("res://scenes/app.tscn") as PackedScene).instantiate()
 	app.save_path = folder + "versus.json"
 	root.add_child(app)

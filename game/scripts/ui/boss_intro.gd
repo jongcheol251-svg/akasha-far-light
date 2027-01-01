@@ -1,6 +1,6 @@
 class_name BossIntro
 extends Screen
-## 지역의 보스를 만나는 순간의 대결 장면: 왼쪽에 모험가, 오른쪽에 보스의 초상화가 미끄러져 들어오고 가운데에 VS가 박힌다.
+## 지역의 보스를 만나는 순간의 대결 장면: 왼쪽에 모험가, 오른쪽에 보스가 미끄러져 들어오고 가운데에 VS가 박힌다.
 ## 처음 만난 보스는 길게, 다시 만나면 짧게 보여 준다. 엔터를 꾹 누르면 넘어가고, 설정에서 아예 끌 수도 있다. 화면이 없는 시험에서는 뜨지 않는다
 
 const LONG := 3.4
@@ -26,8 +26,6 @@ var _foes: Control
 var _front: Control
 static var _bounds: Dictionary = {}
 var _face_art: Texture2D
-## 보스의 초상화. 하나라도 없으면 비워 두고 도트로 그린다
-var _foe_art: Array[Texture2D] = []
 var _lines: Array[Vector3] = []
 var hold: HoldSkip
 
@@ -52,10 +50,6 @@ func build() -> void:
 	_shade.color = Color(0, 0, 0, 0)
 	modulate.a = 1.0
 	_face_art = Portraits.face(who, {"sirius": "angry", "florain": "angry", "boden": "broadcast_grin"}.get(who, Portraits.OWN.get(who, "neutral")))
-	for kind: String in kinds:
-		_foe_art.append(Portraits.boss(kind))
-	if _foe_art.has(null):
-		_foe_art.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kinds)
 	for i in 46:
@@ -163,7 +157,6 @@ func _paint() -> void:
 	for item: Array in [[-1.0, mine], [1.0, theirs]]:
 		_side_panel(area, item[0], item[1], shift)
 	_draw_hero(area, shift)
-	_draw_foe_art(area, shift)
 
 
 func _paint_front() -> void:
@@ -211,35 +204,22 @@ func _draw_hero(area: Vector2, shift: float) -> void:
 	var tall := area.y * 0.98
 	var drift := lerpf(-26.0, 10.0, clampf(clock / total, 0.0, 1.0))
 	var at := Vector2(area.x * 0.235 - tall * 0.5 - shift + drift, area.y - tall + 6.0)
-	_clip_art(_face_art, Rect2(at + Vector2(-16, 10), Vector2(tall, tall)), _slab(area, -1.0, shift), Color(0, 0, 0, 0.4))
-	_clip_art(_face_art, Rect2(at, Vector2(tall, tall)), _slab(area, -1.0, shift), Color.WHITE)
-
-
-## 보스의 초상화. 둘이면 첫째가 앞에 서고 둘째가 그 뒤 바깥쪽에 선다
-func _draw_foe_art(area: Vector2, shift: float) -> void:
-	var alone := _foe_art.size() == 1
-	var tall := area.y * (0.98 if alone else 0.88)
-	var drift := lerpf(-26.0, 10.0, clampf(clock / total, 0.0, 1.0))
-	for i in range(_foe_art.size() - 1, -1, -1):
-		var at := Vector2(area.x * (0.765 if alone else 0.665 + 0.215 * i) - tall * 0.5 + shift - drift, area.y - tall + 6.0)
-		_clip_art(_foe_art[i], Rect2(at + Vector2(16, 10), Vector2(tall, tall)), _slab(area, 1.0, shift), Color(0, 0, 0, 0.4))
-		_clip_art(_foe_art[i], Rect2(at, Vector2(tall, tall)), _slab(area, 1.0, shift), Color.WHITE)
+	_clip_art(Rect2(at + Vector2(-16, 10), Vector2(tall, tall)), _slab(area, -1.0, shift), Color(0, 0, 0, 0.4))
+	_clip_art(Rect2(at, Vector2(tall, tall)), _slab(area, -1.0, shift), Color.WHITE)
 
 
 ## 초상화를 빗금 안쪽만 그린다
-func _clip_art(art: Texture2D, to: Rect2, slab: PackedVector2Array, tone: Color) -> void:
+func _clip_art(to: Rect2, slab: PackedVector2Array, tone: Color) -> void:
 	var square := PackedVector2Array([to.position, to.position + Vector2(to.size.x, 0), to.end, to.position + Vector2(0, to.size.y)])
 	for part in Geometry2D.intersect_polygons(square, slab):
 		var uvs := PackedVector2Array()
 		for p in part:
 			uvs.append((p - to.position) / to.size)
-		_stage.draw_colored_polygon(part, tone, uvs, art)
+		_stage.draw_colored_polygon(part, tone, uvs, _face_art)
 
 
-## 초상화가 아직 없는 보스는 게임에서 보던 도트를 크게 키워 그린다
+## 보스는 게임에서 보던 도트를 크게 키워 그린다
 func _paint_foes() -> void:
-	if not _foe_art.is_empty():
-		return
 	var area := _stage.size
 	var shift := _shift()
 	_foes.draw_set_transform(_quake())

@@ -53,4 +53,4 @@
 | 어색한 이름 | 유물 83개를 비롯해 소지품, 부품, 장비의 이름을 짧고 자연스러운 말로 고침. 효과는 그대로 | `names.md`, `text-guide.md` |
 | Codex | 새 유물 그림 16장과 체셔의 태엽 인형극 다시 그리기, 새 공격에 나오는 물건 12개와 기체 셋 | `../art/codex/relics-v26.md`, `../modeling/bosses-v26.md` |
 | 챌린지 보스의 물건 | Codex가 만든 물건 14개와 기체 셋을 넣고 공격마다 화면으로 확인. 큰북은 슈텐의 몸에 가려 옆으로 옮김. 삼각 포위망의 기체는 좁혀 올 때 공격하는 자세로 바뀜 | `beats.gd`, `trine.gd`, `sortie.gd` |
-| 대결 장면의 보스 | 초상화를 쓰게 고침. 그림 16장은 Codex에 맡길 명세를 준비함 | `../art/codex/boss-portraits.md`, `ui/boss_intro.gd` |
+| 대결 장면의 보스 | 초상화로 바꾸려고 시험 그림까지 받았으나 **폐기**(사용자: "초상화 만들기는 chat gpt도 영 별로네. 이번 안건은 폐기할게."). 도트를 그대로 쓴다 | `../art/codex/boss-portraits.md` |
