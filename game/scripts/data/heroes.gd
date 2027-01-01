@@ -201,7 +201,7 @@ const FORMS := {
 	"robin_gale": {"hero": "robin", "name": "실프의 활", "desc": "바람 화살을 2발 더 쏩니다. 바람 화살의 피해가 {a} 늘어납니다.", "base": 0, "costs": [2, 2, 3, 4, 5],
 		"show": {"a": {"rank": [0, 0.1, 0.2, 0.3, 0.4], "percent": true}},
 		"stats": [{"stat": "wind_shots", "flat": 2.0}, {"stat": "wind_power", "add": {"rank": [0, 0.1, 0.2, 0.3, 0.4]}}]},
-	"robin_accord": {"hero": "robin", "name": "고른 부탁", "desc": "정령의 호의가 {a} 빨리 오르고, 호의가 높을 때 더 강해집니다.", "base": 0, "costs": [3, 3, 3, 3, 3],
+	"robin_accord": {"hero": "robin", "name": "정령들의 호의", "desc": "정령의 호의가 {a} 빨리 오르고, 호의가 높을 때 더 강해집니다.", "base": 0, "costs": [3, 3, 3, 3, 3],
 		"show": {"a": {"rank": [0.2, 0.35, 0.5, 0.65, 0.8], "percent": true}},
 		"stats": [{"stat": "favor_gain", "add": {"rank": [0.2, 0.35, 0.5, 0.65, 0.8]}}, {"stat": "favor_power", "add": 0.4}]},
 	"florain_basic": {"hero": "florain", "name": "어머니의 냄비", "desc": "요리의 효과가 {a} 강해지고, 전투를 마칠 때마다 체력을 {b} 회복합니다.", "zero": "집안에 내려오는 냄비입니다. 강화할수록 요리가 강해지고, 전투를 마칠 때 체력을 회복합니다.", "base": 1, "costs": [1, 1, 1, 1, 1],

@@ -902,7 +902,7 @@ func _read_input(input: PlayerInput) -> void:
 		buffer = &"skill_q"
 		buffer_time = Balance.BUFFER
 		_self_cast = true
-	# 저절로 열리는 커튼콜: E도 쓸 수 있을 때마다 저절로 나간다
+	# 태엽 인형극: E도 쓸 수 있을 때마다 저절로 나간다
 	if game.phase == Game.Phase.FIGHT and game.mods.has_flag("auto_e") and buffer == &"" and state in [State.FREE, State.ATTACK] \
 			and e_cooldown <= Balance.EPS and e_time <= 0.0 and nearest_foe(position, 9.0) != null and _can_start(&"skill_e"):
 		buffer = &"skill_e"

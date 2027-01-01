@@ -84,7 +84,7 @@ const ALL := {
 		"show": {"d": {"rarity": [60, 72, 84, 96], "level": 9}},
 		"on": [{"event": "call", "do": "call_area", "radius": 6.0, "slot": "call", "tag": "lightning bolt", "damage": "d", "full": 1.0},
 			{"event": "call", "full_only": true, "do": "barrage", "radius": 16.0, "time": 2.0, "interval": 0.4, "damage": "d", "tag": "lightning bolt"}]},
-	"storm_retort": {"line": "storm", "tier": 2, "name": "되돌이 전류",
+	"storm_retort": {"line": "storm", "tier": 2, "name": "반격 전류",
 		"desc": "공격을 대쉬로 흘리거나 맞으면 주변 적에게 번개를 되돌려 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [80, 112, 152, 192], "pom": 0.8, "flat": true}},
 		"on": [{"event": "hurt", "cooldown": 0.5, "do": "area", "radius": 4.0, "hit": "d", "tag": "lightning"}]},
@@ -92,7 +92,7 @@ const ALL := {
 		"desc": "대쉬로 공격을 피하면 주변에 번개가 쳐 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [20, 30, 40, 50], "pom": 0.5, "flat": true}},
 		"on": [{"event": "evade", "cooldown": 0.5, "do": "area", "radius": 4.0, "hit": "d", "tag": "lightning"}]},
-	"storm_cloud": {"line": "storm", "tier": 2, "name": "대전 안테나", "needs": [CALLS],
+	"storm_cloud": {"line": "storm", "tier": 2, "name": "충전 안테나", "needs": [CALLS],
 		"desc": "지원 게이지가 {d} 더 빨리 찹니다.",
 		"show": {"d": {"rarity": [0.1, 0.12, 0.14, 0.16], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "call_gain", "add": "d"}]},
@@ -100,15 +100,15 @@ const ALL := {
 		"desc": "지원 요청 뒤 15초 동안 모든 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.2, 0.22, 0.24, 0.26], "pom": 0.4, "percent": true}},
 		"on": [{"event": "call", "do": "grant", "data": {"time": 15.0, "stats": [{"stat": "damage", "add": "d"}]}}]},
-	"storm_bounce": {"line": "storm", "tier": 2, "name": "번개 가지", "needs": [["storm_attack", "storm_magic"]],
+	"storm_bounce": {"line": "storm", "tier": 2, "name": "갈라지는 번개", "needs": [["storm_attack", "storm_magic"]],
 		"desc": "튀는 번개가 적 {d}명에게 더 옮겨 갑니다.",
 		"show": {"d": {"rarity": [2, 4, 6, 8], "level": 1}},
 		"stats": [{"stat": "chain_jumps", "flat": "d"}]},
-	"storm_double": {"line": "storm", "tier": 2, "name": "메아리 낙뢰", "needs": [["storm_q", "storm_dash", "storm_call"]],
+	"storm_double": {"line": "storm", "tier": 2, "name": "메아리치는 낙뢰", "needs": [["storm_q", "storm_dash", "storm_call"]],
 		"desc": "낙뢰가 {c}의 확률로 한 번 더 떨어져 {d}의 피해를 줍니다.",
 		"show": {"c": {"rarity": [0.25, 0.3, 0.35, 0.4], "pom": 0.4, "percent": true}, "d": {"base": 30, "flat": true}},
 		"on": [{"event": "effect_hit", "when": {"tag": "bolt"}, "chance": "c", "do": "area", "at": "target", "radius": 0.5, "hit": "d", "tag": "lightning extra"}]},
-	"storm_voltage": {"line": "storm", "tier": 2, "name": "넓은 방전", "needs": [["storm_q"]],
+	"storm_voltage": {"line": "storm", "tier": 2, "name": "광역 방전", "needs": [["storm_q"]],
 		"desc": "{Q}에 맞은 적에게 떨어지는 낙뢰의 범위가 {d} 넓어집니다.",
 		"show": {"d": {"rarity": [0.6, 0.72, 0.84, 0.96], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "bolt_radius", "add": "d"}]},
@@ -125,17 +125,17 @@ const ALL := {
 		"show": {"d": {"base": 40, "flat": true}},
 		"on": [{"event": "effect_hit", "when": {"tag": "lightning"}, "cooldown": 0.2, "do": "area", "at": "target", "radius": 0.3, "hit": "d", "tag": "split"}]},
 	# ── 파도 ──
-	"tide_attack": {"line": "tide", "slot": "attack", "tier": 1, "name": "밀물 가르기",
+	"tide_attack": {"line": "tide", "slot": "attack", "tier": 1, "name": "파도 가르기",
 		"desc": "기본 공격의 피해가 {d} 늘어나고, 맞은 적을 밀쳐 냅니다.",
 		"show": {"d": {"rarity": [0.3, 0.42, 0.57, 0.72], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "attack"}, "do": "shove"}]},
-	"tide_q": {"line": "tide", "slot": "q", "tier": 1, "name": "해일 싣기",
+	"tide_q": {"line": "tide", "slot": "q", "tier": 1, "name": "해일 강타",
 		"desc": "{Q}의 피해가 {d} 늘어나고, 맞은 적을 밀쳐 냅니다.",
 		"show": {"d": {"rarity": [0.7, 0.98, 1.33, 1.68], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "shove", "push": 1.8}]},
-	"tide_e": {"line": "tide", "slot": "e", "tier": 1, "name": "모았다 놓는 물살",  # 자체
+	"tide_e": {"line": "tide", "slot": "e", "tier": 1, "name": "물폭탄",  # 자체
 		"desc": "{E}을(를) 쓴 자리에 1.5초 동안 소용돌이가 일어 적을 끌어모은 뒤, 큰 물결로 터지며 {d}의 피해를 주고 밀쳐 냅니다. 8초에 한 번만 일어납니다.",
 		"show": {"d": {"slow_e": true, "rarity": [95, 112, 132, 160], "pom": 0.4, "flat": true}},
 		"on": [{"event": "e_start", "cooldown": 8.0, "do": "field", "kind": "rift", "radius": 3.0, "time": 1.5, "interval": 0.25, "hit": 4, "pull": true, "wave": "d", "slot": "e"}]},
@@ -172,15 +172,15 @@ const ALL := {
 		"desc": "보스에게 주는 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.2, 0.3, 0.4, 0.5], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"boss": true}}]},
-	"tide_typhoon": {"line": "tide", "tier": 2, "name": "폭풍 해벽", "needs": [TIDE],  # 자체
+	"tide_typhoon": {"line": "tide", "tier": 2, "name": "벽을 때리는 파도", "needs": [TIDE],  # 자체
 		"desc": "밀려난 적이 벽에 부딪힐 때 받는 피해가 {d}배가 됩니다.",
 		"show": {"d": {"rarity": [3.0, 3.75, 4.5, 5.25], "pom": 0.4}},
 		"stats": [{"stat": "slam_damage", "mul": "d"}]},
-	"tide_breaker": {"line": "tide", "tier": 2, "name": "포말 파열", "needs": [TIDE],
+	"tide_breaker": {"line": "tide", "tier": 2, "name": "부서지는 포말", "needs": [TIDE],
 		"desc": "밀려난 적이 벽에 부딪히면 물결이 터져 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [100, 150, 200, 250], "pom": 0.4, "flat": true}},
 		"on": [{"event": "slam", "cooldown": 0.3, "do": "area", "at": "target", "radius": 2.5, "hit": "d"}]},
-	"tide_rip": {"line": "tide", "tier": 2, "name": "잠기는 소용돌이", "needs": [["tide_call"]],  # 자체
+	"tide_rip": {"line": "tide", "tier": 2, "name": "깊은 소용돌이", "needs": [["tide_call"]],  # 자체
 		"desc": "지원 요청을 한 자리에 {d}초 동안 소용돌이가 남아 적을 끌어당깁니다. 주먹 세례도 적을 끌어당깁니다.",
 		"show": {"d": {"rarity": [1.0, 1.25, 1.5, 1.75], "pom": 0.2}},
 		"stats": [{"stat": "rift_pull", "flat": 1.0}],
@@ -193,18 +193,18 @@ const ALL := {
 		"desc": "밀려난 적이 벽에 부딪히면 {E}의 재사용 대기시간이 {d}초 줄어듭니다. 0.3초에 한 번만 줄어듭니다.",
 		"show": {"d": {"rarity": [0.9, 1.15, 1.4, 1.8], "pom": 0.3}},
 		"on": [{"event": "slam", "cooldown": 0.3, "do": "refund", "slot": "e", "amount": "d"}]},
-	"tide_legend": {"line": "tide", "tier": 3, "name": "되밀려오는 파도", "levels": false, "needs": [["tide_typhoon", "tide_breaker"], TIDE],
+	"tide_legend": {"line": "tide", "tier": 3, "name": "되돌아오는 파도", "levels": false, "needs": [["tide_typhoon", "tide_breaker"], TIDE],
 		"desc": "밀쳐 낸 적을 한 번 더 밀쳐 내며 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 30, "flat": true}},
 		"on": [{"event": "shove", "cooldown": 0.3, "do": "shove", "push": 2.4, "hit": "d", "quiet": true}]},
 	# ── 결속 ──
 	# 보호막을 쌓고(때리기, 막기, 튕기기), 지키고(덧댄 장갑판), 되돌려 준다(Q, E, 되갚기). 까닭은 studio/design/relics-lisha.md
-	"bond_attack": {"line": "bond", "slot": "attack", "tier": 1, "name": "맞잡은 일격",
+	"bond_attack": {"line": "bond", "slot": "attack", "tier": 1, "name": "맞잡은 두 손",
 		"desc": "기본 공격이 맞으면 보호막을 {s} 얻습니다. 1.5초에 한 번만 얻습니다. 보호막이 있는 동안 기본 공격의 피해가 {d} 늘어나고, 휘두를 때 주변의 탄환을 튕겨 냅니다.",
 		"show": {"s": {"rarity": [2, 2.3, 2.6, 3]}, "d": {"rarity": [0.42, 0.58, 0.78, 0.98], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d", "when": {"over_min": 0.5}}],
 		"on": [{"event": "swing", "do": "deflect", "radius": 2.6}, {"event": "hit", "when": {"slot": "attack"}, "cooldown": 1.5, "do": "shield", "amount": "s", "quiet": true}]},
-	"bond_q": {"line": "bond", "slot": "q", "tier": 1, "name": "되돌리는 기세",
+	"bond_q": {"line": "bond", "slot": "q", "tier": 1, "name": "밀어붙이는 기세",
 		"desc": "{Q}의 피해가 {d} 늘어나고, 맞은 적에게 지금 가진 보호막의 {s}만큼 피해를 더 줍니다. 쓰는 순간 주변의 탄환을 튕겨 냅니다.",
 		"show": {"d": {"rarity": [0.45, 0.62, 0.84, 1.06], "pom": 0.4, "percent": true}, "s": {"rarity": [0.5, 0.6, 0.7, 0.85], "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
@@ -237,12 +237,12 @@ const ALL := {
 		"show": {"d": {"rarity": [5, 6, 7.5, 9.5], "pom": 0.3}},
 		"flags": ["keep_over"], "stats": [{"stat": "max_over", "flat": 15.0}],
 		"on": [{"event": "room_start", "do": "shield", "amount": "d"}]},
-	"bond_thorns": {"line": "bond", "tier": 2, "name": "함께 되갚기",
+	"bond_thorns": {"line": "bond", "tier": 2, "name": "되로 받고 말로 주기",
 		"desc": "막거나 맞은 피해를 모아 둡니다. 25 넘게 모이면, 다음에 기본 공격이 맞은 자리에서 터져 주변에 모은 피해의 {d}배를 되갚습니다. 60까지 모입니다.",
 		"show": {"d": {"rarity": [1.6, 2.0, 2.5, 3.1], "pom": 0.3}},
 		"on": [{"event": "guard", "do": "bank", "quiet": true, "need": 25.0, "most": 60.0}, {"event": "hurt", "do": "bank", "quiet": true, "real": true, "need": 25.0, "most": 60.0},
 			{"event": "hit", "when": {"slot": "attack"}, "do": "bank", "need": 25.0, "most": 60.0, "ratio": "d", "radius": 3.0}]},
-	"bond_ring": {"line": "bond", "tier": 2, "name": "둥근 방진", "needs": [BOND],  # 자체
+	"bond_ring": {"line": "bond", "tier": 2, "name": "원형 방진", "needs": [BOND],  # 자체
 		"desc": "{E}을(를) 쓴 뒤 {d}초 동안 둥근 방벽이 따라다니며, 다가오는 탄환을 모두 튕겨 냅니다. 8초에 한 번만 일어납니다.",
 		"show": {"d": {"rarity": [3, 3.6, 4.2, 5.2], "pom": 0.2}},
 		"on": [{"event": "e_start", "cooldown": 8.0, "do": "rampart", "radius": 2.4, "time": "d", "follow": true}]},
@@ -250,7 +250,7 @@ const ALL := {
 		"desc": "전투를 시작할 때 지원 게이지가 최소 {d}칸 차 있습니다.",
 		"show": {"d": {"rarity": [0.8, 1.0, 1.2, 1.6], "pom": 0.5}},
 		"stats": [{"stat": "call_start", "flat": "d"}]},
-	"bond_deathless": {"line": "bond", "tier": 2, "name": "붙든 손",
+	"bond_deathless": {"line": "bond", "tier": 2, "name": "끝까지 붙든 손",
 		"desc": "쓰러질 만큼 다쳐도 {d}초 동안 쓰러지지 않고 버팁니다. 그동안 준 피해의 8%만큼 체력을 되찾고, 최대 체력의 35%까지 차오릅니다. 150초에 한 번만 버팁니다.",
 		"show": {"d": {"rarity": [4.0, 4.5, 5.0, 6.0], "pom": 0.1}},
 		"on": [{"event": "death", "cooldown": 150.0, "do": "cling", "time": "d"},
@@ -269,15 +269,15 @@ const ALL := {
 		"stats": [{"stat": "damage", "add": "d", "when": {"status": "exposed", "back": true}}],
 		"on": [{"event": "deflect", "do": "status", "status": "exposed"},
 			{"event": "hit", "when": {"slots": ["attack", "q"]}, "do": "status", "status": "exposed"}]},
-	"bond_strap": {"line": "bond", "tier": 2, "name": "두 겹 손잡이", "heroes": ["lisha", "boden", "rubelia", "iskazena"],  # 자체
+	"bond_strap": {"line": "bond", "tier": 2, "name": "이중 손잡이", "heroes": ["lisha", "boden", "rubelia", "iskazena"],  # 자체
 		"desc": "막기 게이지의 한도가 {d} 늘어나고, 막기 게이지가 {w} 덜 줄어듭니다.",
 		"show": {"d": {"rarity": [0.5, 0.65, 0.8, 1.0], "pom": 0.3, "percent": true}, "w": {"abs": true, "rarity": [-0.15, -0.2, -0.25, -0.3], "percent": true}},
 		"stats": [{"stat": "guard_full", "add": "d"}, {"stat": "guard_wear", "add": "w"}]},
-	"bond_vigor": {"line": "bond", "tier": 2, "name": "막아 낸 기세",  # 자체
+	"bond_vigor": {"line": "bond", "tier": 2, "name": "방어가 곧 공격",  # 자체
 		"desc": "공격을 막으면 5초 동안 모든 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.2, 0.26, 0.32, 0.4], "pom": 0.35, "percent": true}},
 		"on": [{"event": "guard", "real": true, "do": "grant", "data": {"time": 5.0, "stats": [{"stat": "damage", "add": "d"}]}}]},
-	"bond_eye": {"line": "bond", "tier": 2, "name": "함께 세는 박자", "heroes": ["lisha", "sirius", "bryn", "baekha", "louis", "robin", "florain", "cheshire"],  # 자체
+	"bond_eye": {"line": "bond", "tier": 2, "name": "박자 맞추기", "heroes": ["lisha", "sirius", "bryn", "baekha", "louis", "robin", "florain", "cheshire"],  # 자체
 		"desc": "저스트 가드가 되는 시간이 {d} 길어집니다. 공격을 막으면 보호막을 {s} 얻습니다.",
 		"show": {"d": {"rarity": [0.4, 0.5, 0.65, 0.8], "percent": true}, "s": {"rarity": [3, 4, 5, 6.5], "pom": 0.4}},
 		"stats": [{"stat": "counter_window", "add": "d"}],
@@ -287,17 +287,17 @@ const ALL := {
 		"show": {"d": {"base": 20}},
 		"on": [{"event": "before_hurt", "cooldown": "d", "do": "aegis", "radius": 3.5, "time": 1.2, "amount": 12}, {"event": "deflect", "do": "aegis", "hasten": 1.0}]},
 	# ── 매혹(브린) ──
-	"mirage_attack": {"line": "mirage", "slot": "attack", "tier": 1, "name": "시들게 하는 손길",
+	"mirage_attack": {"line": "mirage", "slot": "attack", "tier": 1, "name": "시든 꽃 한 송이",
 		"desc": "기본 공격의 피해가 {d} 늘어나고, 맞은 적을 약화시킵니다.",
 		"show": {"d": {"rarity": [0.5, 0.7, 0.95, 1.2], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "attack"}, "do": "status", "status": "weak"}]},
-	"mirage_q": {"line": "mirage", "slot": "q", "tier": 1, "name": "감겨드는 덩굴",
+	"mirage_q": {"line": "mirage", "slot": "q", "tier": 1, "name": "휘감는 덩굴",
 		"desc": "{Q}의 피해가 {d} 늘어나고, 맞은 적을 약화시킵니다.",
 		"show": {"d": {"rarity": [0.8, 1.12, 1.52, 1.92], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "weak"}]},
-	"mirage_e": {"line": "mirage", "slot": "e", "tier": 1, "name": "눈을 뗄 수 없는 꽃",  # 자체
+	"mirage_e": {"line": "mirage", "slot": "e", "tier": 1, "name": "매혹의 꽃",  # 자체
 		"desc": "{E}을(를) 쓰면 가까운 적 3명이 약화되고, {d}초 동안 매혹되어 멈춥니다. 보스는 약화만 됩니다. 8초에 한 번만 일어납니다.",
 		"show": {"d": {"rarity": [1.8, 2.1, 2.4, 2.9], "pom": 0.15}},
 		"on": [{"event": "e_start", "cooldown": 8.0, "do": "allure", "count": 3, "radius": 8.0, "time": "d"}]},
@@ -313,7 +313,7 @@ const ALL := {
 		"desc": "지원을 부르면 주변의 적이 {d}초 동안 매혹되어 멈춥니다. 보스는 멈추지 않지만 약화됩니다. 게이지가 가득할 때 부르면 구역 전체에 닿고 3배 오래 이어집니다.",
 		"show": {"d": {"rarity": [2.0, 2.2, 2.4, 2.6], "pom": 0.1}},
 		"on": [{"event": "call", "do": "stun", "radius": 6.0, "wide": 2.4, "time": "d"}, {"event": "call", "do": "call_area", "radius": 6.0, "wide": 2.4, "status": "weak"}]},
-	"mirage_despair": {"line": "mirage", "tier": 2, "name": "꺾인 꽃의 앙갚음",
+	"mirage_despair": {"line": "mirage", "tier": 2, "name": "꺾인 꽃의 복수",
 		"desc": "공격을 대쉬로 흘리거나 맞으면 주변 적에게 {d}의 피해를 주고 약화시킵니다.",
 		"show": {"d": {"rarity": [50, 62.5, 75, 87.5], "pom": 0.8, "flat": true}},
 		"on": [{"event": "hurt", "cooldown": 0.5, "do": "area", "radius": 3.5, "hit": "d", "status": "weak"}]},
@@ -321,7 +321,7 @@ const ALL := {
 		"desc": "쓰러진 적이 터지면서 주변에 {d}의 피해를 주고 적을 약화시킵니다.",
 		"show": {"d": {"rarity": [40, 56, 76, 96], "pom": 0.6, "flat": true}},
 		"on": [{"event": "kill", "do": "area", "at": "target", "radius": 2.5, "hit": "d", "status": "weak"}]},
-	"mirage_league": {"line": "mirage", "tier": 2, "name": "머뭇거리게 하는 향기",
+	"mirage_league": {"line": "mirage", "tier": 2, "name": "아찔한 향기",
 		"desc": "가까이 있는 적에게 받는 피해가 {d} 줄어듭니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.1, -0.125, -0.15, -0.175], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage_taken", "add": "d", "when": {"attacker_near": 5.0}}]},
@@ -329,7 +329,7 @@ const ALL := {
 		"desc": "최대 체력이 {h} 늘어나고, 회복량이 {d} 많아집니다.",
 		"show": {"d": {"rarity": [0.3, 0.36, 0.42, 0.48], "pom": 0.4, "percent": true}, "h": {"rarity": [10, 12, 14, 16]}},
 		"stats": [{"stat": "heal", "add": "d"}, {"stat": "max_hp", "flat": "h"}]},
-	"mirage_empty": {"line": "mirage", "tier": 2, "name": "오래 남는 단맛", "needs": [MIRAGE],
+	"mirage_empty": {"line": "mirage", "tier": 2, "name": "가시지 않는 단맛", "needs": [MIRAGE],
 		"desc": "약화가 {d}초 더 이어집니다.",
 		"show": {"d": {"rarity": [5.0, 7.5, 10.0, 12.5], "pom": 0.4}},
 		"stats": [{"stat": "weak_time", "flat": "d"}]},
@@ -341,20 +341,20 @@ const ALL := {
 		"desc": "약화된 적에게 주는 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.1, 0.15, 0.2, 0.25], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"status": "weak"}}]},
-	"mirage_kiss": {"line": "mirage", "tier": 2, "name": "활짝 핀 덩굴벽", "needs": [["mirage_magic"]],
+	"mirage_kiss": {"line": "mirage", "tier": 2, "name": "우거진 덩굴벽", "needs": [["mirage_magic"]],
 		"desc": "막을 때 나가는 공격의 범위가 2배로 넓어지고, 다치지 않은 적에게는 {d} 더 큰 피해를 줍니다.",
 		"show": {"d": {"rarity": [0.5, 0.75, 1.0, 1.25], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "magic_damage", "add": "d", "when": {"undamaged": true}}, {"stat": "magic_radius", "add": 1.0}]},
-	"mirage_reap": {"line": "mirage", "tier": 2, "name": "꽃이 치르는 값", "needs": [MIRAGE],  # 자체
+	"mirage_reap": {"line": "mirage", "tier": 2, "name": "꽃과 맞바꾼 열매", "needs": [MIRAGE],  # 자체
 		"desc": "{E}을(를) 쓰면 주변의 약화된 적 하나마다 체력을 {d} 회복합니다. 다섯 명까지 세고, 8초에 한 번만 회복합니다.",
 		"show": {"d": {"slow_e": true, "rarity": [1.0, 1.25, 1.5, 1.9], "pom": 0.3}},
 		"on": [{"event": "e_start", "cooldown": 8.0, "do": "reap", "status": "weak", "radius": 8.0, "most": 5, "amount": "d"}]},
-	"mirage_legend": {"line": "mirage", "tier": 3, "name": "거절할 수 없는 권유", "levels": false, "needs": [MIRAGE, ["mirage_empty", "mirage_resolve", "mirage_surrender"]],
+	"mirage_legend": {"line": "mirage", "tier": 3, "name": "거절할 수 없는 제안", "levels": false, "needs": [MIRAGE, ["mirage_empty", "mirage_resolve", "mirage_surrender"]],
 		"desc": "적을 약화시킬 때 {c}의 확률로 {d}초 동안 매혹합니다. 보스에게는 통하지 않습니다.",
 		"show": {"c": {"base": 0.15, "percent": true}, "d": {"base": 4}},
 		"on": [{"event": "status", "when": {"applied": "weak"}, "chance": "c", "do": "stun", "time": "d"}]},
 	# ── 채무 ──
-	"debt_attack": {"line": "debt", "slot": "attack", "tier": 1, "name": "빚진 상처",
+	"debt_attack": {"line": "debt", "slot": "attack", "tier": 1, "name": "상처로 남은 빚",
 		"desc": "기본 공격에 맞은 적에게 {d}의 채무를 지웁니다.",
 		"show": {"d": {"rarity": [50, 75, 100, 125], "pom": 0.6, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "attack"}, "do": "status", "status": "debt", "power": "d"}]},
@@ -398,12 +398,12 @@ const ALL := {
 		"desc": "긴급 소생이 남아 있지 않으면 모든 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.15, 0.225, 0.3, 0.375], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"no_revives": true}}]},
-	"debt_harvest": {"line": "debt", "tier": 2, "name": "늘어나는 장부", "levels": false,  # 자체
+	"debt_harvest": {"line": "debt", "tier": 2, "name": "두꺼워지는 장부", "levels": false,  # 자체
 		"desc": "적을 10명 쓰러뜨릴 때마다 모든 피해가 {d}씩 늘어납니다. 15번까지 쌓입니다.",
 		"show": {"d": {"rarity": [0.01, 0.013, 0.016, 0.02], "percent": true}},
 		"on": [{"event": "kill", "do": "harvest", "every": 10, "most": 15, "per": "d", "stats": [["damage", "add"]]},
 			{"event": "room_start", "do": "harvest", "every": 10, "most": 15, "per": "d", "stats": [["damage", "add"]]}]},
-	"debt_metal": {"line": "debt", "tier": 2, "name": "넓힌 담보", "needs": [["debt_magic", "debt_dash", "debt_call"]],
+	"debt_metal": {"line": "debt", "tier": 2, "name": "추가 담보", "needs": [["debt_magic", "debt_dash", "debt_call"]],
 		"desc": "주먹 세례의 범위가 {d} 넓어집니다.",
 		"show": {"d": {"rarity": [0.3, 0.33, 0.36, 0.39], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "rift_radius", "add": "d"}]},
@@ -428,11 +428,11 @@ const ALL := {
 		"show": {"d": {"base": 2, "flat": true}},
 		"stats": [{"stat": "rift_ramp", "flat": "d"}]},
 	# ── 검기 ──
-	"edge_attack": {"line": "edge", "slot": "attack", "tier": 1, "name": "치명의 궤적",
+	"edge_attack": {"line": "edge", "slot": "attack", "tier": 1, "name": "급소 베기",
 		"desc": "기본 공격의 피해가 {d}, 치명타 확률이 15% 늘어납니다.",
 		"show": {"d": {"rarity": [0.2, 0.28, 0.38, 0.48], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}, {"stat": "attack_crit", "flat": 0.15}]},
-	"edge_q": {"line": "edge", "slot": "q", "tier": 1, "name": "베어 내는 기세",
+	"edge_q": {"line": "edge", "slot": "q", "tier": 1, "name": "날 선 기세",
 		"desc": "{Q}의 피해가 {d}, 치명타 확률이 20% 늘어납니다.",
 		"show": {"d": {"rarity": [0.4, 0.56, 0.76, 0.96], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "q_damage", "add": "d"}, {"stat": "q_crit", "flat": 0.2}]},
@@ -460,11 +460,11 @@ const ALL := {
 		"desc": "치명타의 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.15, 0.225, 0.3, 0.375], "pom": 0.66, "percent": true}},
 		"stats": [{"stat": "crit_damage", "add": "d"}]},
-	"edge_hide": {"line": "edge", "tier": 2, "name": "장갑 절단", "needs": [["edge_attack", "edge_q", "edge_magic", "edge_call", "edge_pressure"]],  # 자체
+	"edge_hide": {"line": "edge", "tier": 2, "name": "갑옷 가르기", "needs": [["edge_attack", "edge_q", "edge_magic", "edge_call", "edge_pressure"]],  # 자체
 		"desc": "방어구에 치명타를 내면, 그 피해의 {d}만큼 방어구를 더 깎아 냅니다.",
 		"show": {"d": {"rarity": [2.0, 2.8, 4.0, 5.0], "pom": 0.4, "percent": true}},
 		"on": [{"event": "crit", "when": {"armored": true}, "do": "extra", "ratio": "d"}]},
-	"edge_instinct": {"line": "edge", "tier": 2, "name": "집중의 고양", "needs": [["edge_attack", "edge_q", "edge_magic", "edge_call", "edge_pressure"]],
+	"edge_instinct": {"line": "edge", "tier": 2, "name": "무아지경", "needs": [["edge_attack", "edge_q", "edge_magic", "edge_call", "edge_pressure"]],
 		"desc": "치명타를 낼 때마다 지원 게이지가 {d}칸 찹니다.",
 		"show": {"d": {"rarity": [0.05, 0.06, 0.07, 0.08], "pom": 0.4}},
 		"on": [{"event": "crit", "do": "gauge", "amount": "d"}]},
@@ -487,11 +487,11 @@ const ALL := {
 		"desc": "적을 쓰러뜨리면 다른 적에게 검이 날아가 {d}의 피해를 줍니다. 1초에 한 번만 날아갑니다.",
 		"show": {"d": {"rarity": [100, 120, 140, 160], "pom": 0.4, "flat": true}},
 		"on": [{"event": "kill", "cooldown": 1.0, "do": "arrows", "count": 1, "other": true, "hit": "d"}]},
-	"edge_sure": {"line": "edge", "tier": 2, "name": "칼집에서 고른 숨", "needs": [EDGE],  # 자체
+	"edge_sure": {"line": "edge", "tier": 2, "name": "발도 직전의 호흡", "needs": [EDGE],  # 자체
 		"desc": "{E}을(를) 쓴 뒤 휘두르는 기본 공격 {d}번은 반드시 치명타가 됩니다. 8초에 한 번만 일어납니다.",
 		"show": {"d": {"rarity": [2, 3, 4, 5]}}, "levels": false,
 		"on": [{"event": "e_start", "cooldown": 8.0, "do": "surehit", "count": "d"}, {"event": "swing", "do": "surehit"}]},
-	"edge_legend": {"line": "edge", "tier": 3, "name": "되돌리는 쌍검", "levels": false, "needs": [["edge_exit", "edge_pressure", "edge_support"]],  # 자체
+	"edge_legend": {"line": "edge", "tier": 3, "name": "맞받아치는 쌍검", "levels": false, "needs": [["edge_exit", "edge_pressure", "edge_support"]],  # 자체
 		"desc": "공격을 막아 내면 검 2자루가 날아가 한 자루마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 70, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "arrows", "count": 2, "hit": "d", "slot": "magic"}]},
@@ -504,7 +504,7 @@ const ALL := {
 		"desc": "{Q}에 맞은 적에게 매운맛을 먹여, 0.5초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [5, 6, 7, 8], "pom": 0.4, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "status", "status": "hangover", "power": "d"}]},
-	"venom_e": {"line": "venom", "slot": "e", "tier": 1, "name": "넘쳐흐른 국물",  # 자체
+	"venom_e": {"line": "venom", "slot": "e", "tier": 1, "name": "끓어 넘친 국물",  # 자체
 		"desc": "{E}을(를) 쓴 자리에 4초 동안 뜨거운 김이 자욱하게 남습니다. 그 속의 적은 매운맛을 거듭 맛보아 0.5초마다 {d}의 피해를 받습니다. 8초에 한 번만 일어납니다.",
 		"show": {"d": {"slow_e": true, "rarity": [4, 5, 6, 7.5], "pom": 0.4, "flat": true}},
 		"on": [{"event": "e_start", "cooldown": 8.0, "do": "field", "kind": "mist", "radius": 3.4, "time": 4.0, "interval": 0.8, "status": "hangover", "power": "d", "slot": "e"}]},
@@ -529,7 +529,7 @@ const ALL := {
 		"desc": "체력이 40%보다 낮을 때 받는 피해가 {d} 줄어듭니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.1, -0.15, -0.2, -0.25], "pom": 0.5, "percent": true}},
 		"stats": [{"stat": "damage_taken", "add": "d", "when": {"hp_below": 0.4}}]},
-	"venom_drink": {"line": "venom", "tier": 2, "name": "맛집 도장",  # 자체
+	"venom_drink": {"line": "venom", "tier": 2, "name": "맛집 도장 깨기",  # 자체
 		"desc": "치료 장치가 체력을 {d} 더 회복시켜 줍니다. 치료 장치나 휴식 구역에 들를 때마다 모든 피해가 3%씩 늘어납니다.",
 		"show": {"d": {"rarity": [0.5, 0.65, 0.8, 0.95], "level": 0.1, "percent": true}},
 		"stats": [{"stat": "fountain_heal", "add": "d"}, {"stat": "damage", "add": {"base": -0.03, "stack": 0.03}}],
@@ -594,7 +594,7 @@ const ALL := {
 		"desc": "공격을 막아 내면 주변의 모든 적에게 {d}의 피해를 주고 정령이 꼬입니다.",
 		"show": {"d": {"rarity": [40, 50, 60, 70], "pom": 0.4, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 1.0, "do": "area", "radius": 3.0, "hit": "d", "status": "chill"}]},
-	"frost_ravenous": {"line": "frost", "tier": 2, "name": "맡기고 비운 손",  # 자체
+	"frost_ravenous": {"line": "frost", "tier": 2, "name": "정령에게 맡긴 사이",  # 자체
 		"desc": "{나감} 모든 피해가 {d} 늘어나고, 받는 피해가 10% 줄어듭니다.",
 		"show": {"d": {"rarity": [0.1, 0.2, 0.3, 0.4], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"shield_out": true}}, {"stat": "damage_taken", "add": -0.1, "when": {"shield_out": true}}]},
@@ -614,7 +614,7 @@ const ALL := {
 		"desc": "정령이 열이나 꼬인 적은 정령들이 한꺼번에 터지며 {d}의 피해를 받습니다.",
 		"show": {"d": {"rarity": [80, 90, 100, 110], "pom": 0.4, "flat": true}},
 		"on": [{"event": "status", "when": {"status_stacks": ["chill", 10]}, "cooldown": 1.0, "do": "area", "at": "target", "radius": 2.5, "hit": "d"}]},
-	"frost_killing": {"line": "frost", "tier": 2, "name": "사방의 속삭임", "needs": [FROST],
+	"frost_killing": {"line": "frost", "tier": 2, "name": "사방에서 들리는 속삭임", "needs": [FROST],
 		"desc": "정령이 꼬인 적이 더 느려집니다. 모든 적에게 정령이 꼬여 있으면 0.5초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [20, 25, 30, 35], "pom": 0.4, "flat": true}},
 		"stats": [{"stat": "chill_speed", "flat": -0.02}],
@@ -629,7 +629,7 @@ const ALL := {
 		"show": {"d": {"rarity": [0.2, 0.26, 0.32, 0.4], "pom": 0.3, "percent": true}},
 		"on": [{"event": "e_start", "cooldown": 5.0, "do": "redash"}, {"event": "e_start", "cooldown": 5.0, "do": "grant", "data": {"line": "frost", "time": 4.0, "stats": [{"stat": "move_speed", "add": "d"}],
 			"on": [{"event": "dash_end", "do": "area", "radius": 2.4, "status": "chill", "stacks": 2, "slot": "dash"}]}}]},
-	"frost_legend": {"line": "frost", "tier": 3, "name": "정령에게 이끌려", "levels": false, "needs": [["frost_ravenous", "frost_arctic", "frost_killing"], FROST],
+	"frost_legend": {"line": "frost", "tier": 3, "name": "정령의 길동무", "levels": false, "needs": [["frost_ravenous", "frost_arctic", "frost_killing"], FROST],
 		"desc": "정령이 꼬인 적의 체력이 10% 아래로 떨어지면 정령들이 데려가며, 주변에 {d}의 피해를 줍니다. 보스에게는 통하지 않습니다.",
 		"show": {"d": {"base": 50, "flat": true}},
 		"on": [{"event": "hit", "when": {"status": "chill"}, "do": "shatter", "threshold": 0.1, "hit": "d"},
@@ -639,12 +639,12 @@ const ALL := {
 		"desc": "기본 공격이 맞으면 카드 2장이 가까운 적에게 날아가 한 장마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"rarity": [9, 11, 13.5, 18], "pom": 0.4, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "attack"}, "cooldown": 0.3, "do": "arrows", "count": 2, "hit": "d"}]},
-	"cards_q": {"line": "cards", "slot": "q", "tier": 1, "name": "한꺼번에 뿌리기",
+	"cards_q": {"line": "cards", "slot": "q", "tier": 1, "name": "쏟아지는 카드",
 		"desc": "{Q기술}을(를) 쓰면 카드 4장이 가까운 적에게 날아가 한 장마다 {d}의 피해를 줍니다. {Q기술}의 재사용 대기시간도 10% 짧아집니다.",
 		"show": {"d": {"rarity": [20, 25, 31, 40], "pom": 0.4, "flat": true}},
 		"stats": [{"stat": "throw_cooldown", "add": -0.1}],
 		"on": [{"event": "throw", "cooldown": 0.5, "do": "arrows", "count": 4, "hit": "d", "slot": "q"}]},
-	"cards_e": {"line": "cards", "slot": "e", "tier": 1, "name": "관객이 눈을 깜빡인 사이",
+	"cards_e": {"line": "cards", "slot": "e", "tier": 1, "name": "눈 깜짝할 사이",
 		"desc": "{E}을(를) 쓰면 카드 4장이 흩어져 한 장마다 {a}의 피해를 주고, {d}초 동안 적의 눈에 띄지 않습니다. 공격하면 드러납니다. 5초에 한 번만 일어납니다.",
 		"show": {"d": {"rarity": [2.0, 2.4, 2.8, 3.4], "pom": 0.2}, "a": {"slow_e": true, "rarity": [18, 22, 27, 34], "flat": true}},
 		"on": [{"event": "e_start", "cooldown": 5.0, "do": "arrows", "count": 4, "hit": "a", "slot": "e"}, {"event": "e_start", "cooldown": 5.0, "do": "veil", "time": "d"}]},
@@ -692,7 +692,7 @@ const ALL := {
 		"desc": "{Q기술}을(를) 쓴 뒤 3초 동안 기본 공격의 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.22, 0.3, 0.39, 0.5], "pom": 0.4, "percent": true}},
 		"on": [{"event": "throw", "do": "grant", "data": {"time": 3.0, "stats": [{"stat": "attack_damage", "add": "d"}]}}]},
-	"cards_curtain": {"line": "cards", "tier": 2, "name": "저절로 열리는 커튼콜", "levels": false, "needs": [CARDS], "heroes": ["lisha", "boden", "sirius", "baekha", "rubelia", "louis", "robin", "florain", "cheshire"],
+	"cards_curtain": {"line": "cards", "tier": 2, "name": "태엽 인형극", "levels": false, "needs": [CARDS], "heroes": ["lisha", "boden", "sirius", "baekha", "rubelia", "louis", "robin", "florain", "cheshire"],
 		"desc": "{E}의 재사용 대기시간이 {d} 짧아집니다. 그 대신 싸우는 동안 적이 가까이 있으면, 쓸 수 있게 될 때마다 저절로 나갑니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.35, -0.41, -0.47, -0.55], "percent": true}},
 		"flags": ["auto_e"], "stats": [{"stat": "e_cooldown", "add": "d"}]},
@@ -701,7 +701,7 @@ const ALL := {
 		"show": {"d": {"base": 0.3, "percent": true}},
 		"flags": ["auto_q"], "stats": [{"stat": "throw_cooldown", "mul": 0.4}, {"stat": "q_damage", "add": "d"}]},
 	# ── 영혼(이스카제나) ──  # 자체
-	"soul_attack": {"line": "soul", "slot": "attack", "tier": 1, "name": "허기진 도끼날",
+	"soul_attack": {"line": "soul", "slot": "attack", "tier": 1, "name": "굶주린 도끼날",
 		"desc": "기본 공격의 피해가 {d} 늘어나고, 15% 더 멀리 닿습니다.",
 		"show": {"d": {"rarity": [0.24, 0.33, 0.43, 0.55], "pom": 0.4, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}, {"stat": "attack_range", "add": 0.15}]},
@@ -729,7 +729,7 @@ const ALL := {
 		"desc": "체력이 줄어든 만큼 모든 피해가 늘어납니다. 체력이 바닥에 가까우면 {d}까지 늘어납니다.",
 		"show": {"d": {"rarity": [0.2, 0.27, 0.35, 0.44], "pom": 0.4, "percent": true}},
 		"on": [{"event": "tick", "do": "brink", "most": "d"}]},
-	"soul_pulse": {"line": "soul", "tier": 2, "name": "빨라지는 심장",
+	"soul_pulse": {"line": "soul", "tier": 2, "name": "두근대는 심장",
 		"desc": "체력이 절반 아래면 공격과 이동이 {d} 빨라집니다.",
 		"show": {"d": {"rarity": [0.1, 0.14, 0.18, 0.23], "pom": 0.3, "percent": true}},
 		"stats": [{"stat": "attack_speed", "add": "d", "when": {"hp_below": 0.5}}, {"stat": "move_speed", "add": "d", "when": {"hp_below": 0.5}}]},
@@ -741,7 +741,7 @@ const ALL := {
 		"desc": "적을 쓰러뜨리면 체력을 {d} 회복합니다. 1초에 한 번만 회복합니다.",
 		"show": {"d": {"rarity": [0.6, 0.8, 1.0, 1.3], "pom": 0.3}},
 		"on": [{"event": "kill", "cooldown": 1.0, "do": "heal", "amount": "d"}]},
-	"soul_spree": {"line": "soul", "tier": 2, "name": "춤추는 도살", "needs": [SOUL],
+	"soul_spree": {"line": "soul", "tier": 2, "name": "피의 무도회", "needs": [SOUL],
 		"desc": "4초 안에 적 셋을 쓰러뜨리면 영혼들이 터져 주변에 {d}의 피해를 주고, 4초 동안 공격이 25% 빨라집니다.",
 		"show": {"d": {"rarity": [70, 85, 100, 125], "pom": 0.4, "flat": true}},
 		"on": [{"event": "kill", "do": "spree", "count": 3, "window": 4.0, "radius": 4.5, "hit": "d", "haste": 0.25}]},
@@ -768,15 +768,15 @@ const ALL := {
 		"show": {"d": {"base": 34, "flat": true}},
 		"on": [{"event": "hit", "when": {"slots": ["attack", "q"], "hp_below": 0.5}, "cooldown": 0.25, "do": "area", "at": "target", "radius": 1.8, "hit": "d"}]},
 	# ── 이중 유물 47 ──
-	"duo_storm_bond": {"line": "storm", "line2": "bond", "tier": 3, "levels": false, "name": "전도 대형", "needs": [["storm_attack", "storm_q", "storm_dash", "storm_call"], ["bond_magic"]],
+	"duo_storm_bond": {"line": "storm", "line2": "bond", "tier": 3, "levels": false, "name": "번개를 두른 방패", "needs": [["storm_attack", "storm_q", "storm_dash", "storm_call"], ["bond_magic"]],
 		"desc": "막을 때 나가는 공격에 맞은 적에게서 번개가 3번 튀어 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 45, "flat": true}},
 		"on": [{"event": "effect_hit", "when": {"slot": "magic"}, "cooldown": 0.5, "do": "chain", "jumps": 3, "range": 5.0, "damage": "d"}]},
-	"duo_storm_mirage": {"line": "storm", "line2": "mirage", "tier": 3, "levels": false, "name": "전류가 도는 덩굴", "needs": [STORM, MIRAGE],  # 자체
+	"duo_storm_mirage": {"line": "storm", "line2": "mirage", "tier": 3, "levels": false, "name": "전류가 흐르는 덩굴", "needs": [STORM, MIRAGE],  # 자체
 		"desc": "지원 게이지가 1칸이 될 때까지 0.5초마다 {d}칸씩 저절로 찹니다.",
 		"show": {"d": {"base": 0.05}},
 		"on": [{"event": "tick", "cooldown": 0.5, "do": "gauge", "amount": "d", "upto": 1.0}]},
-	"duo_storm_debt": {"line": "storm", "line2": "debt", "tier": 3, "levels": false, "name": "벼락 독촉", "needs": [STORM, DEBT],  # 자체
+	"duo_storm_debt": {"line": "storm", "line2": "debt", "tier": 3, "levels": false, "name": "날벼락 독촉", "needs": [STORM, DEBT],  # 자체
 		"desc": "전투 중 3초마다 가까운 적에게 벼락이 떨어져 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 100, "flat": true}},
 		"on": [{"event": "tick", "when": {"in_fight": true}, "cooldown": 3.0, "do": "arrows", "count": 1, "hit": "d"}]},
@@ -784,7 +784,7 @@ const ALL := {
 		"desc": "막을 때 생긴 김에 5초 동안 번개구름이 머물며 0.85초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 60, "flat": true}},
 		"on": [{"event": "mist", "do": "field", "at": "target", "kind": "storm", "radius": 2.5, "hit": "d", "interval": 0.85, "time": 5.0}]},
-	"duo_storm_tide": {"line": "storm", "line2": "tide", "tier": 3, "levels": false, "name": "뇌우 해역", "needs": [STORM, ["tide_attack", "tide_q", "tide_magic", "tide_dash"]],
+	"duo_storm_tide": {"line": "storm", "line2": "tide", "tier": 3, "levels": false, "name": "천둥 치는 바다", "needs": [STORM, ["tide_attack", "tide_q", "tide_magic", "tide_dash"]],
 		"desc": "밀쳐 낸 적에게 번개가 쳐 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 40, "flat": true}},
 		"on": [{"event": "shove", "do": "area", "at": "target", "radius": 0.3, "hit": "d", "tag": "lightning"}]},
@@ -795,10 +795,10 @@ const ALL := {
 	"duo_storm_frost": {"line": "storm", "line2": "frost", "tier": 3, "levels": false, "name": "볼트를 따르는 정령", "needs": [["storm_static"], ["frost_attack", "frost_q", "frost_dash", "frost_call"]],
 		"desc": "적이 공격해도 감전이 풀리지 않습니다.",
 		"stats": [{"stat": "jolt_keep", "flat": 1.0}]},
-	"duo_tide_mirage": {"line": "tide", "line2": "mirage", "tier": 3, "levels": false, "name": "물 먹고 자란 열매", "needs": [TIDE, MIRAGE],  # 자체
+	"duo_tide_mirage": {"line": "tide", "line2": "mirage", "tier": 3, "levels": false, "name": "물을 듬뿍 먹은 열매", "needs": [TIDE, MIRAGE],  # 자체
 		"desc": "유물의 레벨이 오를 때 1 더 오릅니다.",
 		"on": [{"event": "tick", "cooldown": 0.25, "do": "extra_level"}, {"event": "room_start", "do": "extra_level"}]},
-	"duo_tide_debt": {"line": "tide", "line2": "debt", "tier": 3, "levels": false, "name": "가라앉는 빚", "needs": [["tide_magic"], ["debt_attack", "debt_q", "debt_dash", "debt_call"]],  # 자체
+	"duo_tide_debt": {"line": "tide", "line2": "debt", "tier": 3, "levels": false, "name": "물에 잠긴 빚더미", "needs": [["tide_magic"], ["debt_attack", "debt_q", "debt_dash", "debt_call"]],  # 자체
 		"desc": "공격을 막으면 주먹 세례 3개가 더 쏟아져 0.25초마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 20, "flat": true}},
 		"on": [{"event": "guard", "cooldown": 0.5, "do": "field", "kind": "rift", "ahead": 3.0, "radius": 1.2, "hit": "d", "time": 0.75, "count": 3, "slot": "magic"}]},
@@ -830,7 +830,7 @@ const ALL := {
 		"desc": "보호막이 10 넘게 있는 동안에는 전투 중 2초마다 체력을 {d} 회복합니다.",
 		"show": {"d": {"base": 0.9}},
 		"on": [{"event": "tick", "when": {"over_min": 10.0, "in_fight": true}, "cooldown": 2.0, "do": "heal", "amount": "d"}]},
-	"duo_bond_edge": {"line": "bond", "line2": "edge", "tier": 3, "levels": false, "name": "되받는 칼끝", "needs": [["bond_attack", "bond_q", "bond_magic", "bond_dash"], EDGE],
+	"duo_bond_edge": {"line": "bond", "line2": "edge", "tier": 3, "levels": false, "name": "받아치는 칼끝", "needs": [["bond_attack", "bond_q", "bond_magic", "bond_dash"], EDGE],
 		"desc": "탄환을 튕겨 낸 뒤 2초 동안 치명타 확률이 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.2, "percent": true}},
 		"on": [{"event": "deflect", "do": "grant", "data": {"time": 2.0, "stats": [{"stat": "crit", "flat": "d"}]}}]},
@@ -839,7 +839,7 @@ const ALL := {
 		"show": {"d": {"base": 40, "flat": true}},
 		"on": [{"event": "deflect", "do": "collect", "bonus": "d"},
 			{"event": "hit", "when": {"status": "debt", "tag": "step3"}, "do": "collect", "bonus": "d"}]},
-	"duo_mirage_venom": {"line": "mirage", "line2": "venom", "tier": 3, "levels": false, "name": "포도주에 졸인 맛", "needs": [MIRAGE, VENOM],
+	"duo_mirage_venom": {"line": "mirage", "line2": "venom", "tier": 3, "levels": false, "name": "포도주 조림", "needs": [MIRAGE, VENOM],
 		"desc": "매운맛이 {d}번 더 쌓일 수 있습니다.",
 		"show": {"d": {"base": 3}},
 		"stats": [{"stat": "hangover_max", "flat": "d"}]},
@@ -861,11 +861,11 @@ const ALL := {
 		"stats": [{"stat": "crit", "flat": "d", "when": {"status_stacks": ["hangover", 1]}}, {"stat": "crit", "flat": "d", "when": {"status_stacks": ["hangover", 2]}},
 			{"stat": "crit", "flat": "d", "when": {"status_stacks": ["hangover", 3]}}, {"stat": "crit", "flat": "d", "when": {"status_stacks": ["hangover", 4]}},
 			{"stat": "crit", "flat": "d", "when": {"status_stacks": ["hangover", 5]}}]},
-	"duo_edge_frost": {"line": "edge", "line2": "frost", "tier": 3, "levels": false, "name": "길을 아는 정령", "needs": [["edge_attack", "edge_q", "edge_dash", "edge_call"], ["frost_magic"]],  # 자체
+	"duo_edge_frost": {"line": "edge", "line2": "frost", "tier": 3, "levels": false, "name": "길눈 밝은 정령", "needs": [["edge_attack", "edge_q", "edge_dash", "edge_call"], ["frost_magic"]],  # 자체
 		"desc": "막을 때 나가는 물줄기가 적을 따라가고, 피해가 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.1, "percent": true}},
 		"stats": [{"stat": "magic_seek", "flat": 1.0}, {"stat": "magic_damage", "add": "d"}]},
-	"duo_edge_debt": {"line": "edge", "line2": "debt", "tier": 3, "levels": false, "name": "쫓아가는 독촉", "needs": [["debt_magic"], ["edge_attack", "edge_q", "edge_dash", "edge_call"]],
+	"duo_edge_debt": {"line": "edge", "line2": "debt", "tier": 3, "levels": false, "name": "끈질긴 독촉", "needs": [["debt_magic"], ["edge_attack", "edge_q", "edge_dash", "edge_call"]],
 		"desc": "주먹 세례가 적을 쫓아갑니다.",
 		"stats": [{"stat": "rift_seek", "flat": 1.0}]},
 	"duo_debt_venom": {"line": "debt", "line2": "venom", "tier": 3, "levels": false, "name": "속 쓰린 이자", "needs": [["debt_attack", "debt_q", "debt_vengeance"], ["venom_attack", "venom_q", "venom_dash", "venom_call"]],
@@ -881,7 +881,7 @@ const ALL := {
 		"show": {"d": {"base": 15, "flat": true}},
 		"on": [{"event": "mist", "do": "field", "at": "target", "kind": "frost", "radius": 2.5, "hit": "d", "time": 1.0, "status": "chill"}]},
 	# 체셔와 이스카제나의 융합 19: 다른 아홉 사람과 하나씩, 그리고 서로
-	"duo_storm_cards": {"line": "storm", "line2": "cards", "tier": 3, "levels": false, "name": "짜릿한 트럼프", "needs": [STORM, SHOTS],  # 자체
+	"duo_storm_cards": {"line": "storm", "line2": "cards", "tier": 3, "levels": false, "name": "짜릿한 카드", "needs": [STORM, SHOTS],  # 자체
 		"desc": "카드에 맞은 적이 감전됩니다. 감전된 적은 공격하려는 순간 {d}의 피해를 받습니다.",
 		"show": {"d": {"base": 60, "flat": true}},
 		"on": [{"event": "effect_hit", "when": {"tag": "card"}, "do": "status", "status": "jolt", "power": "d"}]},
@@ -889,7 +889,7 @@ const ALL := {
 		"desc": "체력이 절반 아래면 기본 공격이 맞을 때 번개가 3번 튀어 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 26, "flat": true}},
 		"on": [{"event": "hit", "when": {"slot": "attack", "hp_below": 0.5}, "cooldown": 0.4, "do": "chain", "jumps": 3, "range": 5.0, "damage": "d"}]},
-	"duo_tide_cards": {"line": "tide", "line2": "cards", "tier": 3, "levels": false, "name": "파도에 실린 패", "needs": [["tide_attack", "tide_q", "tide_magic", "tide_dash"], CARDS],  # 자체
+	"duo_tide_cards": {"line": "tide", "line2": "cards", "tier": 3, "levels": false, "name": "파도를 탄 카드", "needs": [["tide_attack", "tide_q", "tide_magic", "tide_dash"], CARDS],  # 자체
 		"desc": "밀쳐 낸 적에게 카드 2장이 날아가 한 장마다 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 24, "flat": true}},
 		"on": [{"event": "shove", "cooldown": 0.4, "do": "arrows", "count": 2, "hit": "d", "look": "cards"}]},
@@ -897,7 +897,7 @@ const ALL := {
 		"desc": "밀쳐 낸 적에게 영혼들이 달려들어 주변까지 {d}의 피해를 줍니다. 0.5초에 한 번만 일어납니다.",
 		"show": {"d": {"base": 48, "flat": true}},
 		"on": [{"event": "shove", "cooldown": 0.5, "do": "area", "at": "target", "radius": 2.2, "hit": "d", "look": "soul"}]},
-	"duo_bond_cards": {"line": "bond", "line2": "cards", "tier": 3, "levels": false, "name": "되돌아온 패", "needs": [BOND, CARDS],  # 자체
+	"duo_bond_cards": {"line": "bond", "line2": "cards", "tier": 3, "levels": false, "name": "되돌아온 카드", "needs": [BOND, CARDS],  # 자체
 		"desc": "공격을 막거나 탄환을 튕겨 내면 {Q기술}와(과) {E}의 재사용 대기시간이 {d}초 줄어듭니다.",
 		"show": {"d": {"base": 0.7}},
 		"on": [{"event": "guard", "cooldown": 0.3, "do": "refund", "slot": "both", "amount": "d"}, {"event": "deflect", "cooldown": 0.3, "do": "refund", "slot": "both", "amount": "d"}]},
@@ -918,7 +918,7 @@ const ALL := {
 		"desc": "채무가 터질 때마다 카드 2장이 가까운 적에게 날아가 한 장마다 {d}의 피해를 줍니다. 0.3초에 한 번만 날아갑니다.",
 		"show": {"d": {"base": 30, "flat": true}},
 		"on": [{"event": "burst", "when": {"applied": "debt"}, "cooldown": 0.3, "do": "arrows", "count": 2, "hit": "d", "look": "cards"}]},
-	"duo_debt_soul": {"line": "debt", "line2": "soul", "tier": 3, "levels": false, "name": "놓지 못한 미련", "needs": [DEBT, SOUL],  # 자체
+	"duo_debt_soul": {"line": "debt", "line2": "soul", "tier": 3, "levels": false, "name": "버리지 못한 미련", "needs": [DEBT, SOUL],  # 자체
 		"desc": "채무가 남은 적을 쓰러뜨리면 영혼이 터져 주변에 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 80, "flat": true}},
 		"on": [{"event": "kill", "when": {"status": "debt"}, "cooldown": 0.2, "do": "area", "at": "target", "radius": 3.0, "hit": "d", "look": "soul"}]},
@@ -938,11 +938,11 @@ const ALL := {
 		"desc": "매운맛을 본 적을 쓰러뜨리면 체력을 {d} 회복합니다. 1초에 한 번만 회복합니다.",
 		"show": {"d": {"base": 1.0}},
 		"on": [{"event": "kill", "when": {"status": "hangover"}, "cooldown": 1.0, "do": "heal", "amount": "d"}]},
-	"duo_frost_cards": {"line": "frost", "line2": "cards", "tier": 3, "levels": false, "name": "실프가 물어 간 카드", "needs": [FROST, CARDS],  # 자체
+	"duo_frost_cards": {"line": "frost", "line2": "cards", "tier": 3, "levels": false, "name": "실프가 날린 카드", "needs": [FROST, CARDS],  # 자체
 		"desc": "정령이 꼬인 적을 쓰러뜨리면 카드 3장이 가까운 적에게 날아가 한 장마다 {d}의 피해를 줍니다. 0.4초에 한 번만 날아갑니다.",
 		"show": {"d": {"base": 30, "flat": true}},
 		"on": [{"event": "kill", "when": {"status": "chill"}, "cooldown": 0.4, "do": "arrows", "count": 3, "hit": "d", "look": "cards"}]},
-	"duo_frost_soul": {"line": "frost", "line2": "soul", "tier": 3, "levels": false, "name": "영혼과 어울린 정령", "needs": [FROST, SOUL],  # 자체
+	"duo_frost_soul": {"line": "frost", "line2": "soul", "tier": 3, "levels": false, "name": "영혼과 친해진 정령", "needs": [FROST, SOUL],  # 자체
 		"desc": "정령이 꼬인 적을 쓰러뜨리면 그 정령들이 주변의 적에게 {d}번씩 꼬입니다.",
 		"show": {"d": {"base": 3}},
 		"on": [{"event": "kill", "when": {"status": "chill"}, "cooldown": 0.3, "do": "area", "at": "target", "radius": 3.6, "status": "chill", "stacks": "d"}]},
@@ -950,15 +950,15 @@ const ALL := {
 		"desc": "적을 쓰러뜨리면 {d}초 동안 적의 눈에 띄지 않습니다. 공격하면 드러납니다. 4초에 한 번만 숨습니다.",
 		"show": {"d": {"base": 1.2}},
 		"on": [{"event": "kill", "cooldown": 4.0, "do": "veil", "time": "d"}]},
-	"duo_swift_cards": {"line": "swift", "line2": "cards", "tier": 3, "levels": false, "name": "안 찍힌 카드", "needs": [["swift_strike", "swift_guard", "swift_haste", "swift_reflex", "swift_evasion", "swift_rally", "swift_hustle"], CARDS],  # 자체
+	"duo_swift_cards": {"line": "swift", "line2": "cards", "tier": 3, "levels": false, "name": "카메라에 안 잡힌 카드", "needs": [["swift_strike", "swift_guard", "swift_haste", "swift_reflex", "swift_evasion", "swift_rally", "swift_hustle"], CARDS],  # 자체
 		"desc": "대쉬를 마치면 카드 2장이 가까운 적에게 날아가 한 장마다 {d}의 피해를 줍니다. 0.5초에 한 번만 날아갑니다.",
 		"show": {"d": {"base": 28, "flat": true}},
 		"on": [{"event": "dash_end", "cooldown": 0.5, "do": "arrows", "count": 2, "hit": "d", "look": "cards"}]},
-	"duo_swift_soul": {"line": "swift", "line2": "soul", "tier": 3, "levels": false, "name": "심야의 단독 인터뷰", "needs": [["swift_strike", "swift_guard", "swift_haste", "swift_reflex", "swift_evasion", "swift_rally", "swift_hustle"], SOUL],  # 자체
+	"duo_swift_soul": {"line": "swift", "line2": "soul", "tier": 3, "levels": false, "name": "심야 단독 인터뷰", "needs": [["swift_strike", "swift_guard", "swift_haste", "swift_reflex", "swift_evasion", "swift_rally", "swift_hustle"], SOUL],  # 자체
 		"desc": "공격을 피하면 영혼들이 몰려와 주변에 {d}의 피해를 줍니다. 0.5초에 한 번만 일어납니다.",
 		"show": {"d": {"base": 60, "flat": true}},
 		"on": [{"event": "evade", "cooldown": 0.5, "do": "area", "radius": 3.0, "hit": "d", "look": "soul"}]},
-	"duo_swift_storm": {"line": "swift", "line2": "storm", "tier": 3, "levels": false, "name": "찰나의 낙뢰", "needs": [SWIFT, STORM],  # 자체
+	"duo_swift_storm": {"line": "swift", "line2": "storm", "tier": 3, "levels": false, "name": "번개 포착", "needs": [SWIFT, STORM],  # 자체
 		"desc": "대쉬를 마치면 가까운 적에게 번개가 3번 떨어져 한 번마다 {d}의 피해를 줍니다. 0.5초에 한 번만 일어납니다.",
 		"show": {"d": {"base": 24, "flat": true}},
 		"on": [{"event": "dash_end", "cooldown": 0.5, "do": "arrows", "count": 3, "hit": "d", "look": "storm"}]},
@@ -966,16 +966,16 @@ const ALL := {
 		"desc": "공격을 피하면 3초 동안 치명타 확률이 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.25, "percent": true}},
 		"on": [{"event": "evade", "do": "grant", "data": {"time": 3.0, "stats": [{"stat": "crit", "flat": "d"}]}}]},
-	"duo_swift_bond": {"line": "swift", "line2": "bond", "tier": 3, "levels": false, "name": "끝까지 함께 뛴 사람", "needs": [SWIFT, BOND],  # 자체
+	"duo_swift_bond": {"line": "swift", "line2": "bond", "tier": 3, "levels": false, "name": "함께 뛰는 동료", "needs": [SWIFT, BOND],  # 자체
 		"desc": "대쉬를 마치면 보호막을 {d} 얻습니다. 1.5초에 한 번만 얻습니다.",
 		"show": {"d": {"base": 4}},
 		"on": [{"event": "dash_end", "cooldown": 1.5, "do": "shield", "amount": "d", "quiet": true}]},
 	# ── 신속 ──
-	"swift_strike": {"line": "swift", "tier": 2, "levels": false, "name": "연속 셔터",
+	"swift_strike": {"line": "swift", "tier": 2, "levels": false, "name": "연속 촬영",
 		"desc": "기본 공격이 {d} 빨라집니다.",
 		"show": {"d": {"rarity": [0.1, 0.2, 0.3, 0.4], "percent": true}},
 		"stats": [{"stat": "attack_speed", "add": "d"}]},
-	"swift_throw": {"line": "swift", "tier": 2, "levels": false, "name": "즉발 장전",  # 자체
+	"swift_throw": {"line": "swift", "tier": 2, "levels": false, "name": "빠른 장전",  # 자체
 		"desc": "{Q기술}의 재사용 대기시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.1, -0.2, -0.3, -0.4], "percent": true}},
 		"stats": [{"stat": "throw_cooldown", "add": "d"}]},
@@ -987,11 +987,11 @@ const ALL := {
 		"desc": "{E}을(를) 쓴 뒤 6초 동안 공격과 이동이 {d} 빨라집니다. 8초에 한 번만 일어납니다.",
 		"show": {"d": {"rarity": [0.15, 0.2, 0.25, 0.32], "percent": true}},
 		"on": [{"event": "e_start", "cooldown": 8.0, "do": "grant", "data": {"time": 6.0, "stats": [{"stat": "attack_speed", "add": "d"}, {"stat": "move_speed", "add": "d"}]}}]},
-	"swift_guard": {"line": "swift", "tier": 2, "levels": false, "name": "민첩한 태세",  # 자체
+	"swift_guard": {"line": "swift", "tier": 2, "levels": false, "name": "재빠른 수비",  # 자체
 		"desc": "막기 게이지가 다시 차는 시간이 {d} 짧아집니다.",
 		"show": {"d": {"abs": true, "rarity": [-0.2, -0.4, -0.6, -0.8], "percent": true}},
 		"stats": [{"stat": "guard_cooldown", "add": "d"}]},
-	"swift_haste": {"line": "swift", "tier": 2, "levels": false, "name": "현장으로 뛰는 발",
+	"swift_haste": {"line": "swift", "tier": 2, "levels": false, "name": "발로 뛰는 취재",
 		"desc": "이동 속도가 {d} 빨라집니다.",
 		"show": {"d": {"rarity": [0.2, 0.22, 0.23, 0.25], "percent": true}},
 		"stats": [{"stat": "move_speed", "add": "d"}, {"stat": "guard_move_speed", "add": "d"}]},
@@ -1007,7 +1007,7 @@ const ALL := {
 		"desc": "{d}의 확률로 공격을 피합니다.",
 		"show": {"d": {"rarity": [0.1, 0.15, 0.2, 0.25], "percent": true}},
 		"stats": [{"stat": "dodge", "flat": "d"}]},
-	"swift_rally": {"line": "swift", "tier": 2, "levels": false, "name": "되찾는 걸음",
+	"swift_rally": {"line": "swift", "tier": 2, "levels": false, "name": "부상 투혼",
 		"desc": "피해를 받고 0.3초 안에 대쉬하면 잃은 체력의 {d}를 되찾습니다.",
 		"show": {"d": {"rarity": [0.3, 0.4, 0.5, 0.6], "percent": true}},
 		"on": [{"event": "hurt", "do": "rally", "real": true, "ratio": "d"}, {"event": "dash_start", "do": "rally", "ratio": "d", "window": 0.3}]},
@@ -1016,7 +1016,7 @@ const ALL := {
 		"show": {"d": {"rarity": [0.3, 0.4, 0.5, 0.6], "percent": true}, "a": {"rarity": [6, 7, 8, 9]}},
 		"stats": [{"stat": "hover_time", "add": "d"}],
 		"on": [{"event": "tick", "do": "storm_disc", "damage": "a", "radius": 1.4, "interval": 0.4}]},
-	"swift_flight": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha", "baekha", "louis"], "name": "바람 탄 궤적",  # 자체
+	"swift_flight": {"line": "swift", "tier": 2, "levels": false, "heroes": ["lisha", "baekha", "louis"], "name": "순풍",  # 자체
 		"desc": "{Q}이(가) {d} 더 빠르고 멀리 나갑니다.",
 		"show": {"d": {"rarity": [0.15, 0.2, 0.25, 0.3], "percent": true}},
 		"stats": [{"stat": "throw_speed", "add": "d"}, {"stat": "throw_range", "add": "d"}]},
@@ -1041,7 +1041,7 @@ const ALL := {
 		"desc": "새 구역에 들어선 뒤 10초 동안 모든 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.25, 0.25, 0.35, 0.45], "percent": true}},
 		"on": [{"event": "room_start", "do": "grant", "data": {"time": 10.0, "stats": [{"stat": "damage", "add": "d"}]}}]},
-	"swift_follow": {"line": "swift", "tier": 2, "least": 1, "levels": false, "name": "꼬리를 무는 후속 보도",  # 자체
+	"swift_follow": {"line": "swift", "tier": 2, "least": 1, "levels": false, "name": "잇따른 후속 보도",  # 자체
 		"desc": "적을 쓰러뜨리면 {Q기술}과(와) {E}의 재사용 대기시간이 {d}초 줄어듭니다.",
 		"show": {"d": {"rarity": [0.6, 0.6, 0.8, 1.0]}},
 		"on": [{"event": "kill", "do": "refund", "slot": "both", "amount": "d"}]},
@@ -1049,11 +1049,11 @@ const ALL := {
 		"desc": "기본 공격이 {d}의 확률로 한 번 더 들어갑니다.",
 		"show": {"d": {"rarity": [0.15, 0.15, 0.22, 0.3], "percent": true}},
 		"on": [{"event": "hit", "when": {"slot": "attack"}, "chance": "d", "do": "extra", "ratio": 1.0}]},
-	"swift_flash": {"line": "swift", "tier": 2, "least": 1, "levels": false, "name": "눈부신 플래시",  # 자체
+	"swift_flash": {"line": "swift", "tier": 2, "least": 1, "levels": false, "name": "플래시 세례",  # 자체
 		"desc": "대쉬를 시작하면 떠난 자리에 플래시가 터져 주변에 {d}의 피해를 주고 1초 동안 멈추게 합니다. 2초에 한 번만 터집니다.",
 		"show": {"d": {"rarity": [40, 40, 55, 70], "flat": true}},
 		"on": [{"event": "dash_start", "cooldown": 2.0, "do": "area", "radius": 3.0, "hit": "d", "look": "swift"}, {"event": "dash_start", "cooldown": 2.0, "do": "stun", "time": 1.0, "radius": 3.0}]},
-	"swift_relay": {"line": "swift", "tier": 2, "least": 1, "levels": false, "name": "달리며 쏟는 질문",  # 자체
+	"swift_relay": {"line": "swift", "tier": 2, "least": 1, "levels": false, "name": "질문 공세",  # 자체
 		"desc": "대쉬를 마친 뒤 1.5초 동안 기본 공격의 피해가 {d} 늘어납니다.",
 		"show": {"d": {"rarity": [0.3, 0.3, 0.42, 0.55], "percent": true}},
 		"on": [{"event": "dash_end", "do": "grant", "data": {"time": 1.5, "stats": [{"stat": "attack_damage", "add": "d"}]}}]},
@@ -1070,7 +1070,7 @@ const ALL := {
 		"desc": "기본 공격이 {a} 빨라지고, {Q기술}과(와) {E}의 재사용 대기시간이 {d} 짧아집니다.",
 		"show": {"a": {"base": 0.25, "percent": true}, "d": {"abs": true, "base": -0.2, "percent": true}},
 		"stats": [{"stat": "attack_speed", "add": "a"}, {"stat": "throw_cooldown", "add": "d"}, {"stat": "e_cooldown", "add": "d"}]},
-	"swift_shot_legend": {"line": "swift", "tier": 3, "levels": false, "name": "인생 한 컷", "needs": [["swift_evasion", "swift_sprint", "swift_reflex", "swift_rally"]],  # 자체
+	"swift_shot_legend": {"line": "swift", "tier": 3, "levels": false, "name": "인생샷", "needs": [["swift_evasion", "swift_sprint", "swift_reflex", "swift_rally"]],  # 자체
 		"desc": "공격을 피하면 다음 기본 공격 {n}번이 반드시 치명타가 됩니다.",
 		"show": {"n": {"base": 3}},
 		"on": [{"event": "evade", "do": "surehit", "count": "n"}, {"event": "swing", "do": "surehit"}]},
@@ -1087,7 +1087,7 @@ const ALL := {
 		"desc": "전투 3번 동안 받는 피해가 20% 늘어납니다.", "encounters": 3, "then": "far_edge_bless", "stats": [{"stat": "damage_taken", "add": 0.2}]},
 	"far_trap": {"line": "far", "tier": 1, "name": "성난 바닥", "levels": false,  # 자체
 		"desc": "전투 4번 동안 함정에서 받는 피해가 4배가 됩니다.", "encounters": 4, "then": "far_vital_bless", "stats": [{"stat": "damage_taken", "mul": 4.0, "when": {"tag": "trap"}}]},
-	"far_frail": {"line": "far", "tier": 1, "name": "얇아진 몸", "levels": false,  # 자체
+	"far_frail": {"line": "far", "tier": 1, "name": "허약해진 몸", "levels": false,  # 자체
 		"desc": "전투 3번 동안 최대 체력이 30 줄어듭니다.", "encounters": 3, "then": "far_attack_bless", "stats": [{"stat": "max_hp", "flat": -30.0}]},
 	"far_attack_cost": {"line": "far", "tier": 1, "name": "무거운 손", "levels": false,  # 자체
 		"desc": "전투 3번 동안 기본 공격의 속도가 50% 느려집니다.", "encounters": 3, "then": "far_q_bless", "stats": [{"stat": "attack_speed", "add": -0.5}]},
@@ -1095,7 +1095,7 @@ const ALL := {
 		"desc": "전투 3번 동안 {Q기술}을(를) 다시 쓰기까지 50% 더 걸립니다.", "encounters": 3, "then": "far_magic_bless", "stats": [{"stat": "throw_cooldown", "add": 0.5}]},
 	"far_guard_cost": {"line": "far", "tier": 1, "name": "저린 팔", "levels": false,  # 자체
 		"desc": "전투 3번 동안 막기가 다시 준비되기까지 50% 더 걸립니다.", "encounters": 3, "then": "far_dash_bless", "stats": [{"stat": "guard_cooldown", "add": 0.5}]},
-	"far_dash_cost": {"line": "far", "tier": 1, "name": "아픈 발목", "levels": false,  # 자체
+	"far_dash_cost": {"line": "far", "tier": 1, "name": "족쇄 찬 발목", "levels": false,  # 자체
 		"desc": "전투 3번 동안 대쉬를 다시 쓰기까지 50% 더 걸립니다.", "encounters": 3, "then": "far_fresh_bless", "stats": [{"stat": "dash_cooldown", "add": 0.5}]},
 	"far_slow": {"line": "far", "tier": 1, "name": "끈적한 중력", "levels": false,  # 자체
 		"desc": "전투 3번 동안 이동 속도가 40% 느려집니다.", "encounters": 3, "then": "far_back_bless", "stats": [{"stat": "move_speed", "add": -0.4}]},
@@ -1107,7 +1107,7 @@ const ALL := {
 	"far_edge_bless": {"line": "far", "tier": 1, "name": "맑은 시야", "pickable": false,  # 자체
 		"desc": "모든 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.1, 0.15, 0.2, 0.25], "level": 0.03, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d"}]},
-	"far_attack_bless": {"line": "far", "tier": 1, "name": "별의 날", "pickable": false,  # 자체
+	"far_attack_bless": {"line": "far", "tier": 1, "name": "별의 칼날", "pickable": false,  # 자체
 		"desc": "기본 공격의 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.35, 0.52, 0.7, 0.7], "level": 0.05, "percent": true}},
 		"stats": [{"stat": "attack_damage", "add": "d"}]},
 	"far_q_bless": {"line": "far", "tier": 1, "name": "별의 궤적", "pickable": false,  # 자체
@@ -1122,7 +1122,7 @@ const ALL := {
 	"far_fresh_bless": {"line": "far", "tier": 1, "name": "첫 별빛", "pickable": false,  # 자체
 		"desc": "다치지 않은 적에게 주는 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.4, 0.6, 0.8, 0.8], "level": 0.06, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"undamaged": true}}]},
-	"far_back_bless": {"line": "far", "tier": 1, "name": "뒤편의 빛", "pickable": false,  # 자체
+	"far_back_bless": {"line": "far", "tier": 1, "name": "등 뒤의 빛", "pickable": false,  # 자체
 		"desc": "적의 등 뒤에서 주는 피해가 {d} 늘어납니다.", "show": {"d": {"rarity": [0.7, 1.05, 1.4, 1.4], "level": 0.1, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"back": true}}]},
 	"far_vital_bless": {"line": "far", "tier": 1, "name": "차오르는 별", "pickable": false,  # 자체

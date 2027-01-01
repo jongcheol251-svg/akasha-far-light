@@ -36,7 +36,7 @@ const ALL := {
 		"on": [{"event": "gain", "do": "gain_bonus", "currency": "beans", "give": "level", "amount": 1}]},
 	"boss_parts": {"name": "격파 기록 장치", "desc": "지역 보스를 쓰러뜨리면 부품을 더 받습니다.", "cost": {"floatstone": 4}, "needs": "desk"},
 	"sealed": {"name": "봉쇄 구역 관문", "desc": "위험도 5, 10, 15부터 첫째, 둘째, 셋째 지역에 봉쇄 구역이 나타납니다.", "cost": {"floatstone": 5}, "needs": "desk"},
-	"extreme": {"name": "강적 분석실", "desc": "위험 항로 계약 '강화된 강적'을 4단계까지 올릴 수 있습니다.", "cost": {"part": 100}},
+	"extreme": {"name": "강적 분석실", "desc": "위험 항로 계약 '난폭한 강적'을 4단계까지 올릴 수 있습니다.", "cost": {"part": 100}},
 	# 여기부터는 기관실이 아니라 다른 방에 선다(AWAY). 자리(Ship.work_spot)가 필요 없으므로 맨 끝에 둔다
 	"cafe": {"name": "모험가 카페", "desc": "휴게실에 카페가 열립니다. 다음 탐사에 가져갈 커피와 보급품을 준비할 수 있고, 플로레인이 주인으로 찾아옵니다.", "cost": {"part": 30}},
 	"bench": {"name": "장비 정비대", "desc": "장비실에 정비대가 들어섭니다. 떠나기 전에 부품을 내고 원하는 개조 부품 하나를 붙일 수 있고, 루이가 맡아 줍니다.", "cost": {"floatstone": 2}},

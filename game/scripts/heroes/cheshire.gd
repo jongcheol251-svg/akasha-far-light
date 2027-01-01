@@ -188,7 +188,7 @@ func _bounce(enemy: Enemy, damage: float, left: int, done: Array) -> void:
 
 # --- 우클릭: 셔플 ---
 
-## 나눠 주는 패: 켜진 문양에 따라 동료가 얻는 것
+## 나눠 주는 카드: 켜진 문양에 따라 동료가 얻는 것
 const DEAL := {"spade": {"stat": "damage", "add": 0.15}, "clover": {"stat": "move_speed", "add": 0.2}, "heart": {"stat": "damage_taken", "add": -0.15}, "diamond": {"stat": "attack_speed", "add": 0.15}}
 
 ## 패링 자세를 잡으며 덱을 새로 섞는다. 방금 쓰던 문양은 다시 나오지 않는다

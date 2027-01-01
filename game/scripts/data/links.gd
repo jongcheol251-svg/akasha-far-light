@@ -76,7 +76,7 @@ const RESONANCE := {
 		"desc": "정령이 셋 넘게 꼬인 적에게 주는 피해가 {d} 늘어납니다.",
 		"show": {"d": {"base": 0.12, "percent": true}},
 		"stats": [{"stat": "damage", "add": "d", "when": {"status_stacks": ["chill", 3]}}, {"stat": "effect_damage", "add": "d", "when": {"status_stacks": ["chill", 3]}}]},
-	"debt_mirage": {"line": "debt", "line2": "mirage", "name": "두 장의 계약서", "needs": [["debt_magic", "debt_misfortune", "debt_looming", "debt_e"], ["mirage_call", "mirage_empty", "mirage_resolve"]],
+	"debt_mirage": {"line": "debt", "line2": "mirage", "name": "계약서 두 장", "needs": [["debt_magic", "debt_misfortune", "debt_looming", "debt_e"], ["mirage_call", "mirage_empty", "mirage_resolve"]],
 		"tie": "시리우스와 브린은 계약서를 두고 자주 다툽니다. 문구 하나로 한나절을 보내기도 합니다.",
 		"desc": "약화된 적의 채무가 터지면 주변의 적에게도 {d}의 피해를 줍니다.",
 		"show": {"d": {"base": 30, "flat": true}},

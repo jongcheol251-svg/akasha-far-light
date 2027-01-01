@@ -453,7 +453,7 @@ func _tick_own(delta: float) -> void:
 		_boost(1.0, 1.0)
 
 
-## 나눠 켜는 램프와 곁을 지키는 원혼
+## 함께 비추는 램프와 곁을 지키는 원혼
 const SHARE_REACH := 7.0
 const VIGIL_HP := 0.35
 const VIGIL_COST := 3
@@ -475,7 +475,7 @@ func _tick_company(delta: float) -> void:
 		for mate in mates(SHARE_REACH):
 			for_mate(mate, mate.set_boon.bind("iskazena_share", [{"stat": "damage", "add": 0.18}], 0.5))
 			if game.feedback.calm("share_%d" % game.seat_of(mate).index, 2.0):
-				hand_over(mate, "나눠 켜는 램프")
+				hand_over(mate, "함께 비추는 램프")
 	if has("iskazena_vigil"):
 		for mate in mates():
 			var index := game.seat_of(mate).index

@@ -256,7 +256,7 @@ func _hold(action: StringName, on: bool = true) -> void:
 
 
 ## 막기: 모습이 저마다 있고, 보이는 만큼 막는다
-## 체셔의 '저절로 열리는 커튼콜': 누르지 않아도 E가 나간다. 저절로 나가면 다치는 두 사람에게는 나오지 않는다
+## 체셔의 '태엽 인형극': 누르지 않아도 E가 나간다. 저절로 나가면 다치는 두 사람에게는 나오지 않는다
 func _curtain(id: String) -> void:
 	await _open(id)
 	var may := Offers.fits(id, Relics.ALL["cards_curtain"])

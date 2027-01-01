@@ -24,7 +24,7 @@ const ALL := {
 	"forms_all": {"name": "장비 창고", "desc": "장비 형태를 4가지 여세요.", "count": "forms", "need": 4, "reward": {"floatstone": 2}},
 	"works_10": {"name": "새 단장", "desc": "탐사선 공사를 10개 마치세요.", "count": "works", "need": 10, "reward": {"floatstone": 2}},
 	"recorder_30": {"name": "항해 일지", "desc": "항해 기록기의 단계를 모두 합쳐 30까지 올리세요.", "count": "recorder", "need": 30, "reward": {"card": 10}},
-	"egg_win": {"name": "빈손의 행운", "desc": "'선납한 균열 통행증'을 지니고 빛의 근원에 도달하세요.", "count": "egg", "need": 1, "reward": {"floatstone": 3}},
+	"egg_win": {"name": "빈손의 행운", "desc": "'선불 균열 통행증'을 지니고 빛의 근원에 도달하세요.", "count": "egg", "need": 1, "reward": {"floatstone": 3}},
 	"crew_3": {"name": "저마다의 항로", "desc": "모험가 3명으로 각각 빛의 근원에 도달하세요.", "count": "crew", "need": 3, "reward": {"antimatter": 3}, "hard": true},
 	"crew_all": {"name": "모험단 전원 귀환", "desc": "모험가 11명 모두로 각각 빛의 근원에 도달하세요.", "count": "crew", "need": 11, "reward": {"antimatter": 12}, "hard": true},
 	"crew_heat_8": {"name": "위험을 나눈 사이", "desc": "모험가 4명으로 각각 위험도 8 이상에서 빛의 근원에 도달하세요.", "count": "crew_8", "need": 4, "reward": {"antimatter": 6}, "hard": true},

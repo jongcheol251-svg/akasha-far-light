@@ -7,10 +7,10 @@ extends RefCounted
 const GAINS := {
 	"dark_berry": {"name": "짙은 열매", "text": "모든 피해가 45% 늘어납니다.", "stats": [{"stat": "damage", "add": 0.45}]},
 	"thorn_husk": {"name": "가시 껍질", "text": "받는 피해가 14% 줄어듭니다.", "stats": [{"stat": "damage_taken", "mul": 0.86}]},
-	"quick_blood": {"name": "빠른 피", "text": "공격이 18%, 이동 속도가 12% 빨라집니다.",
+	"quick_blood": {"name": "끓는 피", "text": "공격이 18%, 이동 속도가 12% 빨라집니다.",
 		"stats": [{"stat": "attack_speed", "add": 0.18}, {"stat": "move_speed", "add": 0.12}]},
 	"second_vine": {"name": "되살아나는 덩굴", "text": "긴급 소생을 1번 더 쓸 수 있습니다.", "now": {"type": "revive", "amount": 1}},
-	"greedy_bunch": {"name": "욕심의 송이", "text": "가진 유물 5개의 등급이 오르고, 모든 피해가 25% 늘어납니다.", "early": false, "stats": [{"stat": "damage", "add": 0.25}], "now": {"type": "rarity_up", "amount": 5}},
+	"greedy_bunch": {"name": "욕심쟁이 포도송이", "text": "가진 유물 5개의 등급이 오르고, 모든 피해가 25% 늘어납니다.", "early": false, "stats": [{"stat": "damage", "add": 0.25}], "now": {"type": "rarity_up", "amount": 5}},
 	"answering_thorn": {"name": "돌려주는 가시", "text": "공격을 막아 내면, 막은 피해의 3배를 그 적에게 돌려줍니다.",
 		"on": [{"event": "guard", "do": "thorns", "ratio": 3.0}]},
 	"last_grape": {"name": "마지막 한 알", "text": "체력이 절반 아래일 때 모든 피해가 60% 늘어납니다.",

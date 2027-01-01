@@ -826,7 +826,7 @@ func _m_contracts() -> void:
 	_check(not MetaRules.set_contract(save, "hard_labor", 1), "첫 승리 전에는 잠김")
 	save.data["stats"]["wins"] = 1
 	_check(MetaRules.set_contract(save, "hard_labor", 5) and not MetaRules.set_contract(save, "hard_labor", 6), "단계 상한")
-	_check(MetaRules.contract_max(save, "extreme") == 3, "강화된 강적 4단계는 공사 필요")
+	_check(MetaRules.contract_max(save, "extreme") == 3, "난폭한 강적 4단계는 공사 필요")
 	save.gain("part", 100)
 	_check(Works.build(save, "extreme") and MetaRules.contract_max(save, "extreme") == 4, "공사 뒤 4단계")
 	for id: String in Contracts.ALL:

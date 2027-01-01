@@ -10,7 +10,8 @@
 
 ## 다음 할 일
 **0. 26번째 판의 의견과 이어서 받은 요청을 모두 만들었다(2027-01-01, `studio/design/feedback-v26.md`).** 아직 올리지 않았다. 27번째 판을 올리려면 사용자의 승인이 필요하다. **소개 글에는 챌린지 보스가 어려워졌다는 말과 경고창 이야기를 쓰지 않는다.**
-**Codex에 맡길 것 둘**: 유물 그림 17장(새 유물 16, 체셔의 커튼콜 다시. `studio/art/codex/prompt-relics-v26.md`), 챌린지 보스의 새 물건(`studio/modeling/prompt-bosses-v26.md`). 오기 전에는 기술의 그림과 간단한 모양이 대신 나온다.
+**Codex에 맡긴 것**: 유물 그림 17장은 받아서 게임에 넣었다(A10). 남은 것은 챌린지 보스의 새 물건(`studio/modeling/prompt-bosses-v26.md`)이고, 오기 전에는 간단한 모양이 대신 나온다.
+**이름**: 어색한 유물, 소지품, 부품의 이름을 고쳤다(`studio/design/names.md`). 새 이름은 제안이다.
 순서와 기준은 `studio/design/next-steps.md`.
 1. 플레이 의견 반영 (새 화면과 이펙트, 여덟 명의 손맛, 보스방, 새로 쓴 글, 음악과 효과음)
 2. 최종 그림(`studio/design/art-production.md`). **Codex에 맡길 명세가 준비되었다: `studio/art/codex/`.** 유물 아이콘 180개(A1, A2)와 공명·각성 상징 30개(A3)는 받아서 게임에 넣었다. 체셔와 이스카제나의 그림 68장(A4~A7)도 받아서 게임에 넣었다. 그 가운데 8장은 Codex가 다시 그렸고, 검토해 게임에 넣었다(`art/codex/fix-cheshire-iskazena.md`). 17번째 판에 들어갔다. 설계도(B1~B4, C1)는 검토를 마쳤고 고칠 것과 빠진 것은 `art/codex/review.md`(B5). **리샤의 도트를 새로 만들었다.** 사용자가 보고 "이 느낌이다"라고 하면 나머지 여덟 명으로 넘어간다. 받은 그림은 `studio/art/inbox/`
