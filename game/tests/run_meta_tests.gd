@@ -925,7 +925,22 @@ func _m_money() -> void:
 	save.gain("shard", -5)  # 오류를 남기고 거부해야 한다
 	_check(save.data["money"]["shard"] == 0, "음수 지급은 거부")
 
-	_check(Goals.ALL.size() == 39, "목표 39개 (%d)" % Goals.ALL.size())
+	_check(Goals.ALL.size() == 44, "목표 44개 (%d)" % Goals.ALL.size())
+	# 챌린지 보스의 그림: 막대마다, 몸을 나눈 동안, 달리는 떼
+	for kind: String in Challengers.OF:
+		var spec := Bosses.find(kind)
+		_check(DotSheets.ALL.has(kind) and spec["bars"].slice(1).all(func(bar: Dictionary) -> bool: return DotSheets.ALL.has(bar.get("sheet", "")) and bar["sheet"] != kind), "%s의 두 모습" % kind)
+		_check(not spec.has("bare") or DotSheets.ALL.has(spec["bare"]), "%s의 뼈대" % kind)
+	_check(RollingWall.SHEETS.values().all(func(s: Array) -> bool: return DotSheets.ALL.has(s[0])), "떼의 그림")
+	# 챌린지 보스마다 하나씩. 그 보스를 이긴 사람만 받는다
+	for kind: String in Challengers.OF:
+		var mine: Array = Goals.ALL.keys().filter(func(id: String) -> bool: return Goals.ALL[id].get("who", "") == kind)
+		_check(mine.size() == 1, "%s의 목표가 하나" % kind)
+		var other := _fresh()
+		other.data["rush"]["won"] = {kind: 2}
+		var got: Array = Goals.ALL.keys().filter(func(id: String) -> bool: return Goals.ALL[id]["count"] == "challenger" and Goals.can_claim(other, id))
+		_check(got == mine, "%s를 이기면 그 목표만 이룸 %s" % [kind, got])
+	save = _fresh()
 	_check(Goals.ALL.values().all(func(g: Dictionary) -> bool: return not g.get("hard", false) or g["reward"].keys() == ["antimatter"]), "도전 목표의 보상은 반전 물질")
 	for id: String in Goals.ALL:
 		_check(Goals.progress(save, id) >= 0 and not Goals.claim(save, id), "처음에는 받을 수 없음: " + id)

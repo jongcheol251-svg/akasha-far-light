@@ -2,15 +2,15 @@ class_name Challengers
 extends RefCounted
 ## 챌린지 보스의 표. 형식은 Bosses와 같고 Bosses.find가 여기도 찾는다. 보스 러시에서만 나온다(run/rush.gd)
 ## 체력 막대가 둘이다. 첫 막대를 비우면 짧게 각성하고, 두 번째 막대에서 광폭화해 공격이 세지고 새 공격이 열린다
-## 이름과 수치는 모두 임시다. 임시 몸은 look/giant.gd가 그리고, 도트가 생기면(DotSheets에 같은 이름) 그것을 쓴다
+## 이름과 수치는 모두 임시다. 그림은 이름과 같은 도트이고, 각성하면 막대 자료의 sheet로 바뀐다. bare: 세 기체를 내보낸 동안의 뼈대(challenger.gd)
 
 ## 지역 번호 → 챌린지 보스
 const OF: Array[String] = ["trinity", "emperor_crab", "forest_stag", "oni_boss", "void_god"]
 
 const ALL := {
 	# 스타폴: 붉은 기체의 칼, 푸른 기체의 광선, 초록 기체의 포격을 한 몸에 지녔다. 합체를 풀고 셋이 따로 출격하기도 한다
-	"trinity": {"title": "세 기체가 하나로 합쳐진 최후의 병기", "name": "지즈 합체 기체 · 트리니티", "script": "res://scripts/foes/challenger.gd", "strike": "shell", "hp": 1700.0, "speed": 3.0, "radius": 1.5, "keep": 3.0, "rest": 0.7, "height": 4.4,
-		"color": Color(0.72, 0.74, 0.86), "shape": "none", "tags": ["machine"],
+	"trinity": {"title": "세 기체가 하나로 합쳐진 최후의 병기", "name": "지즈 합체 기체 · 트리니티", "script": "res://scripts/foes/challenger.gd", "strike": "shell", "hp": 1700.0, "speed": 3.0, "radius": 1.5, "keep": 3.0, "rest": 0.7, "height": 4.4, "bare": "trinity_core",
+		"color": Color(0.72, 0.74, 0.86), "shape": "capsule", "tags": ["machine"],
 		"attacks": [{"type": "fan", "start": 4.6, "windup": 0.7, "active": 0.15, "recovery": 0.25, "interval": 2.0, "range": 4.8, "angle": 130.0, "damage": 14.0, "then": 1, "way": "붉은 대검"},
 			{"type": "slam", "chained": true, "windup": 0.7, "active": 0.2, "recovery": 1.3, "interval": 0.5, "length": 8.5, "width": 1.4, "damage": 17.0, "way": "붉은 대검 내려찍기"},
 			{"type": "beam", "start": 20.0, "windup": 1.0, "active": 2.6, "recovery": 1.2, "interval": 9.0, "length": 40.0, "width": 0.55, "arms": 2, "sweep": 46.0, "again": 0.9, "damage": 14.0, "unblockable": true, "way": "푸른 쌍포", "rage": {"arms": 3}},
@@ -25,11 +25,11 @@ const ALL := {
 			{"type": "ring", "chained": true, "windup": 0.7, "active": 0.3, "recovery": 1.3, "interval": 0.5, "damage": 12.0, "limit": 20.0, "unblockable": true, "way": "강하의 충격"},
 			{"type": "bomb", "chained": true, "count": 2, "scatter": 4.5, "radius": 1.5, "fuse": 1.1, "damage": 10.0, "way": "떨어지는 포탄"}],
 		"storm": [8.5, 8], "bars": [{"open": [0, 2, 3, 6], "phases": [{"at": 0.6, "attacks": [0, 2, 3, 4, 6]}]},
-			{"hp": 1900.0, "name": "트리니티 · 한계 돌파", "awaken": 2.8, "quiet": true, "rage": true, "grow": 1.12, "open": [0, 2, 4, 5, 6], "phases": [{"at": 0.4, "attacks": [0, 2, 3, 4, 5, 6]}]}]},
+			{"hp": 1900.0, "name": "트리니티 · 한계 돌파", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "trinity_2", "open": [0, 2, 4, 5, 6], "phases": [{"at": 0.4, "attacks": [0, 2, 3, 4, 5, 6]}]}]},
 
 	# 오숀: 옆으로 걷는다. 집게 사이로 파고들면 안전하고, 껍데기를 벗으면 작고 빨라진다
 	"emperor_crab": {"title": "심해의 주인", "name": "엠페러 킹크랩", "script": "res://scripts/foes/challenger.gd", "strike": "water", "hp": 2300.0, "speed": 3.4, "radius": 1.7, "keep": 3.5, "rest": 0.7, "height": 3.0, "sidle": true,
-		"color": Color(0.8, 0.2, 0.16), "shape": "none", "tags": [],
+		"color": Color(0.8, 0.2, 0.16), "shape": "sphere", "tags": [],
 		"attacks": [
 			# 0: 집게 조이기. 두 집게가 양옆을 쓸어 가운데 앞길만 빈다. 이어서 앞을 찌른다
 			{"type": "beats", "start": 7.0, "face": true, "windup": 0.9, "active": 0.2, "recovery": 1.1, "interval": 4.0, "beat": 0.95, "damage": 15.0, "way": "집게 조이기",
@@ -47,11 +47,11 @@ const ALL := {
 				"sets": [[["fans", 4, 44.0, 0.0, 30.0], ["fans", 4, 44.0, 45.0, 30.0], ["fans", 4, 44.0, 0.0, 30.0], ["disc", 0.0, 5.0]]]},
 			{"type": "bomb", "chained": true, "count": 3, "scatter": 5.0, "radius": 1.5, "fuse": 1.1, "damage": 10.0, "way": "튀는 물덩이"}],
 		"storm": [9.0, 8], "bars": [{"open": [0, 1, 2, 5], "phases": [{"at": 0.6, "attacks": [0, 1, 2, 3, 4, 5]}]},
-			{"hp": 2600.0, "name": "엠페러 킹크랩 · 탈피", "awaken": 2.8, "quiet": true, "rage": true, "grow": 0.86, "speed_mul": 1.3, "open": [0, 1, 2, 4, 6, 7], "phases": [{"at": 0.4, "attacks": [0, 1, 3, 4, 5, 6, 7]}]}]},
+			{"hp": 2600.0, "name": "엠페러 킹크랩 · 탈피", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "emperor_crab_2", "speed_mul": 1.3, "open": [0, 1, 2, 4, 6, 7], "phases": [{"at": 0.4, "attacks": [0, 1, 3, 4, 5, 6, 7]}]}]},
 
 	# 무툴루손: 숲이 어두워지면 움직이는 달빛을 따라 걷는다
 	"forest_stag": {"title": "숲이 스스로를 지키려 깨운 신수", "name": "숲의 신수 케르누스", "script": "res://scripts/foes/challenger.gd", "strike": "earth", "hp": 3500.0, "speed": 4.2, "radius": 1.3, "keep": 4.0, "rest": 0.7, "height": 4.0,
-		"color": Color(0.36, 0.55, 0.46), "shape": "none", "tags": [],
+		"color": Color(0.36, 0.55, 0.46), "shape": "capsule", "tags": [],
 		"attacks": [{"type": "fan", "start": 4.4, "windup": 0.65, "active": 0.15, "recovery": 0.3, "interval": 2.4, "range": 4.8, "angle": 150.0, "damage": 15.0, "then": 1, "way": "뿔 휘두르기"},
 			{"type": "fan", "chained": true, "windup": 0.7, "active": 0.15, "recovery": 1.2, "interval": 0.5, "range": 4.2, "angle": 360.0, "damage": 17.0, "unblockable": true, "way": "뒷발질"},
 			{"type": "charge", "start": 18.0, "min": 4.0, "windup": 0.85, "active": 0.6, "recovery": 0.2, "interval": 6.0, "speed": 22.0, "width": 1.4, "damage": 16.0, "then": 3, "way": "뿔 돌진"},
@@ -69,11 +69,11 @@ const ALL := {
 			{"type": "shot", "chained": true, "count": 12, "spread": 360.0, "speed": 5.5, "range": 14.0, "damage": 8.5, "way": "튀는 나뭇잎"},
 			{"type": "bomb", "chained": true, "count": 3, "scatter": 5.0, "radius": 1.5, "fuse": 1.1, "damage": 11.0, "way": "떨어지는 열매"}],
 		"storm": [9.0, 11], "bars": [{"open": [0, 2, 4, 7], "phases": [{"at": 0.6, "attacks": [0, 2, 4, 5, 7, 8]}]},
-			{"hp": 3900.0, "name": "케르누스 · 만월의 뿔", "awaken": 2.8, "quiet": true, "rage": true, "grow": 1.1, "open": [0, 2, 5, 6, 7, 8], "phases": [{"at": 0.4, "attacks": [0, 2, 4, 5, 6, 7, 8]}]}]},
+			{"hp": 3900.0, "name": "케르누스 · 만월의 뿔", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "forest_stag_2", "open": [0, 2, 5, 6, 7, 8], "phases": [{"at": 0.4, "attacks": [0, 2, 4, 5, 6, 7, 8]}]}]},
 
 	# 아키츠: 북소리에 맞춰 안과 밖을 친다. 술을 마시기 시작하면 때려서 막는다
 	"oni_boss": {"title": "술과 싸움으로 산을 차지한 오니의 대두목", "name": "오니 대두목 슈텐", "script": "res://scripts/foes/challenger.gd", "strike": "earth", "hp": 4300.0, "speed": 3.3, "radius": 1.4, "keep": 2.8, "rest": 0.7, "height": 4.0,
-		"color": Color(0.78, 0.26, 0.2), "shape": "none", "tags": [],
+		"color": Color(0.78, 0.26, 0.2), "shape": "capsule", "tags": [],
 		"attacks": [{"type": "slam", "start": 7.0, "windup": 0.8, "active": 0.2, "recovery": 0.3, "interval": 3.0, "length": 7.5, "width": 1.6, "damage": 17.0, "then": 1, "way": "쇠몽둥이"},
 			{"type": "fan", "chained": true, "windup": 0.65, "active": 0.15, "recovery": 1.2, "interval": 0.5, "range": 5.0, "angle": 200.0, "damage": 16.0, "way": "쇠몽둥이 휘두르기", "rage": {"then": 2, "recovery": 0.3}},
 			{"type": "ring", "chained": true, "windup": 0.8, "active": 0.3, "recovery": 1.4, "interval": 0.5, "damage": 13.0, "limit": 20.0, "unblockable": true, "way": "땅울림"},
@@ -90,11 +90,11 @@ const ALL := {
 			{"type": "raise", "start": 40.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 14.0, "count": 2, "scatter": 6.0, "radius": 1.7, "fuse": 1.1, "size": 1.0, "damage": 13.0, "way": "바위 던지기"},
 			{"type": "bomb", "chained": true, "count": 3, "scatter": 4.5, "radius": 1.5, "fuse": 1.1, "damage": 11.0, "way": "튀는 불씨"}],
 		"storm": [9.0, 9], "bars": [{"open": [0, 5, 6, 7, 8], "phases": [{"at": 0.6, "attacks": [0, 3, 4, 5, 6, 7]}]},
-			{"hp": 4700.0, "name": "슈텐 · 만취의 귀신", "awaken": 2.8, "quiet": true, "rage": true, "grow": 1.15, "open": [0, 3, 5, 6, 7], "phases": [{"at": 0.45, "attacks": [0, 3, 4, 5, 6, 7, 8]}]}]},
+			{"hp": 4700.0, "name": "슈텐 · 만취의 귀신", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "oni_boss_2", "open": [0, 3, 5, 6, 7], "phases": [{"at": 0.45, "attacks": [0, 3, 4, 5, 6, 7, 8]}]}]},
 
 	# 외우주: 공간을 반으로, 부챗살로 가른다. 마지막에는 저절로 스러진다
 	"void_god": {"title": "잊힌 이름들이 가라앉은 자리에서 눈을 뜬 것", "name": "이름 없는 공허 신", "script": "res://scripts/foes/challenger.gd", "strike": "light", "hp": 4600.0, "speed": 2.4, "radius": 1.4, "keep": 5.0, "rest": 0.7, "height": 4.4,
-		"color": Color(0.3, 0.2, 0.5), "shape": "none", "tags": [],
+		"color": Color(0.3, 0.2, 0.5), "shape": "capsule", "tags": [],
 		"attacks": [{"type": "shot", "start": 20.0, "windup": 0.8, "active": 1.8, "recovery": 0.8, "interval": 5.0, "count": 3, "spread": 360.0, "volley": 8, "twist": 16.0, "speed": 5.4, "range": 18.0, "damage": 9.0, "way": "가라앉은 이름들", "rage": {"count": 4}},
 			# 1: 시선. 눈이 바라보는 부챗살이 돌아간다
 			{"type": "beats", "start": 40.0, "windup": 1.1, "active": 0.2, "recovery": 1.1, "interval": 11.0, "beat": 0.9, "damage": 15.0, "unblockable": true, "way": "공허의 시선",
@@ -114,6 +114,6 @@ const ALL := {
 			{"type": "beats", "start": 40.0, "home": true, "windup": 1.0, "active": 0.2, "recovery": 0.8, "interval": 0.4, "beat": 0.85, "damage": 13.0, "unblockable": true, "way": "이름의 소멸",
 				"sets": [[["checker", 4.0, 0], ["checker", 4.0, 1], ["fans", 4, 45.0, 0.0, 30.0], ["fans", 4, 45.0, 45.0, 30.0], ["disc", 0.0, 5.0]]]}],
 		"storm": [9.0, 8], "bars": [{"open": [0, 1, 3, 6], "phases": [{"at": 0.6, "attacks": [0, 1, 3, 4, 6, 7]}]},
-			{"hp": 4600.0, "name": "이름 없는 공허 신 · 뜬 눈", "awaken": 2.8, "quiet": true, "rage": true, "grow": 1.15, "open": [0, 1, 2, 5, 6], "phases": [{"at": 0.45, "attacks": [0, 1, 2, 3, 4, 5, 6, 7]}]},
-			{"hp": 2000.0, "name": "이름 없는 공허 신 · 스러지는 이름", "awaken": 2.8, "quiet": true, "drain": 15.0, "shield": 0.3, "open": [9], "phases": []}]},
+			{"hp": 4600.0, "name": "이름 없는 공허 신 · 뜬 눈", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "void_god_2", "open": [0, 1, 2, 5, 6], "phases": [{"at": 0.45, "attacks": [0, 1, 2, 3, 4, 5, 6, 7]}]},
+			{"hp": 2000.0, "name": "이름 없는 공허 신 · 스러지는 이름", "awaken": 2.8, "quiet": true, "sheet": "void_god_2", "drain": 15.0, "shield": 0.3, "open": [9], "phases": []}]},
 }

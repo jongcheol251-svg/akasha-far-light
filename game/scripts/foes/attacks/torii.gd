@@ -4,6 +4,8 @@ extends FoeAttack
 
 const REACH := 22
 const RED := Color(0.86, 0.2, 0.13)
+## 문의 가운데에서 기둥까지
+const GATE_HALF := 0.86
 
 ## [시작, 끝, 방향]
 var _roads: Array[Array] = []
@@ -132,15 +134,8 @@ func _free() -> void:
 
 func _gate(at: Vector3, dir: Vector3) -> Node3D:
 	var out := Node3D.new()
-	var wide: float = float(spec["width"]) + 0.45
-	var red := StageSet.flat(RED)
-	var dark := StageSet.flat(Color(0.16, 0.1, 0.12))
-	for side: float in [-1.0, 1.0]:
-		for bit: Array in [[Vector3(0.24, 2.7, 0.24), Vector3(side * wide, 1.35, 0), red], [Vector3(0.34, 0.3, 0.34), Vector3(side * wide, 0.15, 0), dark]]:
-			out.add_child(_beam(bit))
-	for bit: Array in [[Vector3(wide * 2.0 + 0.5, 0.16, 0.18), Vector3(0, 2.15, 0), red], [Vector3(wide * 2.0 + 1.1, 0.2, 0.3), Vector3(0, 2.72, 0), red], [Vector3(wide * 2.0 + 1.3, 0.14, 0.38), Vector3(0, 2.9, 0), dark],
-			[Vector3(0.3, 0.42, 0.06), Vector3(0, 2.44, 0.1), StageSet.flat(Color(1.0, 0.86, 0.45))]]:
-		out.add_child(_beam(bit))
+	# 문의 두 기둥이 길의 양쪽에 선다
+	out.add_child(MapParts.node("akitsu", "prop_fox_gate", Vector3.ZERO, (float(spec["width"]) + 0.3) / GATE_HALF))
 	out.position = Vector3(at.x, 0, at.z)
 	out.rotation.y = Shapes.yaw(dir)
 	foe.game.add_child(out)

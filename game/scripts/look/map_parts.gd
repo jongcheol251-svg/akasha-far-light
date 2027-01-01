@@ -25,10 +25,19 @@ const PILLAR_WIDE := 0.8
 const TONES := {"mutulus/back_ancient_a": Color(0.5, 0.58, 0.52), "mutulus/back_thicket_a": Color(0.5, 0.58, 0.52)}
 
 static var _meshes: Dictionary = {}
+static var _scenes: Dictionary = {}
 
 
 static func scene(region: String, part: String) -> Node3D:
-	return (load("res://assets/map/%s/%s.glb" % [region, part]) as PackedScene).instantiate() as Node3D
+	var key := region + "/" + part
+	if not _scenes.has(key):
+		_scenes[key] = load("res://assets/map/%s.glb" % key)
+	return (_scenes[key] as PackedScene).instantiate() as Node3D
+
+
+## 조각이 나뉜 물건의 한 조각에 다른 재질을 입힌다
+static func wear(whole: Node3D, piece: String, m: Material) -> void:
+	(whole.find_child(piece, true, false) as MeshInstance3D).material_override = m
 
 
 static func mesh(region: String, part: String) -> Mesh:

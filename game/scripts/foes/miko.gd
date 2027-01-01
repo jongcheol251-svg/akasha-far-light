@@ -15,6 +15,7 @@ const TONE := Color(1.0, 0.72, 0.3)
 var card: Dictionary = {}
 var _seal: Node3D
 var _papers: Array[Node3D] = []
+var _lamps: Array[Node3D] = []
 
 
 ## 단계가 바뀌고 가장 먼저 보여 줄 공격(단계 자료의 first). 없으면 -1
@@ -55,6 +56,8 @@ func tick(delta: float) -> void:
 		_seal.rotation.y += delta * 0.8
 		for i in _papers.size():
 			_papers[i].position.y = 1.4 + 0.25 * sin(_seal.rotation.y * 3.0 + i)
+		for i in _lamps.size():
+			_lamps[i].position.y = 1.1 + 0.16 * sin(_seal.rotation.y * 2.4 + i * 1.6)
 
 
 func begin_attack() -> void:
@@ -102,6 +105,7 @@ func _break() -> void:
 		_seal.queue_free()
 	_seal = null
 	_papers.clear()
+	_lamps.clear()
 
 
 func _draw_seal() -> void:
@@ -110,6 +114,7 @@ func _draw_seal() -> void:
 	if _seal != null:
 		_seal.queue_free()
 	_papers.clear()
+	_lamps.clear()
 	_seal = Node3D.new()
 	add_child(_seal)
 	var shell := Shapes.sphere(1.0, Color(TONE, 0.2), Vector3(0, 1.3, 0))
@@ -135,3 +140,11 @@ func _draw_seal() -> void:
 		paper.add_child(ink)
 		_seal.add_child(paper)
 		_papers.append(paper)
+	# 네 귀의 종이등과 그 아래 바닥의 부적판
+	for i in 4:
+		var way := TAU * (i + 0.5) / 4.0
+		var out := Vector3(sin(way), 0, cos(way))
+		_seal.add_child(MapParts.node("akitsu", "prop_fox_seal", out * 2.75, 1.0, way))
+		var lamp := MapParts.node("akitsu", "prop_fox_lantern", out * 2.75, 1.25, way)
+		_seal.add_child(lamp)
+		_lamps.append(lamp)

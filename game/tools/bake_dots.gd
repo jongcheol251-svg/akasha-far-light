@@ -69,6 +69,19 @@ const LIST := [
 	["light_blade", "studio/modeling/out/light_blade", [null], FOE, 1.0, 2.0, 3.0],
 	["light_eye", "studio/modeling/out/light_eye", [null], FOE, 1.0, 2.0, 3.0],
 	["light_core", "studio/modeling/out/light_core", [null], FOE, 1.0, 2.0, 3.0],
+	["trinity", "studio/modeling/out/trinity", [null], FOE, 1.0, 2.0, 3.0],
+	["trinity_2", "studio/modeling/out/trinity_2", [null], FOE, 1.0, 2.0, 3.0],
+	["trinity_core", "studio/modeling/out/trinity_core", [null], FOE, 1.0, 2.0, 3.0],
+	["emperor_crab", "studio/modeling/out/emperor_crab", [null], FOE, 1.0, 2.0, 3.0],
+	["emperor_crab_2", "studio/modeling/out/emperor_crab_2", [null], FOE, 1.0, 2.0, 3.0],
+	["forest_stag", "studio/modeling/out/forest_stag", [null], FOE, 1.0, 2.0, 3.0],
+	["forest_stag_2", "studio/modeling/out/forest_stag_2", [null], FOE, 1.0, 2.0, 3.0],
+	["oni_boss", "studio/modeling/out/oni_boss", [null], FOE, 1.0, 2.0, 3.0],
+	["oni_boss_2", "studio/modeling/out/oni_boss_2", [null], FOE, 1.0, 2.0, 3.0],
+	["void_god", "studio/modeling/out/void_god", [null], FOE, 1.0, 2.0, 3.0],
+	["void_god_2", "studio/modeling/out/void_god_2", [null], FOE, 1.0, 2.0, 3.0],
+	["crab_young", "studio/modeling/out/crab_young", [null], FOE, 1.0, 2.0, 3.0],
+	["stag_ghost", "studio/modeling/out/stag_ghost", [null], FOE, 1.0, 2.0, 3.0],
 ]
 
 

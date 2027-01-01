@@ -8,6 +8,8 @@ const LOG := 0.62
 ## 달리는 떼의 수와 색 [몸, 뿔이나 집게]
 const HERD := 18
 const HERDS := {"stag": [Color(0.42, 0.66, 0.6), Color(0.85, 1.0, 0.92)], "crab": [Color(0.86, 0.32, 0.24), Color(1.0, 0.72, 0.5)]}
+## 떼의 도트 그림과 크기
+const SHEETS := {"stag": ["stag_ghost", 1.25], "crab": ["crab_young", 1.15]}
 
 var dir: Vector3 = Vector3.FORWARD
 var kind: String = "water"
@@ -18,6 +20,8 @@ var _body: Posts
 var _trim: Posts
 ## 물의 벽은 화면이 있을 때 파도의 모습으로 그린다
 var _wave: Wave
+## 달리는 떼는 화면이 있을 때 도트 그림으로 그린다
+var _herd: Herd
 ## 예고하는 동안 벽 끝에서 차오르는 정도(0~1). 출발하면 1
 var risen: float = 1.0
 
@@ -48,6 +52,11 @@ func setup(owner_game: Game, _center: Vector3) -> void:
 		core.bottom_radius = LOG * 0.72
 		_body = Posts.make(wood, 16)
 		_trim = Posts.make(core, 16)
+	elif HERDS.has(kind) and Look.can_draw():
+		_herd = Herd.make(SHEETS[kind][0], HERD)
+		add_child(_herd)
+		_draw_wall()
+		return
 	elif HERDS.has(kind):
 		_body = Posts.make(BoxMesh.new(), HERD * 4, 1.0)
 		_trim = Posts.make(BoxMesh.new(), HERD * 4, 1.0)
@@ -78,6 +87,8 @@ func tick(delta: float) -> void:
 	_warn_near()
 	if _wave != null:
 		_wave.cue(_mesh.material_overlay != null)
+	elif _herd != null:
+		_herd.cue(_mesh.material_overlay != null)
 	else:
 		_body.material_overlay = _mesh.material_overlay
 	done = reach >= limit - Balance.EPS
@@ -130,7 +141,7 @@ func _draw_wall() -> void:
 		_trim.put(COLUMNS + i, spot + dir * width * (0.55 + 0.25 * foam) + Vector3(0, 0.12, 0), Vector3(step * 0.8, 0.2 * risen + 0.02, 0.25 + 0.3 * foam), turn)
 
 
-## 떼 지어 달리는 것들. 한 마리는 몸, 머리, 다리 둘(body)과 뿔이나 집게 둘, 눈빛 둘(trim)로 되어 있다
+## 떼 지어 달리는 것들. 화면이 없을 때는 상자로 대신한다: 한 마리는 몸, 머리, 다리 둘(body)과 뿔이나 집게 둘, 눈빛 둘(trim)로 되어 있다
 func _draw_herd(middle: Vector3) -> void:
 	var step := _wide * 2.0 / HERD
 	var turn := Shapes.yaw(dir)
@@ -138,7 +149,14 @@ func _draw_herd(middle: Vector3) -> void:
 	for i in HERD:
 		var aside := (i + 0.5) * step - _wide
 		var spot := middle + _side * aside - dir * (0.55 * float(posmod(i * 7, 5)) / 4.0)
-		if _cover(spot + dir * 0.4) >= 0 or _open(aside, 0.0):
+		var gone := _cover(spot + dir * 0.4) >= 0 or _open(aside, 0.0)
+		if _herd != null:
+			if gone or risen <= 0.0:
+				_herd.hide_one(i)
+			else:
+				_herd.put(i, spot, turn, reach + i * 0.77, float(SHEETS[kind][1]) * risen)
+			continue
+		if gone:
 			for k in 4:
 				_body.hide_one(i * 4 + k)
 				_trim.hide_one(i * 4 + k)

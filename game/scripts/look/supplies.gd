@@ -56,6 +56,11 @@ static func sheets(state: RunState) -> Array:
 		seen[kind] = true
 		var spec: Dictionary = Foes.ALL.get(kind, Bosses.find(kind) if Bosses.known(kind) else {})
 		out[DotActor.sheet_for(kind, spec)] = true
+		if spec.has("bare"):
+			out[spec["bare"]] = true
+		for attack: Dictionary in spec.get("attacks", []):
+			if RollingWall.SHEETS.has(attack.get("look", "")):
+				out[RollingWall.SHEETS[attack["look"]][0]] = true
 		if spec.has("ghost"):
 			kinds.append(spec["ghost"])
 		for bar: Dictionary in [spec] + spec.get("bars", []):

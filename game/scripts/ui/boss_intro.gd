@@ -26,7 +26,6 @@ var _foes: Control
 var _front: Control
 static var _bounds: Dictionary = {}
 var _face_art: Texture2D
-var _giant: Texture2D = null
 var _lines: Array[Vector3] = []
 var hold: HoldSkip
 
@@ -229,8 +228,6 @@ func _paint_foes() -> void:
 		var about := Bosses.find(kinds[i])
 		var sheet := DotActor.sheet_for(kinds[i], about)
 		if sheet == "":
-			if Giant.FIGURES.has(kinds[i]):
-				_paint_giant(area, shift, boss_color(kinds[i]))
 			continue
 		var info: Dictionary = DotSheets.ALL[sheet]
 		var cell := Vector2(info["cell"])
@@ -249,19 +246,6 @@ func _paint_foes() -> void:
 		var part := Rect2(Vector2(0, row * cell.y), cell)
 		_art(sheet, Rect2(box_now.position + Vector2(18, 12), wide), part, Color(0, 0, 0, 0.45))
 		_art(sheet, box_now, part, Color.WHITE.lerp(Color(about["tint"]).lightened(0.35), 0.55) if about.get("stand_in", "") == sheet else Color.WHITE)
-
-
-## 도트가 아직 없는 챌린지 보스는 임시 몸을 비추어 그린다
-func _paint_giant(area: Vector2, shift: float, tone: Color) -> void:
-	if _giant == null:
-		_giant = Giant.portrait(kinds[0], self)
-	var tall := area.y * 0.86
-	var middle := Vector2(area.x * 0.775 + shift, area.y * 0.5)
-	_foes.draw_circle(middle, tall * 0.44, Color(tone, 0.12))
-	_foes.draw_circle(middle, tall * 0.34, Color(tone, 0.13))
-	var at := Rect2(middle - Vector2.ONE * tall * 0.5 - Vector2(lerpf(-26.0, 10.0, clampf(clock / total, 0.0, 1.0)), 0), Vector2.ONE * tall)
-	_foes.draw_texture_rect(_giant, Rect2(at.position + Vector2(16, 12), at.size), false, Color(0, 0, 0, 0.45))
-	_foes.draw_texture_rect(_giant, at, false)
 
 
 ## 한 칸 안에서 그림이 있는 자리

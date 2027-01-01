@@ -159,5 +159,5 @@
 | 이름 없는 공허 신 (외우주) | 잊힌 이름이 가라앉은 자리의 눈 | 흑백 반전, 솟는 촉수, 별의 장례, 이름의 소멸, 막대 셋 | 밟은 칸의 색을 보고 옮긴다 |
 
 - 자료는 `data/challengers.gd`, 움직임은 `foes/challenger.gd`. 음악은 `boss_c_*` 5곡(`tools/music/ChallengeTunes.cs`).
-- 지금 모습은 코드로 만든 임시 모형이다(`look/giant.gd`). Codex에 줄 지시서는 `../modeling/bosses-v25.md`.
+- 그림은 Codex가 만든 도트다(`studio/modeling/out/<이름>`, 두 번째 막대는 `<이름>_2`). 지시서는 `../modeling/bosses-v25.md`, 검토는 `../modeling/review.md`. 트리니티는 세 기체를 내보낸 동안 뼈대(`trinity_core`)만 남는다. 새끼 게와 사슴의 혼 떼는 `look/herd.gd`가 그린다.
 - 유물이 빨리 쌓이므로 보스의 체력과 피해를 더 곱한다(`Rush.HARD`, `HARDER`). 맞춘 과정은 `balance.md`의 마지막.
