@@ -2,6 +2,10 @@ extends DepartScreen
 ## 보스 러시 도전: 출발 장치와 같은 화면에서 모험가를 고르되, 오른쪽에는 러시의 규칙과 만날 보스들이 보인다. 함께 떠나는 길은 파티 화면이 맡는다
 
 
+func rush() -> bool:
+	return true
+
+
 func question() -> String:
 	return "보스 러시 도전"
 
@@ -10,7 +14,7 @@ func _skills(here: bool) -> void:
 	var tone := Portraits.color(chosen)
 	var book: Dictionary = app.save.data["rush"]
 	_text("보스만 차례로 만나는 도전입니다. 시작할 때, 그리고 행성 하나의 보스를 모두 쓰러뜨릴 때마다 유물 5개와 개조 부품 1개를 고릅니다.", 15, Chart.TEXT, _info)
-	_text("행성마다 챌린지 보스가 하나씩 기다립니다. 이기면 유물 2개를 더 고르고, 져도 보스 러시는 이어집니다. 건너뛰어도 됩니다. 위험 항로 계약은 적용되지 않습니다.", 15, Chart.SOFT, _info)
+	_text("행성마다 챌린지 보스가 하나씩 기다립니다. 이기면 유물 2개를 더 고르고, 져도 보스 러시는 이어집니다. 건너뛰어도 됩니다.", 15, Chart.SOFT, _info)
 	_info.add_child(Ladder.new(book))
 	var best := int(book["best"].get(chosen, 0))
 	var time: float = book["clears"].get(chosen, 0.0)
@@ -21,6 +25,10 @@ func _skills(here: bool) -> void:
 		line = "이 모험가의 기록   보스 %d / %d" % [best, Rush._people()]
 	if here:
 		add_label(line, 16, tone.lightened(0.4), _info).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var heat := MetaRules.heat(app.save, true)
+	var pledge := add_button("위험 항로 계약" + ("  (위험도 %d)" % heat if heat > 0 else ""), app.open_station.bind("rush_contracts", {"back": "rush"}), _foot)
+	pledge.set_meta("form", true)
+	pledge.add_theme_font_size_override("font_size", 15)
 	if not book["recent"].is_empty():
 		var old := add_button("지난 도전 다시 보기", _look_back, _foot)
 		old.set_meta("form", true)

@@ -954,7 +954,7 @@ func _tick_shield(delta: float) -> void:
 		guard_broken = false
 
 
-## 막기의 대기를 줄이는 유물은 게이지가 그만큼 빨리 차게 한다
+## 막기의 스킬 가속은 게이지가 그만큼 빨리 차게 한다
 func guard_wait_scale() -> float:
 	return maxf(_m("guard_cooldown", 1.0), 0.25)
 
@@ -1389,7 +1389,7 @@ func _pace_of() -> float:
 func _separate() -> void:
 	var passing := state == State.LEAP or dash.invuln > Balance.EPS
 	for enemy: Enemy in game.enemies:
-		if not enemy.targetable or (passing and not enemy.solid()):
+		if not enemy.targetable or enemy.hollow or (passing and not enemy.solid()):
 			continue
 		var limit := enemy.radius + radius
 		if Shapes.flat_distance(position, enemy.position) < limit:

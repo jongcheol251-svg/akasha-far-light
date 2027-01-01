@@ -13,6 +13,7 @@ const NAMES := {
 	"damage_taken": ["받는 피해", "x", -1], "dodge": ["저절로 피할 확률", "p", 1], "heal": ["회복하는 양", "x", 1], "hurt_invuln": ["맞은 뒤의 무적 시간", "x", 1], "revive_ratio": ["일어설 때 되찾는 체력", "p", 1], "room_heal": ["구역마다 회복", "n", 1], "fountain_heal": ["치료 장치의 회복", "p", 1], "repair": ["수리 부품의 회복", "x", 1],
 	"dash_count": ["이어서 대쉬하는 수", "n", 1], "dash_cooldown": ["대쉬의 대기시간", "n", -1], "dash_distance": ["대쉬 거리", "x", 1],
 	"throw_cooldown": ["{Q기술}의 대기시간", "x", -1], "throw_range": ["{Q기술}이(가) 닿는 거리", "x", 1], "throw_speed": ["던지는 속도", "x", 1], "hover_time": ["{Q}이(가) 머무는 시간", "n", 1], "leap_width": ["{Q기술}의 폭", "x", 1],
+	"q_haste": ["{Q기술}의 스킬 가속", "n", 1], "e_haste": ["{E}의 스킬 가속", "n", 1], "dash_haste": ["대쉬의 스킬 가속", "n", 1], "guard_haste": ["막기의 스킬 가속", "n", 1],
 	"e_cooldown": ["{E}의 대기시간", "x", -1], "e_radius": ["{E}의 넓이", "x", 1], "e_duration": ["{E}의 지속 시간", "n", 1],
 	"guard_convert": ["막은 피해가 보호막이 되는 비율", "p", 1], "guard_cooldown": ["막기 게이지가 차는 시간, 반격의 대기시간", "x", -1], "guard_full": ["막기 게이지의 한도", "x", 1], "guard_wear": ["막기 게이지가 줄어드는 양", "x", -1], "counter_window": ["저스트 가드나 반격이 되는 시간", "x", 1], "dash_invuln": ["대쉬로 공격을 흘리는 시간", "x", 1],
 	"counter_damage": ["반격의 피해", "x", 1], "reflect_damage": ["되돌려 주는 피해", "x", 1], "reflect_burst": ["튕겨 낸 탄환이 터지는 피해", "p", 1], "slam_damage": ["벽에 부딪힐 때의 피해", "x", 1],
@@ -25,6 +26,7 @@ const NAMES := {
 	"rare_chance": ["희귀 유물이 나올 확률", "p", 1], "epic_chance": ["영웅 유물이 나올 확률", "p", 1], "legend_chance": ["전설 유물이 나올 확률", "p", 1], "gold_chance": ["이번 탐사에 쓰는 보상이 나올 확률", "p", 1], "choice_less": ["유물 후보가 줄어든 수", "n", -1],
 	"credit_gain": ["크레딧 획득", "x", 1], "shard_gain": ["기록 조각 획득", "x", 1], "part_gain": ["부품 획득", "x", 1], "price": ["상점의 값", "x", -1], "region_interest": ["지역을 넘을 때 크레딧 이자", "p", 1], "vending_time": ["산 물건이 더 이어지는 전투 수", "n", 1],
 	"start_credits": ["출발할 때의 크레딧", "n", 1], "start_dice": ["출발할 때의 재설정 칩", "n", 1], "start_pick_dice": ["출발할 때의 다시 뽑기", "n", 1], "start_revives": ["출발할 때의 긴급 소생", "n", 1],
+	"rage_early": ["보스가 광폭화하는 체력", "p", -1], "escort": ["보스가 부하를 부르는 간격(초)", "n", 0], "breath_less": ["보스를 이긴 뒤 줄어드는 회복", "p", -1], "gift_less": ["행성마다 줄어드는 유물", "n", -1],
 	"enemy_hp": ["적의 체력", "x", -1], "enemy_damage": ["적의 피해", "x", -1], "enemy_speed": ["적의 이동 속도", "x", -1], "enemy_pace": ["적의 행동 속도", "x", -1], "enemy_count": ["적의 수", "x", -1], "boss_hp": ["보스의 체력", "x", -1], "time_limit": ["제한 시간(초)", "n", 0],
 	# 모험가마다의 것
 	"sword_damage": ["던진 검의 피해", "x", 1], "recall_damage": ["거두는 검의 피해", "x", 1], "sword_count": ["가질 수 있는 검", "n", 1], "sword_refill": ["검이 다시 차는 시간", "x", -1], "rush_power": ["검으로 날아가는 피해", "x", 1], "riposte": ["흘려 베기의 피해", "x", 1],
@@ -107,7 +109,17 @@ func _main(list: Container, hero: Hero, mods: Mods, title: String) -> void:
 		return
 	_shown.append(title)
 	var sum := mods.sum_of(title)
-	_row(list, Mods.fill(NAMES[title][0]), _now(hero, mods, title), written(title, sum), _tone(title, sum), sum["from"])
+	var change := written(title, sum)
+	var tone := _tone(title, sum)
+	if Mods.HASTE.has(title):
+		# 대기시간의 줄에는 그것을 줄인 스킬 가속을 함께 적는다
+		_shown.append(Mods.HASTE[title])
+		var quick := mods.sum_of(Mods.HASTE[title])
+		if not quick["from"].is_empty():
+			change = "가속 %d" % roundi(quick["flat"]) + (", " + change if change != "" else "")
+			tone = UP
+			sum["from"] = quick["from"] + sum["from"]
+	_row(list, Mods.fill(NAMES[title][0]), _now(hero, mods, title), change, tone, sum["from"])
 
 
 ## 지금의 값. 저절로 붙는 균형 배율은 뺀다

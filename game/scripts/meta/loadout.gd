@@ -12,14 +12,14 @@ static func new_run(save: Save, seed_value: int, hero: String = "", contracts: V
 	state.start(seed_value, pinned if pinned is String else Companions.pinned(save))
 	var data := save.data
 	var pledged: Dictionary = contracts if contracts is Dictionary else data["contracts"]
+	var known := Contracts.table(Contracts.is_rush(pledged))
 	if Contracts.is_rush(pledged):
 		state.rush = Rush.fresh()
-		pledged = {}
 	# 계약 '정기 점검'은 기록기를 아래 줄부터 끈다
 	var rows := 12
 	for id: String in pledged:
-		if Contracts.ALL.has(id):
-			rows -= int(Contracts.ALL[id].get("disable_rows", 0)) * int(pledged[id])
+		if known.has(id):
+			rows -= int(known[id].get("disable_rows", 0)) * int(pledged[id])
 	for id: String in data["recorder"]:
 		if data["recorder"][id] > 0 and RecorderData.ALL.has(id) and is_on(save, id) and RecorderData.ALL[id]["row"] <= rows:
 			state.mods.attach("recorder", id, {"level": data["recorder"][id]})
@@ -28,12 +28,12 @@ static func new_run(save: Save, seed_value: int, hero: String = "", contracts: V
 		state.mods.attach("form", form, {"level": data["forms"].get(form, 1 if hero == "" else int(Heroes.FORMS[form]["base"]))})
 	for id: String in pledged:
 		var level := int(pledged[id])
-		if level > 0 and Contracts.ALL.has(id):
+		if level > 0 and known.has(id):
 			state.mods.attach("contract", id, {"level": level})
 			for i in level:
-				state.heat += int(Contracts.ALL[id]["heat"][i])
+				state.heat += int(known[id]["heat"][i])
 	put_keepsake(save, state)
-	Honors.attach(save, state.mods)
+	Honors.attach(save, state.mods, Rush.on(state))
 	Cafe.load_out(save, state)
 	Bench.load_out(save, state)
 	state.credits += int(state.mods.stat("start_credits", 0.0))

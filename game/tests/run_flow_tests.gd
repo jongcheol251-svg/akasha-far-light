@@ -55,7 +55,7 @@ func _go() -> void:
 			item = "full"
 		only.append(item)
 	for test: Callable in [_t_mods, _t_conditions, _t_player, _t_armor, _t_status, _t_effects, _t_attacks, _t_boss, _t_arena, _t_builder, _t_bag,
-			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_rush, _t_app, _t_first, _t_loading, _t_home, _t_fans, _t_full]:
+			_t_doors, _t_reroll, _t_regions, _t_outer, _t_bounty, _t_special, _t_companions, _t_support, _t_revive, _t_save, _t_ledger, _t_resume, _t_ends, _t_repro, _t_rush, _t_deals, _t_app, _t_first, _t_loading, _t_home, _t_fans, _t_full]:
 		section = test.get_method().trim_prefix("_t_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -1421,6 +1421,63 @@ func _t_rush() -> void:
 	_check(run.over and run.save.data["rush"]["runs"] == 1 and run.save.data["rush"]["clears"].is_empty(), "보통 보스에게 지면 끝남")
 	var lost_log: Array = run.save.data["rush"]["recent"]
 	_check(lost_log.size() == 1 and not lost_log[0]["won"] and lost_log[0]["fights"][-1]["how"] == "lost", "진 보스도 정산에 남음")
+
+
+## 보스 러시의 계약: 보상, 숨 고르기, 초시계, 배수진
+func _t_deals() -> void:
+	var save := _save("deals")
+	await _start(5, Loadout.new_run(save, 5, "lisha", {Contracts.RUSH: 1, "rush_bag": 2, "rush_breath": 2, "rush_clock": 3, "rush_stand": 1}), save)
+	_take_gift()
+	_check(run.state.heat == 5 + 3 + 6 + 4 and run.state.mods.of_source("relic").size() == 3, "가벼운 짐: 유물 %d개" % run.state.mods.of_source("relic").size())
+	_check(run.time_limit() == 0.0, "대기 구역에서는 시간을 재지 않음")
+	while run.doors.size() == 1 and run.doors[0].data["room"]["kind"] == "boss" and not run.doors[0].data["room"].get("challenge", false):
+		run.doors[0].use()
+		_secs(1.0)
+		_check(run.time_limit() == 80.0 and run.state.region_time < 2.0, "초시계: 보스마다 새로 잰다 %.1f" % run.state.region_time)
+		if run.state.room["boss"] == 0:
+			# 보스가 때리지 못하게 하고 시간만 넘긴다
+			for enemy in game.enemies:
+				enemy.stun = 100.0
+			game.clear_hostile()
+			run.state.region_time = 79.9
+			game.lisha.hp = 60.0
+			game.lisha.invuln = 0.0
+			_secs(1.2)
+			_check(game.lisha.hp < 60.0 and game.lisha.hp >= 44.0, "초시계: 넘기면 1초마다 피해 %.1f" % game.lisha.hp)
+		await _finish_fight()
+		game.lisha.hp = 40.0
+	var held := game.lisha.hp
+	_check(held == 40.0, "짧은 숨: 회복하지 않음")
+	run.doors[0].use()
+	_secs(0.5)
+	_check(run.state.room["kind"] == "camp", "행성을 마침")
+	_take_gift()
+	_check(run.doors.size() == 1 and run.doors[0].data["room"].get("challenge", false) and run.doors[0].sub.contains("지면 끝납니다"), "배수진: 챌린지 보스의 문뿐")
+	run.ui.hold = true
+	run.doors[0].use()
+	var told: Dictionary = run.ui.asked[-1]
+	_check(told["body"].contains("배수진") and not told["body"].contains("필수가 아닙니다"), "배수진의 알림")
+	run.ui.hold = false
+	told["on_pick"].call(0)
+	_secs(1.0)
+	_check(run.time_limit() == 120.0, "챌린지 보스는 절반만큼 더")
+	run.state.revives = 0
+	game.lisha.invuln = 0.0
+	game.combat.apply(game.lisha, 9999.0, "hurt", Vector3.ZERO)
+	_secs(Rush.DOWN + 1.0)
+	_check(run.over and run.save.data["rush"]["runs"] == 1, "배수진: 챌린지 보스에게 지면 끝남")
+	_check(run.save.data["rush"]["recent"][0]["heat"] == 18, "정산에 위험도가 남음")
+	# 챌린지를 이기면 다음 행성으로
+	save = _save("deals_won")
+	await _start(6, Loadout.new_run(save, 6, "lisha", {Contracts.RUSH: 1, "rush_stand": 1, "rush_breath": 1}), save)
+	_near(Rush.breath(run), 0.15, "짧은 숨 1단계")
+	run.enter(Rush.camp(run, 0, {}))
+	run._open_doors()
+	_check(run.doors.size() == 1 and run.doors[0].data["room"].get("challenge", false), "배수진: 문 하나")
+	run.state.rush["won"].append(0)
+	run.enter(Rush.camp(run, 0, Rush.PRIZE))
+	_take_gift()
+	_check(run.state.mods.of_source("relic").size() == 2 and run.doors.size() == 1 and run.doors[0].data["room"]["region"] == 1, "이긴 뒤에는 다음 행성의 문")
 
 
 func _take_gift() -> void:

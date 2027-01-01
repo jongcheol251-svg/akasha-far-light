@@ -450,6 +450,9 @@ func open_station(id: String, info: Dictionary = {}) -> void:
 				save.rushing = link.hosting
 				open_station("party", info)
 				return
+		"rush_contracts":
+			open_station("contracts", info.merged({"rush": true}))
+			return
 	var path := STATION_FOLDER + id + ".gd"
 	if ResourceLoader.exists(path):
 		var screen: Screen = (load(path) as GDScript).new()

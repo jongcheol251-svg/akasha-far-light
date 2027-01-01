@@ -42,12 +42,12 @@ const ALL := {
 	"tag_drain": {"row": 5, "side": "B", "name": "무거운 흔적", "desc": "{Q}에 맞은 적의 이동 속도와 피해가 {a} 줄어듭니다.",
 		"show": {"a": {"each": 0.06, "percent": true}}, "costs": [20, 40, 60, 80, 100],
 		"on": [{"event": "hit", "when": {"slot": "q"}, "do": "weaken", "ratio": {"each": 0.06}}]},
-	"quick_hands": {"row": 6, "side": "A", "name": "재빠른 손놀림", "desc": "{Q기술}의 재사용 대기시간이 {a} 짧아집니다.",
-		"show": {"a": {"each": 0.15, "percent": true}}, "costs": [20, 80],  # 마법탄 추가 대신 # 자체
-		"stats": [{"stat": "throw_cooldown", "add": {"each": -0.15}}]},
-	"bond_cycle": {"row": 6, "side": "B", "name": "빠른 재정비", "desc": "{E}의 재사용 대기시간이 {a}초 짧아집니다.",
-		"show": {"a": {"each": 1}}, "costs": [60, 120],
-		"stats": [{"stat": "e_cooldown", "flat": {"each": -1}}]},
+	"quick_hands": {"row": 6, "side": "A", "name": "재빠른 손놀림", "desc": "{Q기술}의 스킬 가속이 {a} 늘어납니다.",
+		"show": {"a": {"each": 20}}, "costs": [20, 80],  # 마법탄 추가 대신 # 자체
+		"stats": [{"stat": "q_haste", "flat": "a"}]},
+	"bond_cycle": {"row": 6, "side": "B", "name": "빠른 재정비", "desc": "{E}의 스킬 가속이 {a} 늘어납니다.",
+		"show": {"a": {"each": 5}}, "costs": [60, 120],
+		"stats": [{"stat": "e_haste", "flat": "a"}]},
 	"travel_fund": {"row": 7, "side": "A", "name": "여비 지원", "desc": "탐사를 시작할 때 {a} 크레딧을 받습니다.",
 		"show": {"a": {"each": 10}}, "costs": [30, 35, 40, 45, 50, 55, 60, 65, 70, 75],
 		"stats": [{"stat": "start_credits", "flat": {"each": 10}}]},

@@ -36,6 +36,8 @@ var armor: float = 0.0
 var max_armor: float = 0.0
 ## 깨져도 기절하지 않는 얇은 보호막
 var barrier: float = 0.0
+## 떠올라 있어 사람이 밑으로 지나갈 수 있다(beats.gd의 aloft)
+var hollow: bool = false
 var elite: bool = false
 ## 정예의 특성(Affixes). 없으면 null
 var affix: Affix = null

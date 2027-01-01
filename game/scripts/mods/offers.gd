@@ -297,7 +297,7 @@ const MARKS := {"power": "항상 피해 증가", "burst": "저절로 나가는 �
 const MARK_STATS := {
 	"heart": ["heal", "max_hp", "revive_ratio", "fountain_heal", "room_heal"], "guard": ["damage_taken", "dodge", "hurt_invuln"],
 	"coin": ["credit_gain", "shard_gain", "part_gain", "rare_chance", "epic_chance"], "call": ["call_gain", "call_start"],
-	"speed": ["move_speed", "dash_count", "dash_distance", "attack_speed", "throw_cooldown", "guard_cooldown", "hover_time", "throw_speed"],
+	"speed": ["move_speed", "dash_count", "dash_distance", "attack_speed", "q_haste", "e_haste", "dash_haste", "guard_haste", "hover_time", "throw_speed"],
 	"foe": ["weak_time", "weak_dealt", "hangover_speed", "hangover_max", "hangover_interval", "chill_speed", "jolt_keep", "debt_repeat", "debt_power"],
 }
 const MARK_WORKS := {

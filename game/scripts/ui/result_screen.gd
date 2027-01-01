@@ -36,7 +36,7 @@ func build() -> void:
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size.x = WIDE
 	var rush := Rush.on(run.state)
-	add_label("보스 러시를 완주했습니다" if rush and won else ("보스 러시가 끝났습니다" if rush else "빛의 근원에 도달했습니다" if won else ("탐사를 마치고 탐사선으로 귀환했습니다" if run.returning else "탐사선으로 긴급 회수되었습니다")), 30, Chart.TITLE)
+	add_label(("보스 러시를 완주했습니다" + ("  (위험도 %d)" % run.state.heat if run.state.heat > 0 else "")) if rush and won else ("보스 러시가 끝났습니다" if rush else "빛의 근원에 도달했습니다" if won else ("탐사를 마치고 탐사선으로 귀환했습니다" if run.returning else "탐사선으로 긴급 회수되었습니다")), 30, Chart.TITLE)
 	box.add_child(Chart.Divider.new(520.0))
 	var pay := int(run.game.me.kit.record.get("bean_pay", 0))
 	if pay > 0:
@@ -46,7 +46,7 @@ func build() -> void:
 		add_label("탐사선에 가져온 것   " + Rush.pay_text(paid), 17, Color(1.0, 0.85, 0.45))
 	var honors: Array = run.game.me.kit.record.get("honors", [])
 	if not honors.is_empty():
-		add_label("새 훈장  " + ",  ".join(honors.map(func(id: String) -> String: return "%s (%s)" % [Honors.ALL[id]["name"], Honors.KINDS[Honors.ALL[id]["kind"]]])), 18, Color(1.0, 0.85, 0.45))
+		add_label("새 훈장  " + ",  ".join(honors.map(func(id: String) -> String: return "%s (%s)" % [Honors.find(id)["name"], Honors.KINDS[Honors.find(id)["kind"]]])), 18, Color(1.0, 0.85, 0.45))
 	shown = maxi(run.state.kits.find(run.game.me.kit), 0)
 	add_button("탐사선으로 돌아가기", close)
 	var home: Button = buttons[0]

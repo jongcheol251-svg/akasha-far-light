@@ -204,7 +204,7 @@ func _build_make() -> void:
 		add_button(("◆ " if rush == _room_rush else "") + KINDS[rush][0], func() -> void:
 			_room_rush = rush
 			_again(), kind).disabled = app.online.active()
-	add_label("보스만 차례로 만나는 도전입니다. 위험 항로 계약은 적용되지 않습니다." if _room_rush else "지역을 차례로 지나 빛의 근원까지 갑니다. 방장의 위험 항로 계약을 따릅니다.", 15, Chart.SOFT)
+	add_label("보스만 차례로 만나는 도전입니다. 위험 항로 계약도 보스 러시의 것을 따로 맺습니다." if _room_rush else "지역을 차례로 지나 빛의 근원까지 갑니다. 방장의 위험 항로 계약을 따릅니다.", 15, Chart.SOFT)
 	var many := _line()
 	add_label("인원", 20, Chart.TITLE, many)
 	for count in range(Party.LEAST, Party.MOST + 1):
@@ -498,11 +498,8 @@ func _build_room() -> void:
 	add_label("아직 합류하지 않은 모험가도 고를 수 있습니다. 한 모험가는 한 사람만 맡으며, 탐사선 함교의 출발 장치에서도 함께 떠날 수 있습니다.", 15, Chart.SOFT)
 	var rush := Contracts.is_rush(link.party.contracts)
 	var heat := Contracts.heat_of(link.party.contracts)
-	var signed := [] if rush else link.party.contracts.keys().filter(func(id: String) -> bool: return int(link.party.contracts[id]) > 0).map(func(id: String) -> String: return "%s %d" % [Contracts.ALL[id]["name"], link.party.contracts[id]])
-	if rush:
-		fold(add_label("보스 러시로 떠납니다. 보스만 차례로 만나며, 위험 항로 계약은 적용되지 않습니다.", 17, Color(1.0, 0.65, 0.58)))
-	else:
-		fold(add_label("위험도 %d%s" % [heat, "   " + ", ".join(signed) if heat > 0 else "   맺은 계약이 없습니다"], 16, Color(1.0, 0.65, 0.58) if heat > 0 else Chart.DIM))
+	var signed := Contracts.signed(link.party.contracts)
+	fold(add_label("%s위험도 %d%s" % ["보스 러시로 떠납니다.   " if rush else "", heat, "   " + ", ".join(signed) if heat > 0 else "   맺은 계약이 없습니다"], 16, Color(1.0, 0.65, 0.58) if heat > 0 or rush else Chart.DIM))
 	var vow := app.helper_pinned()
 	if vow != "":
 		add_label("고정한 조력자  %s" % Texts.NAMES[vow], 16, Portraits.color(vow).lightened(0.45))
@@ -552,8 +549,7 @@ func _build_room() -> void:
 		add_button("보통 탐사로 바꾸기" if app.save.rushing else "보스 러시로 바꾸기", func() -> void:
 			_choose(not app.save.rushing)
 			_again(), doing).disabled = app.online.active()
-	if not rush:
-		add_button("위험 항로 계약", func() -> void: app.open_station("contracts"), doing)
+	add_button("위험 항로 계약", func() -> void: app.open_station("contracts", {"back": "party"}), doing)
 	add_button("방 닫기" if link.hosting else "방에서 나가기", _leave, doing)
 	add_button("닫고 둘러보기", close, doing)
 

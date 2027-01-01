@@ -6,7 +6,7 @@ extends RefCounted
 const FIELDS: Array[String] = ["hero", "hp", "over", "e_cooldown", "credits", "revives", "revives_max", "dice", "pick_dice", "call",
 	"record", "used", "toll", "debt", "debt_due", "deeds", "locked", "owed"]
 ## 적과 방을 바꾸는 수치. 방장의 계약은 모두에게 한 번만 걸린다
-const WORLD: Array[String] = ["enemy_hp", "boss_hp", "enemy_damage", "enemy_speed", "enemy_pace", "enemy_count", "time_limit", "trap_damage"]
+const WORLD: Array[String] = ["enemy_hp", "boss_hp", "enemy_damage", "enemy_speed", "enemy_pace", "enemy_count", "time_limit", "trap_damage", "rage_early", "escort", "breath_less", "gift_less"]
 
 var hero: String = "lisha":
 	set(value):
@@ -21,7 +21,9 @@ var credits: int = 0:
 		if value > credits:
 			record["earned"] = int(record.get("earned", 0)) + value - credits
 		credits = value
-var revives: int = 0
+var revives: int = 0:  # 보스 러시의 계약 '구조 불가'면 어디서 얻어도 생기지 않는다
+	set(value):
+		revives = 0 if mods != null and mods.has_flag("no_rescue") else value
 var revives_max: int = 0
 ## 문 보상 다시 뽑기 / 선택지 다시 뽑기
 var dice: int = 0

@@ -45,7 +45,7 @@ func _turn(index: int) -> void:
 		_body.remove_child(child)
 		child.queue_free()
 	var item: Dictionary = app.save.data["rush"]["recent"][shown]
-	var line := "전투 시간 %s     입힌 피해 %s     받은 피해 %s" % [Rush.clock(item["time"]), ResultScreen.comma(item["dealt"]), ResultScreen.comma(item["taken"])]
+	var line := ("위험도 %d     " % item["heat"] if int(item.get("heat", 0)) > 0 else "") + "전투 시간 %s     입힌 피해 %s     받은 피해 %s" % [Rush.clock(item["time"]), ResultScreen.comma(item["dealt"]), ResultScreen.comma(item["taken"])]
 	if not item["pay"].is_empty():
 		line += "     가져온 것  " + Rush.pay_text(item["pay"])
 	add_label(line, 16, Chart.SOFT, _body)

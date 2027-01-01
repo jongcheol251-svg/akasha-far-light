@@ -279,7 +279,7 @@ const ALL := {
 			{"at": 0.5, "rage": true, "card": "여우비", "wisps": 3, "attacks": [7, 8], "after": [0, 1, 3, 5, 12, 13, 15]},
 			{"at": 0.25, "shift": 0.35, "first": 15, "attacks": [0, 2, 3, 9, 12, 13, 14, 15]}]},
 
-	"light_source": {"title": "돌아가고 싶은 마음이 모여 태어난 빛", "name": "빛의 근원", "halo": true, "script": "res://scripts/foes/source.gd", "hp": 3100.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.6, "height": 2.6,
+	"light_source": {"title": "돌아가고 싶은 마음이 모여 태어난 빛", "name": "빛의 근원", "halo": true, "signs": {"first": 7.0, "every": 60.0, "order": [27], "bar": 1}, "script": "res://scripts/foes/source.gd", "hp": 3100.0, "speed": 3.6, "radius": 1.0, "keep": 3.0, "rest": 0.6, "height": 2.6,
 		"color": Color(0.95, 0.9, 0.7), "shape": "capsule", "tags": [],
 		"parts": [{"s": "ring", "size": Vector3(1.9, 0, 0), "at": Vector3(0, 2.9, 0), "c": Color(1.0, 0.8, 0.2)},
 			{"s": "box", "size": Vector3(0.18, 0.1, 2.6), "at": Vector3(1.2, 1.3, 1.0), "c": Color(1.0, 1.0, 1.0)},
@@ -323,11 +323,14 @@ const ALL := {
 			{"type": "charge", "chained": true, "windup": 0.55, "least": 0.5, "active": 0.38, "recovery": 0.06, "interval": 0.3, "speed": 30.0, "width": 1.1, "damage": 14.0, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "then": 26}, # 자체
 			{"type": "charge", "chained": true, "windup": 0.7, "least": 0.5, "active": 0.38, "recovery": 1.9, "interval": 0.3, "speed": 32.0, "width": 1.4, "damage": 18.5, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "with": [[0.3, 11]]}, # 자체
 			{"type": "charge", "chained": true, "windup": 0.55, "least": 0.5, "active": 0.38, "recovery": 0.06, "interval": 0.3, "speed": 30.0, "width": 1.1, "damage": 14.0, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "then": 23}, # 자체
-			{"type": "charge", "chained": true, "windup": 0.55, "least": 0.5, "active": 0.38, "recovery": 0.06, "interval": 0.3, "speed": 30.0, "width": 1.1, "damage": 14.0, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "then": 24}], # 자체
+			{"type": "charge", "chained": true, "windup": 0.55, "least": 0.5, "active": 0.38, "recovery": 0.06, "interval": 0.3, "speed": 30.0, "width": 1.1, "damage": 14.0, "pillars": {"gap": 2.6, "delay": 0.8, "radius": 1.25, "damage": 11.0, "wide": 1.9, "after": 0.75}, "then": 24}, # 자체
+			# 27: 거대한 행성. 방의 한쪽 끝에 박혀 가라앉다가 터진다. 반대쪽 끝까지 달아난다
+			{"type": "planet", "start": 40.0, "windup": 1.2, "recovery": 1.4, "interval": 24.0, "crush": 4.4, "band": 6.0, "ease": 1.14, "damage": 18.0, "blast": 30.0, "unblockable": true, "way": "거대한 행성", "with": [[1.6, 12], [3.6, 12]]}], # 자체
 		"phases": [], "storm": [9.1, 20],
 		"bars": [{"open": [0, 1, 2, 3], "phases": [{"at": 0.7, "attacks": [0, 1, 2, 3, 18], "summon": {"mote": 4}}, {"at": 0.4, "attacks": [0, 1, 2, 3, 16, 18], "summon": {"priest": 1, "mote": 3}}]},
 			# 두 번째 막대는 첫 막대의 공격을 섞어 쓴다. 이름이 바뀔 때까지 있다는 것을 알리지 않는다
-			{"hp": 3200.0, "name": "빛의 근원 · 꺼지지 않는 마음", "awaken": 4.4, "sheet": "light_awake", "open": [1, 4, 7, 14, 15, 17], "phases": [{"at": 0.5, "rage": true, "attacks": [4, 8, 9, 15, 16, 17, 21], "gimmick": {"type": "crumble", "first": 1.5, "every": 7.0}}]},
+			{"hp": 3200.0, "name": "빛의 근원 · 꺼지지 않는 마음", "awaken": 4.4, "sheet": "light_awake", "gimmicks": [{"type": "crumble", "first": 5.0, "every": 2.0}, {"type": "planetfall", "first": 8.0, "quiet": 7.5, "count": 6, "radius": 1.7, "damage": 9.0}],
+				"open": [1, 4, 7, 14, 15, 17], "phases": [{"at": 0.5, "rage": true, "attacks": [4, 8, 9, 15, 16, 17, 21]}]},
 			# 셋으로 갈라진다(source.gd, shard.gd). 셋을 모두 쓰러뜨려야 다음으로 넘어간다. 무너지는 제단은 이어진다
 			{"hp": 1.0, "name": "세 갈래의 빛", "trio": ["light_blade", "light_eye", "light_core"], "awaken": 4.6, "scene": "split", "sheet": "light_awake", "open": [], "phases": [], "cry": ["빛이 셋으로 갈라집니다", "셋을 모두 쓰러뜨리세요. 하나씩 줄어들 때마다 남은 쪽이 빨라집니다"]},
 			# 마지막 발악: 보호막을 두른 채 다시 하나가 된다. 저절로 줄어드는 막대라 버티기만 해도 끝나고, 때리면 더 빨리 끝난다

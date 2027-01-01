@@ -19,6 +19,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	await _cards()
+	await _clear_face()
 	await _fold()
 	await _terms()
 	await _stats()
@@ -81,6 +82,37 @@ func _cards() -> void:
 						_look("%s %s %s" % [hero, kind, prop.label])
 					app.screens.close()
 		await _shut()
+
+
+## 말과 가진 돈, 단추가 얼굴과 그 뒤의 고리에 가리지 않고, 창이 정해진 너비를 넘지 않는다
+func _clear_face() -> void:
+	await _open()
+	app.save.data["seen"]["loan"] = true
+	app.save.data["bonds"]["sirius"] = 9999
+	app.run.state.credits = 90
+	var shelf: Array = app.run._new_stock([])
+	var opens := {
+		"상점": func() -> void: app.run._sell(app.run._shop_name(), shelf),
+		"재입고 값을 받는 상점": func() -> void:
+			app.run.state.credits = 915
+			app.run._restocked[app.game.seat.index] = true
+			app.run._sell(app.run._shop_name(), shelf),
+		"계약": func() -> void: app.run._offer_pact(app.run._roll_pacts(), true),
+		"유물": func() -> void: app.run._pick_relic("venom", true, Callable()),
+	}
+	for what: String in opens:
+		opens[what].call()
+		for i in 4:
+			await process_frame
+		var screen := app.screens.current as ChoiceScreen
+		var ring := Rect2(Screen.FACE_LEFT + Screen.FACE_SIZE * 0.5 - 181.0, screen.size.y - Screen.TALK_BOTTOM - Screen.FACE_SIZE * 0.6 - 181.0, 362.0, 385.0)
+		var parts: Array = screen.box.get_children().filter(func(c: Node) -> bool: return c is Label) + screen.buttons
+		_check(screen._face != null and parts.size() >= 5, what + ": 얼굴이 있는 창")
+		for part: Control in parts:
+			_check(not part.get_global_rect().intersects(ring), "%s: 얼굴에 가리지 않음 %s %s" % [what, part.get("text"), part.get_global_rect()])
+		_check(absf(screen._panel.size.x - (screen.size.x - Screen.TALK_SIDE * 2.0)) < 1.0, "%s: 창의 너비 %.0f" % [what, screen._panel.size.x])
+		app.screens.close()
+	await _shut()
 
 
 func _give(hero: String, reward: Dictionary, title: String) -> void:

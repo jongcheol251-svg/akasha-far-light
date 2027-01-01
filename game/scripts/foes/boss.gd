@@ -2,13 +2,19 @@ class_name Boss
 extends Foe
 ## 단계와 무적이 있는 적. 공격 차례를 기다리지 않고 스스로 공격한다.
 ## 체력 막대가 둘 이상이면 data["bars"]에 막대마다 {hp, open, phases}를 적는다. 없으면 data 자체가 막대 하나다.
+## signs(대표 공격): {first(싸움을 시작하고 처음 나올 때까지의 초), every(그 뒤로 다시 나올 때까지), order([공격 번호, …] 차례로 돌아가며), bar(적으면 그 막대에서만 잰다)}
+##   때가 되면 하던 공격을 마치는 대로 쓴다. 그 전에 쓰러뜨리면 나오지 않는다. 여기에 적은 공격은 다른 때에는 쓰지 않는다
+## gash(초): 대표 공격을 마치면 이만큼 빈틈이 벌어져 가만히 있고, 그동안 더 아프게 맞는다
+## storm, pace(막대 자료): 그 막대부터의 곁들이는 공격과 행동의 빠르기
 
 const SHIFT_TIME := 1.0
 ## 광폭화한 뒤 행동의 빠르기와 공격 사이의 쉼
 const FURY_PACE := 1.05
 const FURY_REST := 0.75
 ## 이 공격을 하는 동안에는 storm을 섞지 않는다(피할 자리가 없어진다)
-const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "penance", "meteors", "sextant", "bells", "torii", "twins", "beats", "sortie", "moonlit", "carouse", "trine", "airs", "antler", "sake", "gaze"]
+const CALM: Array[String] = ["logs", "safe", "verdict", "lanes", "cage", "tide", "bloomfall", "edict", "penance", "meteors", "sextant", "bells", "torii", "twins", "beats", "sortie", "moonlit", "carouse", "trine", "airs", "antler", "sake", "gaze", "planet"]
+## 빈틈에 맞는 피해의 배율
+const GASH_HURT := 1.3
 
 var bars: Array = []
 var bar: int = 0
@@ -33,6 +39,13 @@ const AWAKE_REST := 1.3
 
 ## 저절로 줄어드는 마지막 막대(막대 자료의 drain초)를 감싼 빛의 껍질
 var _husk: MeshInstance3D
+## 대표 공격까지 남은 시간, 몇 번째인가, 지금 그 공격을 하는 중인가(때리기까지 했는가)
+var sign_left: float = INF
+var _sign: int = 0
+var _acting: bool = false
+var _struck: bool = false
+var gash: float = 0.0
+var _crack: MeshInstance3D = null
 
 
 func build() -> void:
@@ -40,7 +53,16 @@ func build() -> void:
 	is_boss = true
 	immovable = true
 	bars = data.get("bars", [data])
+	# 보스 러시의 계약 '때 이른 분노'
+	var early := game.world_stat("rage_early", 0.0)
+	if early > 0.0:
+		bars = bars.duplicate(true)
+		for spec: Dictionary in bars:
+			for phase: Dictionary in spec.get("phases", []):
+				if phase.get("rage", false):
+					phase["at"] = float(phase["at"]) + early
 	_open(bars[0])
+	sign_left = float(data.get("signs", {}).get("first", INF))
 
 
 func bar_height() -> float:
@@ -55,6 +77,11 @@ func music_stage() -> int:
 func _open(spec: Dictionary) -> void:
 	next_phase = 0
 	_use(spec.get("open", range(attacks.size())))
+	_acting = false
+	pace *= float(spec.get("pace", 1.0))
+	if spec.has("storm"):
+		data = data.duplicate()
+		data["storm"] = spec["storm"]
 
 
 func _use(numbers: Array) -> void:
@@ -87,6 +114,13 @@ func tick(delta: float) -> void:
 	super.tick(delta)
 	_tick_storm(delta)
 	_tick_drain(delta)
+	if dead or awaken > 0.0:
+		return
+	if gash > 0.0:
+		gash = maxf(gash - delta, 0.0)
+		if gash <= 0.0:
+			_shut()
+	_follow_sign(delta)
 
 
 ## 마지막 발악: 막대가 저절로 줄고, 때리면 더 빨리 준다. 다 닳으면 쓰러진다
@@ -147,9 +181,12 @@ func enrage() -> void:
 		Plume.cubes(self, 26, 0.8, radius * 0.9, Color(1.0, 0.2, 0.12), 1.0, 3.2, 0.15).gravity = Vector3(0, 1.5, 0)
 
 
-## 셋 이상이면 때때로 그 지역의 작은 적을 부른다. 앞서 부른 것이 남아 있으면 기다린다
+## 셋 이상이거나 보스 러시의 계약 '호위 부대'를 맺었으면 때때로 그 지역의 작은 적을 부른다. 앞서 부른 것이 남아 있으면 기다린다
 func _tick_help(delta: float) -> void:
 	var every := game.crowd("help")
+	var escort := game.world_stat("escort", 0.0)
+	if escort > 0.0:
+		every = minf(every, escort) if every > 0.0 else escort
 	if every <= 0.0 or not is_boss or dead or shifting > 0.0 or is_warded() or not game.host is RunDirector:
 		return
 	if _help_left < 0.0:
@@ -175,7 +212,7 @@ func _helpers() -> int:
 
 
 func behave(delta: float) -> void:
-	if attack == Attack.NONE and cooldown <= 0.0 and shifting <= 0.0 and not usable().is_empty() \
+	if attack == Attack.NONE and cooldown <= 0.0 and sign_left > 0.0 and shifting <= 0.0 and not usable().is_empty() \
 			and game.sees(position) and not _other_winding():
 		begin_attack()
 	super.behave(delta)
@@ -191,8 +228,62 @@ func _phases() -> Array:
 	return bars[bar].get("phases", [])
 
 
+## 대표 공격의 때를 재고, 때가 되면 시작하고, 끝났는지 본다
+func _follow_sign(delta: float) -> void:
+	var signs: Dictionary = data.get("signs", {})
+	if signs.is_empty():
+		return
+	var order: Array = signs["order"]
+	var which := attacks[order[_sign % order.size()]]
+	if _acting:
+		if attack == Attack.NONE or current != which:
+			_acting = false
+			# 때려 보지도 못하고 끊겼으면 다시 한다
+			if _struck:
+				_sign += 1
+				_tear()
+			else:
+				sign_left = 0.0
+		elif attack != Attack.WINDUP:
+			_struck = true
+	if shifting > 0.0 or is_warded() or bars[bar].has("drain") or signs.has("bar") and bar != int(signs["bar"]):
+		return
+	sign_left = maxf(sign_left - delta, 0.0)
+	if sign_left > 0.0 or _acting or attack != Attack.NONE or stun > 0.0 or stagger > 0.0 or gash > 0.0 or not game.sees(position):
+		return
+	_acting = true
+	_struck = false
+	sign_left = float(signs["every"])
+	which.set_meta("used", true)
+	start_attack(which)
+
+
+## 큰 공격을 마친 뒤의 빈틈
+func _tear() -> void:
+	var span: float = data.get("gash", 0.0)
+	if span <= 0.0:
+		return
+	gash = span
+	cooldown = maxf(cooldown, span)
+	HazardCry.shout(game, "빈틈", Color(1.0, 0.88, 0.5), "지금 더 큰 피해를 줄 수 있습니다")
+	game.sfx.play("break")
+	if Look.can_draw():
+		_crack = Shapes.sector(radius + 0.9, 360.0, Color(1.0, 0.86, 0.45, 0.85), radius + 0.55)
+		_crack.position.y = 0.07
+		add_child(_crack)
+		Plume.cubes(self, 30, 0.8, radius * 0.9, Color(1.0, 0.86, 0.5), 1.2, 3.6, 0.15).gravity = Vector3(0, 1.4, 0)
+
+
+func _shut() -> void:
+	if is_instance_valid(_crack):
+		_crack.queue_free()
+	_crack = null
+
+
 ## 한 번에 큰 피해를 받아도 단계를 건너뛰지 않는다
 func receive(hit: Combat.Hit) -> void:
+	if gash > 0.0:
+		hit.amount *= GASH_HURT
 	var phases := _phases()
 	if next_phase < phases.size():
 		hit.amount = minf(hit.amount, maxf(hp - max_hp * float(phases[next_phase]["at"]), 0.0))
@@ -230,8 +321,8 @@ func _shift(spec: Dictionary) -> void:
 	speed *= spec.get("speed_mul", 1.0)
 	if spec.has("awaken"):
 		_begin_awaken(spec)
-	if spec.has("gimmick"):
-		game.terrain.add_gimmick(spec["gimmick"])
+	for device: Dictionary in spec.get("gimmicks", []):
+		game.terrain.add_gimmick(device)
 	if spec.has("drain"):
 		game.clear_hostile()
 		_wrap()

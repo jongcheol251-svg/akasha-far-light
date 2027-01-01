@@ -141,6 +141,15 @@ func _show() -> void:
 	_swap_button.disabled = not here or chosen == app.save.data["hero"]
 
 
+## 보스 러시의 화면인가. 테두리의 기록이 다르다
+func rush() -> bool:
+	return false
+
+
+func frame_best(id: String) -> int:
+	return MetaRules.rush_best(app.save, id) if rush() else MetaRules.hero_best(app.save, id)
+
+
 func _names(here: bool) -> void:
 	var data: Dictionary = Heroes.ALL[chosen]
 	var tone := Portraits.color(chosen)
@@ -150,10 +159,10 @@ func _names(here: bool) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 500.0
 	var labels: Array[Label] = [title, big, note]
-	var best := MetaRules.hero_best(app.save, chosen)
+	var best := frame_best(chosen)
 	if here:
-		var more := HeatFrame.next_words(best)
-		var rank := add_label((HeatFrame.words(best) if best >= 0 else "빛의 근원 미도달") + ("   (%s)" % more if more != "" else ""), 16, HeatFrame.color(best).lightened(0.15) if best >= 0 else Chart.DIM, _name_box)
+		var more := HeatFrame.next_words(best, rush())
+		var rank := add_label((HeatFrame.words(best, rush()) if best >= 0 else ("보스 러시 미완주" if rush() else "빛의 근원 미도달")) + ("   (%s)" % more if more != "" else ""), 16, HeatFrame.color(best, rush()).lightened(0.15) if best >= 0 else Chart.DIM, _name_box)
 		labels.append(rank)
 	for label in labels:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -275,7 +284,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	# 움직이는 테두리가 있는 칸만 다시 그린다
 	for id: String in tiles:
-		if HeatFrame.step(MetaRules.hero_best(app.save, id)) >= 4:
+		if HeatFrame.step(frame_best(id), rush()) >= 4:
 			tiles[id].queue_redraw()
 
 
@@ -370,16 +379,16 @@ class Tile extends Button:
 		draw_polygon(PackedVector2Array([Vector2(left + slant * 0.36, low - 42), Vector2(left + wide - slant * 0.64, low - 42), Vector2(left + wide - slant, low), Vector2(left, low)]),
 			PackedColorArray([Color(0.02, 0.03, 0.09, 0.0), Color(0.02, 0.03, 0.09, 0.0), Color(0.02, 0.03, 0.09, 0.95), Color(0.02, 0.03, 0.09, 0.95)]))
 		if open:
-			HeatFrame.draw(self, shape, MetaRules.hero_best(_home.app.save, id), _home._clock, on)
+			HeatFrame.draw(self, shape, _home.frame_best(id), _home._clock, on, _home.rush())
 		var edge := shape.duplicate()
 		edge.append(shape[0])
-		if not open or MetaRules.hero_best(_home.app.save, id) < 0:
+		if not open or _home.frame_best(id) < 0:
 			draw_polyline(edge, tone.lightened(0.3) if on else Color(tone, 0.45 if open else 0.2), 2.5 if on else 1.0, true)
 		var font := Chart.strong()
 		var text: String = Heroes.ALL[id]["name"]
 		var span := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
 		draw_string(font, Vector2((size.x - slant - span.x) * 0.5, low - 8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE if open else Chart.DIM)
-		if on and HeatFrame.step(MetaRules.hero_best(_home.app.save, id)) < 7:
+		if on and HeatFrame.step(_home.frame_best(id), _home.rush()) < 7:
 			Chart.star(self, Vector2(size.x * 0.5 + slant * 0.5, rise - 2), 9.0)
 		if not open:
 			# 자물쇠

@@ -24,7 +24,8 @@ func build() -> void:
 	var options: Array = request.get("options", [])
 	var cards := options.any(func(o: Dictionary) -> bool: return o.get("text", "") != "" or o.get("note", "") != "")
 	if request.has("who"):
-		wide = cards and not request.get("talk", false)
+		# 유물 창은 카드가 커서 얼굴 위에 말이 들어갈 자리가 있다. 상점처럼 낮은 창은 말과 카드를 모두 얼굴 옆에 둔다
+		wide = request.has("bond") and not request.get("talk", false)
 		speak(request["who"], request.get("mood", "neutral"), request["title"], request["body"])
 		if request.has("note"):
 			add_label(request["note"], 15 if not request.has("note_color") else 18, request.get("note_color", Chart.DIM)).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -91,9 +92,11 @@ func build() -> void:
 			add_button("잠시 숨기기 (V)", fold.bind(true), row)
 			_add_reopen()
 		var many := row.get_child_count()
+		if many > 3:
+			row.add_theme_constant_override("separation", 8)
 		for button: Button in row.get_children():
 			# 얼굴이 왼쪽을 차지하는 창에 단추 넷이 한 줄로 들어가게 좁힌다
-			button.custom_minimum_size.x = 260 if many <= 3 else 190
+			button.custom_minimum_size.x = (250 if request.has("who") else 260) if many <= 3 else 168
 			if many > 3:
 				button.add_theme_font_size_override("font_size", 16)
 	else:
@@ -110,8 +113,7 @@ func _split() -> Container:
 	left.custom_minimum_size.x = FACE_LEFT + FACE_SIZE - TALK_SIDE - Screen.WIDE_LEFT + 12.0
 	left.add_theme_constant_override("margin_top", CARD_EDGE + 2)
 	row.add_child(left)
-	if request.has("bond"):
-		left.add_child(BondCard.make(request["bond"][0], request["bond"][1]))
+	left.add_child(BondCard.make(request["bond"][0], request["bond"][1]))
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 12)

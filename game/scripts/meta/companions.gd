@@ -47,7 +47,7 @@ const AIDS := {
 	"bryn": {"name": "뿌리 깊은 덩굴", "short": "최대 체력", "text": "최대 체력이 %s 늘어납니다.", "stat": "max_hp", "key": "flat", "base": 4.0, "more": 2.0},
 	"robin": {"name": "바람의 길", "short": "이동 속도", "text": "이동 속도가 %s 빨라집니다.", "stat": "move_speed", "key": "add", "base": 0.02, "more": 0.01, "unit": "percent"},
 	"florain": {"name": "든든한 한 끼", "short": "전투 뒤 회복", "text": "전투를 마칠 때마다 체력을 %s 회복합니다.", "stat": "room_heal", "key": "flat", "base": 0.5, "more": 0.25},
-	"cheshire": {"name": "한 장 더", "short": "Q 대기시간", "text": "Q 기술의 재사용 대기시간이 %s 짧아집니다.", "stat": "throw_cooldown", "key": "add", "sign": -1.0, "base": 0.03, "more": 0.01, "unit": "percent"},
+	"cheshire": {"name": "한 장 더", "short": "Q 스킬 가속", "text": "Q 기술의 스킬 가속이 %s 늘어납니다.", "stat": "q_haste", "key": "flat", "base": 3.0, "more": 1.0},
 	"iskazena": {"name": "꺼지지 않는 램프", "short": "공격 거리", "text": "기본 공격이 %s 더 멀리 닿습니다.", "stat": "attack_range", "key": "add", "base": 0.03, "more": 0.01, "unit": "percent"},
 }
 const DEEDS := {"sirius": "외상을 제때 갚으면 호감도가 오릅니다.", "bryn": "계약을 맺은 채 지역 보스를 쓰러뜨리면 호감도가 오릅니다."}

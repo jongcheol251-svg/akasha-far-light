@@ -2,6 +2,7 @@ class_name Honors
 extends RefCounted
 ## 항로 훈장: 위험도를 올린 채 빛의 근원에 도달하면 한 번 얻고 언제까지나 남는다. 기준은 지금까지 도달한 가장 높은 위험도(totals.heat)
 ## kind: perk(언제나 듣는 강화), trail(대쉬한 자리에 남는 빛), ring(발밑의 문양), ship(탐사선에 놓이는 전시물)
+## 보스 러시의 훈장(RUSH)은 기준도 기록(rush.heat)도 따로다. 보스 러시를 그 위험도로 완주해야 받고, 강화는 보스 러시에서만 듣는다. 꾸미기를 고르는 자리는 함께 쓴다
 ## 강화는 모두 합쳐도 한 판이 조금 편해지는 만큼만 준다. 꾸미기는 고를 수 있고 싸움에는 영향이 없다
 
 const ALL := {
@@ -19,46 +20,70 @@ const ALL := {
 	"trail_rainbow": {"need": 28, "kind": "trail", "name": "무지개 항적", "desc": "대쉬한 자리에 무지개가 남습니다.", "tones": [Color(1.0, 0.4, 0.45), Color(1.0, 0.85, 0.35), Color(0.45, 0.95, 0.6), Color(0.45, 0.7, 1.0), Color(0.8, 0.5, 1.0)]},
 	"ring_origin": {"need": 32, "kind": "ring", "name": "먼 빛의 문양", "desc": "발밑에 빛의 근원을 닮은 고리가 떠오르고, 함교에 황금 별이 걸립니다.", "look": 2, "tones": [Color(1.0, 0.86, 0.45), Color(1.0, 1.0, 0.9)]},
 }
+const RUSH := {
+	"trail_ember": {"need": 1, "kind": "trail", "name": "불씨 항적", "desc": "대쉬한 자리에 붉은 불씨가 튑니다.", "tones": [Color(1.0, 0.42, 0.2), Color(1.0, 0.72, 0.35)]},
+	"rush_look": {"need": 3, "kind": "perk", "name": "골라 담기", "desc": "보스 러시에서 유물과 개조 부품의 선택지를 다시 뽑을 기회를 2번 더 가지고 시작합니다.", "stats": [{"stat": "start_pick_dice", "flat": 2.0}]},
+	"banner": {"need": 5, "kind": "ship", "name": "정복의 깃발", "desc": "함교의 보스 선반 옆에 붉은 깃발이 섭니다."},
+	"ring_hunt": {"need": 8, "kind": "ring", "name": "사냥꾼의 문양", "desc": "발밑에 네 개의 화살촉이 과녁을 겨눕니다.", "look": 3, "tones": [Color(1.0, 0.4, 0.32), Color(1.0, 0.8, 0.5)]},
+	"rush_body": {"need": 11, "kind": "perk", "name": "보스전 체질", "desc": "보스 러시에서 최대 체력이 10 늘어납니다.", "stats": [{"stat": "max_hp", "flat": 10.0}]},
+	"trail_violet": {"need": 14, "kind": "trail", "name": "보랏빛 항적", "desc": "대쉬한 자리에 보랏빛 번개가 남습니다.", "tones": [Color(0.66, 0.36, 1.0), Color(0.95, 0.75, 1.0)]},
+	"rush_eye": {"need": 17, "kind": "perk", "name": "전리품 감정", "desc": "보스 러시에서 희귀 등급 유물이 나올 확률이 5% 늘어납니다.", "stats": [{"stat": "rare_chance", "flat": 0.05}]},
+	"crown": {"need": 20, "kind": "ship", "name": "빛나는 왕관", "desc": "함교의 보스 선반 위에 황금 왕관이 떠오릅니다."},
+	"ring_crown": {"need": 24, "kind": "ring", "name": "정복자의 문양", "desc": "발밑에 왕관을 닮은 빛살이 돌아갑니다.", "look": 4, "tones": [Color(1.0, 0.55, 0.25), Color(1.0, 0.92, 0.6)]},
+}
 const KINDS := {"perk": "강화", "trail": "꾸미기 · 항적", "ring": "꾸미기 · 문양", "ship": "꾸미기 · 탐사선"}
 
 
-static func best(save: Save) -> int:
-	return int(save.data["totals"].get("heat", 0))
+static func table(rush: bool) -> Dictionary:
+	return RUSH if rush else ALL
+
+
+static func find(id: String) -> Dictionary:
+	return RUSH[id] if RUSH.has(id) else ALL.get(id, {})
+
+
+static func best(save: Save, rush: bool = false) -> int:
+	return int(save.data["rush"]["heat"]) if rush else int(save.data["totals"].get("heat", 0))
 
 
 static func has(save: Save, id: String) -> bool:
-	return best(save) >= int(ALL[id]["need"])
+	return best(save, RUSH.has(id)) >= int(find(id)["need"])
 
 
 ## 다음에 받을 것. 모두 받았으면 ""
-static func next(save: Save) -> String:
-	for id: String in ALL:
+static func next(save: Save, rush: bool = false) -> String:
+	for id: String in table(rush):
 		if not has(save, id):
 			return id
 	return ""
 
 
 ## before에서 after로 기록이 오르며 새로 얻은 것
-static func gained(before: int, after: int) -> Array:
-	return ALL.keys().filter(func(id: String) -> bool: return ALL[id]["need"] > before and ALL[id]["need"] <= after)
+static func gained(before: int, after: int, rush: bool = false) -> Array:
+	return table(rush).keys().filter(func(id: String) -> bool: return find(id)["need"] > before and find(id)["need"] <= after)
 
 
-## 가진 강화를 모두 붙인다
-static func attach(save: Save, mods: Mods) -> void:
+## 가진 것 가운데 이 갈래(trail, ring, perk…). 두 표를 함께 본다
+static func own(save: Save, kind: String) -> Array:
+	return (ALL.keys() + RUSH.keys()).filter(func(id: String) -> bool: return find(id)["kind"] == kind and has(save, id))
+
+
+## 가진 강화를 모두 붙인다. 보스 러시 훈장의 강화는 보스 러시에서만
+static func attach(save: Save, mods: Mods, rush: bool = false) -> void:
 	mods.detach_source("honor")
-	for id: String in ALL:
-		if ALL[id]["kind"] == "perk" and has(save, id):
-			mods.attach_data("honor", id, {"name": ALL[id]["name"], "stats": ALL[id]["stats"]})
+	for id: String in own(save, "perk"):
+		if rush or not RUSH.has(id):
+			mods.attach_data("honor", id, {"name": find(id)["name"], "stats": find(id)["stats"]})
 
 
 ## 고른 꾸미기(kind는 trail이나 ring). 없거나 아직 얻지 못한 것이면 빈 Dictionary
 static func worn(save: Save, kind: String) -> Dictionary:
 	var id: String = save.data["looks"].get(kind, "")
-	return ALL[id] if ALL.has(id) and ALL[id]["kind"] == kind and has(save, id) else {}
+	return find(id) if id in own(save, kind) else {}
 
 
 static func wear(save: Save, kind: String, id: String) -> bool:
-	if id != "" and (not ALL.has(id) or ALL[id]["kind"] != kind or not has(save, id)):
+	if id != "" and not id in own(save, kind):
 		return false
 	save.data["looks"][kind] = id
 	return true

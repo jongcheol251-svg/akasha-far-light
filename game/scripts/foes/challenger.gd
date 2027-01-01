@@ -7,7 +7,6 @@ const AURAS := {"trinity": Color(1.0, 0.75, 0.3), "emperor_crab": Color(0.5, 0.9
 ## 일부를 내보내기 전의 그림
 var _whole: String = ""
 
-
 ## 합체를 풀고 셋이 따로 나간 동안 뼈대만 남는다
 func shed(on: bool) -> void:
 	if not data.has("bare") or on == (_whole != ""):
@@ -25,6 +24,8 @@ func shed(on: bool) -> void:
 
 ## 게는 옆으로 걸으며 다가온다
 func walk(dir: Vector3, delta: float) -> void:
+	if gash > 0.0:
+		return
 	if not data.get("sidle", false) or dir == Vector3.ZERO:
 		super(dir, delta)
 		return

@@ -12,7 +12,7 @@ func _go() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	await process_frame
 	var only := ",".join(OS.get_cmdline_user_args()).split(",", false)
-	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_pad, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_jump, _m_faces, _m_home, _m_party, _m_versus, _m_training, _m_pinned, _m_numbers]:
+	for test: Callable in [_m_recorder, _m_keepsakes, _m_honors, _m_forms, _m_contracts, _m_deals, _m_works, _m_money, _m_save, _m_standard, _m_assist, _m_input, _m_pad, _m_lesson, _m_stories, _m_music, _m_sounds, _m_album, _m_voyage, _m_screens, _m_jump, _m_faces, _m_home, _m_party, _m_versus, _m_training, _m_pinned, _m_numbers]:
 		section = test.get_method().trim_prefix("_m_")
 		if not only.is_empty() and not section in only:
 			continue
@@ -188,11 +188,11 @@ func _m_recorder() -> void:
 	await _recorder("quick_hands", 2)
 	game.input.pressed[&"skill_q"] = true
 	_secs(0.15)
-	_check(game.lisha.q_cooldown > 3.3 and game.lisha.q_cooldown <= 3.5, "quick_hands: 던지기 대기 3.5초 (%.2f)" % game.lisha.q_cooldown)
+	_check(game.lisha.q_cooldown > 3.37 and game.lisha.q_cooldown <= 3.58, "quick_hands: 던지기 대기 3.57초 (%.2f)" % game.lisha.q_cooldown)
 	await _recorder("bond_cycle", 2)
 	game.lisha.e_time = DELTA
 	_step(2)
-	_check(game.lisha.e_cooldown > 22.9 and game.lisha.e_cooldown <= 23.0, "bond_cycle: E 대기 23초 (%.2f)" % game.lisha.e_cooldown)
+	_check(game.lisha.e_cooldown > 22.6 and game.lisha.e_cooldown <= 22.73, "bond_cycle: E 대기 22.7초 (%.2f)" % game.lisha.e_cooldown)
 	await _recorder("travel_fund", 10)
 	_check(run.state.credits == 100, "travel_fund: 시작 크레딧 100")
 	await _recorder("interest", 3)
@@ -711,6 +711,91 @@ func _m_forms() -> void:
 
 
 # --- 위험 항로 계약 15개 ---
+
+## 보스 러시만의 계약과 훈장
+func _deal(pledged: Dictionary, kind: String = "raider_red") -> Boss:
+	var save := _fresh()
+	await _start(1, Loadout.new_run(save, 1, "lisha", pledged.merged({Contracts.RUSH: 1})), save)
+	game.waves.reset()
+	game.phase = Game.Phase.READY
+	return game.spawn_enemy(kind, Vector3(0, 0, 5)) as Boss
+
+
+func _m_deals() -> void:
+	_check(Contracts.RUSH_ALL.size() == 10 and Contracts.max_heat(true) == 41, "보스 러시의 계약 10개, 위험도 41: %d, %d" % [Contracts.RUSH_ALL.size(), Contracts.max_heat(true)])
+	_check(not Contracts.RUSH_ALL.keys().any(func(id: String) -> bool: return Contracts.ALL.has(id)) and not Honors.RUSH.keys().any(func(id: String) -> bool: return Honors.ALL.has(id)), "두 표의 이름이 겹치지 않음")
+	# 열리는 조건과 저장이 따로다
+	var save := _fresh()
+	save.data["stats"]["wins"] = 3
+	_check(MetaRules.contracts_open(save) and not MetaRules.contracts_open(save, true) and not MetaRules.set_contract(save, "rush_hand", 1), "보통 탐사를 이겨도 보스 러시의 계약은 닫혀 있음")
+	save.data["rush"]["clears"]["lisha"] = 900.0
+	_check(MetaRules.set_contract(save, "rush_hand", 2) and MetaRules.set_contract(save, "hard_labor", 3) and not MetaRules.set_contract(save, "rush_hand", 5), "보스 러시를 완주하면 열림")
+	_check(save.data["rush_contracts"] == {"rush_hand": 2} and save.data["contracts"] == {"hard_labor": 3} and MetaRules.heat(save) == 3 and MetaRules.heat(save, true) == 2, "저장이 따로")
+	_check(save.pledged() == {"hard_labor": 3}, "보통 탐사로 떠날 때")
+	save.rushing = true
+	_check(save.pledged() == {Contracts.RUSH: 1, "rush_hand": 2} and save.data["rush_contracts"] == {"rush_hand": 2}, "보스 러시로 떠날 때")
+	save.rushing = false
+	_check(Contracts.sound({Contracts.RUSH: 1, "rush_hand": 9, "hard_labor": 2, "x": 1}) == {Contracts.RUSH: 1, "rush_hand": 4} and Contracts.sound({"rush_hand": 2, "hard_labor": 2}) == {"hard_labor": 2}, "남이 보낸 계약에서 그 모드의 것만")
+	var state := Loadout.new_run(save, 2, "lisha", {Contracts.RUSH: 1, "rush_hand": 2, "hard_labor": 5})
+	_check(state.heat == 2 and state.mods.of_source("contract").map(func(e: Dictionary) -> String: return e["id"]) == ["rush_hand"] and Rush.on(state), "보통 탐사의 계약은 보스 러시에 듣지 않음")
+	_check(Loadout.new_run(save, 2).heat == 3 and RunState.from_dict(state.to_dict()).mods.of_source("contract").size() == 1, "저장한 판을 이어도 남음")
+	# 하나씩
+	var plain := await _deal({})
+	var hp := plain.max_hp
+	_check(plain.pace == 1.0 and is_equal_approx(float(plain.bars[0]["phases"][1]["at"]), 0.5), "계약이 없으면 그대로")
+	_near(_hurt(10.0), 10.0, "계약이 없을 때의 피해")
+	_near((await _deal({"rush_armor": 3})).max_hp / hp, 1.45, "두꺼운 장갑", 0.001)
+	await _deal({"rush_hand": 4})
+	_near(_hurt(10.0), 16.0, "매서운 손맛")
+	_near((await _deal({"rush_tempo": 2})).pace, 1.24, "빨라진 박자")
+	for kind: String in Bosses.ALL:
+		var boss := await _deal({"rush_temper": 1}, kind) if Bosses.ALL[kind].has("attacks") and kind in Regions.ALL.reduce(func(sum: Array, region: Dictionary) -> Array:
+			for group: Array in region["bosses"]:
+				sum.append_array(group)
+			return sum, []) else null
+		if boss == null:
+			continue
+		for spec: Dictionary in boss.bars:
+			var last := 1.0
+			for phase: Dictionary in spec.get("phases", []):
+				_check(float(phase["at"]) < last and (not phase.get("rage", false) or is_equal_approx(float(phase["at"]), 0.65)), "때 이른 분노: %s의 단계가 차례대로 %s" % [kind, phase["at"]])
+				last = float(phase["at"])
+	_check(is_equal_approx(float(Bosses.ALL["raider_red"]["phases"][1]["at"]), 0.5), "자료는 그대로")
+	var chief := await _deal({"rush_escort": 2})
+	game.phase = Game.Phase.FIGHT
+	game.hero.invuln = 1.0e6
+	for i in 60 * 10:
+		chief._tick_help(1.0 / 60.0)
+	_check(game.enemies.size() == 3, "호위 부대: 부하 둘 (%d)" % (game.enemies.size() - 1))
+	await _deal({"rush_alone": 1})
+	run.state.revives = 2
+	_check(run.state.revives == 0 and game.host.try_revive() == 0.0, "구조 불가: 어디서 얻어도 생기지 않음")
+	# 훈장
+	save = _fresh()
+	save.data["totals"]["heat"] = 32
+	_check(Honors.best(save, true) == 0 and Honors.next(save, true) == "trail_ember" and not Honors.has(save, "trail_ember") and Honors.has(save, "ring_origin"), "보통 탐사의 기록으로는 보스 러시의 훈장을 받지 못함")
+	save = _fresh()
+	var pledged := {Contracts.RUSH: 1, "rush_stand": 1, "rush_alone": 1, "rush_hand": 3}
+	var first := Loadout.new_run(save, 3, "lisha", pledged)
+	first.rush["beaten"] = ["raider_red", "raider_blue"]
+	var anti: int = save.data["money"]["antimatter"]
+	Rush.close_book(save, first, true)
+	_check(first.heat == 11 and first.record["honors"] == ["trail_ember", "rush_look", "banner", "ring_hunt", "rush_body"], "위험도 11로 완주하면 훈장 다섯: %s" % [first.record["honors"]])
+	_check(save.data["money"]["antimatter"] - anti == 11 + 2 and first.record["rush_pay"]["shard"] == roundi(40 * 1.55) + 300, "높인 만큼의 반전 물질과 늘어난 조각 %s" % first.record["rush_pay"])
+	_check(Honors.best(save) == 0 and not Honors.has(save, "trail_blue") and int(save.data["totals"].get("heat", 0)) == 0 and MetaRules.hero_best(save, "lisha") == -1 and MetaRules.rush_best(save, "lisha") == 11, "보통 탐사의 기록은 그대로")
+	_check(Rush.raise_pay(save, "lisha", 11) == 0 and Rush.raise_pay(save, "lisha", 13) == 2 and Rush.raise_pay(save, "robin", 40) == Rush.PAY_TOP, "다음에는 더 높인 만큼만")
+	_check(Honors.wear(save, "ring", "ring_hunt") and Honors.worn(save, "ring")["name"] == "사냥꾼의 문양" and not Honors.wear(save, "ring", "ring_crown"), "꾸미기는 같은 자리에서 고름")
+	var calm := Loadout.new_run(save, 4)
+	var wild := Loadout.new_run(save, 4, "lisha", {Contracts.RUSH: 1})
+	_check(wild.pick_dice == calm.pick_dice + 2 and calm.mods.of_source("honor").is_empty() and wild.mods.of_source("honor").size() == 2, "강화는 보스 러시에서만")
+	var again := Loadout.new_run(save, 5, "lisha", {Contracts.RUSH: 1, "rush_hand": 1})
+	Rush.close_book(save, again, true)
+	_check(again.record["honors"].is_empty() and save.data["rush"]["heat"] == 11 and MetaRules.rush_best(save, "lisha") == 11, "기록은 내려가지 않음")
+	var beaten := Loadout.new_run(save, 6, "robin", pledged)
+	Rush.close_book(save, beaten, false)
+	_check(not beaten.record.has("honors") and MetaRules.rush_best(save, "robin") == -1, "지면 훈장도 기록도 없음")
+	_check(HeatFrame.step(0, true) == 0 and HeatFrame.step(11, true) == 4 and HeatFrame.step(24, true) == 7 and HeatFrame.step(11) == 2 and HeatFrame.words(0, true).contains("완주"), "보스 러시의 테두리")
+
 
 func _m_contracts() -> void:
 	_check(Contracts.ALL.size() == 15 and Contracts.max_heat() == 63, "계약 15개, 위험도 63: %d, %d" % [Contracts.ALL.size(), Contracts.max_heat()])
@@ -1844,6 +1929,20 @@ func _m_jump() -> void:
 	app.save.data["stats"] = {"runs": 3, "wins": 3, "deaths": 0, "last": {"won": true, "region": 4}}
 	app.go_ship()
 	await process_frame
+	app.save.data["rush"]["clears"]["lisha"] = 900.0
+	app.open_station("rush_contracts", {"back": "rush"})
+	var deals: Screen = app.screens.current
+	_check(deals.rush() and deals.title_text().contains("보스 러시"), "보스 러시의 계약 화면")
+	for button in deals.buttons.duplicate():
+		if button.text.begins_with("+") and not button.disabled:
+			button.pressed.emit()
+			break
+	_check(app.save.data["rush_contracts"] == {"rush_armor": 1} and not app.save.data["contracts"].has("rush_armor"), "보스 러시의 계약만 올라감 %s" % app.save.data["rush_contracts"])
+	deals.buttons.filter(func(b: Button) -> bool: return b.text == "보통 탐사의 계약 보기")[0].pressed.emit()
+	_check(not deals.rush() and deals.title_text() == "위험 항로 계약", "보통 탐사의 계약으로 넘어감")
+	deals.close()
+	_check(app.screens.current is DepartScreen and app.screens.current.rush() and app.screens.current.buttons.any(func(b: Button) -> bool: return b.text == "위험 항로 계약  (위험도 1)"), "닫으면 보스 러시 화면으로")
+	app.screens.current.close()
 	app.open_station("contracts")
 	for i in 4:
 		await process_frame

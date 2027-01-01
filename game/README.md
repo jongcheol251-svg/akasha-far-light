@@ -28,11 +28,12 @@
 ```
 - 값: 숫자 또는 `{base, rarity[], rank[](단계별), each(단계마다), level(2레벨부터), stack(겹침마다)}`의 합. `show`에는 `percent`, `flat`(0.45배로 표시)을 더할 수 있다.
 - 계산: `(기본 + flat) × (1 + add 합) × mul들`. 피해는 `damage`와 `칸_damage`를 한 덩어리로 더한 뒤 치명타 3배, 받는 쪽 보정(상태 이상, 보스와 정면 감소).
+- 재사용 대기시간을 줄이는 것은 **스킬 가속**(`q_haste`, `e_haste`, `dash_haste`, `guard_haste`)의 `flat`으로 적는다. 대기시간 = 원래 시간 × 100 ÷ (100 + 가속), 가속은 500까지(`Mods.HASTE`). `*_cooldown`에는 대기시간을 늘리는 것(저주, 대가)만 적는다. 어기면 `run_relic_tests`의 `words`가 잡는다.
 - `encounters`: 전투 수, `time`: 초, `then`: 끝난 뒤 붙는 항목(먼 빛의 축복).
 
 **수치 이름**
 - 피해: `damage`, `attack_damage`, `q_damage`, `magic_damage`, `dash_damage`, `e_damage`, `call_damage`, `effect_damage`(추가 피해만), `armor_damage`, `trap_damage`, `crit`, `칸_crit`, `crit_damage`, `knockback`
-- 리샤: `max_hp`, `max_over`, `heal`, `move_speed`, `guard_move_speed`, `dodge`, `hurt_invuln`, `damage_taken`, `attack_speed`, `attack_range`, `attack_angle`, `attack_step`, `guard_max`, `guard_cooldown`, `guard_angle`, `guard_convert`, `taunt_radius`, `throw_range`, `throw_speed`, `throw_cooldown`, `hover_time`, `shield_radius`, `shield_timeout`, `leap_width`, `e_duration`, `e_cooldown`, `e_radius`, `dash_count`, `dash_distance`, `dash_cooldown`, `dash_invuln`
+- 리샤: `max_hp`, `max_over`, `heal`, `move_speed`, `guard_move_speed`, `dodge`, `hurt_invuln`, `damage_taken`, `attack_speed`, `attack_range`, `attack_angle`, `attack_step`, `guard_max`, `guard_cooldown`, `guard_angle`, `guard_convert`, `taunt_radius`, `throw_range`, `throw_speed`, `throw_cooldown`, `hover_time`, `shield_radius`, `shield_timeout`, `leap_width`, `e_duration`, `e_cooldown`, `e_radius`, `dash_count`, `dash_distance`, `dash_cooldown`, `dash_invuln`, `q_haste`, `e_haste`, `dash_haste`, `guard_haste`
 - 적: `enemy_damage`, `enemy_hp`, `boss_hp`, `enemy_speed`, `enemy_pace`, `enemy_count`
 - 판: `start_credits`, `start_revives`, `start_dice`(문), `start_pick_dice`(선택지), `revive_ratio`, `rare_chance`, `epic_chance`, `gold_chance`, `price`, `credit_gain`, `shard_gain` 등 `재화_gain`, `room_heal`, `region_interest`, `call_gain`, `call_start`, `fountain_heal`, `fountain_chance`, `chest_chance`, `chest_reward`
 

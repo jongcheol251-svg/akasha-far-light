@@ -185,6 +185,11 @@ func color(alpha: float) -> Color:
 	return Color(0.65, 0.2, 1.0, alpha) if spec.get("unblockable", false) else Color(1.0, 0.1, 0.1, alpha)
 
 
+## 도중에 끊기거나 쓰러졌다. 따로 세워 둔 것까지 거둔다
+func quit() -> void:
+	stop()
+
+
 func add_mark(mesh: MeshInstance3D) -> MeshInstance3D:
 	foe.add_child(mesh)
 	marks.append(mesh)
@@ -297,7 +302,7 @@ func clear_spot(p: Vector3, danger: Callable) -> Vector3:
 	if not bad.call(p):
 		return Vector3.INF
 	# 적의 몸을 뚫고 가지는 못한다
-	var wide := foe.radius + foe.game.hero.radius - 0.08
+	var wide := foe.radius + foe.game.hero.radius - 0.08 if not foe.hollow else 0.0
 	var body_at := Vector3(foe.position.x, p.y, foe.position.z)
 	for far: float in [0.6, 1.1, 1.7, 2.4, 3.2, 4.2, 5.4, 6.8, 8.4, 10.2]:
 		for i in 16:

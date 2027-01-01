@@ -262,7 +262,7 @@ func _engine() -> void:
 
 func _signature() -> int:
 	var data := save.data
-	return hash([data["recorder"], data["forms"], data["form"], data["keepsakes"].keys(), data["keepsake"], data["works"], data["goals"], data["contracts"], data["totals"].get("heat", 0), data["cafe"], data["bench"], data["rush"]["best"], data["rush"]["won"].size(), data["stats"]["wins"], data["album"]["foes"].size(), data["album"]["relics"].size()])
+	return hash([data["recorder"], data["forms"], data["form"], data["keepsakes"].keys(), data["keepsake"], data["works"], data["goals"], data["contracts"], data["totals"].get("heat", 0), data["cafe"], data["bench"], data["rush"]["best"], data["rush"]["won"].size(), data["rush"]["heat"], data["stats"]["wins"], data["album"]["foes"].size(), data["album"]["relics"].size()])
 
 
 ## 꾸밈의 단계(0~4): 공사와 기록기를 많이 할수록 배 전체가 화려해진다
@@ -380,6 +380,20 @@ func _fill_rush() -> void:
 		MapParts.wear(rack, "glow_%d" % (i + 1), light(RUSH[i], 2.4) if best >= need else flat(Color(0.2, 0.18, 0.24)))
 		MapParts.wear(rack, "ring_%d" % (i + 1), light(GOLD, 1.6) if book["won"].has(Challengers.OF[i]) else flat(Color(0.3, 0.33, 0.44)))
 	_lamp(Vector3(-6.5, 1.8, -8.0), RED, 0.9, 3.2)
+	# 보스 러시의 훈장으로 얻은 전시물: 선반 옆의 깃발과 그 위에 떠 있는 왕관
+	if Honors.has(save, "banner"):
+		_pile(Vector3(0.5, 0.16, 0.5), Vector3(-9.3, 0.08, -8.3), frame())
+		_pile(Vector3(0.09, 2.9, 0.09), Vector3(-9.3, 1.5, -8.3), light(GOLD, 0.7))
+		for i in 5:
+			_pile(Vector3(0.24, 1.5 - absf(i - 2.0) * 0.16, 0.06), Vector3(-9.78 + i * 0.24, 2.0 + absf(i - 2.0) * 0.08, -8.22), light(RED, 0.75 if i % 2 == 0 else 0.5))
+		_pile(Vector3(1.3, 0.1, 0.1), Vector3(-9.3, 2.8, -8.22), light(GOLD, 1.0))
+		_pile(Vector3(0.3, 0.3, 0.05), Vector3(-9.3, 2.1, -8.17), light(GOLD, 1.8), 0.0)
+	if Honors.has(save, "crown"):
+		_pile(Vector3(1.0, 0.16, 0.5), Vector3(-7.5, 2.75, -8.3), light(GOLD, 1.5))
+		for i in 5:
+			_pile(Vector3(0.13, 0.5 if i % 2 == 0 else 0.3, 0.13), Vector3(-7.94 + i * 0.22, 3.05 if i % 2 == 0 else 2.95, -8.3), light(GOLD, 1.8))
+			if i % 2 == 0:
+				_pile(Vector3(0.18, 0.18, 0.18), Vector3(-7.94 + i * 0.22, 3.38, -8.3), light(RED, 2.4))
 
 
 ## 현황판의 화면(호감도만큼 막대가 자란다)과 훈장으로 얻은 전시물, 준비해 둔 커피

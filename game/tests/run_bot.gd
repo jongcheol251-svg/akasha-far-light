@@ -344,7 +344,7 @@ func _threatens(foe: Foe, p: Vector3) -> bool:
 	match spec["type"]:
 		"summon", "ring", "bomb", "shot", "tide", "raise", "march", "pull", "mine", "split", "rally", "logs", "snake", "pierce", "bloomfall", "meteors":
 			return false  # 고리, 장판, 탄은 생긴 뒤에 본다
-		"lanes", "safe", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley", "edict", "bells", "torii", "twins", "beats", "sortie", "zigzag", "moonlit", "carouse", "trine", "airs", "antler", "sake", "gaze":
+		"lanes", "safe", "planet", "link", "whirl", "cage", "verdict", "censer", "ricochet", "volley", "edict", "bells", "torii", "twins", "beats", "sortie", "zigzag", "moonlit", "carouse", "trine", "airs", "antler", "sake", "gaze":
 			return false  # 비켜설 자리를 보고 걸어서 피한다(_avoid_walk)
 		"leap", "leash":
 			return distance < maxf(spec.get("start", 0.0), spec.get("range", 0.0)) + 1.0

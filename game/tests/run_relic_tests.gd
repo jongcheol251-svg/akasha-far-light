@@ -1023,7 +1023,7 @@ func _cards() -> void:
 	game.event("throw", {"pos": game.lisha.position, "dir": AHEAD})
 	_secs(0.5)
 	_check(_lost(a) > 20.0, "cards_q: 카드 네 장 %.1f" % _lost(a))
-	_check(game.mods.stat("throw_cooldown", 10.0) == 9.0, "cards_q: 대기 -10%")
+	_near(game.mods.stat("throw_cooldown", 10.0), 9.09, "cards_q: 가속 10")
 	await _arm("cards_magic")
 	a = _foe(2)
 	_guard(a)
@@ -1044,7 +1044,7 @@ func _cards() -> void:
 	_secs(2.0)
 	_check(_lost(a) > 100.0, "cards_call: %.1f" % _lost(a))
 	await _arm("cards_haste")
-	_near(game.mods.stat("e_cooldown", 10.0), 9.2, "cards_haste")
+	_near(game.mods.stat("e_cooldown", 10.0), 9.17, "cards_haste: 가속 9")
 	await _arm("cards_encore")
 	game.lisha.q_cooldown = 5.0
 	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
@@ -1085,7 +1085,7 @@ func _cards() -> void:
 	game.event("throw", {"pos": Vector3.ZERO, "dir": AHEAD})
 	_near(_hit(a, 10.0, ["attack"]), 12.2, "cards_deal")
 	await _arm("cards_legend")
-	_near(game.mods.stat("throw_cooldown", 10.0), 4.0, "cards_legend: 대기 -60%")
+	_near(game.mods.stat("throw_cooldown", 10.0), 4.0, "cards_legend: 가속 150")
 	a = _foe(5)
 	game.phase = Game.Phase.FIGHT
 	_secs(1.5)
@@ -1276,7 +1276,7 @@ func _ultimates() -> void:
 	_secs(0.8)
 	_near(_lost(a), 4 * 16.2, "카드 넉 장")
 	await _arm("cards_curtain", ["cards_attack"])
-	_near(game.mods.stat("e_cooldown", 10.0), 6.5, "대기 -35%")
+	_near(game.mods.stat("e_cooldown", 10.0), 6.45, "가속 55")
 	_foe(4)
 	_secs(1.0)
 	_check(game.lisha.e_time <= 0.0, "싸움 밖에서는 나가지 않음")
@@ -1301,9 +1301,9 @@ func _ultimates() -> void:
 	game.lisha.hp = 40.0
 	_cast()
 	_near(game.lisha.invuln, 1.0, "다치지 않음")
-	_near(game.mods.stat("e_cooldown", 10.0, {"game": game}), 7.5, "대기 -25%")
+	_near(game.mods.stat("e_cooldown", 10.0, {"game": game}), 7.41, "가속 35")
 	await _arm("swift_e")
-	_near(game.mods.stat("e_cooldown", 10.0), 9.0, "대기 -10%")
+	_near(game.mods.stat("e_cooldown", 10.0), 9.09, "가속 10")
 	await _arm("swift_onair")
 	_cast()
 	_near(game.mods.stat("attack_speed", 1.0), 1.15, "공격 속도")
@@ -1641,7 +1641,7 @@ func _swift() -> void:
 	_between(float(plain) / fast, 1.25, 1.55, "공격 속도 +40%% (%d → %d틱)" % [plain, fast])
 	await _arm("swift_throw")
 	_press_key(&"skill_q", 7.0 / 60.0)
-	_near(game.lisha.q_cooldown, 4.5, "Q 대기", 0.03)
+	_near(game.lisha.q_cooldown, 4.55, "Q 대기", 0.03)
 	await _arm("swift_guard")
 	game.input.held[&"guard"] = true
 	_secs(0.1)
@@ -1736,7 +1736,7 @@ func _swift() -> void:
 	_near(_hurt(10.0), 7.0, "그 뒤 3초 동안 -30%")
 	await _arm("swift_marathon_legend")
 	_near(game.mods.stat("attack_speed", 1.0), 1.25, "공격 속도 +25%")
-	_near(game.mods.stat("e_cooldown", 10.0), 8.0, "E 대기 -20%")
+	_near(game.mods.stat("e_cooldown", 10.0), 8.0, "E 가속 25")
 	await _arm("swift_shot_legend")
 	game.event("evade", {"pos": game.lisha.position})
 	_near(game.mods.stat("attack_crit", 0.0), 1.0, "다음 공격은 치명타")
@@ -1745,7 +1745,7 @@ func _swift() -> void:
 	_near(game.mods.stat("attack_crit", 0.0), 0.0, "세 번을 쓰면 끝남")
 	await _arm("swift_recall_legend")
 	_press_key(&"skill_q", 7.0 / 60.0)
-	_near(game.lisha.q_cooldown, 3.5, "대기 -30%", 0.03)
+	_near(game.lisha.q_cooldown, 3.45, "Q 가속 45", 0.03)
 	hover = 0
 	for i in 100:
 		_step()
@@ -1970,8 +1970,52 @@ func _fits_all() -> void:
 	Words.hero = "lisha"
 
 
+## 재사용 대기시간은 스킬 가속으로만 줄어든다. 모두 모아도 0이 되지 않고, 쌓을수록 줄어드는 폭이 작아진다
+func _haste() -> void:
+	var tables := ["relic", "upgrade", "keepsake", "recorder", "contract", "form", "vending", "item", "own", "brew", "kit", "resonance", "awaken", "zenith"].map(func(source: String) -> Dictionary: return Catalog.table(source))
+	tables.append(Steps.ALL)
+	for data: Dictionary in tables + [Pacts.GAINS, Pacts.COSTS]:
+		for id: String in data:
+			for spec: Dictionary in _specs(data[id]):
+				if Mods.HASTE.has(spec["stat"]):
+					var entry := {"data": data[id], "level": 5, "rarity": 3, "stacks": 1}
+					_check(Mods.value(spec.get("add", 0.0), entry) >= 0.0 and Mods.value(spec.get("flat", 0.0), entry) >= 0.0 and Mods.value(spec.get("mul", 1.0), entry) >= 1.0, "대기시간을 곧바로 줄이지 않음: " + id)
+	var mods := Mods.new()
+	var last := 5.0
+	var step := INF
+	for i in 12:
+		mods.attach_data("test", str(i), {"stats": [{"stat": "q_haste", "flat": 50}]})
+		var now := mods.stat("throw_cooldown", 5.0)
+		if i < 10:
+			_check(now < last and last - now < step, "가속 %d: %.2f초. 줄어드는 폭이 앞보다 작음" % [(i + 1) * 50, now])
+			step = last - now
+		else:
+			_near(now, 5.0 / 6.0, "500에서 멈춤", 0.001)
+		last = now
+	# 실제로 있는 것을 모두 모은다
+	for title: String in Mods.HASTE:
+		var all := Mods.new()
+		for source in tables.size():
+			for id: String in tables[source]:
+				var stats := _specs(tables[source][id]).filter(func(s: Dictionary) -> bool: return s["stat"] == Mods.HASTE[title])
+				if not stats.is_empty():
+					all.attach_data("t%d" % source, id, {"show": tables[source][id].get("show", {}), "stats": stats.map(func(s: Dictionary) -> Dictionary: return {"stat": s["stat"], "flat": s["flat"]})}, {"rarity": 3, "level": 5})
+		var left := all.stat(title, 10.0)
+		_check(left >= 10.0 / 6.0 - 0.001 and left < 10.0, "%s을(를) 모두 모아도 남음: %.2f초 (가속 %d)" % [title, left, roundi(all.haste(title))])
+		print("모두 모은 가속 %s %d → 10초가 %.2f초" % [title, roundi(all.haste(title)), left])
+
+
+static func _specs(data: Dictionary) -> Array:
+	var out: Array = data.get("stats", []).duplicate()
+	for on: Dictionary in data.get("on", []):
+		if on.get("data") is Dictionary:
+			out.append_array(_specs(on["data"]))
+	return out
+
+
 ## 화면의 글: 조사가 맞고, 메모처럼 끊기지 않고, 빈칸이 남지 않는다
 func _t_words() -> void:
+	_haste()
 	_fits_all()
 	for gain: String in Pacts.GAINS:
 		for hero: String in Heroes.ALL:

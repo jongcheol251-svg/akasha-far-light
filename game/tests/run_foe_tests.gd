@@ -22,7 +22,7 @@ func _go() -> void:
 	await process_frame
 	var args := ",".join(OS.get_cmdline_user_args()).split(",", false)
 	if args.is_empty():
-		args = ["rules", "purple", "source", "dances", "gimmicks", "foes", "mids", "bosses:1", "bosses:2", "bosses:3", "bosses:4", "bosses:5", "fury", "challengers", "patterns"]
+		args = ["rules", "purple", "source", "planet", "signs", "dances", "gimmicks", "foes", "mids", "bosses:1", "bosses:2", "bosses:3", "bosses:4", "bosses:5", "fury", "challengers", "patterns"]
 	for item in args:
 		section = item
 		if item.begins_with("bossrooms:"):
@@ -96,7 +96,7 @@ func _t_purple() -> void:
 		var spec: Dictionary = item[1]
 		var spots: Array = {"fan": [1.8, 2.8], "ring": [2.0, 4.0, 7.0], "leap": [4.0, 7.0], "charge": [4.0, 8.0], "beam": [3.0, 6.0], "bomb": [6.0], "tide": [3.0, 7.0], "pull": [5.0], "mine": [6.0], "safe": [4.0], "lanes": [5.0], "logs": [3.0, 7.0], "verdict": [5.0], "cage": [5.0], "bloomfall": [5.0], "pierce": [5.0], "leash": [4.0],
 			# 고리와 빛, 육등분은 따로 본다(_t_source, _t_dances, _edicts, _sextants)
-			"meteors": [], "edict": [], "penance": [], "sextant": [], "bells": [], "torii": [], "twins": []}[spec["type"]]
+			"meteors": [], "edict": [], "penance": [], "sextant": [], "planet": [], "bells": [], "torii": [], "twins": []}[spec["type"]]
 		for distance: float in spots:
 			for pace: float in [1.0, 1.4]:
 				for dodge: bool in [true, false]:
@@ -237,6 +237,7 @@ func _last_stand() -> void:
 	# 세 갈래: 본체는 사라지고, 셋을 모두 쓰러뜨려야 다시 하나가 된다
 	boss.bar = 1
 	boss.next_phase = 1
+	boss.sign_left = 1.0e6
 	boss.hp = 2.0
 	boss.shifting = 0.0
 	boss.targetable = true
@@ -395,6 +396,118 @@ func _sextants() -> void:
 				if boss.attack in [Enemy.Attack.RECOVER, Enemy.Attack.NONE]:
 					break
 			_check((game.lisha.hp >= game.lisha.max_hp()) == walk, "육등분%s: %s (%.0f)" % [" 광폭화" if wild else "", "걸어서 피함" if walk else "서 있으면 맞음", game.lisha.hp])
+
+
+## 빛의 제단. fallen이면 네 모서리가 이미 무너졌다
+func _altar(fallen: bool) -> void:
+	await _lab()
+	var layout := {"half": Vector2(18, 15), "pillars": [], "patches": [], "floor": RoomFloor.make(Rooms.BOSSES["outer"][0])}
+	layout["half"] = (layout["floor"] as RoomFloor).half
+	RunDirector.lay_channels(layout)
+	game.load_room(layout)
+	game.phase = Game.Phase.FIGHT
+	if fallen:
+		for piece in Arena.floor.crumbles.duplicate():
+			game.terrain.crumble(piece)
+
+
+## 거대한 행성: 떨어진 자리 바로 곁에서 0.5초 늦게 걷기 시작해도 반대쪽 끝까지 가면 살고, 가만히 있으면 맞는다
+func _t_planet() -> void:
+	var ways := {}
+	for fallen: bool in [false, true]:
+		for turn in 12:
+			for walk: bool in ([true, false] if turn == 0 else [true]):
+				await _altar(fallen)
+				game.fight_rng.seed = 300 + turn
+				var boss := game.spawn_enemy("light_source", Vector3(0, 0, -5)) as Boss
+				var planet := boss.attacks[27]
+				planet.spec = planet.spec.merged({"with": []}, true)
+				boss.start_attack(planet)
+				var at: Vector3 = planet.get("_at")
+				ways[roundi(rad_to_deg(atan2(at.x, at.z)) / 45.0) % 8] = true
+				game.lisha.position = Shapes.clamp_room(at.move_toward(Vector3.ZERO, 5.0), 0.5)
+				var clock := 0.0
+				for i in 60 * 16:
+					game.lisha.invuln = 0.0
+					clock += DELTA
+					if walk and clock > 0.5:
+						var out := boss.refuge(game.lisha.position)
+						if out != Vector3.INF:
+							game.lisha.position = game.lisha.position.move_toward(out, Balance.MOVE_SPEED * DELTA)
+					_step()
+					if boss.attack in [Enemy.Attack.RECOVER, Enemy.Attack.NONE]:
+						break
+				_check((game.lisha.hp >= game.lisha.max_hp()) == walk, "거대한 행성 %d%s: %s (체력 %.0f, %.1f초, %s → %s)" % [turn, " 무너진 뒤" if fallen else "", "걸어서 피함" if walk else "서 있으면 맞음", game.lisha.hp, clock, at, game.lisha.position])
+	# 작은 행성: 첫 대기를 지키고, 거대한 행성이 박혀 있거나 각성하는 동안에는 떨어지지 않는다
+	for busy: bool in [false, true]:
+		await _altar(false)
+		var boss := game.spawn_enemy("light_source", Vector3(0, 0, -5)) as Boss
+		var rain := game.terrain.add_gimmick({"type": "planetfall", "first": 8.0, "quiet": 7.5, "count": 6, "radius": 1.7, "damage": 9.0})
+		var first := -1.0
+		var most := 0
+		for i in 60 * 12:
+			boss.cooldown = 1.0e6
+			if busy:
+				boss.awaken = 5.0
+				boss._awake_spec = {"awaken": 99.0}
+				boss._awake_from = boss.position
+			game.lisha.invuln = 1.0
+			_step()
+			most = maxi(most, (rain.get("_shells") as Array).size() if Look.can_draw() else game.zones.size())
+			if first < 0.0 and not game.zones.is_empty():
+				first = i * DELTA
+		_check(most == 0 if busy else first > 7.8 and first < 8.3 and most >= 2, "떨어지는 행성: %s (%.1f초, %d)" % ["각성하는 동안에는 쉼" if busy else "8초 뒤부터 잇달아", first, most])
+	_check(ways.size() >= 6, "거대한 행성: 여러 방향에 떨어짐 (%d)" % ways.size())
+
+
+## 대표 공격(signs): 싸운 지 30초에 처음, 그 뒤로 1분마다 나온다. 그 전에 쓰러뜨리면 나오지 않고, 다른 때에는 쓰지 않는다
+func _t_signs() -> void:
+	for kind: String in ["forest_stag", "oni_boss", "void_god"]:
+		for quick: bool in [false, true]:
+			await _lab()
+			var boss := game.spawn_enemy(kind, Vector3(0, 0, -5)) as Boss
+			var signs: Dictionary = boss.data["signs"]
+			for spec: Dictionary in boss.bars:
+				for list: Array in [spec["open"]] + spec["phases"].map(func(p: Dictionary) -> Array: return p.get("attacks", [])):
+					_check(not list.any(func(n: int) -> bool: return n in signs["order"]), "%s 대표 공격: 평소에는 쓰지 않음 %s" % [kind, str(list)])
+			var at: Array[float] = []
+			var which: Array[int] = []
+			var fought := 0.0
+			var last := -1
+			while is_instance_valid(boss) and not boss.dead and fought < (25.0 if quick else 170.0):
+				if boss.shifting <= 0.0:
+					fought += DELTA
+				game.lisha.invuln = 1.0
+				game.lisha.hp = game.lisha.max_hp()
+				game.lisha.position = Shapes.clamp_room(boss.position + Vector3(sin(fought) * 3.0, 0, 3.0), 0.5)
+				if quick and roundi(fought * 60.0) % 6 == 0 and boss.targetable:
+					_hit(boss, boss.max_hp * 0.2)
+				elif not quick:
+					boss.hp = maxf(boss.hp, boss.max_hp * 0.9)
+				_step()
+				if not is_instance_valid(boss):
+					break
+				var now := boss.attacks.find(boss.current) if boss.attack != Enemy.Attack.NONE else -1
+				if now != last and now in signs["order"]:
+					at.append(fought)
+					which.append(now)
+				last = now
+			if quick:
+				_check(at.is_empty(), "%s 대표 공격: 빨리 쓰러뜨리면 나오지 않음 %s" % [kind, str(at)])
+				continue
+			_check(at.size() == 3 and at[0] >= 30.0 and at[0] < 42.0 and at[1] - at[0] >= 60.0 and at[1] - at[0] < 72.0 and at[2] - at[1] >= 60.0 and at[2] - at[1] < 72.0, "%s 대표 공격: 30초, 그 뒤 1분마다 %s" % [kind, str(at)])
+			_check(which == [signs["order"][0], signs["order"][1], signs["order"][2 % signs["order"].size()]], "%s 대표 공격: 차례로 돌아가며 나옴 %s" % [kind, str(which)])
+	# 빈틈: 보이악크는 대표 공격을 마치면 멈춰 서고 더 아프게 맞는다
+	await _lab()
+	var god := game.spawn_enemy("void_god", Vector3(0, 0, -5)) as Boss
+	god._tear()
+	var was := god.hp
+	_hit(god, 100.0)
+	_near_value(was - god.hp, 100.0 * Boss.GASH_HURT, "빈틈: 더 아프게 맞음")
+	_step(60)
+	_check(god.gash > 0.0 and god.attack == Enemy.Attack.NONE, "빈틈: 공격하지 않음")
+	_step(roundi(float(god.data["gash"]) * 60.0))
+	_check(god.gash <= 0.0, "빈틈: 닫힘")
 
 
 ## 뱀파이어: 체력을 함께 쓰고, 단계마다 협공을 보여 주기 전에는 넘어가지 않고, 함께 되살아나고 함께 쓰러진다
@@ -1235,10 +1348,10 @@ func _boss_fight(group: Array, layout: Dictionary = {}, first: int = 0, luck: in
 			if not (enemy is Boss and (enemy as Boss).awaken > 0.0):
 				_check_inside(enemy, label)
 	_check(game.enemies.is_empty(), "%s: 처치할 수 있음 (%.0f초, 남은 적 %d)" % [label, ticks * DELTA, game.enemies.size()])
-	# 가까이 있어야 나오거나 앞의 공격에 이어지는 것은 끊기면 안 나올 수 있다. 다른 운으로 세 번까지 더 싸워 본다
+	# 가까이 있어야 나오거나 앞의 공격에 이어지는 것, 대표 공격에 시간을 내준 것은 안 나올 수 있다. 다른 운으로 세 번까지 더 싸워 본다
 	if luck < 14 and seen.keys().any(func(k: String) -> bool:
 			var spec: Dictionary = Bosses.find(k.get_slice(":", 0))["attacks"][int(k.get_slice(":", 1))]
-			return not seen[k] and (spec.get("chained", false) or spec.get("start", 3.0) <= 5.0)):
+			return not seen[k] and (Bosses.find(k.get_slice(":", 0)).has("signs") or spec.get("chained", false) or spec.get("start", 3.0) <= 5.0)):
 		await _boss_fight(group, layout, first, luck + 1)
 		return
 	for key: String in expected:

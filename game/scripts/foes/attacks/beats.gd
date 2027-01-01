@@ -2,6 +2,8 @@ extends FoeAttack
 ## 박자에 맞춰 바닥의 무늬를 차례로 친다. 다음에 칠 무늬도 옅게 미리 보이므로, 지금 비는 곳에서 다음에 비는 곳으로 옮겨 다닌다.
 ## sets(무늬 묶음들. 하나를 골라 친다), beat(다음 박까지), home(방 가운데로 가서 친다), face(모험가를 보는 쪽이 무늬의 앞이다. 무늬가 굳을 때까지 따라 돈다), strike(터지는 모습)
 ## teach(미리 들려주기): 예고하는 동안 칠 차례를 옅게 한 번 보여 준 뒤, 그 차례대로 빠르게 친다. pull(끌어당기는 빠르기): 치는 동안 가운데로 끌려간다
+## rewind(teach와 함께): 들려준 차례를 거꾸로 친다
+## aloft: 치는 동안 떠올라 있어, 가운데에 선 몸이 길을 막지 않는다
 ## 무늬: ["disc", 안, 밖], ["checker", 칸, 짝(0이나 1)], ["half", 각도], ["fans", 개수, 폭, 각도, 길이], ["gap", 폭, 각도](그 쐐기만 안전), ["rift", 각도, 반폭](가운데를 지나는 틈만 안전), ["hole", 안, 개수, 폭, 각도](가운데와 부챗살). 각도와 폭은 도
 
 const KINDS := {"disc": 0, "checker": 1, "half": 2, "fans": 3, "gap": 4, "rift": 5, "hole": 6}
@@ -36,12 +38,16 @@ func begin() -> void:
 		(marks[0].mesh as PlaneMesh).size = Arena.half * 2.0
 	var sets: Array = spec["sets"]
 	_calls = sets[game.fight_rng.randi_range(0, sets.size() - 1)]
+	if spec.get("rewind", false):
+		_calls = _calls.duplicate()
+		_calls.reverse()
 	_done = 0
 	_from = foe.position
 	_middle = (foe as Boss).awake_home() if spec.get("home", false) and foe is Boss else foe.position
 	_middle.y = 0.0
 	_turn = game.fight_rng.randf() * TAU
 	_told = -1
+	foe.hollow = spec.get("aloft", false)
 	if spec.has("cry"):
 		HazardCry.shout(game, spec["cry"][0], color(1.0).lightened(0.3), spec["cry"][1])
 	if spec.has("pull") and Look.can_draw():
@@ -71,6 +77,15 @@ func stop() -> void:
 		_core = null
 	if foe.attack != Enemy.Attack.ACTIVE or _done >= _calls.size():
 		_clear_props()
+
+
+func quit() -> void:
+	super()
+	foe.hollow = false
+	if is_instance_valid(_core):
+		_core.queue_free()
+	_core = null
+	_clear_props()
 
 
 func _clear_props() -> void:
@@ -169,7 +184,7 @@ func place_marks(progress: float) -> void:
 		var span := float(spec["teach"]) * foe.pace
 		var at := int(foe.attack_time / span)
 		if foe.attack == Enemy.Attack.WINDUP and at < _calls.size():
-			_lay(at, 0.0)
+			_lay(_calls.size() - 1 - at if spec.get("rewind", false) else at, 0.0)
 			_skin.set_shader_parameter("next_kind", -1)
 			if at != _told:
 				_told = at
@@ -178,6 +193,13 @@ func place_marks(progress: float) -> void:
 			return
 		progress = clampf((foe.attack_time - span * _calls.size()) / maxf(windup() - span * _calls.size(), 0.1), 0.0, 1.0)
 	_lay(0, progress)
+	_float()
+
+
+## 보이기만 한다
+func _float() -> void:
+	if foe.hollow and foe.body != null:
+		foe.body.position.y = lerpf(foe.body.position.y, 1.1, 0.1)
 
 
 static func within(shape: Array, middle: Vector3, turn: float, p: Vector3) -> bool:
@@ -218,6 +240,7 @@ func during(delta: float) -> void:
 	var left := _beat() * _done - foe.attack_time
 	marks[0].visible = true
 	_lay(_done, 1.0 - clampf(left / _beat(), 0.0, 1.0))
+	_float()
 	cue(left <= cue_lead() * foe.pace)
 	if left <= Balance.EPS:
 		_strike()
@@ -228,6 +251,8 @@ func _strike() -> void:
 	var game := foe.game
 	var now := _done
 	_done += 1
+	if _done >= _calls.size():
+		foe.hollow = false
 	game.each(func() -> void:
 		if _in(now, game.hero.position):
 			hurt(_middle))

@@ -35,6 +35,17 @@ void fragment() {
 			}
 			last = at;
 		}
+	} else if (look == 3) {
+		// 네 방향에서 안을 겨누는 화살촉
+		a = ring(r, 0.9, 0.04) * step(0.28, abs(sin(turn * 2.0))) + ring(r, 0.5, 0.03) * 0.7;
+		float part = mod(turn + 0.7854, 1.5708) - 0.7854;
+		b = step(abs(part) * r, (r - 0.52) * 0.42) * step(r, 0.84) * step(0.55, r);
+	} else if (look == 4) {
+		// 왕관을 닮은 빛살: 긴 것과 짧은 것이 번갈아 선다
+		a = ring(r, 0.56, 0.05) + ring(r, 0.44, 0.03) * 0.6;
+		float wave = abs(mod(turn * 5.0 / 3.14159, 1.0) - 0.5) * 2.0;
+		float tall = mod(floor(turn * 5.0 / 3.14159), 2.0) < 0.5 ? 0.94 : 0.76;
+		b = step(0.58, r) * step(r, mix(0.6, tall, wave)) * 0.9 + ring(r, 0.95, 0.025) * 0.5;
 	} else {
 		a = ring(r, 0.9, 0.05) + ring(r, 0.7 + sin(TIME * 1.6) * 0.03, 0.04);
 		b = smoothstep(0.55, 1.0, cos(turn * 8.0)) * smoothstep(0.95, 0.5, r) * step(0.36, r);

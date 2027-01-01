@@ -8,10 +8,10 @@ const PIPS := Companions.MAX_LEVEL
 ## 수치의 갈래 [이름, 그림, 들어가는 수치]. 적힌 곳이 없는 수치는 처음 갈래(공격)에 든다
 const GROUPS: Array = [
 	["공격", "mark_power", []],
-	["생존", "mark_heart", ["max_hp", "max_over", "damage_taken", "dodge", "heal", "hurt_invuln", "revive_ratio", "room_heal", "fountain_heal", "guard_convert", "guard_cooldown", "start_revives", "onyx_heal", "pebbles_guard", "sweet_heal"]],
-	["움직임과 기술", "mark_speed", ["move_speed", "guard_move_speed", "dash_count", "dash_cooldown", "dash_distance", "throw_cooldown", "e_cooldown", "call_start", "call_gain"]],
+	["생존", "mark_heart", ["max_hp", "max_over", "damage_taken", "dodge", "heal", "hurt_invuln", "revive_ratio", "room_heal", "fountain_heal", "guard_convert", "guard_cooldown", "guard_haste", "start_revives", "onyx_heal", "pebbles_guard", "sweet_heal"]],
+	["움직임과 기술", "mark_speed", ["move_speed", "guard_move_speed", "dash_count", "dash_cooldown", "dash_distance", "throw_cooldown", "e_cooldown", "q_haste", "e_haste", "dash_haste", "call_start", "call_gain"]],
 	["탐사", "mark_coin", ["rare_chance", "epic_chance", "legend_chance", "gold_chance", "credit_gain", "shard_gain", "part_gain", "price", "region_interest", "vending_time", "start_credits", "start_dice", "start_pick_dice", "chest_reward"]],
-	["위험 항로", "mark_foe", ["enemy_hp", "enemy_damage", "enemy_speed", "enemy_pace", "enemy_count", "boss_hp", "time_limit", "choice_less"]],
+	["위험 항로", "mark_foe", ["enemy_hp", "enemy_damage", "enemy_speed", "enemy_pace", "enemy_count", "boss_hp", "time_limit", "choice_less", "rage_early", "escort", "breath_less", "gift_less"]],
 ]
 
 var chosen: String = ""
@@ -275,8 +275,8 @@ func _sources() -> void:
 		var level := int(save.data["recorder"][id])
 		return ["", RecorderData.ALL[id]["name"], "%d단계" % level, Mods.describe(RecorderData.ALL[id], {"level": level})]), "켠 기록이 없습니다. 기록 조각으로 항해 기록기를 채울 수 있습니다.")
 	_shelf("탐사선 공사", Works.ALL.keys().filter(func(id: String) -> bool: return Works.owned(save, id)).map(func(id: String) -> Array: return ["", Works.ALL[id]["name"], "", Works.ALL[id]["desc"]]), "마친 공사가 없습니다.")
-	_shelf("훈장의 강화", Honors.ALL.keys().filter(func(id: String) -> bool: return Honors.ALL[id]["kind"] == "perk" and Honors.has(save, id)).map(func(id: String) -> Array: return ["", Honors.ALL[id]["name"], "", Honors.ALL[id]["desc"]]),
-		"위험 항로 계약을 맺고 빛의 근원에 도달하면 받습니다.")
+	_shelf("훈장의 강화", Honors.own(save, "perk").map(func(id: String) -> Array: return ["", Honors.find(id)["name"], "보스 러시에서만" if Honors.RUSH.has(id) else "", Honors.find(id)["desc"]]),
+		"위험 항로 계약을 맺고 빛의 근원에 도달하거나 보스 러시를 완주하면 받습니다.")
 
 
 ## 세 칸씩 놓은 카드 [갈래, 이름, 단계, 설명, 소지품이면 그 id]

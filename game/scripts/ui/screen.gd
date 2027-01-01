@@ -28,6 +28,8 @@ const TALK_SIDE := 56.0
 const TALK_BOTTOM := 40.0
 const FACE_SIZE := 348.0
 const FACE_LEFT := 34.0
+## 얼굴과 말 사이. 얼굴 뒤의 고리는 얼굴보다 조금 넓다
+const FACE_GAP := 14.0
 const TALK_LEFT := 322.0
 ## 카드가 있는 대화창의 왼쪽 안쪽 여백
 const WIDE_LEFT := 34.0
@@ -110,7 +112,7 @@ func speak(who: String, mood: String, title: String, text: String) -> void:
 		if wide:
 			style.content_margin_left = WIDE_LEFT
 		if face != null and not wide:
-			style.content_margin_left = FACE_LEFT + FACE_SIZE - TALK_SIDE + 22.0
+			style.content_margin_left = FACE_LEFT + FACE_SIZE - TALK_SIDE + FACE_GAP
 		_panel.add_theme_stylebox_override("panel", style)
 		box.custom_minimum_size.y = 92.0
 		if face != null:

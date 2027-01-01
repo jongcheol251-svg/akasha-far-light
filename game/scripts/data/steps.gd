@@ -100,9 +100,9 @@ const ALL := {
 	"swift_2": {"line": "swift", "desc": "공격 속도가 {d} 빨라집니다.",
 		"show": {"d": {"base": 0.05, "percent": true}},
 		"stats": [{"stat": "attack_speed", "add": "d"}]},
-	"swift_4": {"line": "swift", "desc": "대쉬의 재사용 대기시간이 {d} 짧아집니다.",
-		"show": {"d": {"base": 0.25, "percent": true}},
-		"stats": [{"stat": "dash_cooldown", "add": -0.25}]},
+	"swift_4": {"line": "swift", "desc": "대쉬의 스킬 가속이 {d} 늘어납니다.",
+		"show": {"d": 35},
+		"stats": [{"stat": "dash_haste", "flat": "d"}]},
 }
 
 ## 초월이 열리는 유물의 수. 한 사람의 유물만 작정하고 모아야 닿는다

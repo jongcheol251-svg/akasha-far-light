@@ -6,6 +6,10 @@ extends RefCounted
 ## 고정 피해를 우리 게임의 세기로 바꾸는 상수
 const FLAT_SCALE := 0.45
 const CRIT := 3.0
+## 재사용 대기시간을 줄이는 것은 모두 '스킬 가속'으로 더한다. 대기시간은 100 ÷ (100 + 가속)배가 되므로 아무리 모아도 0이 되지 않는다.
+## 가속 100이면 절반, 200이면 3분의 1이다. HASTE_MOST에서 멈춘다. 대기시간을 늘리는 것(저주, 대가)은 대기시간의 add나 mul로 적는다
+const HASTE := {"throw_cooldown": "q_haste", "e_cooldown": "e_haste", "dash_cooldown": "dash_haste", "guard_cooldown": "guard_haste"}
+const HASTE_MOST := 500.0
 const EFFECT_FOLDERS: Array[String] = ["res://scripts/mods/effects/", "res://scripts/meta/effects/"]
 
 ## 항목: {source, id, data, level(1~), rarity(0~3), stacks, left(남은 전투, -1은 계속), time(남은 초, -1은 계속), ready, memory}
@@ -155,11 +159,17 @@ func has_flag(flag: String) -> bool:
 	return _flags.has(flag)
 
 
-## (기본 + flat) × (1 + add 합) × mul들. 붙은 보정이 없으면 base를 그대로 돌려준다
+## (기본 + flat) × (1 + add 합) × mul들. 재사용 대기시간은 여기에 스킬 가속(HASTE)까지 곱한다. 붙은 보정이 없으면 base를 그대로 돌려준다
 func stat(title: String, base: float, ctx: Dictionary = {}) -> float:
-	if not _stats.has(title):
-		return base * float(scale.get(title, 1.0))
-	return stat_of([title], base, ctx)
+	var out := stat_of([title], base, ctx) if _stats.has(title) else base * float(scale.get(title, 1.0))
+	if HASTE.has(title):
+		out *= 100.0 / (100.0 + haste(title, ctx))
+	return out
+
+
+## 이 대기시간에 듣는 스킬 가속
+func haste(title: String, ctx: Dictionary = {}) -> float:
+	return clampf(stat_of([HASTE[title]], 0.0, ctx), 0.0, HASTE_MOST)
 
 
 ## 이름 여러 개를 한 덩어리로 합산한다(예: damage와 attack_damage)

@@ -1,6 +1,6 @@
 class_name Rush
 extends RefCounted
-## 보스 러시: 보스만 차례로 만나는 도전. 대기 구역(camp)과 보스 구역만 오간다. 위험 항로 계약은 쓰지 않는다.
+## 보스 러시: 보스만 차례로 만나는 도전. 대기 구역(camp)과 보스 구역만 오간다. 위험 항로 계약은 보스 러시만의 것(Contracts.RUSH_ALL)을 쓴다.
 ## 시작할 때와 행성 하나의 보스를 모두 이길 때마다 유물 5개와 개조 부품 1개를 고른다.
 ## 행성마다 챌린지 보스가 하나 있다(Challengers.OF). 이기면 유물 2개를 더 고르고, 져도 러시는 이어진다.
 ## 상태는 RunState.rush에 있다: beaten(이긴 보스의 이름들), won과 lost(챌린지 보스의 지역 번호), spare(도전 전의 긴급 소생 수), time(챌린지에서 쓰러진 뒤 흐른 시간)
@@ -10,6 +10,8 @@ const PRIZE := {"type": "rush_gift", "relics": 2, "upgrades": 0}
 ## 같은 행성의 다음 보스로 가기 전의 회복, 챌린지에서 지고 일어날 때의 체력
 const BREATH := 0.3
 const AFTER_LOSS := 0.6
+## 계약 '초시계': 챌린지 보스에게는 시간을 이만큼 더 준다. 오래 싸우는 보스는 자료의 patience가 대신한다
+const LONGER := 1.5
 ## 쓰러진 뒤 다시 일어나기까지
 const DOWN := 1.8
 ## 유물이 여느 탐사보다 훨씬 빨리 쌓이므로 보스도 그만큼 세다: 지역마다의 보스, 지역마다의 챌린지 보스. 자동 플레이로 맞췄다(balance.md)
@@ -20,6 +22,9 @@ const PAY_BOSS := {"shard": 20, "part": 4}
 const PAY_CHALLENGE := {"shard": 120, "part": 25}
 const PAY_FIRST := {"antimatter": 3}
 const PAY_CLEAR := {"antimatter": 2, "shard": 300}
+## 위험도: 보스마다의 기록 조각과 부품이 위험도 1마다 이만큼 늘고, 그 모험가의 기록보다 높인 만큼 반전 물질을 준다(위험도 PAY_TOP까지)
+const PAY_HEAT := 0.05
+const PAY_TOP := 20
 
 
 static func fresh() -> Dictionary:
@@ -43,6 +48,11 @@ static func total() -> int:
 	return out
 
 
+## 계약 '배수진': 챌린지 보스를 건너뛸 수 없고, 지면 끝난다
+static func cornered(state: RunState) -> bool:
+	return on(state) and state.kits[0].mods.has_flag("no_retreat")
+
+
 static func tried(state: RunState, region: int) -> bool:
 	return state.rush["won"].has(region) or state.rush["lost"].has(region)
 
@@ -54,7 +64,10 @@ static func first(run: RunDirector) -> Dictionary:
 
 ## 대기 구역. after까지의 행성을 마쳤다
 static func camp(run: RunDirector, after: int, gift: Dictionary) -> Dictionary:
-	return _spec(run, "camp", maxi(after, 0), {"after": after, "gift": gift.duplicate(), "node": 0})
+	var given := gift.duplicate()
+	if gift == GIFT:
+		given["relics"] = maxi(int(GIFT["relics"]) - int(run.state.kits[0].mods.stat("gift_less", 0.0)), 1)
+	return _spec(run, "camp", maxi(after, 0), {"after": after, "gift": given, "node": 0})
 
 
 static func _spec(run: RunDirector, kind: String, region: int, more: Dictionary) -> Dictionary:
@@ -78,6 +91,8 @@ static func exits(run: RunDirector, room: Dictionary) -> Array:
 			var after: int = room["after"]
 			var out: Array = [fight(run, after + 1, 0) if after < Regions.LAST else _spec(run, "rush_end", region, {})]
 			if after >= 0 and not tried(run.state, after):
+				if cornered(run.state):
+					return [challenge(run, after)]
 				out.append(challenge(run, after))
 			return out
 		"boss":
@@ -139,7 +154,10 @@ static func summary(kit: Kit, won: bool) -> Dictionary:
 	var relics: Array = []
 	for item in Ledger.relics(kit).slice(0, TOP_ALL):
 		relics.append([item["id"], item["dealt"], item["mend"], item["uses"], item["rarity"], item["level"]])
-	return {"hero": kit.hero, "won": won, "returned": bool(kit.record.get("returned", false)), "time": float(kit.record["time"]), "kills": int(kit.record["kills"]), "taken": float(kit.record["taken"]),
+	var pledged := {}
+	for entry in kit.mods.of_source("contract"):
+		pledged[entry["id"]] = entry["level"]
+	return {"hero": kit.hero, "heat": Contracts.heat_of(pledged), "won": won, "returned": bool(kit.record.get("returned", false)), "time": float(kit.record["time"]), "kills": int(kit.record["kills"]), "taken": float(kit.record["taken"]),
 		"dealt": Ledger.total(Ledger.of(kit.record)), "fights": kit.record.get("rush_fights", []).duplicate(true), "relics": relics, "pay": kit.record.get("rush_pay", {}).duplicate()}
 
 
@@ -156,15 +174,22 @@ static func beaten(run: RunDirector) -> void:
 		for kind: String in kinds(room):
 			state.rush["beaten"].append(kind)
 		var left: int = Regions.ALL[room["region"]]["bosses"].size() - int(room["boss"]) - 1
-		run.tell("%s의 보스를 모두 쓰러뜨렸습니다" % Regions.ALL[room["region"]]["name"] if left == 0 else "다음 보스까지 숨을 고르며 체력을 조금 회복했습니다")
-	run.all_seats(func() -> void: run.game.hero.heal(run.game.hero.max_hp() * BREATH))
+		run.tell("%s의 보스를 모두 쓰러뜨렸습니다" % Regions.ALL[room["region"]]["name"] if left == 0 else ("다음 보스까지 숨을 고르며 체력을 조금 회복했습니다" if breath(run) > 0.0 else "숨 돌릴 틈 없이 다음 보스가 기다립니다"))
+	var rest := breath(run)
+	if rest > 0.0:
+		run.all_seats(func() -> void: run.game.hero.heal(run.game.hero.max_hp() * rest))
 	run._open_doors()
+
+
+## 보스를 쓰러뜨린 뒤 회복하는 비율
+static func breath(run: RunDirector) -> float:
+	return maxf(BREATH - run.state.kits[0].mods.stat("breath_less", 0.0), 0.0)
 
 
 ## 챌린지 보스에게 모두 쓰러졌다. true면 판을 끝내지 않는다. 잠시 뒤 일어나 다음 행성으로 갈 채비를 한다
 static func spares(run: RunDirector, delta: float) -> bool:
 	var state := run.state
-	if not on(state) or not state.room.get("challenge", false) or state.rush["won"].has(state.region):
+	if not on(state) or not state.room.get("challenge", false) or state.rush["won"].has(state.region) or cornered(state):
 		return false
 	if state.rush["time"] <= 0.0:
 		run.game.phase = Game.Phase.READY
@@ -207,7 +232,16 @@ static func close_book(save: Save, state: RunState, won: bool) -> void:
 			book["won"][kind] = int(book["won"].get(kind, 0)) + 1
 	for i in count:
 		_add(got, PAY_BOSS)
+	for money: String in ["shard", "part"]:
+		if got.has(money):
+			got[money] = roundi(got[money] * (1.0 + PAY_HEAT * state.heat))
 	if won:
+		var risen := raise_pay(save, state.hero, state.heat)
+		if risen > 0:
+			_add(got, {"antimatter": risen})
+		state.record["honors"] = Honors.gained(Honors.best(save, true), state.heat, true)
+		book["heats"][state.hero] = maxi(MetaRules.rush_best(save, state.hero), state.heat)
+		book["heat"] = maxi(int(book["heat"]), state.heat)
 		if not book["clears"].has(state.hero):
 			_add(got, PAY_CLEAR)
 		var time := float(state.record["time"])
@@ -222,6 +256,11 @@ static func close_book(save: Save, state: RunState, won: bool) -> void:
 	var totals: Dictionary = save.data["totals"]
 	totals["kills"] = int(totals.get("kills", 0)) + int(state.record.get("kills", 0))
 	totals["relics"] = int(totals.get("relics", 0)) + int(state.record.get("picked", 0))
+
+
+## 이 위험도로 완주하면 더 받는 반전 물질: 그 모험가의 기록보다 높인 만큼
+static func raise_pay(save: Save, hero: String, heat: int) -> int:
+	return maxi(mini(heat, PAY_TOP) - maxi(MetaRules.rush_best(save, hero), 0), 0)
 
 
 static func _add(to: Dictionary, what: Dictionary) -> void:
@@ -263,7 +302,7 @@ static func draw_route(hud: Hud, state: RunState) -> void:
 		var facing: bool = here and state.room.get("challenge", false) and state.region == region
 		Chart.star(on_canvas, spot, 9.0 if facing else 7.0, Color.WHITE if facing else (Chart.GOLD if state.rush["won"].has(region) else Color(0.45, 0.3, 0.4) if state.rush["lost"].has(region) else Color(Chart.GOLD, 0.28)))
 		x += 22.0
-	hud._text(Vector2(28, 98), "%s  ·  보스 %d / %d" % [Regions.ALL[state.region]["name"], count, _people()], 15, Chart.SOFT, null, -1)
+	hud._text(Vector2(28, 98), "%s  ·  보스 %d / %d%s" % [Regions.ALL[state.region]["name"], count, _people(), "  ·  위험도 %d" % state.heat if state.heat > 0 else ""], 15, Chart.SOFT, null, -1)
 
 
 static func _people() -> int:

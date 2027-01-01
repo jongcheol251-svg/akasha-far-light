@@ -117,12 +117,12 @@ func start_attack(which: FoeAttack) -> void:
 ## 준비하던 것을 거둔다. 파도처럼 방에 따로 세운 예고는 적이 쓰러져도 저절로 사라지지 않는다
 func _exit_tree() -> void:
 	if current != null:
-		current.stop()
+		current.quit()
 
 
 func cancel_attack(interval: float) -> void:
 	if attack != Attack.NONE and current != null:
-		current.stop()
+		current.quit()
 		current.ready_in = maxf(interval, current.spec.get("interval", 1.5))
 	super.cancel_attack(interval)
 

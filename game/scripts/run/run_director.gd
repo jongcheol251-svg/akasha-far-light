@@ -423,6 +423,8 @@ func _enter(room: Dictionary) -> void:
 		lead_save.data["run"] = state.to_dict()
 	_keep()
 	state.region = room["region"]
+	if Rush.on(state):
+		state.region_time = 0.0  # 계약 '초시계'는 보스마다 잰다
 	if room.get("challenge", false):
 		state.rush["spare"] = state.kits.map(func(kit: Kit) -> int: return kit.revives)
 		state.rush["time"] = 0.0
@@ -674,9 +676,19 @@ func _pay_toll() -> void:
 			change_mods(func() -> void: state.mods.detach("relic", owned[i]["id"]))})
 
 
-## 계약 '빠듯한 기한': 지역 제한 시간을 넘기면 1초마다 피해
-func _tick_deadline(delta: float) -> void:
+## 지금 재고 있는 제한 시간(초). 없으면 0. 보스 러시에서는 보스와 싸우는 동안만 잰다
+func time_limit() -> float:
 	var limit := game.world_stat("time_limit", 0.0)
+	if limit <= 0.0 or not Rush.on(state):
+		return limit
+	if state.room.get("kind", "") != "boss" or game.phase != Game.Phase.FIGHT:
+		return 0.0
+	return limit * (float(Bosses.find(Challengers.OF[state.region]).get("patience", Rush.LONGER)) if state.room.get("challenge", false) else 1.0)
+
+
+## 계약 '빠듯한 기한'과 '초시계': 제한 시간을 넘기면 1초마다 피해
+func _tick_deadline(delta: float) -> void:
+	var limit := time_limit()
 	if limit <= 0.0 or game.all_down():
 		return
 	var before := state.region_time
@@ -684,7 +696,7 @@ func _tick_deadline(delta: float) -> void:
 	if state.region_time > limit and floorf(state.region_time) > floorf(before):
 		game.each(func() -> void:
 			var tags: Array[String] = ["status"]
-			game.cause = ["지역의 제한 시간 초과", ""]
+			game.cause = ["보스전의 제한 시간 초과" if Rush.on(state) else "지역의 제한 시간 초과", ""]
 			game.combat.apply(game.hero, 5.0, "hurt", game.hero.position, null, tags)
 			game.cause = [])
 
@@ -1599,7 +1611,7 @@ func _dress_rush(door: Prop, spec: Dictionary) -> void:
 		"boss":
 			var about: Dictionary = Bosses.find(Rush.kinds(spec)[0])
 			door.label = ("챌린지 보스  " if spec.get("challenge", false) else "") + Rush.names(spec)
-			door.sub = "이기면 유물 2개를 더 고릅니다. 져도 이어집니다." if spec.get("challenge", false) else "%s  ·  %s" % [Regions.ALL[spec["region"]]["name"], about.get("title", "")]
+			door.sub = ("이기면 유물 2개를 더 고릅니다. 지면 끝납니다." if Rush.cornered(state) else "이기면 유물 2개를 더 고릅니다. 져도 이어집니다.") if spec.get("challenge", false) else "%s  ·  %s" % [Regions.ALL[spec["region"]]["name"], about.get("title", "")]
 			if spec.get("challenge", false):
 				door.data["icon"] = "skull"
 				door.data["about"] = [about.get("title", ""), Color(1.0, 0.55, 0.45)]
@@ -1617,7 +1629,7 @@ func _dare(door: Prop, spec: Dictionary) -> void:
 	if owes(game.seat) or net != null and (net.leaving or net.votes.get(game.seat.index) == door):
 		_leave(spec)
 		return
-	ui.ask({"title": "챌린지 보스", "body": "이 컨텐츠는 어려운 컨텐츠이며, 필수가 아닙니다.\n들어가지 않아도, 도전했다가 져도 보스 러시는 이어집니다.", "options": [{"title": "도전하기"}], "cancel": "돌아가기",
+	ui.ask({"title": "챌린지 보스", "body": "이 컨텐츠는 어려운 컨텐츠입니다.\n'배수진' 계약을 맺어 건너뛸 수 없고, 지면 보스 러시가 끝납니다." if Rush.cornered(state) else "이 컨텐츠는 어려운 컨텐츠이며, 필수가 아닙니다.\n들어가지 않아도, 도전했다가 져도 보스 러시는 이어집니다.", "options": [{"title": "도전하기"}], "cancel": "돌아가기",
 		"on_pick": func(_i: int) -> void:
 			if not is_instance_valid(door) or not door.enabled:
 				return

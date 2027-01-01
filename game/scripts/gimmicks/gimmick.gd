@@ -1,7 +1,7 @@
 class_name Gimmick
 extends Node3D
 ## 지역마다 하나씩 있는 움직이는 지형 장치. 싸우는 동안에만 움직인다. 기획은 studio/design/terrain.md
-## giant(스타폴의 거대 기체), flood(오숀의 밀물), bombing(무툴루스의 폭격), wrath(무툴루스의 가시), eruption(아키츠의 용암), bloom(무툴루스의 비명꽃), root(무툴루스의 뿌리), belt(아키츠의 운반대), well(외우주의 중력 우물), drift(외우주의 떠도는 바닥)
+## giant(스타폴의 거대 기체), flood(오숀의 밀물), bombing(무툴루스의 폭격), planetfall(빛의 근원의 떨어지는 행성), wrath(무툴루스의 가시), eruption(아키츠의 용암), bloom(무툴루스의 비명꽃), root(무툴루스의 뿌리), belt(아키츠의 운반대), well(외우주의 중력 우물), drift(외우주의 떠도는 바닥)
 
 const FOLDER := "res://scripts/gimmicks/"
 ## 막을 수 없는 공격의 색

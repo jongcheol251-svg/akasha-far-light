@@ -16,39 +16,58 @@ const STEPS: Array[Array] = [
 ]
 
 
-## best는 MetaRules.hero_best. 아직 도달하지 못했으면 -1
-static func step(best: int) -> int:
+## 보스 러시의 테두리. 기준은 MetaRules.rush_best이고 보통 탐사의 기록과 섞이지 않는다
+const RUSH: Array[Array] = [
+	[0, "은빛 돌파", Color(0.82, 0.87, 0.96)],
+	[2, "푸른 돌파", Color(0.42, 0.78, 1.0)],
+	[5, "금빛 돌파", Color(1.0, 0.8, 0.38)],
+	[8, "별자리 돌파", Color(1.0, 0.88, 0.55)],
+	[11, "혜성 돌파", Color(1.0, 0.56, 0.4)],
+	[14, "성운 돌파", Color(0.8, 0.52, 1.0)],
+	[19, "오로라 돌파", Color(0.45, 1.0, 0.82)],
+	[24, "먼 빛의 돌파", Color(1.0, 0.94, 0.72)],
+]
+
+
+static func steps(rush: bool) -> Array[Array]:
+	return RUSH if rush else STEPS
+
+
+## best는 MetaRules.hero_best(보스 러시는 rush_best). 아직 도달하지 못했으면 -1
+static func step(best: int, rush: bool = false) -> int:
 	var out := -1
 	for i in STEPS.size():
-		if best >= int(STEPS[i][0]):
+		if best >= int(steps(rush)[i][0]):
 			out = i
 	return out
 
 
-static func color(best: int) -> Color:
-	return STEPS[maxi(step(best), 0)][2]
+static func color(best: int, rush: bool = false) -> Color:
+	return STEPS[maxi(step(best, rush), 0)][2]
 
 
-static func words(best: int) -> String:
+static func words(best: int, rush: bool = false) -> String:
 	if best < 0:
 		return ""
+	if rush:
+		return "%s  ·  %s" % [RUSH[step(best, true)][1], "보스 러시 완주" if best == 0 else "위험도 %d로 완주" % best]
 	return "%s  ·  %s" % [STEPS[step(best)][1], "빛의 근원 도달" if best == 0 else "위험도 %d까지 도달" % best]
 
 
 ## 다음 테두리까지. 모두 얻었으면 ""
-static func next_words(best: int) -> String:
-	var now := step(best)
+static func next_words(best: int, rush: bool = false) -> String:
+	var now := step(best, rush)
 	if now + 1 >= STEPS.size():
 		return ""
-	return "다음 테두리: %s" % ("빛의 근원에 도달" if now < 0 else "위험도 %d" % STEPS[now + 1][0])
+	return "다음 테두리: %s" % (("보스 러시 완주" if rush else "빛의 근원에 도달") if now < 0 else "위험도 %d" % steps(rush)[now + 1][0])
 
 
 ## shape는 칸의 네 꼭짓점(왼쪽 위부터 시계 방향)
-static func draw(on: CanvasItem, shape: PackedVector2Array, best: int, clock: float, lit: bool) -> void:
-	var now := step(best)
+static func draw(on: CanvasItem, shape: PackedVector2Array, best: int, clock: float, lit: bool, rush: bool = false) -> void:
+	var now := step(best, rush)
 	if now < 0:
 		return
-	var tone := color(best)
+	var tone := color(best, rush)
 	var ring := shape.duplicate()
 	ring.append(shape[0])
 	if now >= 5:

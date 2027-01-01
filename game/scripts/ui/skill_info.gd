@@ -178,7 +178,8 @@ static func _facts(hero: Hero, slot: String, data: Dictionary) -> Array[String]:
 		if hero.counters():
 			out.append("받아칠 수 있는 시간 %s초" % String.num(hero.counter_window(), 2))
 	if slot in ["guard", "q", "e", "dash"] and data["full"] > 0.0:
-		out.append("대기시간 %s초" % _number(data["full"]))
+		var haste := mods.haste({"guard": "guard_cooldown", "q": "throw_cooldown", "e": "e_cooldown", "dash": "dash_cooldown"}[slot])
+		out.append("대기시간 %s초" % _number(data["full"]) + (" (스킬 가속 %d)" % roundi(haste) if haste > 0.0 else ""))
 	if slot == "dash":
 		var times := int(mods.stat("dash_count", 1.0))
 		if times > 1:

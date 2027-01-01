@@ -151,13 +151,13 @@ static func pick_hero(save: Save, id: String) -> bool:
 
 # --- 계약 ---
 
-## 첫 승리 뒤에 열린다
-static func contracts_open(save: Save) -> bool:
-	return int(save.data["stats"]["wins"]) > 0
+## 보통 탐사의 계약은 첫 승리 뒤에, 보스 러시의 계약은 보스 러시를 한 번 완주한 뒤에 열린다
+static func contracts_open(save: Save, rush: bool = false) -> bool:
+	return not save.data["rush"]["clears"].is_empty() if rush else int(save.data["stats"]["wins"]) > 0
 
 
 static func contract_max(save: Save, id: String) -> int:
-	var data: Dictionary = Contracts.ALL[id]
+	var data: Dictionary = Contracts.every()[id]
 	var top: int = data["heat"].size()
 	if data.has("work") and not Works.owned(save, data["work"]):
 		top -= 1
@@ -165,14 +165,15 @@ static func contract_max(save: Save, id: String) -> int:
 
 
 static func set_contract(save: Save, id: String, level: int) -> bool:
-	if not contracts_open(save) or level < 0 or level > contract_max(save, id):
+	var rush := Contracts.RUSH_ALL.has(id)
+	if not contracts_open(save, rush) or level < 0 or level > contract_max(save, id):
 		return false
-	save.data["contracts"][id] = level
+	save.data["rush_contracts" if rush else "contracts"][id] = level
 	return true
 
 
-static func heat(save: Save) -> int:
-	return Contracts.heat_of(save.data["contracts"])
+static func heat(save: Save, rush: bool = false) -> int:
+	return Contracts.heat_of(save.data["rush_contracts" if rush else "contracts"])
 
 
 # --- 물건과 선물 ---
@@ -278,7 +279,7 @@ static func attach_ship_mods(save: Save, state: RunState) -> void:
 	state.mods.detach_source("works")
 	state.mods.detach_source("assist")
 	Companions.attach_aids(save, state.mods)
-	Honors.attach(save, state.mods)
+	Honors.attach(save, state.mods, Rush.on(state))
 	var works := Works.mod_data(save)
 	var extra_hp := int(state.used.get("works_hp", 0))
 	if extra_hp > 0:
@@ -341,6 +342,11 @@ static func note_feats(save: Save, state: RunState, won: bool) -> void:
 ## 이 모험가로 빛의 근원에 도달한 가장 높은 위험도. 아직이면 -1
 static func hero_best(save: Save, hero: String) -> int:
 	return int(save.data["totals"].get("hero_heat", {}).get(hero, -1))
+
+
+## 이 모험가로 보스 러시를 완주한 가장 높은 위험도. 아직이면 -1. 보통 탐사의 기록과 섞이지 않는다
+static func rush_best(save: Save, hero: String) -> int:
+	return int(save.data["rush"]["heats"].get(hero, 0 if save.data["rush"]["clears"].has(hero) else -1))
 
 
 static func finish_run(save: Save, state: RunState, won: bool) -> void:

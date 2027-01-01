@@ -14,7 +14,7 @@ static func table(source: String) -> Dictionary:
 		"recorder":
 			return RecorderData.ALL
 		"contract":
-			return Contracts.ALL
+			return Contracts.every()
 		"form":
 			return Heroes.FORMS
 		"vending":

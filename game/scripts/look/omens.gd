@@ -31,14 +31,15 @@ static func make(owner_game: Game, spots: Array[Vector3], radius: float) -> Omen
 		var big := randf_range(0.4, 0.95)
 		if spots.any(func(p: Vector3) -> bool: return Shapes.flat_distance(p, at) < radius + big + 0.5) or out._balls.any(func(b: Dictionary) -> bool: return Shapes.flat_distance(b["at"], at) < 2.6):
 			continue
-		var ball := _planet(out._mat)
+		var ball := planet(out._mat)
 		out.add_child(ball)
 		at.y = randf_range(1.1, 2.0)
 		out._balls.append({"node": ball, "at": at, "big": big, "turn": randf() * TAU})
 	return out
 
 
-static func _planet(mat: ShaderMaterial) -> Node3D:
+## 반지름 1m의 행성 하나
+static func planet(mat: ShaderMaterial) -> Node3D:
 	if not ResourceLoader.exists("res://assets/map/outer/%s.glb" % PART):
 		var ball := Shapes.sphere(1.0, Color.WHITE)
 		ball.material_override = mat
@@ -80,7 +81,7 @@ func burst(spots: Array[Vector3], radius: float, tint: Color) -> void:
 	match Haven.region(game):
 		"outer":
 			for ball in _balls:
-				_break_up(ball["node"])
+				break_up(game, ball["node"])
 				game.feedback.burst(ball["at"], float(ball["big"]) * 2.2, Color(1.0, 0.8, 0.35))
 				Spray.gush(game, ball["at"], ball["big"], Color(1.0, 0.86, 0.5, 0.95), 26, true)
 			game.feedback.flare(Vector3(0, 2.0, 0), Color(1.0, 0.9, 0.7), 16.0, 4.0)
@@ -92,18 +93,19 @@ func burst(spots: Array[Vector3], radius: float, tint: Color) -> void:
 
 
 ## 조각이 돌면서 사방으로 날아가며 작아진다. 스스로 사라진다
-func _break_up(planet: Node3D) -> void:
-	var shards: Array = planet.get_meta("shards", [])
+static func break_up(game: Game, ball: Node3D) -> void:
+	var shards: Array = ball.get_meta("shards", [])
 	if shards.is_empty():
+		ball.queue_free()
 		return
-	planet.reparent(game)
-	var tween := planet.create_tween().set_parallel()
+	ball.reparent(game)
+	var tween := ball.create_tween().set_parallel()
 	for part: MeshInstance3D in shards:
 		var way: Vector3 = part.get_meta("way")
 		tween.tween_property(part, "position", part.position + (way + Vector3(0, 0.3, 0)) * randf_range(2.2, 3.6), 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		tween.tween_property(part, "rotation", part.rotation + Vector3(randf_range(-3, 3), randf_range(-3, 3), randf_range(-3, 3)), 0.75)
 		tween.tween_property(part, "scale", Vector3.ONE * 0.01, 0.4).set_delay(0.35)
-	tween.chain().tween_callback(planet.queue_free)
+	tween.chain().tween_callback(ball.queue_free)
 
 
 func _scatter(spots: Array[Vector3], radius: float, count: int, work: Callable) -> void:

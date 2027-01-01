@@ -6,7 +6,7 @@ extends RefCounted
 const BREWS := {
 	"morning": {"name": "진한 아침", "desc": "기본 공격의 피해가 8% 늘어납니다.", "cost": {"beans": 2}, "stats": [{"stat": "attack_damage", "add": 0.08}]},
 	"latte": {"name": "부드러운 라테", "desc": "최대 체력이 15 늘어납니다.", "cost": {"beans": 2}, "stats": [{"stat": "max_hp", "flat": 15.0}]},
-	"cold": {"name": "차가운 한 잔", "desc": "{Q}과(와) {E}을(를) 8% 자주 쓸 수 있습니다.", "cost": {"beans": 2}, "stats": [{"stat": "throw_cooldown", "add": -0.08}, {"stat": "e_cooldown", "add": -0.08}]},
+	"cold": {"name": "차가운 한 잔", "desc": "{Q}과(와) {E}의 스킬 가속이 10 늘어납니다.", "cost": {"beans": 2}, "stats": [{"stat": "q_haste", "flat": 10}, {"stat": "e_haste", "flat": 10}]},
 	"mocha": {"name": "달콤한 모카", "desc": "크레딧을 15% 더 얻습니다.", "cost": {"beans": 2}, "stats": [{"stat": "credit_gain", "add": 0.15}]},
 	"evening": {"name": "저녁의 디카페인", "desc": "전투를 마칠 때마다 체력을 1 회복합니다.", "cost": {"beans": 3}, "stats": [{"stat": "room_heal", "flat": 1.0}]},
 	"starlight": {"name": "별빛 블렌드", "desc": "모든 피해가 6% 늘어나고, 희귀 등급 유물이 나올 확률도 8% 늘어납니다.", "cost": {"fine_beans": 1}, "stats": [{"stat": "damage", "add": 0.06}, {"stat": "rare_chance", "flat": 0.08}]},

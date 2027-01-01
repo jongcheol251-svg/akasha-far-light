@@ -7,12 +7,12 @@ extends RefCounted
 ## 공격(foes/attacks/)의 종류마다 화면에 적는 이름. 적의 값에 way가 있으면 그것을 쓴다
 const WAYS := {"beam": "광선", "beats": "바닥 치기", "sortie": "삼기 출격", "zigzag": "옆걸음 돌진", "moonlit": "달빛 밖의 어둠", "carouse": "술판", "bells": "방울춤", "bloomfall": "독꽃", "bomb": "폭탄", "brand": "낙인", "burrow": "땅속 습격", "cage": "빛의 감옥", "censer": "향로 돌리기", "charge": "돌진",
 	"crumble": "무너지는 제단", "edict": "칙령", "explode": "자폭", "fan": "휘두르기", "lanes": "줄지어 떨어지는 공격", "leap": "뛰어들기", "leash": "사슬", "link": "빛줄기", "logs": "통나무",
-	"march": "바닥에서 솟는 공격", "meteors": "빛의 유성우", "mine": "지뢰", "penance": "벌", "pierce": "꿰뚫는 나무 기둥", "pull": "끌어당기는 별", "raise": "떨어지는 바위", "ricochet": "튕기는 도끼",
+	"march": "바닥에서 솟는 공격", "meteors": "빛의 유성우", "mine": "지뢰", "penance": "벌", "pierce": "꿰뚫는 나무 기둥", "planet": "거대한 행성", "pull": "끌어당기는 별", "raise": "떨어지는 바위", "ricochet": "튕기는 도끼",
 	"ring": "퍼지는 고리", "sextant": "돌아가는 심판", "safe": "방 전체를 덮는 공격", "shot": "탄", "slam": "내리찍기", "snake": "물뱀", "split": "분신", "tide": "해일", "torii": "도리이 행렬", "twins": "분신", "vanish": "기습", "verdict": "심판의 저울",
 	"volley": "주고받는 망치", "whirl": "회전 공격"}
 const LOOKS := {"spear": "던진 창", "disc": "고리칼"}
 ## 지형의 장치(gimmicks/)와 함정(TerrainMaker.TRAPS)
-const PLACES := {"giant": "지즈 기체의 로켓 주먹", "flood": "밀물", "bombing": "폭격", "wrath": "가시 기둥", "eruption": "용암 분출", "bloom": "비명꽃", "root": "큰 나무의 뿌리", "well": "중력 우물",
+const PLACES := {"giant": "지즈 기체의 로켓 주먹", "flood": "밀물", "bombing": "폭격", "planetfall": "떨어지는 행성", "wrath": "가시 기둥", "eruption": "용암 분출", "bloom": "비명꽃", "root": "큰 나무의 뿌리", "well": "중력 우물",
 	"belt": "운반대", "drift": "떠도는 바닥", "crumble": "무너지는 제단", "vents": "화염구", "geyser": "물기둥"}
 ## 스스로 장판을 뿌리는 정예의 특성(affix.gd)
 const SPILLS: Array[String] = ["spray", "spore", "ember"]
