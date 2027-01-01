@@ -271,7 +271,7 @@ static func sound(said: Dictionary) -> Dictionary:
 	if most < Party.LEAST or most > Party.MOST or count < 1 or count > most:
 		return {}
 	var heroes := (said["heroes"] as Array).filter(func(id: Variant) -> bool: return id is String and Heroes.ALL.has(id)).slice(0, Party.MOST)
-	return {"id": said["id"], "title": clean(said["title"]), "host": Link.clean(said["host"]), "heroes": heroes, "count": count, "most": most, "lock": said["lock"], "run": said["run"],
+	return {"id": said["id"], "title": clean(said["title"]), "host": Link.clean(said["host"]), "heroes": heroes, "count": count, "most": most, "lock": said["lock"], "run": said["run"], "rush": said.get("rush") is bool and said["rush"],
 		"region": clampi(_number(said.get("region")), 0, Regions.ALL.size() - 1), "spot": clampi(_number(said.get("spot")), 0, 99), "heat": clampi(_number(said.get("heat")), 0, 99),
 		"build": _number(said.get("build")), "age": 0.0}
 

@@ -176,7 +176,7 @@ func _look(link: Link) -> void:
 func _n_rooms() -> void:
 	board = NetBoard.new()
 	var host := _link()
-	host.open_room("방장", "lisha", {"title": "별 보러 갈 사람", "most": 3, "listed": true})
+	host.open_room("방장", "lisha", {"title": "별 보러 갈 사람", "most": 3, "listed": true, "contracts": {Contracts.RUSH: 1}})
 	var secret := _link()
 	secret.open_room("숨은 이", "robin", {"title": "비밀", "listed": false})
 	var guarded := _link()
@@ -193,12 +193,20 @@ func _n_rooms() -> void:
 	var open: Dictionary = find.call(guest, "별 보러 갈 사람")
 	_check(open.get("host") == "방장" and open.get("count") == 1 and open.get("most") == 3 and open.get("heroes") == ["lisha"] and not open.get("lock") and not open.get("run"), "방의 소개: %s" % open)
 	_check(find.call(guest, "아는 사람만").get("lock") == true, "비밀번호가 있는 방")
+	_check(open.get("rush") == true and find.call(guest, "아는 사람만").get("rush") == false, "목록에서 방의 모드를 앎")
+	var ads := board.letters.map(func(text: String) -> Variant: return JSON.parse_string(Mailbox.unlock(Lobby.key(), text))).filter(func(said: Variant) -> bool: return said is Dictionary and said.get("title") == "별 보러 갈 사람")
+	_check(not ads.is_empty() and ads.all(func(said: Dictionary) -> bool: return said["rush"]), "처음 알릴 때부터 보스 러시")
 	var seen := board.letters.map(func(text: String) -> String: return Mailbox.unlock(Lobby.key(), text))
 	_check(seen.any(func(text: String) -> bool: return text.contains("별 보러")) and seen.all(func(text: String) -> bool: return not text.contains(Invite.HEAD) and not text.contains("127.0") and not text.contains("별사탕")), "소개에는 주소도 비밀번호도 없음")
 	guest.enter(open["id"], "", "손님", "bryn")
 	_check(guest.lobby.asking == open["id"], "방장에게 알리는 중")
 	_check(await _until(10.0, func() -> bool: return guest.mode == Link.Mode.IN), "목록에서 골라 들어감: %s" % guest.problem)
 	_check(guest.party.title == "별 보러 갈 사람" and guest.party.most == 3 and guest.party.listed, "들어온 사람도 방의 제목을 앎")
+	_check(Contracts.is_rush(guest.party.contracts), "들어온 사람도 보스 러시 방임을 앎")
+	host.pledge({})
+	_look(secret)
+	_check(await _until(8.0, func() -> bool: return find.call(secret, "별 보러 갈 사람").get("rush") == false) and not Contracts.is_rush(guest.party.contracts), "방장이 바꾸면 목록과 손님에게도")
+	secret.lobby.look(false)
 	# 비밀번호
 	var second := _link()
 	_look(second)
@@ -245,9 +253,14 @@ func _n_rooms() -> void:
 
 ## 아무나 쓸 수 있는 목록이라 이상한 소개는 받지 않는다
 func _n_ads() -> void:
-	var good := {"v": 1, "id": "0123456789ab", "title": "  긴 제목".rpad(60, "가"), "host": "나", "heroes": ["lisha", "없는 사람", 3], "count": 1.0, "most": 4.0, "lock": false, "run": false, "region": 99.0, "spot": 3.0, "build": 5.0}
+	var good := {"v": 1, "id": "0123456789ab", "title": "  긴 제목".rpad(60, "가"), "host": "나", "heroes": ["lisha", "없는 사람", 3], "count": 1.0, "most": 4.0, "lock": false, "run": false, "rush": true, "region": 99.0, "spot": 3.0, "build": 5.0}
 	var room := Lobby.sound(good)
 	_check(room["title"].length() == Lobby.TITLE_LENGTH and room["heroes"] == ["lisha"] and room["region"] == Regions.ALL.size() - 1 and room["count"] is int, "소개를 다듬음: %s" % room)
+	_check(room["rush"] == true, "보스 러시 방")
+	for odd: Variant in [null, 1.0, "true", []]:
+		var said := good.duplicate()
+		said["rush"] = odd
+		_check(Lobby.sound(said).get("rush") == false, "모르는 모드는 보통 탐사: %s" % [odd])
 	for bad: Array in [["id", "zz"], ["id", 3.0], ["title", null], ["host", []], ["heroes", "lisha"], ["count", 0.0], ["count", 5.0], ["most", 9.0], ["most", "4"], ["lock", 1.0], ["run", null]]:
 		var said := good.duplicate()
 		said[bad[0]] = bad[1]
@@ -480,14 +493,20 @@ func _n_app() -> void:
 	_press(app, "숨기기")
 	_check(screen._word_edit == null, "숨긴 방에는 비밀번호 칸이 없음")
 	_press(app, "3명")
+	_press(app, "보스 러시")
+	_check(not app.save.rushing, "방을 열기 전에는 정해지지 않음")
 	_press(app, "방 열기")
 	_check(await _until(4.0, func() -> bool: return app.link.mode == Link.Mode.OPEN), "방이 열림")
 	_check(app.save.data["settings"]["name"] == "별지기" and app.link.party.members[0]["name"] == "별지기", "이름을 기억함")
 	_check(app.link.party.title == "별지기의 방" and app.link.party.most == 3 and not app.link.party.listed, "정한 대로 열림")
+	_check(Contracts.is_rush(app.link.party.contracts) and app.link._about()["rush"], "보스 러시 방으로 열림")
 	_press(app, "방 설정")
+	_check(screen._room_rush, "방 설정에도 지금의 모드")
 	screen._name_edit.text_changed.emit("밤하늘 산책")
 	_press(app, "4명")
+	_press(app, "보통 탐사")
 	_press(app, "바꾸기")
+	_check(not app.save.rushing and not Contracts.is_rush(app.link.party.contracts) and not app.link._about()["rush"], "연 뒤에 보통 탐사로 바꿈")
 	_check(app.link.party.title == "밤하늘 산책" and app.link.party.most == 4 and app.save.data["settings"]["room_most"] == 4, "연 뒤에도 바꿈")
 	_press(app, "초대 코드 복사")
 	_check(Invite.read(PartyScreen.board).get("kind") == Invite.Kind.ROOM, "초대 코드가 복사됨")

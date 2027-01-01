@@ -135,7 +135,7 @@ func _init() -> void:
 
 # --- 바깥에서 쓰는 것 ---
 
-## setup: {title, most, listed, word}. 비워 두면 목록에 올리지 않는 네 명 방이다
+## setup: {title, most, listed, word, contracts(열 때만. 보스 러시인지도 여기 들어 있다)}. 비워 두면 목록에 올리지 않는 네 명 방이다
 func open_room(title: String, hero: String, setup: Dictionary = {}) -> void:
 	stop()
 	_setup = setup
@@ -208,6 +208,8 @@ func _furnish() -> void:
 	party.listed = _setup.get("listed", false)
 	word = (_setup.get("word", "") as String).strip_edges().left(Lobby.WORD_LENGTH)
 	party.locked = word != ""
+	# 목록에 처음 올라갈 때부터 방의 모드가 맞게 보이도록 여는 순간에 함께 정한다
+	party.contracts = Contracts.sound(_setup.get("contracts", party.contracts))
 
 
 ## 방장이 한 사람을 내보낸다. 이 방에는 다시 들어오지 못한다
@@ -224,7 +226,7 @@ func kick(id: int) -> void:
 ## 목록에 올릴 소개. 인터넷 주소는 넣지 않는다
 func _about() -> Dictionary:
 	return {"title": party.title, "host": party.members[0]["name"], "heroes": party.members.map(func(m: Dictionary) -> String: return m["hero"]), "count": party.members.size(), "most": party.most,
-		"lock": party.locked, "run": playing, "region": stage[0] if playing else 0, "spot": stage[1] if playing else 0, "heat": Contracts.heat_of(party.contracts), "build": build()}
+		"lock": party.locked, "run": playing, "rush": Contracts.is_rush(party.contracts), "region": stage[0] if playing else 0, "spot": stage[1] if playing else 0, "heat": Contracts.heat_of(party.contracts), "build": build()}
 
 
 func _tick_lobby(delta: float) -> void:
