@@ -36,7 +36,7 @@ const ALL := {
 	"boss_c_crab": {"name": "심해 황제 행진곡", "region": 1, "kind": "challenge"},
 	"boss_c_stag": {"name": "만월의 뿔", "region": 2, "kind": "challenge"},
 	"boss_c_oni": {"name": "귀신의 술잔치", "region": 3, "kind": "challenge"},
-	"boss_c_void": {"name": "부르지 못한 이름", "region": 4, "kind": "challenge"},
+	"boss_c_void": {"name": "해독되지 않은 노래", "region": 4, "kind": "challenge"},
 }
 const KINDS := {"ship": "탐사선", "field": "탐사하는 동안", "mid": "강적과의 전투", "boss": "보스와의 전투", "challenge": "챌린지 보스와의 전투"}
 

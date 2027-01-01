@@ -92,28 +92,28 @@ const ALL := {
 		"storm": [9.0, 9], "bars": [{"open": [0, 5, 6, 7, 8], "phases": [{"at": 0.6, "attacks": [0, 3, 4, 5, 6, 7]}]},
 			{"hp": 4700.0, "name": "슈텐 · 만취의 귀신", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "oni_boss_2", "open": [0, 3, 5, 6, 7], "phases": [{"at": 0.45, "attacks": [0, 3, 4, 5, 6, 7, 8]}]}]},
 
-	# 외우주: 공간을 반으로, 부챗살로 가른다. 마지막에는 저절로 스러진다
-	"void_god": {"title": "잊힌 이름들이 가라앉은 자리에서 눈을 뜬 것", "name": "이름 없는 공허 신", "script": "res://scripts/foes/challenger.gd", "strike": "light", "hp": 4600.0, "speed": 2.4, "radius": 1.4, "keep": 5.0, "rest": 0.7, "height": 4.4,
+	# 외우주: 위키의 공허 신 보이악크. 공간을 반으로, 부챗살로 가른다. 제거된 기록이 없는 존재라 쓰러지는 것이 아니라 물러간다(마지막 막대는 저절로 준다)
+	"void_god": {"title": "블랙홀을 찢고 내우주로 들어온 존재", "name": "공허 신 보이악크", "script": "res://scripts/foes/challenger.gd", "strike": "light", "hp": 4600.0, "speed": 2.4, "radius": 1.4, "keep": 5.0, "rest": 0.7, "height": 4.4,
 		"color": Color(0.3, 0.2, 0.5), "shape": "capsule", "tags": [],
-		"attacks": [{"type": "shot", "start": 20.0, "windup": 0.8, "active": 1.8, "recovery": 0.8, "interval": 5.0, "count": 3, "spread": 360.0, "volley": 8, "twist": 16.0, "speed": 5.4, "range": 18.0, "damage": 9.0, "way": "가라앉은 이름들", "rage": {"count": 4}},
+		"attacks": [{"type": "shot", "start": 20.0, "windup": 0.8, "active": 1.8, "recovery": 0.8, "interval": 5.0, "count": 3, "spread": 360.0, "volley": 8, "twist": 16.0, "speed": 5.4, "range": 18.0, "damage": 9.0, "way": "해독되지 않는 말", "rage": {"count": 4}},
 			# 1: 시선. 눈이 바라보는 부챗살이 돌아간다
 			{"type": "beats", "start": 40.0, "windup": 1.1, "active": 0.2, "recovery": 1.1, "interval": 11.0, "beat": 0.9, "damage": 15.0, "unblockable": true, "way": "공허의 시선",
 				"sets": [[["fans", 3, 60.0, 0.0, 30.0], ["fans", 3, 60.0, 60.0, 30.0], ["fans", 3, 60.0, 0.0, 30.0]]], "rage": {"sets": [[["fans", 3, 60.0, 0.0, 30.0], ["fans", 3, 60.0, 60.0, 30.0], ["fans", 5, 36.0, 0.0, 30.0], ["fans", 5, 36.0, 36.0, 30.0]]]}},
 			# 2: 반전. 공간의 반이 차례로 지워진다
-			{"type": "beats", "start": 40.0, "home": true, "windup": 1.2, "active": 0.2, "recovery": 1.2, "interval": 13.0, "beat": 1.3, "damage": 15.0, "unblockable": true, "way": "흑백 반전",
+			{"type": "beats", "start": 40.0, "home": true, "windup": 1.2, "active": 0.2, "recovery": 1.2, "interval": 13.0, "beat": 1.3, "damage": 15.0, "unblockable": true, "way": "휘어지는 반전세계",
 				"sets": [[["half", 0.0], ["half", 180.0], ["half", 90.0], ["half", 270.0]]], "rage": {"beat": 1.2, "sets": [[["half", 0.0], ["half", 180.0], ["disc", 0.0, 5.0], ["half", 90.0], ["half", 270.0]]]}},
-			# 3: 촉수. 방을 가로질러 줄지어 솟는다
-			{"type": "lanes", "start": 40.0, "windup": 1.1, "active": 0.2, "recovery": 1.1, "interval": 11.0, "width": 0.9, "step": 4.0, "count": 3, "beat": 1.15, "turn": 60.0, "damage": 14.0, "unblockable": true, "way": "솟는 촉수", "rage": {"count": 5, "turn": 45.0}},
-			{"type": "pull", "start": 40.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 12.0, "damage": 13.0, "tone": Color(0.6, 0.35, 1.0), "unblockable": true, "way": "무저갱"},
+			# 3: 찢어지는 공간. 방을 가로질러 줄지어 갈라진다
+			{"type": "lanes", "start": 40.0, "windup": 1.1, "active": 0.2, "recovery": 1.1, "interval": 11.0, "width": 0.9, "step": 4.0, "count": 3, "beat": 1.15, "turn": 60.0, "damage": 14.0, "unblockable": true, "way": "찢어지는 공간", "rage": {"count": 5, "turn": 45.0}},
+			{"type": "pull", "start": 40.0, "windup": 0.8, "active": 0.1, "recovery": 0.8, "interval": 12.0, "damage": 13.0, "tone": Color(0.6, 0.35, 1.0), "unblockable": true, "way": "블랙홀"},
 			{"type": "meteors", "start": 40.0, "windup": 0.9, "recovery": 1.2, "interval": 17.0, "count": 3, "beat": 1.9, "speed": 6.4, "damage": 14.0, "unblockable": true, "way": "별의 장례", "rage": {"count": 4}},
 			{"type": "fan", "start": 4.0, "windup": 0.7, "active": 0.15, "recovery": 1.1, "interval": 2.5, "range": 4.6, "angle": 360.0, "damage": 15.0, "way": "손아귀"},
-			# 7: 텅 빈 고요. 빛의 원 안에서만 버틴다
-			{"type": "safe", "start": 40.0, "windup": 1.7, "active": 0.2, "recovery": 1.4, "interval": 17.0, "count": 2, "radius": 1.9, "damage": 18.0, "unblockable": true, "way": "텅 빈 고요"},
+			# 7: 정신 파동. 빛의 원 안에서만 버틴다
+			{"type": "safe", "start": 40.0, "windup": 1.7, "active": 0.2, "recovery": 1.4, "interval": 17.0, "count": 2, "radius": 1.9, "damage": 18.0, "unblockable": true, "way": "정신 파동"},
 			{"type": "bomb", "chained": true, "count": 3, "scatter": 5.0, "radius": 1.6, "fuse": 1.2, "damage": 12.0, "way": "떨어지는 어둠"},
 			# 9: 마지막 발악에서만 쓴다. 바둑판과 부챗살이 쉬지 않고 이어진다
-			{"type": "beats", "start": 40.0, "home": true, "windup": 1.0, "active": 0.2, "recovery": 0.8, "interval": 0.4, "beat": 0.85, "damage": 13.0, "unblockable": true, "way": "이름의 소멸",
+			{"type": "beats", "start": 40.0, "home": true, "windup": 1.0, "active": 0.2, "recovery": 0.8, "interval": 0.4, "beat": 0.85, "damage": 13.0, "unblockable": true, "way": "마지막 사념",
 				"sets": [[["checker", 4.0, 0], ["checker", 4.0, 1], ["fans", 4, 45.0, 0.0, 30.0], ["fans", 4, 45.0, 45.0, 30.0], ["disc", 0.0, 5.0]]]}],
 		"storm": [9.0, 8], "bars": [{"open": [0, 1, 3, 6], "phases": [{"at": 0.6, "attacks": [0, 1, 3, 4, 6, 7]}]},
-			{"hp": 4600.0, "name": "이름 없는 공허 신 · 뜬 눈", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "void_god_2", "open": [0, 1, 2, 5, 6], "phases": [{"at": 0.45, "attacks": [0, 1, 2, 3, 4, 5, 6, 7]}]},
-			{"hp": 2000.0, "name": "이름 없는 공허 신 · 스러지는 이름", "awaken": 2.8, "quiet": true, "sheet": "void_god_2", "drain": 15.0, "shield": 0.3, "open": [9], "phases": []}]},
+			{"hp": 4600.0, "name": "보이악크 · 블랙홀을 찢는 손", "awaken": 2.8, "quiet": true, "rage": true, "sheet": "void_god_2", "open": [0, 1, 2, 5, 6], "phases": [{"at": 0.45, "attacks": [0, 1, 2, 3, 4, 5, 6, 7]}]},
+			{"hp": 2000.0, "name": "보이악크 · 멀어지는 사념", "awaken": 2.8, "quiet": true, "sheet": "void_god_2", "drain": 15.0, "shield": 0.3, "open": [9], "phases": []}]},
 }

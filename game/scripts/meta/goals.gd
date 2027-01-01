@@ -45,7 +45,7 @@ const ALL := {
 	"rush_emperor_crab": {"name": "왕관을 내려놓다", "desc": "보스 러시를 떠나 오숀에서 기다리는 챌린지 보스를 쓰러뜨리세요.", "count": "challenger", "who": "emperor_crab", "need": 1, "reward": {"antimatter": 2}, "hard": true},
 	"rush_forest_stag": {"name": "숲이 고개를 숙이다", "desc": "보스 러시를 떠나 무툴루스에서 기다리는 챌린지 보스를 쓰러뜨리세요.", "count": "challenger", "who": "forest_stag", "need": 1, "reward": {"antimatter": 3}, "hard": true},
 	"rush_oni_boss": {"name": "술자리의 끝", "desc": "보스 러시를 떠나 아키츠에서 기다리는 챌린지 보스를 쓰러뜨리세요.", "count": "challenger", "who": "oni_boss", "need": 1, "reward": {"antimatter": 3}, "hard": true},
-	"rush_void_god": {"name": "이름을 불러 주다", "desc": "보스 러시를 떠나 외우주에서 기다리는 챌린지 보스를 쓰러뜨리세요.", "count": "challenger", "who": "void_god", "need": 1, "reward": {"antimatter": 4}, "hard": true},
+	"rush_void_god": {"name": "두 번째 관측 기록", "desc": "보스 러시를 떠나 외우주에서 기다리는 챌린지 보스를 물리치세요.", "count": "challenger", "who": "void_god", "need": 1, "reward": {"antimatter": 4}, "hard": true},
 	"rush_five": {"name": "다섯 하늘의 정복자", "desc": "챌린지 보스 다섯을 각각 한 번씩 쓰러뜨리세요.", "count": "challengers", "need": 5, "reward": {"antimatter": 15}, "hard": true},
 	"together": {"name": "나란히 선 별", "desc": "둘 이상이 함께 위험도 4 이상으로 빛의 근원에 도달하세요.", "count": "together", "need": 1, "reward": {"antimatter": 4}, "hard": true},
 }
