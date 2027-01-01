@@ -1,0 +1,5 @@
+모두 통과
+prop_bench.glb  2.65 x 1.95 x 1.05 m, 면 2320, 재질 3
+prop_bench_closed.glb  2.70 x 1.10 x 1.09 m, 면 1368, 재질 2
+prop_jukebox.glb  1.19 x 1.88 x 0.90 m, 면 2472, 재질 4
+prop_rush.glb  0.89 x 2.39 x 2.18 m, 면 1648, 재질 3
