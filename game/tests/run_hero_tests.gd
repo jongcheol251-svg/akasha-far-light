@@ -1003,6 +1003,31 @@ func _own(id: String) -> void:
 			var hp := hero.hp
 			_step(60 * 10)
 			_check(not baekha.drawn and hero.hp < hp and hero.hp > 0.0, "거두지 않으면 체력을 잃음: %.0f" % hero.hp)
+			# '네 번째 검'은 넷으로 만드는 것이 아니라 지금보다 한 자루를 더한다. 어느 쪽을 먼저 얻어도 같다
+			_check(baekha.most() == 3, "처음에는 세 자루: %d" % baekha.most())
+			game.mods.attach("upgrade", "baekha_four")
+			_check(baekha.most() == 4, "세 자루에 하나 더: %d" % baekha.most())
+			game.mods.attach("form", "baekha_five", {"level": 1})
+			_check(baekha.most() == 6, "다섯 자루에 하나 더: %d" % baekha.most())
+			game.mods.detach("upgrade", "baekha_four")
+			_check(baekha.most() == 5, "장비 형태만으로는 다섯 자루: %d" % baekha.most())
+			_step(60 * 10)
+			_check(baekha.held == 5, "다섯 자루까지 참: %d" % baekha.held)
+			game.mods.attach("upgrade", "baekha_four")
+			_step(60 * 2)
+			_check(baekha.held == 6 and baekha._swords.filter(func(one: Node3D) -> bool: return one.visible).size() == 6, "싸우다 얻어도 여섯 번째가 차고 모두 보임: %d" % baekha.held)
+			_check(baekha.near()[0]["pips"] == 6 and hero.guard_look()[1] == 6, "발밑의 칸과 막는 모습도 여섯")
+			hero.position = Vector3.ZERO
+			for i in 6:
+				game.input.cursor_override = Vector3(-5.0 + i * 2.0, 0, -3)
+				_tap(&"attack")
+				_step(24)
+			_check(baekha.stuck.size() == 6, "여섯 자루를 모두 꽂아 둠: %d" % baekha.stuck.size())
+			baekha.held = 0
+			hero.guard_cooldown = 0.0
+			_tap(&"guard")
+			_step(40)
+			_check(baekha.stuck.is_empty() and baekha.held == 6, "여섯 자루를 모두 거둠: %d" % baekha.held)
 		"rubelia":
 			var ruby := hero as Rubelia
 			var foe := _dummy(Vector3(0, 0, -5))

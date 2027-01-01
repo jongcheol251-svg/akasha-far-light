@@ -94,7 +94,7 @@ const ALL := {
 	"baekha_clean": {"hero": "baekha", "name": "맑은 검집", "desc": "청명검을 거둘 때 잠식이 높을수록 체력을 더 회복합니다.", "flags": ["baekha_clean"]},
 	"baekha_blade": {"hero": "baekha", "name": "벼린 날", "desc": "던진 검과 거두는 검의 피해가 25% 늘어납니다.",
 		"stats": [{"stat": "sword_damage", "add": 0.25}]},
-	"baekha_four": {"hero": "baekha", "name": "네 번째 검", "desc": "가질 수 있는 검과 꽂아 둘 수 있는 검이 한 자루씩 늘어납니다.",
+	"baekha_four": {"hero": "baekha", "name": "네 번째 검", "desc": "소드캐리어를 하나 더 띄웁니다. 가질 수 있는 검과 꽂아 둘 수 있는 검이 지금보다 한 자루씩 늘어납니다.",
 		"stats": [{"stat": "sword_count", "flat": 1.0}]},
 	"baekha_slow": {"hero": "baekha", "name": "긴 호흡", "desc": "잠식이 30% 천천히 쌓입니다.",
 		"stats": [{"stat": "stain_rate", "add": -0.3}]},
