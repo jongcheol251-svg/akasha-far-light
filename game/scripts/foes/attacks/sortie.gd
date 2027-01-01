@@ -3,11 +3,12 @@ extends "res://scripts/foes/attacks/torii.gd"
 ## 값은 도리이 행렬과 같다. 출격하는 동안 몸통만 남아 그대로 때릴 수 있다
 
 const TONES: Array[Color] = [Color(0.95, 0.24, 0.2), Color(0.28, 0.56, 1.0), Color(0.3, 0.85, 0.42)]
-const SHEETS: Array[String] = ["raider_red", "raider_blue", "raider_green"]
+## 합체를 푼 세 기체: 가슴과 날개, 두 팔, 두 다리
+const SHEETS: Array[String] = ["trinity_wing", "trinity_arm", "trinity_leg"]
 const HOVER := 0.35
 
 
-## 떠 있는 기체 하나. 앞서 만난 세 기체의 그림을 그대로 쓴다
+## 떠 있는 기체 하나
 class Flyer extends Node3D:
 	var action := "windup"
 	var _dot: DotActor

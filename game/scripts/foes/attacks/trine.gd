@@ -7,8 +7,6 @@ const Sortie := preload("res://scripts/foes/attacks/sortie.gd")
 const CRASH_LEAD := 1.5
 const BEAM := 0.3
 const TONE := Color(0.55, 0.8, 1.0)
-## 합체를 푼 모습. 그림이 없으면 앞서 만난 세 기체가 대신한다
-const SHEETS: Array[String] = ["trinity_wing", "trinity_arm", "trinity_leg"]
 
 var _middle: Vector3 = Vector3.ZERO
 var _turn: float = 0.0
@@ -50,9 +48,10 @@ func begin() -> void:
 		foe.call("shed", true)
 	if Look.can_draw():
 		for i in 3:
-			var ship := Sortie.Flyer.make(SHEETS[i] if ResourceLoader.exists("res://assets/dots/%s.png" % SHEETS[i]) else Sortie.SHEETS[i])
+			var ship := Sortie.Flyer.make(Sortie.SHEETS[i])
 			var post := MapParts.extra("starfall", "prop_beam_anchor")
 			if post != null:
+				post.name = "post"
 				ship.add_child(post)
 			game.add_child(ship)
 			_ships.append(ship)
@@ -129,8 +128,16 @@ func place_marks(progress: float) -> void:
 				# 한 걸음 물러났다가 한꺼번에 달려든다
 				var t := clampf((foe.attack_time - _hold()) / (CRASH_LEAD * foe.rush()), 0.0, 1.0)
 				out = _middle + (out - _middle) * (1.0 + 0.5 * smoothstep(0.0, 0.6, t)) * (1.0 - smoothstep(0.86, 1.0, t))
+				# 말뚝을 거두고 몸을 던진다
+				if t > 0.6:
+					(_ships[i] as Sortie.Flyer).action = "strike"
 			_ships[i].position = Vector3(out.x, 0.5 * clampf(_clock() * 2.0, 0.0, 1.0), out.z)
 			_ships[i].rotation.y = Shapes.yaw(Shapes.flat_dir(out, _middle, Vector3.BACK))
+			var post := _ships[i].get_node_or_null("post") as Node3D
+			if post != null:
+				# 기체는 떠 있어도 말뚝은 바닥에 꽂힌다
+				post.position.y = -_ships[i].position.y
+				post.visible = not _closing()
 
 
 func fire() -> void:

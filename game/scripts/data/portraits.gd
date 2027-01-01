@@ -4,6 +4,8 @@ extends RefCounted
 ## 새 인물은 폴더를 넣고 COLORS에 색을 더하면 된다.
 
 const FOLDER := "res://assets/portraits/%s/%s.png"
+## 보스의 초상화. 대결 장면의 오른쪽에 선다. 명세는 studio/art/codex/boss-portraits.md
+const BOSS := "res://assets/portraits/boss/%s.png"
 ## 모두에게 있는 표정과 인물마다 하나씩 있는 표정
 const MOODS: Array[String] = ["neutral", "happy", "sad", "angry", "surprised", "concerned"]
 const OWN := {"lisha": "determined", "boden": "broadcast_grin", "baekha": "sly_smile", "sirius": "sales_pitch", "rubelia": "gentle_smile", "louis": "curious",
@@ -41,6 +43,12 @@ static func small(who: String, wide: float = 820.0) -> Texture2D:
 
 static func color(who: String) -> Color:
 	return COLORS.get(who, Color(1.0, 0.9, 0.55))
+
+
+## 보스의 초상화. 아직 없으면 null
+static func boss(kind: String) -> Texture2D:
+	var path := BOSS % kind
+	return load(path) if ResourceLoader.exists(path) else null
 
 
 ## 그 표정이 없으면 기본 표정, 인물의 그림이 없으면 null

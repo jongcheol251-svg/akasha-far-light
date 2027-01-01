@@ -51,7 +51,9 @@ func begin() -> void:
 		_drum = MapParts.extra("akitsu", "prop_war_drum")
 		if _drum != null:
 			game.add_child(_drum)
-			_drum.position = _middle + Vector3(0, 0, -2.4)
+			# 몸에 가리지 않게 옆에 놓고, 북면을 조금 안쪽으로 돌린다
+			_drum.position = _middle + Vector3(-2.9, 0, 0.2)
+			_drum.rotation.y = 0.35
 	aim()
 
 
