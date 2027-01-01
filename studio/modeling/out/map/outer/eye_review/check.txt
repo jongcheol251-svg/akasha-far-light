@@ -1,0 +1,3 @@
+고칠 것 1가지
+- prop_void_eye.glb: 바닥이 y=0이 아니다(-1.00)
+prop_void_eye.glb  3.00 x 2.00 x 1.44 m, 면 2004, 재질 4

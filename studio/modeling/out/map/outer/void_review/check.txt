@@ -1,0 +1,7 @@
+고칠 것 3가지
+- prop_black_hole.glb: 바닥이 y=0이 아니다(-0.95)
+- prop_void_eye.glb: 바닥이 y=0이 아니다(-1.00)
+- prop_void_hand.glb: 높이 2.80m. prop는 2.50m까지다
+prop_black_hole.glb  3.19 x 1.89 x 3.25 m, 면 1628, 재질 4
+prop_void_eye.glb  3.00 x 2.00 x 1.44 m, 면 2004, 재질 4
+prop_void_hand.glb  1.80 x 2.80 x 1.22 m, 면 640, 재질 4

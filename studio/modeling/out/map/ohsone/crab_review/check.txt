@@ -1,0 +1,5 @@
+고칠 것 1가지
+- prop_crab_claw.glb: 높이 2.60m. prop는 2.50m까지다
+prop_air_bubble.glb  2.00 x 2.00 x 2.00 m, 면 1156, 재질 4
+prop_air_vent.glb  1.00 x 0.35 x 0.93 m, 면 1032, 재질 4
+prop_crab_claw.glb  2.00 x 2.60 x 1.40 m, 면 704, 재질 4

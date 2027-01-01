@@ -1,0 +1,2 @@
+모두 통과
+prop_beam_anchor.glb  1.00 x 0.90 x 0.94 m, 면 408, 재질 4

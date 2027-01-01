@@ -1,0 +1,6 @@
+고칠 것 1가지
+- prop_moon.glb: 바닥이 y=0이 아니다(-0.47)
+prop_antler_a.glb  0.70 x 1.69 x 0.65 m, 면 498, 재질 4
+prop_antler_b.glb  0.70 x 1.94 x 0.63 m, 면 580, 재질 4
+prop_antler_c.glb  0.70 x 2.08 x 0.65 m, 면 580, 재질 4
+prop_moon.glb  1.40 x 1.02 x 1.02 m, 면 1642, 재질 4
